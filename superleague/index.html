@@ -93,7 +93,6 @@ th.sort{cursor:pointer;user-select:none} th.sort:hover,th.sort.on{color:var(--go
 .empty{color:var(--muted);padding:30px 0;text-align:center}
 .note{font:400 16.5px/1.55 var(--body);color:var(--muted);border-left:2px solid var(--gold);padding:2px 0 2px 14px;margin:0 0 14px;max-width:820px}
 .note b{color:var(--text);font-weight:600}
-.split2{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:8px}.split2 h3{font:400 21px/1.2 var(--an-display);margin:14px 0 8px}@media(max-width:860px){.split2{grid-template-columns:1fr}}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 18px}
 .refsub{font:600 18px var(--serif);margin:8px 0 8px}
 .metric{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -917,49 +916,14 @@ function refRatings(R, foreign){
   return [avg, Object.entries(g).map(([ref, v]) => ({ref, n: v.length, avg: v.reduce((a, b) => a + b, 0) / v.length, best: Math.max(...v), worst: Math.min(...v)}))
     .sort((a, b) => Math.abs(b.avg - a.avg) > 1e-9 ? b.avg - a.avg : b.n - a.n)];
 }
-// "How much does the referee matter?": one card model for every league game (BettingSignal/superleague/cardsplit.py, user request)
-function refMatter(){
-  const S = (window.SLREFGAMES || {}).split;
-  if (!S) return '';
-  const sg1 = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
-  const sgc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
-  const tile = (l, v, sub) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="muted" style="font-size:14px;margin-top:4px">${sub}</div></div>`;
-  const step = {even: '+ how evenly matched the teams are', clubs: '+ the two clubs', ref: '+ the referee'};
-  let h = `<h2 id="rf-matter">How much does the referee matter?</h2><p class="note">One model for every league game's card total at once, with the referee, the two clubs, the season and how evenly matched the teams were (from the 1X2 odds) all in it, so no one gets credit for another's games. Referees and clubs with few games are pulled towards the average by an amount the data picks. ${S.games} league games since ${S.from.replace('-', '–')}, ${S.avg.toFixed(1)} cards a game.</p>
-  <div class="metrics">
-    ${tile('Count noise', S.noise.toFixed(0) + '%', 'of the game-to-game variation: what card counts would vary by even with each game\'s expected cards known')}
-    ${tile('Referee\'s share', S.shares.ref.toFixed(0) + '%', 'of the predictable part')}
-    ${tile('One referee step', '±' + S.step.toFixed(2), `cards a game for one standard deviation, on ${S.avg.toFixed(1)} average`)}
-    ${tile('Typical spread', `${sgc(S.p10)} to ${sgc(S.p90)}`, `cards a game, 10th to 90th percentile of the ${S.refs10} referees with 10+ games`)}
-  </div>
-  <div class="split2"><div>
-    <h3>Who moves the card total</h3><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Shares of the predictable part of a game's card total.</p>
-    <div class="scroll"><table class="mk"><thead><tr><th></th><th class="n">Share</th></tr></thead><tbody>
-      <tr><td>The referee</td><td class="n">${S.shares.ref.toFixed(0)}%</td></tr>
-      <tr><td>The two clubs</td><td class="n">${S.shares.clubs.toFixed(0)}%</td></tr>
-      <tr><td>Season and how evenly matched</td><td class="n">${S.shares.other.toFixed(0)}%</td></tr>
-    </tbody></table></div>
-    <p class="note">How evenly matched the teams are makes up ${S.even_share.toFixed(0)}% on its own: close games get more cards. Count noise is an estimate: at these card rates a Poisson count has a variance of ${S.pois.toFixed(2)} around its expected value, ${S.noise.toFixed(0)}% of the observed variance of ${S.var.toFixed(2)}; the model's unexplained residual is ${S.resid.toFixed(2)}. As a raw check, the referees' own averages (after the season, the odds and the clubs) spread by about ±${S.raw_sd.toFixed(2)} cards more than chance alone gives, but a shuffle test puts that at p = ${S.raw_p.toFixed(2)}${S.raw_p >= .05 ? ': not clearly more than chance' : ''}.</p>
-  </div><div>
-    <h3>Can a game's cards be guessed in advance?</h3><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Each game's cards guessed only from games played before it, then checked against what really happened, adding one piece of information at a time.</p>
-    <div class="scroll"><table class="mk"><thead><tr><th>Guess based on</th><th class="n">Better by</th></tr></thead><tbody>
-      <tr><td>The league average</td><td class="n muted">starting point</td></tr>
-      ${S.steps.map(([k, v]) => `<tr><td>${step[k]}</td><td class="n">${sg1(v)} points</td></tr>`).join('')}
-      <tr class="sum"><td><b>All together</b></td><td class="n"><b>${S.all.toFixed(1)}%</b></td></tr>
-    </tbody></table></div>
-    <p class="note">"Better by" is how much more of the game-to-game difference in cards the guess gets right. Below zero means what was learned about that piece did not carry over to later games. Most of the difference between a 3-card game and an 8-card game is chance. Guesses learned from the ${S.train} games before July 2025 and checked on the ${S.test} since (${S.train_avg.toFixed(2)} cards a game before, ${S.test_avg.toFixed(2)} since).</p>
-  </div></div>`;
-  return h;
-}
 function renderRefs(){
   const R = window.SLREF;
   if (!R) return '<p class="empty">Referee data is not available.</p>';
   const all = refGameList(), T = all ? refTables(all) : R;
-  const sec = [...(window.SLREFGAMES || {}).split ? [['rf-matter', 'Does the referee matter?']] : [], ['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
+  const sec = [['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
   let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); ratings and comments are from diaititis.gr's referee reports. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
     <div class="jump">${sec.map(([id, t]) => `<button class="chip" data-jump="${id}">${t}</button>`).join('')}</div>`;
 
-  h += refMatter();
   h += `<h2 id="rf-cards">Cards per game by referee</h2><div class="scroll"><table class="mk sortable" style="max-width:620px"><thead><tr><th>Referee</th><th class="n">Games</th><th class="n">Cards</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody>`;
   for (const r of T.cards) h += `<tr class="${/avg$/.test(r[0]) ? 'avg' : ''}"><td>${/avg$/.test(r[0]) ? r[0].replace(/ avg$/, ' (average)') : refLink(r[0])}</td><td class="n">${r[1]}</td><td class="n tot">${n2(r[2])}</td><td class="n">${n2(r[3])}</td><td class="n">${n2(r[4])}</td></tr>`;
   h += '</tbody></table></div>';
