@@ -2,7 +2,8 @@
 // Run in a browser tab on https://www.scoresway.com (any page). It reads the Opta feed for UCL / UEL / UECL,
 // keeps the main competition (league phase onwards, no qualifying rounds), and saves one JSON file with every
 // competition-season to the browser's downloads: uefa_opta_<date>.json. Move it to _uefa/raw/ and run
-// python scripts/build_uefa_referees.py. Progress: window.UEFA_PROGRESS. Optional: window.UEFA_ONLY = ['UCL_2026-27'].
+// python scripts/build_uefa_referees.py. Progress: window.UEFA_PROGRESS. Optional: window.UEFA_ONLY = ['UCL_2026-27'];
+// window.UEFA_STAGES = 'qualifying' (the qualifying rounds only) or 'all' (default 'main').
 (async () => {
   // the feed key is not kept in this public repo: set window.OPTA_KEY first (the key the Super League
   // scoresway snippet uses, kept outside the site repo), or paste it when asked
@@ -13,7 +14,10 @@
     ['UEL', '2024-25', 'ejcp3vqc3ac7q66lowlv41ixg'], ['UEL', '2025-26', '7ttpe5jzya3vjhjadiemjy7mc'], ['UEL', '2026-27', '1rpi0q64a7kut2wiuvecmgbv8'],
     ['UECL', '2024-25', 'cc4kfcd13e029cj3nawmm0hec'], ['UECL', '2025-26', '7x2zp2hm4p6wuijwdw3h7a8t0'], ['UECL', '2026-27', 'acatl9aedc5l4im3r8l890y6s'],
   ];
-  const main = s => !/Qualifying|Preliminary/i.test(s || '') && s !== 'Play-offs';
+  const isQual = s => /Qualifying|Preliminary/i.test(s || '') || s === 'Play-offs';
+  // stages kept: the main competition, or (window.UEFA_STAGES = 'qualifying') the qualifying rounds, or 'all'
+  const want = window.UEFA_STAGES || 'main';
+  const main = s => want === 'all' || (want === 'qualifying' ? isQual(s) : !isQual(s));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const get = async url => {
     for (let i = 0; i < 4; i++) {
@@ -71,7 +75,7 @@
   // one download at the end: Chrome blocks a page's second automatic download until the user allows it
   const blob = new Blob([JSON.stringify({ files })], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `uefa_opta_${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `uefa_opta_${want === 'main' ? '' : want + '_'}${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   P.current = 'finished';
 })();

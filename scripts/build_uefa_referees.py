@@ -1,5 +1,5 @@
 """UEFA Referees (/football/uefa-referees/): referee card and foul records in the Champions League, Europa League and
-Conference League, main competition only (league phase onwards), 2024-25 onwards.
+Conference League, 2024-25 onwards: the main competition (league phase onwards) and, as a category of their own, the qualifying rounds.
 
 Data: Opta match feed, read in the browser by scripts/uefa_referees_collect.js and saved to _uefa/raw/*.json.
 
@@ -35,7 +35,14 @@ URL = "/football/uefa-referees/"
 SITE = "https://antonisnikolitsopoulos.com"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-COMPS = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
+COMPS = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League", "QUAL": "Qualifying"}
+# the qualifying rounds of all three, one category of their own with their own averages (user, 28 Nov 2026)
+COMP_ORDER = ["UCL", "UEL", "UECL", "QUAL"]
+MAIN = ("UCL", "UEL", "UECL")
+
+
+def is_qualifying(stage):
+    return bool(re.search(r"Qualifying|Preliminary", stage or "", re.I)) or stage == "Play-offs"
 POINTS = {"YC": 1, "Y2C": 2, "RC": 2}
 NORMAL_TIME = {1, 2, 10}          # 10 = the half-time break: a card shown then is still a normal-time card
 BUCKETS = ["1–15", "16–30", "31–45+", "46–60", "61–75", "76–90+"]
@@ -235,8 +242,10 @@ def market(mid):
 
 
 STAGES = ["Matchday 1", "Matchday 2", "Matchday 3", "Matchday 4", "Matchday 5", "Matchday 6", "Matchday 7", "Matchday 8",
-          "Knockout play-offs", "Round of 16", "Quarter-finals", "Semi-finals", "Final"]
-KO_STAGES = {"Knockout Round Play-offs": 8, "8th Finals": 9, "Quarter-finals": 10, "Semi-finals": 11, "Final": 12}
+          "Knockout play-offs", "Round of 16", "Quarter-finals", "Semi-finals", "Final",
+          "Preliminary round", "Qualifying round 1", "Qualifying round 2", "Qualifying round 3", "Qualifying play-off"]
+KO_STAGES = {"Knockout Round Play-offs": 8, "8th Finals": 9, "Quarter-finals": 10, "Semi-finals": 11, "Final": 12,
+             "1st Qualifying Round": 14, "2nd Qualifying Round": 15, "3rd Qualifying Round": 16, "Play-offs": 17}
 
 
 def stage_code(m):
@@ -246,6 +255,8 @@ def stage_code(m):
             return min(max(int(m.get("week") or 1), 1), 8) - 1
         except ValueError:
             return 0
+    if re.search(r"Preliminary", m.get("stage") or "", re.I):
+        return 13
     return KO_STAGES.get(m.get("stage"), 8)
 
 
@@ -263,7 +274,8 @@ def build_rows(matches):
         ft = ((m.get("scores") or {}).get("ft") or {})
         fh, fa = s["fouls"]["h"], s["fouls"]["a"]
         rows.append({
-            "id": m["id"], "comp": m["comp"], "season": m["season"], "stage": m.get("stage") or "",
+            "id": m["id"], "comp": "QUAL" if is_qualifying(m.get("stage")) else m["comp"], "comp_from": m["comp"],
+            "season": m["season"], "stage": m.get("stage") or "",
             "date": day(m), "home": m["home"]["name"], "away": m["away"]["name"],
             "score": f"{ft.get('home', '')}–{ft.get('away', '')}" if ft else "",
             "ref_id": ref["id"], "ref": ref["name"],
@@ -465,7 +477,7 @@ def columns(counts, labels, unit="games"):
 
 
 def comp_tags(comps):
-    return "".join(f'<span class="tag">{c}</span>' for c in ["UCL", "UEL", "UECL"] if c in comps)
+    return "".join(f'<span class="tag">{"Qualifying" if c == "QUAL" else c}</span>' for c in COMP_ORDER if c in comps)
 
 
 # ---------------------------------------------------------------- pages
@@ -644,13 +656,15 @@ document.querySelectorAll('button[data-ps]').forEach(b => b.addEventListener('cl
 def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all, red_all):
     s = summary(rs, base)
     comps = {r["comp"] for r in rs}
+    n_q = sum(r["comp"] == "QUAL" for r in rs)
+    n_split = f" ({s['n'] - n_q} in the main competitions, {n_q} in qualifying)" if n_q and n_q < s["n"] else (" in qualifying" if n_q else "")
     # by competition, one table per season chosen with pills (user, 28 Nov 2026)
     ref_seasons = sorted({r["season"] for r in rs})
     split_bodies, split_pills = "", ""
     for key in ref_seasons + ["all"]:
         xs = rs if key == "all" else [r for r in rs if r["season"] == key]
         body_rows = ""
-        for comp in ["UCL", "UEL", "UECL"]:
+        for comp in COMP_ORDER:
             cx = [r for r in xs if r["comp"] == comp]
             if cx:
                 g = summary(cx, base)
@@ -687,7 +701,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
     first = s["first"]
     med_first = first[len(first) // 2] if first else None
     body = f"""<section class="intro"><p class="eyebrow">Referee profile · Updated {updated}</p><h2>{with_country(name, rid)}</h2>
-<p class="lede">{esc(name)}'s card and foul record in UEFA's main club competitions since 2024–25: {s["n"]} game{'s' if s['n'] != 1 else ''} {comp_tags(comps)}</p></section>
+<p class="lede">{esc(name)}'s card and foul record in UEFA club competitions since 2024–25: {s["n"]} game{'s' if s['n'] != 1 else ''}{n_split} {comp_tags(comps)}</p></section>
 {nxt_html}
 <section class="section"><div class="metric-grid">
 <div class="metric"><span class="eyebrow">Cards per game</span><strong>{f1(s["avg"])}</strong><small>competition average {f1(s["exp"])}</small></div>
@@ -729,10 +743,11 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 DASH_JS = r"""
 <script>
 (() => {
-const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League'};
-let season = D.seasons[D.seasons.length - 1], comp = 'all', minN = 3, sortKey = 'n', sortDir = -1;
+const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League', QUAL:'Qualifying'};
+let season = D.seasons[D.seasons.length - 1], comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
-const pick = () => D.m.filter(r => (season === 'all' || r[1] === season) && (comp === 'all' || r[0] === comp));
+const inComp = r => comp === 'all' || (comp === 'main' ? r[0] !== 'QUAL' : r[0] === comp);
+const pick = () => D.m.filter(r => (season === 'all' || r[1] === season) && inComp(r));
 const base = {}; { const a = {}; D.m.forEach(r => { const k = r[0] + r[1]; (a[k] = a[k] || [0, 0]); a[k][0] += r[3] + r[4]; a[k][1]++; }); for (const k in a) base[k] = a[k][0] / a[k][1]; }
 function agg(rs) {
   const n = rs.length; if (!n) return null;
@@ -751,11 +766,11 @@ function render() {
   let list = Object.entries(by).map(([i, xs]) => ({i: +i, ...agg(xs)})).filter(x => x.n >= minN);
   list.sort((x, y) => sortKey === 'name' ? sortDir * D.refs[x.i][0].localeCompare(D.refs[y.i][0]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
   $('#rank tbody').innerHTML = list.map(x => `<tr><td><a href="${D.url}${D.refs[x.i][1]}/">${D.refs[x.i][0]}</a>${D.refs[x.i][2] ? ` <span class="ctry">${D.refs[x.i][2]}</span>` : ''}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td><td class="n"><b class="${x.idx >= 1 ? 'idx-up' : 'idx-down'}">${f2(x.idx)}</b></td></tr>`).join('') || '<tr><td colspan="10" class="muted">No referee has that many games in this selection.</td></tr>';
-  $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'all three competitions' : C[comp]}`;
+  $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'main competitions and qualifying' : comp === 'main' ? 'main competitions' : C[comp]}`;
   document.querySelectorAll('#rank th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
   // competitions
   const cs = season === 'all' ? D.m : D.m.filter(r => r[1] === season);
-  $('#comp tbody').innerHTML = ['UCL', 'UEL', 'UECL'].map(c => { const x = agg(cs.filter(r => r[0] === c)); return x ? `<tr><td>${C[c]}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td></tr>` : ''; }).join('');
+  $('#comp tbody').innerHTML = ['UCL', 'UEL', 'UECL', 'QUAL'].map(c => { const x = agg(cs.filter(r => r[0] === c)); return x ? `<tr><td>${C[c]}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td></tr>` : ''; }).join('');
   // distribution and timing
   const dist = Array(10).fill(0); rs.forEach(r => dist[Math.min(r[3] + r[4], 9)]++); const top = Math.max(...dist, 1);
   $('#dist').innerHTML = dist.map((c, i) => { const p = rs.length ? Math.round(100 * c / rs.length) : 0; return `<span style="height:${100 * c / top}%" title="${i === 9 ? '9+' : i} cards: ${c} games (${p}%)"><i>${p}%</i></span>`; }).join('');
@@ -777,7 +792,7 @@ function render() {
   const rel = xs => { const p = xs.reduce((t, r) => t + r[3] + r[4], 0), e = xs.reduce((t, r) => t + base[r[0] + r[1]], 0); return e ? p / e : null; };
   $('#pat-stage tbody').innerHTML = D.stages.map((st, k) => { const xs = rs.filter(r => r[15] === k); if (!xs.length) return '';
     const x = rel(xs); return `<tr><td>${st}</td><td class="n">${xs.length}</td><td class="n">${f1(xs.reduce((t, r) => t + r[3] + r[4], 0) / xs.length)}</td><td class="n">${x == null ? '–' : (x >= 1 ? '+' : '−') + Math.abs(Math.round(100 * (x - 1))) + '%'}</td></tr>`; }).join('');
-  $('#pat-red tbody').innerHTML = [['UCL', 'Champions League'], ['UEL', 'Europa League'], ['UECL', 'Conference League'], ['all', 'All three']].map(([c, nm]) => {
+  $('#pat-red tbody').innerHTML = [['UCL', 'Champions League'], ['UEL', 'Europa League'], ['UECL', 'Conference League'], ['QUAL', 'Qualifying'], ['all', 'All selected']].map(([c, nm]) => {
     const xs = rs.filter(r => c === 'all' || r[0] === c); if (!xs.length) return '';
     return `<tr><td>${nm}</td><td class="n">${xs.length}</td><td class="n">${Math.round(100 * xs.filter(r => r[8] > 0).length / xs.length)}%</td><td class="n">${f2(xs.reduce((t, r) => t + r[8], 0) / xs.length)}</td></tr>`; }).join('');
   const byC = {}; rs.forEach(r => { const c = D.refs[r[2]][2] || '?'; (byC[c] = byC[c] || []).push(r); });
@@ -791,7 +806,7 @@ function render() {
     const c = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
     $('#pat-halves-note').textContent = n ? `Correlation between first-half and second-half cards: ${c.toFixed(2)} (0 = none). A busy first half says almost nothing about the second.` : ''; }
   // seasons trend
-  $('#trend tbody').innerHTML = D.seasons.map(s => { const x = agg(D.m.filter(r => r[1] === s && (comp === 'all' || r[0] === comp))); return x ? `<tr><td>${s.replace('-', '–')}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td></tr>` : ''; }).join('');
+  $('#trend tbody').innerHTML = D.seasons.map(s => { const x = agg(D.m.filter(r => r[1] === s && inComp(r))); return x ? `<tr><td>${s.replace('-', '–')}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td></tr>` : ''; }).join('');
 }
 document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('click', () => { season = b.dataset.season; document.querySelectorAll('[data-season]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
@@ -825,11 +840,12 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
         appt = f'<p class="desc">No referees named yet for the next matchday: UEFA usually announces them two or three days before kick-off.{when}</p>'
     season_btns = "".join(f'<button class="chip{" on" if s == seasons[-1] else ""}" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
         '<button class="chip" data-season="all">All seasons</button>'
-    comp_btns = '<button class="chip on" data-comp="all">All</button>' + "".join(
-        f'<button class="chip" data-comp="{c}">{COMPS[c]}</button>' for c in ["UCL", "UEL", "UECL"])
+    comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
+        f'<button class="chip" data-comp="{c}">{COMPS[c]}</button>' for c in COMP_ORDER) +
+        '<button class="chip" data-comp="all">Everything</button>')
     directory = "".join(
-        f'<li data-s="{esc(slugify(names[r]).replace("-", " "))} {esc(slugify(country(r)).replace("-", " "))} {esc(names[r].lower())} {esc(country(r).lower())} {" ".join(sorted({x["comp"].lower() for x in by_ref[r]}))}">'
-        f'<a href="{URL}{slugs[r]}/">{esc(names[r])}</a>{f" <span class=\"ctry\">{esc(country(r))}</span>" if country(r) else ""}<small>{len(by_ref[r])} · {"/".join(c for c in ["UCL", "UEL", "UECL"] if any(x["comp"] == c for x in by_ref[r]))}</small></li>'
+        f'<li data-s="{esc(slugify(names[r]).replace("-", " "))} {esc(slugify(country(r)).replace("-", " "))} {esc(names[r].lower())} {esc(country(r).lower())} {" ".join(sorted({x["comp"].lower() for x in by_ref[r]}))}{" qualifying" if any(x["comp"] == "QUAL" for x in by_ref[r]) else ""}">'
+        f'<a href="{URL}{slugs[r]}/">{esc(names[r])}</a>{f" <span class=\"ctry\">{esc(country(r))}</span>" if country(r) else ""}<small>{len(by_ref[r])} · {"/".join(("Q" if c == "QUAL" else c) for c in COMP_ORDER if any(x["comp"] == c for x in by_ref[r]))}</small></li>'
         for r in ref_ids)
     n_st, c_st = red_stability(rows)
     red_note = (f"Does a referee's red-card rate carry over? Across the {n_st} referees with 16 or more games, the rates in alternate "
@@ -840,7 +856,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
     excluded = sum(len(r["excluded"]) for r in rows)
     et = sum(1 for r in rows if r["et"])
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(rows)} games · {len(by_ref)} referees</p><h2>UEFA Referees</h2>
-<p class="lede">Statistical profiles, match appointments and disciplinary trends across European club competitions: every referee in the Champions League, Europa League and Conference League since 2024–25, league phase onwards.</p></section>
+<p class="lede">Statistical profiles, match appointments and disciplinary trends across European club competitions: every referee in the Champions League, Europa League and Conference League since 2024–25, from the league phase on, with the qualifying rounds as a category of their own.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div>
 <div class="metric-grid">
@@ -898,7 +914,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <ul class="dir" id="dir">{directory}</ul></section>
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
-<h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on, league phase onwards: the knockout play-offs and every knockout round, no qualifying rounds. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
+<h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The dashboard shows the main competitions unless Qualifying or Everything is chosen; referee profiles include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
 <h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the exact time of each substitution. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows)} games, {excluded} card{'s' if excluded != 1 else ''} to non-players {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
 <h3>The card index</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee's games are compared with the average game in the same competition and season. The index is the referee's cards divided by that average, after adding {SHRINK} average games to every record: a referee with few games sits close to 1.00 until their own games say otherwise. The {SHRINK} is set by a test: every game was predicted from the referee's earlier games only, and {SHRINK} gave the smallest errors. The same test shows how little a referee's record adds: predictions using it were only about 1% better than using the competition average alone. Above 1.00 means more cards than expected, below means fewer.</p>
 <h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance places the game in a band, from a toss-up (under 45%) to a heavy favourite (75% or more). Games still to be played use the latest pre-match odds. Market odds cover {mk_n} of the {len(rows)} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>

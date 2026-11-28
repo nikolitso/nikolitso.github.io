@@ -28,7 +28,9 @@ ALIAS = {"psg": "paris saint germain", "inter": "internazionale", "man utd": "ma
          "bayern munich": "bayern munchen", "sparta prague": "sparta praha", "slavia prague": "slavia praha",
          "crvena zvezda": "red star belgrade", "fcsb": "fcsb steaua", "nijmegen": "nec", "aarhus": "agf",
          "din zagreb": "dinamo zagreb", "nottingham": "nottingham forest",
-         "lask linzer": "lask", "nec nijmegen": "nec", "az alkmaar": "az", "agf aarhus": "agf"}
+         "lask linzer": "lask", "nec nijmegen": "nec", "az alkmaar": "az", "agf aarhus": "agf",
+         "videoton": "fehervar", "zhodino": "torpedo belaz", "trnava": "spartak trnava", "ostrava": "banik ostrava",
+         "fc copenhagen": "kobenhavn", "copenhagen": "kobenhavn", "wisla": "wisla krakow"}
 
 
 def norm(s):
@@ -65,7 +67,7 @@ def main(path):
     rows = []
     for tag, games in raw["seasons"].items():
         for g in games:
-            if g.get("odds") and "qualif" not in (g.get("stage") or "").lower():
+            if g.get("odds"):   # qualifying rounds too (user, 28 Nov 2026)
                 g["d"] = datetime.strptime(g["date"], "%d %b %Y").date()
                 rows.append(g)
     by_day = defaultdict(list)
