@@ -103,6 +103,16 @@ class State:
         self.all = [0.0, 0]
         self.band = defaultdict(lambda: [0.0, 0.0, 0])            # band -> [observed, M0 expected, games]
 
+    def decay(self, f):
+        """Down-weight everything learned so far by f (recency weighting, round 2)."""
+        for table in (self.comp, self.side, self.recv, self.drawn, self.refs, self.band):
+            for a in table.values():
+                for i in range(len(a)):
+                    a[i] *= f
+        self.all = [self.all[0] * f, self.all[1] * f]
+        self.yc *= f
+        self.rc *= f
+
     def comp_mean(self, c):
         a = self.comp[c]
         if a[1] >= 10:
@@ -156,10 +166,16 @@ class State:
         self.yc += g["yc"]; self.rc += g["rc"]
 
 
-def run_additive(gs, k_team, k_ref):
-    """Predictions for every game from strictly earlier dates."""
-    st, out, i = State(), {}, 0
+def run_additive(gs, k_team, k_ref, half_life=None, lam=1.0):
+    """Predictions for every game from strictly earlier dates. Round 2 options: half_life (days) weights recent games
+    more; lam pulls each prediction toward the competition average (lam 1 = no pull), for over-confident spreads."""
+    import datetime as _dt
+    st, out, i, last = State(), {}, 0, None
     while i < len(gs):
+        d = _dt.date.fromisoformat(gs[i]["date"])
+        if half_life and last is not None:
+            st.decay(0.5 ** ((d - last).days / half_life))
+        last = d
         j = i
         while j < len(gs) and gs[j]["date"] == gs[i]["date"]:
             j += 1
@@ -169,6 +185,8 @@ def run_additive(gs, k_team, k_ref):
             p = st.predict(g, k_team, k_ref)
             p["_q"] = st.rc / st.yc if st.yc else 0.05
             p["_ref_n"] = st.refs[g["ref"]][2]
+            for k in ("M2", "M3"):
+                p[k + "c"] = p["_m0"] + lam * (p[k] - p["_m0"])
             out[g["id"]] = p
             preds.append((g, p))
         for g, p in preds:                       # learn only after the whole day is predicted
@@ -317,5 +335,60 @@ def main():
     (ROOT / "_uefa" / "validation.json").write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
 
 
+# ------------------------------------------------------------------ round 2 (28 Nov 2026)
+# Round 1's test window (from 1 Jul 2025) has been looked at, so round 2 tunes on everything up to 30 Jun 2026 and
+# reports on the 2026-27 season (seen in round 1's per-season breakdown: not a clean test). The clean test is prospective:
+# the pre-match predictions saved from now on (scripts/uefa_forecast.py), scored once the games are played.
+TUNE2 = ("2025-01-01", "2026-06-30")
+REPORT2_FROM = "2026-07-01"
+
+
+def round2():
+    gs = games()
+    tune = [g for g in gs if TUNE2[0] <= g["date"] <= TUNE2[1]]
+    rep_ = [g for g in gs if g["date"] >= REPORT2_FROM]
+    print(f"round 2: tune on {len(tune)} games ({TUNE2[0]} to {TUNE2[1]}), report on {len(rep_)} (from {REPORT2_FROM})")
+    rmse = lambda p, sub, k: math.sqrt(sum((p[g["id"]][k] - g["y"]) ** 2 for g in sub) / len(sub))
+    best = None
+    for hl in (None, 730, 365, 180):
+        for kt in (20, 40, 80, 160):
+            for kr in (20, 80, 10 ** 9):
+                p = run_additive(gs, kt, kr, hl)
+                e = rmse(p, tune, "M3")
+                if best is None or e < best[0]:
+                    best = (e, hl, kt, kr)
+    _, HL, KT, KR = best
+    print(f"tuned: half-life {HL} days, k_team {KT}, k_ref {'none' if KR == 10 ** 9 else KR}")
+    # the pull toward the competition average, by log score on the tuning window
+    best_l = None
+    for lam in (0.4, 0.6, 0.8, 1.0):
+        p = run_additive(gs, KT, KR, HL, lam)
+        s_ = score(tune, {g["id"]: p[g["id"]]["M3c"] for g in tune}, "M3c", lambda g: p[g["id"]]["_q"])
+        if best_l is None or s_["log_score"] > best_l[0]:
+            best_l = (s_["log_score"], lam)
+    LAM = best_l[1]
+    print(f"tuned: pull to the competition average lam = {LAM}")
+    p2 = run_additive(gs, KT, KR, HL, LAM)
+    p1 = run_additive(gs, 80, 5)            # round 1's frozen settings, for comparison
+    q2, q1 = (lambda g: p2[g["id"]]["_q"]), (lambda g: p1[g["id"]]["_q"])
+    rows = [score(rep_, {g["id"]: p1[g["id"]]["M0"] for g in rep_}, "M0 competition average", q1),
+            score(rep_, {g["id"]: p1[g["id"]]["M2"] for g in rep_}, "M2 teams, round 1", q1),
+            score(rep_, {g["id"]: p1[g["id"]]["M3"] for g in rep_}, "M3 + referee, round 1", q1),
+            score(rep_, {g["id"]: p2[g["id"]]["M2"] for g in rep_}, "M2 teams, round 2 weights", q2),
+            score(rep_, {g["id"]: p2[g["id"]]["M3"] for g in rep_}, "M3 + referee, round 2 weights", q2),
+            score(rep_, {g["id"]: p2[g["id"]]["M3c"] for g in rep_}, "M3 round 2, recalibrated", q2)]
+    base = rows[0]
+    print(f"\nreport window: {len(rep_)} games")
+    for s_ in rows:
+        print(f"  {s_['model']:32s} MAE {s_['mae']:.3f} RMSE {s_['rmse']:.3f} bias {s_['bias']:+.3f} R2 {100 * r2(s_, base):5.1f}% "
+              f"logS {s_['log_score']:.4f} B4.5 {s_['brier']['4.5']:.4f} cov80 {100 * s_['cover80']:.1f}%")
+    print("  calibration P(over 4.5), round 2 recalibrated: bucket games predicted observed")
+    for k, (n, pp, ob) in rows[-1]["calib45"].items():
+        print(f"    {k}: {n:4d} {pp:.2f} {ob:.2f}")
+    out = {"tuned": {"half_life_days": HL, "k_team": KT, "k_ref": None if KR == 10 ** 9 else KR, "lam": LAM},
+           "windows": {"tune": TUNE2, "report_from": REPORT2_FROM}, "report": rows}
+    (ROOT / "_uefa" / "validation_round2.json").write_text(json.dumps(out, indent=1), encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
-    main()
+    round2() if "--round2" in sys.argv else main()

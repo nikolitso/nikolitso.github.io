@@ -20,10 +20,10 @@ An independent, reproducible research resource on cards and referees in European
 | CR-02 | Overview and navigation | P1 | Blocked: decisions D1, D2 | D1, D2 |
 | CR-03 | Referee rankings and profiles | P1 | Blocked: decision D3; expected-cards needs CR-07 | D3, CR-07 |
 | CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
-| CR-05 | Match Centre and appointments | P1 | In progress: automatic refresh and appointment log ready for review; Match Centre pages not started | – |
+| CR-05 | Match Centre and appointments | P1 | Ready for review: automatic refresh and appointment log live; Match Centre pages (2,722) in batch 5 | – |
 | CR-06 | Competition and country analytics | P2 | Not started | – |
 | CR-07 | Research and model validation | P2 | In progress: rolling validation harness and first results ready for review (`_uefa/VALIDATION.md`) | – |
-| CR-08 | Private forecasting and performance archive | P2 | Not started | CR-07, CR-05 |
+| CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started | – |
 | CR-09 | SEO, accessibility and final QA | P2 | Not started | CR-02 to CR-06 |
 
 ## Completed work
@@ -92,6 +92,20 @@ An independent, reproducible research resource on cards and referees in European
   - The over/under probabilities are too confident.
 - **The site is unchanged.** The test supports the card index's shrinkage of 20.
 
+### Batch 5 (28 Nov 2026)
+
+- **CR-07 round 2:** tuned on Jan 2025 – Jun 2026, reported on 2026–27 (not a clean test; see `VALIDATION.md`).
+  - Settings chosen: no recency weighting, k_team 40, k_ref 20, a 20% pull to the competition average.
+  - R² 4.6%, the best log score and Brier, and much better calibration.
+- **CR-08:** `scripts/uefa_forecast.py`, model `m3c-r2-2026-11-28`.
+  - A pre-match prediction for every upcoming game, appended to the private archive whenever it changes. It is part of the 3-hourly refresh.
+  - The first rows are saved before the 8 Dec matchday, so they form the clean prospective test.
+- **CR-05 Match Centre:**
+  - 2,722 static match pages (`/matches/<date>-<home>-<away>/`) and a Matches tab with all upcoming games and the latest 150 results.
+  - Each page shows the fixture, the referee and when he was first seen named, the market balance (margin out), the settled cards by side and half, yellows and reds, fouls, every card event with whether it counts, and both clubs' records.
+  - Team, referee and appointment pages link to the match pages.
+  - Check: the 2025 final shows 6 cards, the coach's yellow marked not counted, total 5, the same as the settled data.
+
 ## Files modified in batch 1
 
 - `.github/workflows/card-odds.yml` (new)
@@ -133,4 +147,4 @@ An independent, reproducible research resource on cards and referees in European
 
 ## Next development step
 
-CR-07, second round: a recency weighting and probability recalibration, tuned on a longer validation window, plus separate yellow/red and home/away models. Then CR-05 Match Centre pages, using the appointment log. Adjusted team or referee figures go on the site only if they beat the teams model out of sample (D3).
+Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Then CR-06: competition pages. Separate yellow/red and home/away models remain open (CR-07). Adjusted figures go on the site only with your answer to D3.

@@ -103,3 +103,49 @@ This is a sensitivity check on the test window. It is reported here but was **no
 - **Recalibrate:** a recency weighting for the averages to remove the bias, and a dispersion or temperature fit for the over/under probabilities, both tuned on a longer validation window.
 - **Separate models** for yellows and reds, and for home and away cards (bivariate).
 - **No adjusted figure goes on the site** (decision D3) until it beats M2 out of sample.
+
+## Round 2 (28 Nov 2026): recency, recalibration and longer tuning
+
+`python scripts/uefa_validate.py --round2`, with results in `_uefa/validation_round2.json`.
+
+**Honesty note.** Round 1's test window (from 1 Jul 2025) has already been looked at. So round 2 tunes on 1 Jan 2025 – 30 Jun 2026 (1,159 games) and reports on the 2026–27 season (680 games). That season appeared in round 1's per-season breakdown, so these results are **not a clean test**. The clean test is prospective: the pre-match predictions saved since 28 Nov 2026 (below), scored once the games are played.
+
+### Settings chosen on the tuning window
+
+- **Recency weighting** (half-lives of 730, 365 and 180 days were tried): none chosen.
+- **Shrinkage:** k_team 40 and k_ref 20. With the longer window the referee shrinkage moves from 5 to 20, the card index's value.
+- **Pull toward the competition average:** 20% (λ = 0.8).
+
+### Results on 2026–27 (680 games)
+
+| Model | MAE | RMSE | Bias | R² vs M0 | Log score | Brier 4.5 | 80% interval coverage |
+|---|---|---|---|---|---|---|---|
+| M0 competition average | 1.786 | 2.207 | +0.36 | 0.0% | −2.1971 | 0.2451 | 86.8% |
+| M2 teams (round 1 settings) | 1.723 | 2.167 | +0.13 | 3.6% | −2.1770 | 0.2386 | 86.2% |
+| M3 + referee (round 1 settings) | 1.746 | 2.187 | +0.08 | 1.8% | −2.1845 | 0.2416 | 84.6% |
+| M2 teams (round 2 settings) | 1.720 | 2.167 | +0.11 | 3.6% | −2.1768 | 0.2389 | 85.7% |
+| M3 + referee (round 2 settings) | 1.720 | 2.162 | +0.09 | 4.0% | −2.1735 | 0.2385 | 85.0% |
+| **M3, round 2, recalibrated** | **1.719** | **2.156** | +0.14 | **4.6%** | **−2.1712** | **0.2378** | 85.7% |
+
+### Calibration of P(over 4.5), recalibrated model
+
+| Predicted | Games | Mean predicted | Observed |
+|---|---|---|---|
+| 0.1–0.2 | 15 | 0.17 | 0.07 |
+| 0.2–0.3 | 76 | 0.27 | 0.26 |
+| 0.3–0.4 | 149 | 0.35 | 0.41 |
+| 0.4–0.5 | 246 | 0.45 | 0.42 |
+| 0.5–0.6 | 171 | 0.54 | 0.52 |
+| 0.6–0.7 | 23 | 0.63 | 0.48 |
+
+### Findings
+
+- With the shrinkage that the longer window chose, the referee now adds a little: R² from 3.6% to 4.0%.
+- Pulling predictions toward the competition average fixes most of the over-confidence; the probabilities from 0.2 to 0.6 are now close.
+- Recency weighting did not help on the tuning window. A small over-prediction remains (+0.1 cards).
+
+### The model now in use (private)
+
+- `scripts/uefa_forecast.py`, model version `m3c-r2-2026-11-28`, predicts every upcoming game.
+- It runs in the 3-hourly refresh and appends to the private archive (BettingSignal `card-odds` branch, `forecasts/`) only when a prediction changes, never rewriting a row.
+- Nothing is published on the site (decision D3).
