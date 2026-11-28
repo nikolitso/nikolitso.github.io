@@ -924,7 +924,8 @@ function render() {
   $('#timing').innerHTML = b.map((v, i) => `<div class="row" title="${D.buckets[i]}: ${f2(v / (rs.length || 1))} cards per game"><span>${D.buckets[i]}</span><span class="track"><span class="fill" style="width:${100 * v / bt}%"></span></span><span class="v">${f2(v / (rs.length || 1))}</span></div>`).join('');
   // what drives the cards
   const pc = x => Math.round(100 * x) + '%', bandName = (i) => `${D.bands[i]}</td><td class="n">${D.bandChance[i]}</td><td class="n">${D.bandOdds[i]}`;
-  $('#drv-band tbody').innerHTML = D.bands.map((_, k) => { const xs = rs.filter(r => r[11] === k), n = xs.length; if (!n) return '';
+  // heavy favourite first (user, 28 Nov 2026)
+  $('#drv-band tbody').innerHTML = D.bands.map((_, k) => D.bands.length - 1 - k).map(k => { const xs = rs.filter(r => r[11] === k), n = xs.length; if (!n) return '';
     let f = 0, u = 0, um = 0, lv = 0, fm = 0; xs.forEach(r => { const fv = r[12] ? r[3] : r[4], dg = r[12] ? r[4] : r[3]; f += fv; u += dg; if (dg > fv) um++; else if (dg === fv) lv++; else fm++; });
     return `<tr><td>${bandName(k)}</td><td class="n">${n}</td><td class="n">${f1((f + u) / n)}</td><td class="n">${f2(f / n)}</td><td class="n">${f2(u / n)}</td><td class="n">${pc(um / n)}</td><td class="n">${pc(lv / n)}</td><td class="n">${pc(fm / n)}</td><td class="n">${pc(xs.filter(r => r[8] > 0).length / n)}</td></tr>`; }).join('');
   const sideRow = (label, xs, mine) => { const n = xs.length; if (!n) return ''; let m = 0, l = 0, o = 0; xs.forEach(r => { const [a, b] = mine(r); if (a > b) m++; else if (a === b) l++; else o++; });
@@ -1081,12 +1082,10 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </section>
 
 <section class="section" id="drivers"><div class="section-head"><h2>What drives the cards</h2></div>
-<p class="desc">Three things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the bookmaker margin taken out.</p>
+<p class="desc">Two things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the bookmaker margin taken out.</p>
 <div class="panel"><h3>How evenly matched</h3><p class="desc">Close games produce the most cards, and the underdog collects more of them. Red cards are a little rarer once the favourite's chance passes 70%.</p>
 <div class="scroll"><table id="drv-band"><thead><tr><th>Game</th><th class="n" title="The favourite's win chance, margin out">Chance</th><th class="n" title="The favourite's fair odds (1 / chance)">Odds</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Favourite</th><th class="n">Underdog</th><th class="n">Underdog more</th><th class="n">Level</th><th class="n">Favourite more</th><th class="n" title="Share of games with at least one red card">Red card</th></tr></thead><tbody></tbody></table></div></div>
-<div class="cols" style="margin-top:14px">
-<div class="panel"><h3>Which side gets more cards</h3><p class="desc">Share of games in which each side got more cards (yellow 1, red 2).</p>
-<div class="scroll"><table id="drv-side"><thead><tr><th></th><th class="n">More</th><th class="n">Level</th><th class="n">Other side more</th></tr></thead><tbody></tbody></table></div></div>
+<div style="margin-top:14px">
 <div class="panel"><h3>Two-legged ties</h3><p class="desc">Second legs by the first-leg score, from the second-leg hosts' side.</p>
 <div class="scroll"><table id="drv-legs"><thead><tr><th>Game</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody></tbody></table></div></div>
 </div></section>
