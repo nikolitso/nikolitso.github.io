@@ -565,7 +565,7 @@ def appt_card(ko, m, ref, by_ref, base, slugs):
     link = (f'<a href="{URL}{slugs[ref["id"]]}/">{esc(ref["name"])}</a>' if ref["id"] in slugs and rs else esc(ref["name"]))
     link += f' <span class="ctry">{esc(country(ref["id"]))}</span>' if country(ref["id"]) else ""
     facts = (f'<span>Games <b>{s["n"]}</b></span><span>Cards/game <b>{f1(s["avg"])}</b></span>'
-             f'<span>Index <b>{f2(s["index"])}</b></span><span>Over 4.5 <b>{pct(s["over"][4.5])}</b></span>') if s else \
+             f'<span>Over 4.5 <b>{pct(s["over"][4.5])}</b></span>') if s else \
         '<span>No UEFA main-competition games since 2024–25</span>'
     return f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {link}</p><div class="facts"><span>{when}</span>{facts}</div>{mk_html}</article>'
 
@@ -615,39 +615,11 @@ def team_games(rows):
     return out
 
 
-def country_stability(tg, min_games=60, draws=40):
-    """How much of a country's card index is more than chance: each country's team games split into two random halves,
-    the halves' indexes correlated across countries, averaged over a fixed set of draws (so every build gives one number)."""
-    import random
-    by = defaultdict(list)
-    for t in tg:
-        if t["country"]:
-            by[t["country"]].append(t)
-    big = [v for v in by.values() if len(v) >= min_games]
-    if len(big) < 8:
-        return None, len(big)
-    idx = lambda xs: sum(t["pts"] for t in xs) / sum(t["exp"] for t in xs)
-    rs = []
-    for seed in range(draws):
-        rnd = random.Random(seed)
-        xs, ys = [], []
-        for v in big:
-            v = v[:]
-            rnd.shuffle(v)
-            h = len(v) // 2
-            xs.append(idx(v[:h])); ys.append(idx(v[h:]))
-        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
-        sxy = sum((a - mx) * (b - my) for a, b in zip(xs, ys))
-        sxx = sum((a - mx) ** 2 for a in xs); syy = sum((b - my) ** 2 for b in ys)
-        rs.append(sxy / math.sqrt(sxx * syy) if sxx and syy else 0)
-    return sum(rs) / len(rs), len(big)
-
-
 COUNTRY_JS = r"""
 <script>
 (() => {
 const D = window.UEFA_C;
-let season = 'all', comp = 'main', minN = 30, sortKey = 'idx', sortDir = -1;
+let season = 'all', comp = 'main', minN = 30, sortKey = 'avg', sortDir = -1;
 const open = new Set();
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[2] !== 'QUAL' : r[2] === comp);
@@ -660,19 +632,17 @@ function agg(rs) {
   return {n, avg: p / n, exp: e / n, idx: e ? p / e : null, opp: o / n, tot: (p + o) / n, oidx: oe ? o / oe : null, fouls: fn ? f / fn : null, ofouls: ofn ? of / ofn : null, tfouls: tfn ? tf / tfn : null, yc: y / n, rc: 10 * rd / n,
           clubs: new Set(rs.map(r => r[1])).size};
 }
-const idxCell = x => `<b class="${x >= 1 ? 'idx-up' : 'idx-down'}">${f2(x)}</b>`;
-const pctTxt = x => x == null ? '–' : (x >= 1 ? '+' : '−') + Math.abs(Math.round(100 * (x - 1))) + '%';
 function render() {
   const rs = pick(), all = agg(rs) || {};
   const by = {}; rs.forEach(r => (by[r[0]] = by[r[0]] || []).push(r));
   const list = Object.entries(by).map(([c, xs]) => ({c: +c, xs, ...agg(xs)})).filter(x => x.n >= minN && D.c[x.c]);
   list.sort((x, y) => sortKey === 'name' ? sortDir * D.c[x.c].localeCompare(D.c[y.c]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
-  const ranked = [...list].sort((a, b) => b.idx - a.idx), hi = ranked[0], lo = ranked[ranked.length - 1];
+  const ranked = [...list].sort((a, b) => b.avg - a.avg), hi = ranked[0], lo = ranked[ranked.length - 1];
   $('#k-n').textContent = list.length; $('#k-g').textContent = all.n ? all.n.toLocaleString('en') : '0';
   $('#k-avg').textContent = f2(all.avg);
-  $('#k-hi').textContent = hi ? D.c[hi.c] : '–'; $('#k-his').textContent = hi ? `${pctTxt(hi.idx)} on expected · ${hi.n} games` : '';
-  $('#k-lo').textContent = lo ? D.c[lo.c] : '–'; $('#k-los').textContent = lo ? `${pctTxt(lo.idx)} on expected · ${lo.n} games` : '';
-  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.tot)}</td><td class="n">${idxCell(x.idx)}</td><td class="n">${f2(x.oidx)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${f1(x.ofouls)}</td><td class="n">${f1(x.tfouls)}</td>`;
+  $('#k-hi').textContent = hi ? D.c[hi.c] : '–'; $('#k-his').textContent = hi ? `${f2(hi.avg)} cards per game · ${hi.n} games` : '';
+  $('#k-lo').textContent = lo ? D.c[lo.c] : '–'; $('#k-los').textContent = lo ? `${f2(lo.avg)} cards per game · ${lo.n} games` : '';
+  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.tot)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${f1(x.ofouls)}</td><td class="n">${f1(x.tfouls)}</td>`;
   $('#ct tbody').innerHTML = list.map(x => {
     const isOpen = open.has(x.c);
     let h = `<tr class="crow" data-c="${x.c}"><td><button class="exp" aria-expanded="${isOpen}">${isOpen ? '▾' : '▸'} ${D.c[x.c]}</button></td><td class="n">${x.clubs}</td>${cells(x)}</tr>`;
@@ -705,11 +675,6 @@ def countries_page(rows, seasons, updated):
     data = {"c": ctys, "k": clubs, "comps": COMPS,
             "t": [[ci.get(t["country"], -1), ki[t["club"]], t["comp"], t["season"], t["pts"], r3(t["exp"]), t["opp"], r3(t["oexp"]),
                    t["fouls"], t["yc"], t["rc"], t["ofouls"]] for t in tg]}
-    stab, n_stab = country_stability(tg)
-    stab_txt = (f"Is a country's index more than chance? Split each country's team games into two random halves: the two halves' "
-                f"indexes correlate at {stab:.2f} across the {n_stab} countries with 60 or more team games (0 = pure chance, 1 = fully "
-                "repeatable). " + ("A real but partial pattern: read the bigger gaps, not the small ones." if stab >= .25 else
-                                   "Mostly chance: read the index with care.")) if stab is not None else ""
     season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
         '<button class="chip on" data-season="all">All seasons</button>'
     comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
@@ -722,13 +687,11 @@ def countries_page(rows, seasons, updated):
     head = (th("name", "Country", False) + th("clubs", "Clubs") + th("n", "Games", tip="Team games: one per club per match") +
             th("avg", "Cards for", tip="Cards the country's clubs got per game: yellow 1, red 2") +
             th("opp", "Cards against", tip="Cards their opponents got per game") + th("tot", "Total cards", tip="Cards for plus cards against, per game") +
-            th("idx", "Index", tip="Cards for divided by what an average team gets in the same spot") +
-            th("oidx", "Against index", tip="Cards against divided by what an average team gets in the same spot") +
             th("yc", "Yellow", tip="Yellow cards per game") +
             th("fouls", "Fouls for", tip="Fouls the country's clubs committed per game") +
             th("ofouls", "Fouls against", tip="Fouls their opponents committed per game") + th("tfouls", "Total fouls", tip="Fouls for plus fouls against, per game"))
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ctys)} countries · {len(clubs)} clubs</p><h2>Cards by club country</h2>
-<p class="lede">Do clubs from some countries pick up more cards in European games? Every club's cards in UEFA club competitions since 2024–25, grouped by the country it plays in, and set against what an average team gets in the same spot.</p></section>
+<p class="lede">Do clubs from some countries pick up more cards in European games? Every club's cards in UEFA club competitions since 2024–25, grouped by the country it plays in.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div>
 <div class="metric-grid">
@@ -739,14 +702,14 @@ def countries_page(rows, seasons, updated):
 </div></section>
 
 <section class="section"><div class="section-head"><h2>Countries</h2><label class="small muted">Min. team games <input id="minn" type="number" min="1" value="30" style="width:76px"></label></div>
-<p class="desc">Cards for = cards the country's clubs got; cards against = cards their opponents got; total = both. Index = cards for divided by what an average team would have got in the same games: same competition and season, home or away, favourite or underdog. 1.10 means 10% more cards than expected. Click a country to see its clubs.</p>
+<p class="desc">Cards for = cards the country's clubs got; cards against = cards their opponents got; total = both. Click a country to see its clubs.</p>
 <div class="scroll"><table id="ct"><thead><tr>{head}</tr></thead><tbody></tbody></table></div>
 <p class="note" id="ct-note"></p>
-<p class="note">{esc(stab_txt)}</p></section>
+</section>
 
 <section class="section method"><div class="section-head"><h2>How it is counted</h2></div>
 <p>Cards follow the same rule as the rest of this section: a yellow counts 1, a red 2, a second yellow only as its red (so 3 at most per player), only cards to players on the pitch, and only in the 90 minutes plus stoppage time. Extra time and cards after the final whistle are left out.</p>
-<p>A club's country is the country its league is in. The index compares a country's cards with every team game in the data: the average cards for a team in the same competition and season, at home or away, as the favourite or the underdog (from the market's closing odds, from team ratings where there are none). That matters because clubs from the bigger leagues are usually favourites, and favourites get fewer cards. Fouls for are the fouls a country's clubs committed, fouls against those their opponents committed. Cards against and the against index show whether a country's clubs draw cards from the other side.</p>
+<p>A club's country is the country its league is in. Raw cards per game do not allow for the games a country's clubs play: clubs from the bigger leagues are usually favourites, and favourites get fewer cards (see How evenly matched on the overview). Fouls for are the fouls a country's clubs committed, fouls against those their opponents committed. Cards against shows whether a country's clubs draw cards from the other side.</p>
 <p>Small samples swing a lot: the default view shows countries with 30 or more team games, and the minimum can be changed above the table.</p></section>"""
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
     return write("countries", page(path=URL + "countries/", title="Cards by Club Country – UEFA Referees",
@@ -941,7 +904,7 @@ function render() {
   const by = {}; rs.forEach(r => (by[r[2]] = by[r[2]] || []).push(r));
   let list = Object.entries(by).map(([i, xs]) => ({i: +i, ...agg(xs)})).filter(x => x.n >= minN);
   list.sort((x, y) => sortKey === 'name' ? sortDir * D.refs[x.i][0].localeCompare(D.refs[y.i][0]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
-  $('#rank tbody').innerHTML = list.map(x => `<tr><td><a href="${D.url}${D.refs[x.i][1]}/">${D.refs[x.i][0]}</a>${D.refs[x.i][2] ? ` <span class="ctry">${D.refs[x.i][2]}</span>` : ''}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td><td class="n"><b class="${x.idx >= 1 ? 'idx-up' : 'idx-down'}">${f2(x.idx)}</b></td></tr>`).join('') || '<tr><td colspan="12" class="muted">No referee has that many games in this selection.</td></tr>';
+  $('#rank tbody').innerHTML = list.map(x => `<tr><td><a href="${D.url}${D.refs[x.i][1]}/">${D.refs[x.i][0]}</a>${D.refs[x.i][2] ? ` <span class="ctry">${D.refs[x.i][2]}</span>` : ''}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td></tr>`).join('') || '<tr><td colspan="11" class="muted">No referee has that many games in this selection.</td></tr>';
   $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'main competitions and qualifying' : comp === 'main' ? 'main competitions' : C[comp]}`;
   document.querySelectorAll('#rank th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
   // competitions
@@ -956,7 +919,7 @@ function render() {
   const pc = x => Math.round(100 * x) + '%', bandName = (i) => D.bands[i] + ' (' + D.bandLabels[i] + ')';
   $('#drv-band tbody').innerHTML = D.bands.map((_, k) => { const xs = rs.filter(r => r[11] === k), n = xs.length; if (!n) return '';
     let f = 0, u = 0, um = 0, lv = 0, fm = 0; xs.forEach(r => { const fv = r[12] ? r[3] : r[4], dg = r[12] ? r[4] : r[3]; f += fv; u += dg; if (dg > fv) um++; else if (dg === fv) lv++; else fm++; });
-    return `<tr><td>${bandName(k)}</td><td class="n">${n}</td><td class="n">${f1((f + u) / n)}</td><td class="n">${f2(f / n)}</td><td class="n">${f2(u / n)}</td><td class="n">${pc(um / n)}</td><td class="n">${pc(lv / n)}</td><td class="n">${pc(fm / n)}</td></tr>`; }).join('');
+    return `<tr><td>${bandName(k)}</td><td class="n">${n}</td><td class="n">${f1((f + u) / n)}</td><td class="n">${f2(f / n)}</td><td class="n">${f2(u / n)}</td><td class="n">${pc(um / n)}</td><td class="n">${pc(lv / n)}</td><td class="n">${pc(fm / n)}</td><td class="n">${pc(xs.filter(r => r[8] > 0).length / n)}</td></tr>`; }).join('');
   const sideRow = (label, xs, mine) => { const n = xs.length; if (!n) return ''; let m = 0, l = 0, o = 0; xs.forEach(r => { const [a, b] = mine(r); if (a > b) m++; else if (a === b) l++; else o++; });
     return `<tr><td>${label}</td><td class="n">${pc(m / n)}</td><td class="n">${pc(l / n)}</td><td class="n">${pc(o / n)}</td></tr>`; };
   $('#drv-side tbody').innerHTML = sideRow('Home side', rs, r => [r[3], r[4]]) + sideRow('Underdog', rs, r => r[12] ? [r[4], r[3]] : [r[3], r[4]]);
@@ -973,14 +936,29 @@ function render() {
     return `<tr><td>${nm}</td><td class="n">${xs.length}</td><td class="n">${Math.round(100 * xs.filter(r => r[8] > 0).length / xs.length)}%</td><td class="n">${f2(xs.reduce((t, r) => t + r[8], 0) / xs.length)}</td></tr>`; }).join('');
   const byC = {}; rs.forEach(r => { const c = D.refs[r[2]][2] || '?'; (byC[c] = byC[c] || []).push(r); });
   $('#pat-country tbody').innerHTML = Object.entries(byC).filter(([c, xs]) => c !== '?' && xs.length >= 15).sort((a, b) => b[1].length - a[1].length).map(([c, xs]) => {
-    const a = agg(xs); return `<tr><td>${c}</td><td class="n">${new Set(xs.map(r => r[2])).size}</td><td class="n">${xs.length}</td><td class="n">${f1(a.avg)}</td><td class="n"><b class="${a.idx >= 1 ? 'idx-up' : 'idx-down'}">${f2(a.idx)}</b></td></tr>`; }).join('') ||
-    '<tr><td colspan="5" class="muted">No country has 15 games in this selection.</td></tr>';
+    const a = agg(xs); return `<tr><td>${c}</td><td class="n">${new Set(xs.map(r => r[2])).size}</td><td class="n">${xs.length}</td><td class="n">${f1(a.avg)}</td></tr>`; }).join('') ||
+    '<tr><td colspan="4" class="muted">No country has 15 games in this selection.</td></tr>';
   const hb = [[], [], [], [], []]; rs.forEach(r => hb[Math.min(r[5], 4)].push(r[6]));
   $('#pat-halves tbody').innerHTML = hb.map((xs, k) => xs.length ? `<tr><td>${k === 4 ? '4 or more' : k} card${k === 1 ? '' : 's'}</td><td class="n">${xs.length}</td><td class="n">${f2(xs.reduce((t, v) => t + v, 0) / xs.length)}</td></tr>` : '').join('');
   { const n = rs.length, mx = rs.reduce((t, r) => t + r[5], 0) / (n || 1), my = rs.reduce((t, r) => t + r[6], 0) / (n || 1);
     let sxy = 0, sxx = 0, syy = 0; rs.forEach(r => { sxy += (r[5] - mx) * (r[6] - my); sxx += (r[5] - mx) ** 2; syy += (r[6] - my) ** 2; });
     const c = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
     $('#pat-halves-note').textContent = n ? `Correlation between first-half and second-half cards: ${c.toFixed(2)} (0 = none). A busy first half says almost nothing about the second.` : ''; }
+  // strict and lenient referees: does a low-card referee produce more games level on cards?
+  { const byR = {}; rs.forEach(r => (byR[r[2]] = byR[r[2]] || []).push(r));
+    const grp = [[], [], []], nref = [0, 0, 0];
+    Object.values(byR).forEach(xs => { if (xs.length < 8) return; const a = agg(xs), x = a.avg / a.exp, g = x < .9 ? 0 : x <= 1.1 ? 1 : 2; grp[g].push(...xs); nref[g]++; });
+    $('#pat-strict tbody').innerHTML = ['Lenient (10%+ fewer cards than average)', 'Middle (within 10%)', 'Strict (10%+ more cards than average)'].map((lb, g) => { const xs = grp[g], n = xs.length; if (!n) return '';
+      return `<tr><td>${lb}</td><td class="n">${nref[g]}</td><td class="n">${n}</td><td class="n">${f1(xs.reduce((t, r) => t + r[3] + r[4], 0) / n)}</td><td class="n">${pc(xs.filter(r => r[3] === r[4]).length / n)}</td></tr>`; }).join('') ||
+      '<tr><td colspan="5" class="muted">No referee has 8 games in this selection.</td></tr>'; }
+  // same-country games against other knockout games
+  { const ko = r => r[15] >= 8 && r[15] <= 12;
+    const row = (lb, xs) => { const n = xs.length; if (!n) return ''; const x = rel(xs);
+      return `<tr><td>${lb}</td><td class="n">${n}</td><td class="n">${f1(xs.reduce((t, r) => t + r[3] + r[4], 0) / n)}</td><td class="n">${x == null ? '–' : (x >= 1 ? '+' : '−') + Math.abs(Math.round(100 * (x - 1))) + '%'}</td><td class="n">${pc(xs.filter(r => r[8] > 0).length / n)}</td></tr>`; };
+    $('#pat-same tbody').innerHTML = (row('Same-country games', rs.filter(r => r[17] === 1)) + row('Other knockout games', rs.filter(r => r[17] !== 1 && ko(r))) + row('All other games', rs.filter(r => r[17] !== 1))) ||
+      '<tr><td colspan="5" class="muted">No games in this selection.</td></tr>';
+    const n = rs.filter(r => r[17] === 1).length;
+    $('#pat-same-note').textContent = n ? (n < 40 ? `Only ${n} same-country game${n === 1 ? '' : 's'} in this selection: too few to call a pattern either way.` : '') : 'No same-country games in this selection: clubs from one country cannot meet before the knockout rounds.'; }
   // seasons trend
   $('#trend tbody').innerHTML = D.seasons.map(s => { const x = agg(D.m.filter(r => r[1] === s && inComp(r))); return x ? `<tr><td>${s.replace('-', '–')}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td></tr>` : ''; }).join('');
 }
@@ -1014,9 +992,10 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
         "url": URL, "seasons": seasons, "buckets": BUCKETS,
         "refs": [[names[r], slugs[r], country(r)] for r in ref_ids],
         # comp, season, referee, home cards, away cards, 1st half, 2nd half, yellows, reds, fouls, quarter-hours,
-        # mismatch band, home side favourite (1/0), leg (0 none, 1, 2), second-leg home lead (1, 0, -1 or null), stage, competition entered (qualifying split)
+        # mismatch band, home side favourite (1/0), leg (0 none, 1, 2), second-leg home lead (1, 0, -1 or null), stage, competition entered (qualifying split), same-country game (1/0)
         "m": [[r["comp"], r["season"], idx[r["ref_id"]], r["hp"], r["ap"], r["p1"], r["p2"], r["yc"], r["rc"], r["fouls"], r["b"],
-               r["band"], 1 if r["fav"] == "h" else 0, r["leg"], r["tie"], r["stage_code"], r["comp_from"]] for r in rows],
+               r["band"], 1 if r["fav"] == "h" else 0, r["leg"], r["tie"], r["stage_code"], r["comp_from"],
+               1 if r["sides"]["h"]["country"] and r["sides"]["h"]["country"] == r["sides"]["a"]["country"] else 0] for r in rows],
         "bands": BANDS, "bandLabels": BAND_LABELS, "stages": STAGES, "shrink": SHRINK,
     }
     announced = [(ko, m, ref) for ko, m, ref in upcoming if ref][:6]
@@ -1052,8 +1031,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <section class="section"><div class="section-head"><h2>Upcoming appointments</h2><a class="small" href="{URL}appointments/">All appointments →</a></div><div class="appt">{appt}</div></section>
 
 <section class="section" id="rankings"><div class="section-head"><h2>Referee rankings</h2><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div>
-<p class="desc">Cards per game count a yellow as 1 and a red as 2. The index compares each referee with the average game in the same competitions and seasons (1.00 = average), pulled toward 1.00 for short records. Click a heading to sort.</p>
-<div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th><th class="n sort" data-k="idx">Index</th></tr></thead><tbody></tbody></table></div>
+<p class="desc">Cards per game count a yellow as 1 and a red as 2.Click a heading to sort.</p>
+<div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="rank-note"></p></section>
 
 <section class="section"><div class="section-head"><h2>Competition comparison</h2></div>
@@ -1061,8 +1040,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 
 <section class="section" id="drivers"><div class="section-head"><h2>What drives the cards</h2></div>
 <p class="desc">Three things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the bookmaker margin taken out.</p>
-<div class="panel"><h3>How evenly matched</h3><p class="desc">Close games produce the most cards, and the underdog collects more of them.</p>
-<div class="scroll"><table id="drv-band"><thead><tr><th>Game</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Favourite</th><th class="n">Underdog</th><th class="n">Underdog more</th><th class="n">Level</th><th class="n">Favourite more</th></tr></thead><tbody></tbody></table></div></div>
+<div class="panel"><h3>How evenly matched</h3><p class="desc">Close games produce the most cards, and the underdog collects more of them. Red cards are about as common in every band except the heavy-favourite games, where they are rarest.</p>
+<div class="scroll"><table id="drv-band"><thead><tr><th>Game</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Favourite</th><th class="n">Underdog</th><th class="n">Underdog more</th><th class="n">Level</th><th class="n">Favourite more</th><th class="n" title="Share of games with at least one red card">Red card</th></tr></thead><tbody></tbody></table></div></div>
 <div class="cols" style="margin-top:14px">
 <div class="panel"><h3>Which side gets more cards</h3><p class="desc">Share of games in which each side got more cards (yellow 1, red 2).</p>
 <div class="scroll"><table id="drv-side"><thead><tr><th></th><th class="n">More</th><th class="n">Level</th><th class="n">Other side more</th></tr></thead><tbody></tbody></table></div></div>
@@ -1071,7 +1050,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div></section>
 
 <section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
-<p class="desc">Four more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
+<p class="desc">Six more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
 <div class="scroll"><table id="pat-stage"><thead><tr><th>Stage</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th></tr></thead><tbody></tbody></table></div></div>
@@ -1080,11 +1059,19 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <p class="note">{red_note}</p></div>
 </div>
 <div class="cols" style="margin-top:14px">
-<div class="panel"><h3>By the referee's country</h3><p class="desc">Card index of each association's referees together (1.00 = average), countries with 15 or more games in this selection.</p>
-<div class="scroll"><table id="pat-country"><thead><tr><th>Country</th><th class="n">Referees</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Index</th></tr></thead><tbody></tbody></table></div></div>
+<div class="panel"><h3>By the referee's country</h3><p class="desc">Cards per game of each association's referees together, countries with 15 or more games in this selection.</p>
+<div class="scroll"><table id="pat-country"><thead><tr><th>Country</th><th class="n">Referees</th><th class="n">Games</th><th class="n">Cards/g</th></tr></thead><tbody></tbody></table></div></div>
 <div class="panel"><h3>Do early cards mean more later?</h3><p class="desc">Second-half cards per game by the number of first-half cards.</p>
 <div class="scroll"><table id="pat-halves"><thead><tr><th>First half</th><th class="n">Games</th><th class="n">Second half</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="pat-halves-note"></p></div>
+</div>
+<div class="cols" style="margin-top:14px">
+<div class="panel"><h3>Strict and lenient referees</h3><p class="desc">Referees with 8 or more games in this selection, grouped by how many cards they show against the average game in the same competitions and seasons, and how often their games ended level on cards (both sides the same count).</p>
+<div class="scroll"><table id="pat-strict"><thead><tr><th>Referees</th><th class="n">Refs</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Level</th></tr></thead><tbody></tbody></table></div>
+<p class="note">Fewer cards make a level count more likely on their own (0–0, 1–1), so this is partly arithmetic: it matters for bets on which side gets more cards.</p></div>
+<div class="panel"><h3>Same-country games</h3><p class="desc">Two clubs from one country meeting in Europe, the nearest thing to a derby here, against other games. v average compares with the average game in the same competition and season.</p>
+<div class="scroll"><table id="pat-same"><thead><tr><th>Games</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th><th class="n">Red card</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="pat-same-note"></p></div>
 </div></section>
 
 <section class="section"><div class="section-head"><h2>Statistics and trends</h2></div><div class="cols">
