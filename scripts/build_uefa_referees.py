@@ -174,11 +174,13 @@ ELO_HOME, ELO_K = 60, 30
 # How evenly matched: the favourite's win chance from the betting market, margin removed (user, 28 Nov 2026: "I want
 # betting odds"). Past games: collected average closing odds (_uefa/market.json, scripts/uefa_market_match.py); later
 # games: the last pre-match read of the offer feed (_uefa/market_upcoming.json, scripts/uefa_superbet.py). Tested on
-# 1,313 games: 4.6 cards a game under 55%, 3.4 at 75% or more. The Elo ratings below only pick the favourite of a game
+# 1,313 games: 4.6 cards a game under 50%, 3.4 at 80% or more (10-point bands, user 28 Nov 2026: "Heavy favourite
+# chances 80%+ odds up to 1.25 and so on"). The Elo ratings below only pick the favourite of a game
 # with no odds; such a game is left out of the bands.
 BANDS = ["Toss-up", "Narrow favourite", "Favourite", "Clear favourite", "Heavy favourite"]
-BAND_LABELS = ["favourite above 2.22", "1.82–2.22", "1.54–1.82", "1.33–1.54", "1.33 or shorter"]   # the favourite's fair odds (1 / win chance)
-BAND_EDGES = (.45, .55, .65, .75)                     # the favourite's win chance
+BAND_CHANCE = ["under 50%", "50–60%", "60–70%", "70–80%", "80%+"]                       # the favourite's win chance
+BAND_ODDS = ["over 2.00", "1.67–2.00", "1.43–1.67", "1.25–1.43", "up to 1.25"]        # the same as fair odds (1 / win chance)
+BAND_EDGES = (.5, .6, .7, .8)                     # the favourite's win chance
 MARKET = ROOT / "_uefa" / "market.json"
 MARKET_UPCOMING = ROOT / "_uefa" / "market_upcoming.json"
 TIE_STATES = {1: "Home side leading", 0: "Level", -1: "Home side trailing"}
@@ -718,7 +720,7 @@ def countries_page(rows, seasons, updated):
                                         "Champions League, Europa League and Conference League, set against what an average team gets."))
 
 
-SITUATIONS = [("Evenly matched (favourite at 1.82 or longer)", lambda r: r["band"] is not None and r["band"] <= 1),
+SITUATIONS = [("Evenly matched (favourite under 60%, odds over 1.67)", lambda r: r["band"] is not None and r["band"] <= 1),
               ("Clear favourite (65% or more)", lambda r: r["band"] is not None and r["band"] >= 3),
               ("First legs", lambda r: r["leg"] == 1),
               ("Second legs", lambda r: r["leg"] == 2)]
@@ -916,7 +918,7 @@ function render() {
   const b = [0, 0, 0, 0, 0, 0]; rs.forEach(r => r[10].forEach((v, i) => b[i] += v)); const bt = Math.max(...b, 1);
   $('#timing').innerHTML = b.map((v, i) => `<div class="row" title="${D.buckets[i]}: ${f2(v / (rs.length || 1))} cards per game"><span>${D.buckets[i]}</span><span class="track"><span class="fill" style="width:${100 * v / bt}%"></span></span><span class="v">${f2(v / (rs.length || 1))}</span></div>`).join('');
   // what drives the cards
-  const pc = x => Math.round(100 * x) + '%', bandName = (i) => D.bands[i] + ' (' + D.bandLabels[i] + ')';
+  const pc = x => Math.round(100 * x) + '%', bandName = (i) => `${D.bands[i]}</td><td class="n">${D.bandChance[i]}</td><td class="n">${D.bandOdds[i]}`;
   $('#drv-band tbody').innerHTML = D.bands.map((_, k) => { const xs = rs.filter(r => r[11] === k), n = xs.length; if (!n) return '';
     let f = 0, u = 0, um = 0, lv = 0, fm = 0; xs.forEach(r => { const fv = r[12] ? r[3] : r[4], dg = r[12] ? r[4] : r[3]; f += fv; u += dg; if (dg > fv) um++; else if (dg === fv) lv++; else fm++; });
     return `<tr><td>${bandName(k)}</td><td class="n">${n}</td><td class="n">${f1((f + u) / n)}</td><td class="n">${f2(f / n)}</td><td class="n">${f2(u / n)}</td><td class="n">${pc(um / n)}</td><td class="n">${pc(lv / n)}</td><td class="n">${pc(fm / n)}</td><td class="n">${pc(xs.filter(r => r[8] > 0).length / n)}</td></tr>`; }).join('');
@@ -996,7 +998,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
         "m": [[r["comp"], r["season"], idx[r["ref_id"]], r["hp"], r["ap"], r["p1"], r["p2"], r["yc"], r["rc"], r["fouls"], r["b"],
                r["band"], 1 if r["fav"] == "h" else 0, r["leg"], r["tie"], r["stage_code"], r["comp_from"],
                1 if r["sides"]["h"]["country"] and r["sides"]["h"]["country"] == r["sides"]["a"]["country"] else 0] for r in rows],
-        "bands": BANDS, "bandLabels": BAND_LABELS, "stages": STAGES, "shrink": SHRINK,
+        "bands": BANDS, "bandChance": BAND_CHANCE, "bandOdds": BAND_ODDS, "stages": STAGES, "shrink": SHRINK,
     }
     announced = [(ko, m, ref) for ko, m, ref in upcoming if ref][:6]
     appt = "".join(appt_card(ko, m, ref, by_ref, base, slugs) for ko, m, ref in announced)
@@ -1040,8 +1042,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 
 <section class="section" id="drivers"><div class="section-head"><h2>What drives the cards</h2></div>
 <p class="desc">Three things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the bookmaker margin taken out.</p>
-<div class="panel"><h3>How evenly matched</h3><p class="desc">Close games produce the most cards, and the underdog collects more of them. Red cards are about as common in every band except the heavy-favourite games, where they are rarest.</p>
-<div class="scroll"><table id="drv-band"><thead><tr><th>Game</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Favourite</th><th class="n">Underdog</th><th class="n">Underdog more</th><th class="n">Level</th><th class="n">Favourite more</th><th class="n" title="Share of games with at least one red card">Red card</th></tr></thead><tbody></tbody></table></div></div>
+<div class="panel"><h3>How evenly matched</h3><p class="desc">Close games produce the most cards, and the underdog collects more of them. Red cards are a little rarer once the favourite's chance passes 70%.</p>
+<div class="scroll"><table id="drv-band"><thead><tr><th>Game</th><th class="n" title="The favourite's win chance, margin out">Chance</th><th class="n" title="The favourite's fair odds (1 / chance)">Odds</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Favourite</th><th class="n">Underdog</th><th class="n">Underdog more</th><th class="n">Level</th><th class="n">Favourite more</th><th class="n" title="Share of games with at least one red card">Red card</th></tr></thead><tbody></tbody></table></div></div>
 <div class="cols" style="margin-top:14px">
 <div class="panel"><h3>Which side gets more cards</h3><p class="desc">Share of games in which each side got more cards (yellow 1, red 2).</p>
 <div class="scroll"><table id="drv-side"><thead><tr><th></th><th class="n">More</th><th class="n">Level</th><th class="n">Other side more</th></tr></thead><tbody></tbody></table></div></div>
@@ -1084,7 +1086,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The dashboard shows the main competitions unless Qualifying or Everything is chosen; referee profiles include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
 <h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the exact time of each substitution. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows)} games, {excluded} card{'s' if excluded != 1 else ''} to non-players {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
 <h3>The card index</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee's games are compared with the average game in the same competition and season. The index is the referee's cards divided by that average, after adding {SHRINK} average games to every record: a referee with few games sits close to 1.00 until their own games say otherwise. The {SHRINK} is set by a test: every game was predicted from the referee's earlier games only, and {SHRINK} gave the smallest errors. The same test shows how little a referee's record adds: predictions using it were only about 1% better than using the competition average alone. Above 1.00 means more cards than expected, below means fewer.</p>
-<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's fair odds (margin out) place the game in a band, from a toss-up (favourite above 2.22) to a heavy favourite (1.33 or shorter). Games still to be played use the latest pre-match odds. Market odds cover {mk_n} of the {len(rows)} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
+<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's fair odds (margin out) place the game in a band, in 10-point steps of the favourite's win chance, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n} of the {len(rows)} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
 <h3>Data</h3><p>Match data from the Opta feed: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
 </section>
 <p class="foot">Updated {updated} · {len(rows)} games, {total_pts} counted cards · Data: Opta match feed.</p>"""
