@@ -17,8 +17,8 @@ An independent, reproducible research resource on cards and referees in European
 |---|---|---|---|---|
 | CR-00 | Repository and methodology audit | P0 | Completed (28 Nov 2026) | – |
 | CR-01 | Historical card odds collection | P0 | Completed (live since 28 Nov 2026, hourly; first run passed) | – |
-| CR-02 | Overview and navigation | P1 | Blocked: decisions D1, D2 | D1, D2 |
-| CR-03 | Referee rankings and profiles | P1 | Blocked: decision D3; expected-cards needs CR-07 | D3, CR-07 |
+| CR-02 | Overview and navigation | P1 | Completed: D1 keeps the overview as is; D2 search added | – |
+| CR-03 | Referee rankings and profiles | P1 | Completed for now: raw figures only (D3); search added (D2) | – |
 | CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
 | CR-05 | Match Centre and appointments | P1 | Ready for review: automatic refresh and appointment log live; Match Centre pages (2,722) in batch 5 | – |
 | CR-06 | Competition and country analytics | P2 | Not started | – |
@@ -106,6 +106,12 @@ An independent, reproducible research resource on cards and referees in European
   - Team, referee and appointment pages link to the match pages.
   - Check: the 2025 final shows 6 cards, the coach's yellow marked not counted, total 5, the same as the settled data.
 
+### Batch 6 (28 Nov 2026)
+
+- **D2:** a search box (referee name or country, accents ignored) above the Referees Rankings table.
+- **D5:** the upcoming-odds reader moved to the private repo; the public file is removed and the refresh workflow runs it from BettingSignal.
+- Decisions D1–D7 recorded.
+
 ## Files modified in batch 1
 
 - `.github/workflows/card-odds.yml` (new)
@@ -135,15 +141,15 @@ An independent, reproducible research resource on cards and referees in European
 - **Fouls:** missing for 68% of qualifying games.
 - **Scheduled task (6 Dec, Champions League appointments):** its prompt still uses the old address. The update was blocked by the permission check, so the user must paste the new prompt or allow the update.
 
-## Decisions requiring input
+## Decisions (answered 28 Nov 2026)
 
-- **D1. Overview content.** The brief wants a dashboard with coverage indicators, upcoming appointments and a competition overview. On 28 Nov you removed the tiles, Upcoming appointments and Competition comparison from the overview. Keep your removal, or bring back a compact dashboard?
-- **D2. Referees section.** The brief wants a Referees section with search. On 28 Nov you removed the Referees list page and renamed Rankings to Referees Rankings. Add a name search box to Referees Rankings instead of a separate page?
-- **D3. Adjusted Card Index columns.** The brief prioritises adjusted measures in the rankings. You removed the Index columns from every table on 28 Nov. Show "Expected" and "Observed − expected" as card counts instead of an index, or keep raw only?
-- **D4. Card-odds sources.** The free feed gives about one day of card prices before kick-off and no prices before the referee is named. A paid odds API would add more books and longer histories, at a monthly cost. Stay free-only for now?
-- **D5. The public upcoming-odds script** names the book in its file name. Move it to the private repo?
-- **D6. Opta key as a repository secret.** Done 28 Nov 2026, on your OK.
-- **D7. The two scheduled Claude tasks for the 6 and 8 Dec appointments** would duplicate the automatic refresh, and open PRs that conflict with it. Disable them once the refresh has run on Actions?
+- **D1. Overview:** keep it as it is, with no dashboard tiles or appointments block.
+- **D2. Referee search:** a name or country search box above the Referees Rankings table (done in batch 6).
+- **D3. Adjusted figures:** raw numbers only on the site. Adjusted figures and predictions stay private.
+- **D4. Card-odds sources:** the free source only for now; revisit if the research needs more.
+- **D5. Upcoming-odds script:** moved to the private repo (`cards-referees/upcoming_odds.py`); the refresh runs it from there (batch 6). The old file is still in this public repo's git history.
+- **D6. Opta key secret:** added.
+- **D7. Scheduled Claude appointment tasks:** disabled.
 
 ## Next development step
 

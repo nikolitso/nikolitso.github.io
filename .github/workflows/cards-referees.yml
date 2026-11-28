@@ -36,9 +36,14 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python -u scripts/uefa_refresh.py
       - name: Market chances for upcoming games
+        # the reader lives in the private repo (decision D5, 28 Nov 2026: no book named in public code)
         env:
+          TOKEN: ${{ secrets.SITES_TOKEN }}
           PYTHONIOENCODING: utf-8
-        run: python -u scripts/uefa_superbet.py || echo "market chances not refreshed this run"
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${TOKEN}@github.com/nikolitso/BettingSignal.git" _bs
+          (cd _bs && git sparse-checkout set cards-referees)
+          python -u _bs/cards-referees/upcoming_odds.py "$PWD" || echo "market chances not refreshed this run"
       - name: Build
         env:
           PYTHONIOENCODING: utf-8

@@ -183,7 +183,7 @@ ELO_SEED = {"UCL": 1650, "UEL": 1550, "UECL": 1450}   # a club's first rating, b
 ELO_HOME, ELO_K = 60, 30
 # How evenly matched: the favourite's win chance from the betting market, margin removed (user, 28 Nov 2026: "I want
 # betting odds"). Past games: collected average closing odds (_uefa/market.json, scripts/uefa_market_match.py); later
-# games: the last pre-match read of the offer feed (_uefa/market_upcoming.json, scripts/uefa_superbet.py). Tested on
+# games: the last pre-match read of the offer feed (_uefa/market_upcoming.json, written by the private repo's cards-referees/upcoming_odds.py). Tested on
 # 1,313 games: 4.6 cards a game under 50%, 3.4 at 80% or more (10-point bands, user 28 Nov 2026: "Heavy favourite
 # chances 80%+ odds up to 1.25 and so on"). The Elo ratings below only pick the favourite of a game
 # with no odds; such a game is left out of the bands.
@@ -1239,7 +1239,8 @@ DASH_JS = r"""
 <script>
 (() => {
 const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League', QUAL:'Qualifying'};
-let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
+let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1, query = '';
+const fold = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 // one script for the overview and the rankings page: a missing element takes writes and listeners silently
 const NONE = {set textContent(v) {}, set innerHTML(v) {}, addEventListener() {}};
 const $ = s => document.querySelector(s) || NONE, f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
@@ -1260,9 +1261,10 @@ function render() {
   $('#k-fs').textContent = a.n && a.fouls ? `one card every ${f1(a.fouls / (a.yc + a.rc))} fouls` : '';
   // rankings
   const by = {}; rs.forEach(r => (by[r[2]] = by[r[2]] || []).push(r));
-  let list = Object.entries(by).map(([i, xs]) => ({i: +i, ...agg(xs)})).filter(x => x.n >= minN);
+  const qq = fold(query);
+  let list = Object.entries(by).map(([i, xs]) => ({i: +i, ...agg(xs)})).filter(x => x.n >= minN && (!qq || fold(D.refs[x.i][0] + ' ' + (D.refs[x.i][2] || '')).includes(qq)));
   list.sort((x, y) => sortKey === 'name' ? sortDir * D.refs[x.i][0].localeCompare(D.refs[y.i][0]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
-  $('#rank tbody').innerHTML = list.map(x => `<tr><td><a href="${D.url}${D.refs[x.i][1]}/">${D.refs[x.i][0]}</a>${D.refs[x.i][2] ? ` <span class="ctry">${D.refs[x.i][2]}</span>` : ''}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td></tr>`).join('') || '<tr><td colspan="11" class="muted">No referee has that many games in this selection.</td></tr>';
+  $('#rank tbody').innerHTML = list.map(x => `<tr><td><a href="${D.url}${D.refs[x.i][1]}/">${D.refs[x.i][0]}</a>${D.refs[x.i][2] ? ` <span class="ctry">${D.refs[x.i][2]}</span>` : ''}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${Math.round(100 * x.o45)}%</td></tr>`).join('') || `<tr><td colspan="11" class="muted">${qq ? 'No referee matches that search in this selection.' : 'No referee has that many games in this selection.'}</td></tr>`;
   $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'main competitions and qualifying' : comp === 'main' ? 'main competitions' : C[comp]}`;
   document.querySelectorAll('#rank th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
   // competitions
@@ -1325,6 +1327,8 @@ function render() {
 document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('click', () => { season = b.dataset.season; document.querySelectorAll('[data-season]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 $('#minn').addEventListener('input', e => { minN = Math.max(1, +e.target.value || 1); render(); });
+// referee search (user, 28 Nov 2026, D2): name or country, accents ignored
+$('#q').addEventListener('input', e => { query = e.target.value; render(); });
 document.querySelectorAll('#rank th.sort').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === 'name' ? 1 : -1); sortKey = k; render(); }));
 // every table on the page sorts by a click on any heading (user, 28 Nov 2026); the choice survives a filter change
 const SORT = new Map();
@@ -1476,7 +1480,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div></section>
 
-<section class="section" id="rankings"><div class="section-head"><h2>Referee rankings</h2><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div>
+<section class="section" id="rankings"><div class="section-head"><h2>Referee rankings</h2><div class="controls" style="margin:0"><input id="q" type="search" placeholder="Search a referee or country" aria-label="Search referees"><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div></div>
 <p class="desc">Cards per game count a yellow as 1 and a red as 2. Click a heading to sort.</p>
 <div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="rank-note"></p></section>
