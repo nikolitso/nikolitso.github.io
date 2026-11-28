@@ -619,7 +619,7 @@ COUNTRY_JS = r"""
 <script>
 (() => {
 const D = window.UEFA_C;
-let season = 'all', comp = 'main', minN = 30, sortKey = 'avg', sortDir = -1;
+let season = 'all', comp = 'main', minN = 10, sortKey = 'avg', sortDir = -1;
 const open = new Set();
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[2] !== 'QUAL' : r[2] === comp);
@@ -701,7 +701,7 @@ def countries_page(rows, seasons, updated):
 <div class="metric"><span class="eyebrow">Countries shown</span><strong id="k-n">–</strong><small><span id="k-g">–</span> team games in the selection</small></div>
 </div></section>
 
-<section class="section"><div class="section-head"><h2>Countries</h2><label class="small muted">Min. team games <input id="minn" type="number" min="1" value="30" style="width:76px"></label></div>
+<section class="section"><div class="section-head"><h2>Countries</h2><label class="small muted">Min. team games <input id="minn" type="number" min="1" value="10" style="width:76px"></label></div>
 <p class="desc">Cards for = cards the country's clubs got; cards against = cards their opponents got; total = both. Click a country to see its clubs.</p>
 <div class="scroll"><table id="ct"><thead><tr>{head}</tr></thead><tbody></tbody></table></div>
 <p class="note" id="ct-note"></p>
@@ -710,7 +710,7 @@ def countries_page(rows, seasons, updated):
 <section class="section method"><div class="section-head"><h2>How it is counted</h2></div>
 <p>Cards follow the same rule as the rest of this section: a yellow counts 1, a red 2, a second yellow only as its red (so 3 at most per player), only cards to players on the pitch, and only in the 90 minutes plus stoppage time. Extra time and cards after the final whistle are left out.</p>
 <p>A club's country is the country its league is in. Raw cards per game do not allow for the games a country's clubs play: clubs from the bigger leagues are usually favourites, and favourites get fewer cards (see How evenly matched on the overview). Fouls for are the fouls a country's clubs committed, fouls against those their opponents committed. Cards against shows whether a country's clubs draw cards from the other side.</p>
-<p>Small samples swing a lot: the default view shows countries with 30 or more team games, and the minimum can be changed above the table.</p></section>"""
+<p>Small samples swing a lot: the default view shows countries with 10 or more team games, and the minimum can be changed above the table.</p></section>"""
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
     return write("countries", page(path=URL + "countries/", title="Cards by Club Country – UEFA Referees",
                                    h1="Cards by club country", tab="countries", script=script, body=body,
@@ -883,7 +883,7 @@ DASH_JS = r"""
 <script>
 (() => {
 const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League', QUAL:'Qualifying'};
-let season = D.seasons[D.seasons.length - 1], comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
+let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[0] !== 'QUAL' : r[0] === comp);
 const pick = () => D.m.filter(r => (season === 'all' || r[1] === season) && inComp(r));
@@ -1004,8 +1004,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
         nxt = upcoming[0] if upcoming else None
         when = f' The next UEFA games are on {nxt[0].strftime("%a %d %b").replace(" 0", " ")}.' if nxt else ""
         appt = f'<p class="desc">No referees named yet for the next matchday: UEFA usually announces them two or three days before kick-off.{when}</p>'
-    season_btns = "".join(f'<button class="chip{" on" if s == seasons[-1] else ""}" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
-        '<button class="chip" data-season="all">All seasons</button>'
+    season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
+        '<button class="chip on" data-season="all">All seasons</button>'
     comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
         f'<button class="chip" data-comp="{c}">{COMPS[c]}</button>' for c in COMP_ORDER) +
         '<button class="chip" data-comp="all">Everything</button>')
