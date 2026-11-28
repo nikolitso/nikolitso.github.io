@@ -1061,12 +1061,6 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
                1 if r["sides"]["h"]["country"] and r["sides"]["h"]["country"] == r["sides"]["a"]["country"] else 0] for r in rows],
         "bands": BANDS, "bandChance": BAND_CHANCE, "bandOdds": BAND_ODDS, "stages": STAGES, "shrink": SHRINK,
     }
-    announced = [(ko, m, ref) for ko, m, ref in upcoming if ref][:6]
-    appt = "".join(appt_card(ko, m, ref, by_ref, base, slugs) for ko, m, ref in announced)
-    if not appt:
-        nxt = upcoming[0] if upcoming else None
-        when = f' The next UEFA games are on {nxt[0].strftime("%a %d %b").replace(" 0", " ")}.' if nxt else ""
-        appt = f'<p class="desc">No referees named yet for the next matchday: UEFA usually announces them two or three days before kick-off.{when}</p>'
     season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
         '<button class="chip on" data-season="all">All seasons</button>'
     comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
@@ -1084,17 +1078,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <p class="lede">Statistical profiles, match appointments and disciplinary trends across European club competitions: every referee in the Champions League, Europa League and Conference League since 2024–25, from the league phase on, with the qualifying rounds as a category of their own.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div>
-<div class="metric-grid">
-<div class="metric"><span class="eyebrow">Games</span><strong id="k-m">–</strong><small>played</small></div>
-<div class="metric"><span class="eyebrow">Referees</span><strong id="k-r">–</strong><small>in charge of at least one</small></div>
-<div class="metric"><span class="eyebrow">Cards per game</span><strong id="k-c">–</strong><small id="k-cs"></small></div>
-<div class="metric"><span class="eyebrow">Fouls per game</span><strong id="k-f">–</strong><small id="k-fs"></small></div>
-</div></section>
-
-<section class="section"><div class="section-head"><h2>Upcoming appointments</h2><a class="small" href="{URL}appointments/">All appointments →</a></div><div class="appt">{appt}</div></section>
-
-<section class="section"><div class="section-head"><h2>Competition comparison</h2></div>
-<div class="scroll"><table id="comp"><thead><tr><th>Competition</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">YC/g</th><th class="n">RC/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th><th class="n">Over 4.5</th></tr></thead><tbody></tbody></table></div></section>
+</section>
 
 <section class="section" id="drivers"><div class="section-head"><h2>What drives the cards</h2></div>
 <p class="desc">Three things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the bookmaker margin taken out.</p>
