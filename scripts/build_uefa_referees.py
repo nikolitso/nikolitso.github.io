@@ -420,15 +420,13 @@ input[type=search]{min-width:min(340px,100%)}
 .appt .panel h3{font-size:23px}.appt .facts{display:flex;flex-wrap:wrap;gap:6px 16px;font:15px var(--an-mono);color:var(--an-muted);margin-top:8px}.appt .facts b{color:var(--an-ink);font-weight:500}
 .exp{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.crow{cursor:pointer}.crow:hover td{background:color-mix(in srgb,var(--an-soft) 80%,transparent)}
 .club td{font-size:15.5px;color:var(--an-muted);background:var(--an-soft)}.club td:first-child{padding-left:26px}
-.reflist{list-style:none;padding:0;margin:0;max-width:640px}.reflist li{display:flex;align-items:baseline;gap:6px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 60%,transparent);font-size:17px}
-.reflist a{text-decoration:none}.reflist a:hover{color:var(--an-accent)}.reflist small{margin-left:auto;color:var(--an-muted);font:14px var(--an-mono)}
 .foot{margin-top:50px;color:var(--an-muted);font-size:15px;border-top:1px solid var(--an-rule);padding-top:16px}
 @media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h2{font-size:32px}}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"),
-        ("countries", URL + "countries/", "Countries"), ("rankings", URL + "rankings/", "Rankings"),
-        ("referees", URL + "referees/", "Referees"), ("method", URL + "#method", "Method")]
+        ("countries", URL + "countries/", "Countries"), ("rankings", URL + "rankings/", "Referees Rankings"),
+        ("method", URL + "#method", "Method")]
 
 
 def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · Cards and Referees"):
@@ -544,7 +542,6 @@ def build(matches):
     written.append(countries_page(rows, seasons, updated))
 
     # ---- dashboard
-    written.append(referees_page(by_ref, names, slugs, updated))
     written.append(dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated))
     return rows, written
 
@@ -999,20 +996,6 @@ render();
 </script>"""
 
 
-def referees_page(by_ref, names, slugs, updated):
-    """Every referee in the data, one per line, alphabetical, each linking to the profile."""
-    ids = sorted(by_ref, key=lambda r: slugify(names[r]))
-    items = "".join(
-        f'<li><a href="{URL}{slugs[r]}/">{esc(names[r])}</a>{f" <span class=\"ctry\">{esc(country(r))}</span>" if country(r) else ""}'
-        f'<small>{len(by_ref[r])} game{"s" if len(by_ref[r]) != 1 else ""}</small></li>' for r in ids)
-    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ids)} referees</p><h2>Referees</h2>
-<p class="lede">Every referee in the Champions League, Europa League and Conference League since 2024–25, qualifying rounds included. Click a name for the profile.</p></section>
-<section class="section"><ul class="reflist">{items}</ul></section>"""
-    return write("referees", page(path=URL + "referees/", title="Referees – Cards and Referees", h1="Referees", tab="referees", body=body,
-                                  desc=f"All {len(ids)} referees in the Champions League, Europa League and Conference League since 2024–25, "
-                                       "with their country and number of games."))
-
-
 INFLUENCE = ROOT / "_uefa" / "ref_influence.json"     # written by scripts/uefa_ref_influence.py
 
 
@@ -1130,7 +1113,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </section>
 <p class="foot">Updated {updated} · {len(rows)} games, {total_pts} counted cards · Data: Opta match feed.</p>"""
     script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS
-    rank_body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_ref)} referees</p><h2>Referee rankings</h2>
+    rank_body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_ref)} referees</p><h2>Referees Rankings</h2>
 <p class="lede">Every referee's card and foul record in UEFA club competitions since 2024–25, for any season and competition.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div></section>
@@ -1140,7 +1123,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="rank-note"></p></section>
 """
-    write("rankings", page(path=URL + "rankings/", title="Referee Rankings – Cards and Referees", h1="Referee rankings", tab="rankings",
+    write("rankings", page(path=URL + "rankings/", title="Referees Rankings – Cards and Referees", h1="Referees Rankings", tab="rankings",
                            body=rank_body, script=script,
                            desc="UEFA referee rankings: cards per game, yellows, reds, home and away, halves, fouls and over 4.5 for every "
                                 "referee in the Champions League, Europa League and Conference League since 2024–25."))
@@ -1172,7 +1155,8 @@ def update_home(rows, n_refs, upcoming):
     if sm.exists():
         s = sm.read_text(encoding="utf-8")
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        pages = sorted("/" + f.parent.relative_to(ROOT).as_posix() + "/" for f in OUT.rglob("index.html"))
+        pages = sorted("/" + f.parent.relative_to(ROOT).as_posix() + "/" for f in OUT.rglob("index.html")
+                       if REFRESH not in f.read_text(encoding="utf-8")[:1500])
         urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{today}</lastmod></url>" for p in pages)
         s = SITEMAP_URL.sub("", s)
         anchor = f"<url><loc>{SITE}/football/greek-cup/</loc>"
@@ -1181,22 +1165,38 @@ def update_home(rows, n_refs, upcoming):
         sm.write_text(s[:at] + urls + s[at:], encoding="utf-8", newline="")
 
 
+# pages taken off the section, and where their address now leads (user, 28 Nov 2026: "remove the Referees section")
+GONE = {"referees": "rankings"}
+REFRESH = 'http-equiv="refresh"'
+
+
+def stub(at, target, title):
+    """A redirect page at `at` (a folder) to `target` (a URL), written only when it changes."""
+    text = (f'<!doctype html><meta charset="utf-8"><title>{title}</title><link rel="canonical" href="{target}">'
+            f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={target}">'
+            f'<script>location.replace("{target}" + location.hash)</script><a href="{target}">{title}</a>\n')
+    f = at / "index.html"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if not f.exists() or f.read_text(encoding="utf-8") != text:
+        f.write_text(text, encoding="utf-8", newline="\n")
+
+
 def redirects():
-    """A redirect page at the old address of every page (the pattern of the site's other moved pages)."""
+    """A redirect page at the old address of every page (the pattern of the site's other moved pages), and at the
+    addresses of pages taken off the section."""
     n = 0
     for f in OUT.rglob("index.html"):
+        text = f.read_text(encoding="utf-8")
+        if REFRESH in text[:1500]:
+            continue
         rel = f.parent.relative_to(OUT).as_posix()
-        new = URL + (rel + "/" if rel != "." else "")
-        title = re.search(r"<title>(.*?)</title>", f.read_text(encoding="utf-8"), re.S)
-        t = title.group(1) if title else "Cards and Referees"
-        stub = (f'<!doctype html><meta charset="utf-8"><title>{t}</title><link rel="canonical" href="{new}">'
-                f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={new}">'
-                f'<script>location.replace("{new}" + location.hash)</script><a href="{new}">{t}</a>\n')
-        old = OLD / (rel if rel != "." else "") / "index.html"
-        old.parent.mkdir(parents=True, exist_ok=True)
-        if not old.exists() or old.read_text(encoding="utf-8") != stub:
-            old.write_text(stub, encoding="utf-8", newline="\n")
+        title = re.search(r"<title>(.*?)</title>", text, re.S)
+        stub(OLD / (rel if rel != "." else ""), URL + (rel + "/" if rel != "." else ""), title.group(1) if title else "Cards and Referees")
         n += 1
+    for gone, now in GONE.items():
+        for base in (OUT, OLD):
+            stub(base / gone, URL + now + "/", "Cards and Referees")
+            n += 1
     return n
 
 
