@@ -245,7 +245,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w122"></script>
+<script src="data.js?v=w123"></script>
 <script src="live.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -292,7 +292,7 @@ function vTiles(set, o){
   if (o.open != null) t.push([o.openLabel || 'Open picks', o.open, o.open ? `to play${arrow}` : 'none right now', o.toOpen]);
   t.push(['Record', n ? `${won}–${lost}` : '–', n ? `${pct(won / n, 1)} won${arrow}` : 'no settled picks', o.toSet],
     ['ROI', n ? `<span class="${cls(units)}">${roi(units / n)}</span>` : '–', n ? `${sgn(units, 2)} units` : 'no settled picks'],
-    ['Market line', av('line'), avgN('line')], ['Model line', av(o.mu), avgN(o.mu)], [o.totLabel || 'Actual 1H', av(o.tot), avgN(o.tot)]);
+    ['Market line', av('line'), avgN('line')], ...(o.mu ? [['Model line', av(o.mu), avgN(o.mu)]] : []), [o.totLabel || 'Actual 1H', av(o.tot), avgN(o.tot)]);   // no Model line where none was saved (the backtest's full-game row)
   return t.map(([k, v, sm, to]) => { const inner = `<span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span>`;
     return o.href ? `<a class="tile" href="${o.href}"${to ? ` data-to="${to}"` : ''}>${inner}</a>` : `<div class="tile">${inner}</div>`; }).join('');
 }
@@ -305,12 +305,14 @@ const TOP_H1 = (() => {   // the 1H record: the page is first halves only (29 No
 })();
 
 // the full-game over in the same games as the settled 1H picks, under the 1H record (29 Nov 2026, user): shown only, never a pick
-const TOP_FT = (() => {
-  const F = ((LIVE.h1 || {}).picks || []).filter(b => b.done && b.ft).map(b => ({ret: b.ft.ret, px: b.ft.px, line: b.ft.line, fmu: b.ft.mu, ftot: b.ft.tot}));
+const ftRow = (L, what, mu = true) => {
+  const F = L.filter(b => b.fg).map(b => ({ret: b.fg.ret, px: b.fg.px, line: b.fg.line, fmu: b.fg.mu, ftot: b.fg.tot}));
   if (!F.length) return '';
-  return `<p class="ftlabel">Full-game over, same games <span class="muted">· the opening full-game line and price in the games of the settled 1H picks; shown for comparison, not a pick</span></p>`
-    + `<div class="tiles vb" id="ftopt">${vTiles(F, {mu: 'fmu', tot: 'ftot', totLabel: 'Actual FT'})}</div>`;
-})();
+  return `<p class="ftlabel">Full-game over, same games <span class="muted">· the opening full-game line and price in the games of ${what}; shown for comparison, not a pick</span></p>`
+    + `<div class="tiles vb">${vTiles(F, {mu: mu ? 'fmu' : null, tot: 'ftot', totLabel: 'Actual FT'})}</div>`;
+};
+const TOP_FT = ftRow(((LIVE.h1 || {}).picks || []).filter(b => b.done), 'the settled 1H picks');
+const BT_FT = () => DATA.h1bt ? ftRow(DATA.h1bt.picks, 'the 1H backtest picks (no full-game model total was kept for past seasons)', false) : '';   // the backtest's row (29 Nov 2026, user)
 
 // the 1H live test: open 1H picks, the note, settled 1H picks (14 Nov 2026, as the men's page)
 const H1GP = () => (DATA.h1bt && DATA.h1bt.gp) || [5, 999];   // 1H picks: both teams 5+ games in (5 to 24 from 22 Nov 2026, no cap from 26 Nov 2026, user)
@@ -665,7 +667,7 @@ function render(){
   $('top').style.display = $('sub').style.display = view === 'h1bt' ? 'none' : '';
   $('top').innerHTML = TOP_H1;
   $('ftop').innerHTML = view === 'h1bt' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
-  $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() : '';
+  $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() + BT_FT() : '';
   $('out').innerHTML = RENDER[view]();
 }
 function fromHash(){
