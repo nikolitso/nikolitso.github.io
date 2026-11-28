@@ -192,6 +192,7 @@ a.tile:hover{border-color:var(--gold)}
 #top,.tiles.t5{grid-template-columns:repeat(5,minmax(0,1fr))}   /* two rows of five: the record, then the closing line (14 Nov 2026, as the men's page) */
 @media(max-width:760px){.tile .two,#top .tile:nth-child(-n+3) .two{font-size:19px;gap:6px}#top .tile:nth-child(-n+3) .stat,.tiles.t5 .tile:nth-child(-n+2) .stat{font-size:28px}.tiles.t5 .tile:nth-child(2) .two{font-size:19px}.tile .two i{white-space:normal}#top,.tiles.t5{grid-template-columns:repeat(2,minmax(0,1fr))}#top .stat b,.tiles.t5 .stat b{white-space:normal!important}}
 .tiles .pos{color:var(--up)} .tiles .neg{color:var(--dn)}
+.ftlabel{margin:14px 0 -6px;font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--an-muted)}.ftlabel .muted{text-transform:none;letter-spacing:0;font-family:var(--an-body)}
 .pill{white-space:nowrap;font:500 14px var(--mono);padding:2px 9px;border-radius:99px;border:1px solid var(--line);vertical-align:middle}
 .pill.pos{border-color:color-mix(in srgb,var(--up) 40%,transparent);background:color-mix(in srgb,var(--up) 10%,transparent)}
 .pill.neg{border-color:color-mix(in srgb,var(--dn) 40%,transparent);background:color-mix(in srgb,var(--dn) 9%,transparent)}
@@ -234,6 +235,7 @@ a.tile:hover{border-color:var(--gold)}
 
   <div class="sub an-meta-strip" id="sub" style="margin:0 0 12px"></div>
   <div class="tiles vb" id="top"></div>
+  <div id="ftop"></div>
   <div id="btop"></div>
   <div class="chips" id="chips"></div>
   <div id="out"></div>
@@ -290,7 +292,7 @@ function vTiles(set, o){
   if (o.open != null) t.push([o.openLabel || 'Open picks', o.open, o.open ? `to play${arrow}` : 'none right now', o.toOpen]);
   t.push(['Record', n ? `${won}–${lost}` : '–', n ? `${pct(won / n, 1)} won${arrow}` : 'no settled picks', o.toSet],
     ['ROI', n ? `<span class="${cls(units)}">${roi(units / n)}</span>` : '–', n ? `${sgn(units, 2)} units` : 'no settled picks'],
-    ['Market line', av('line'), avgN('line')], ['Model line', av(o.mu), avgN(o.mu)], ['Actual 1H', av(o.tot), avgN(o.tot)]);
+    ['Market line', av('line'), avgN('line')], ['Model line', av(o.mu), avgN(o.mu)], [o.totLabel || 'Actual 1H', av(o.tot), avgN(o.tot)]);
   return t.map(([k, v, sm, to]) => { const inner = `<span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span>`;
     return o.href ? `<a class="tile" href="${o.href}"${to ? ` data-to="${to}"` : ''}>${inner}</a>` : `<div class="tile">${inner}</div>`; }).join('');
 }
@@ -300,6 +302,14 @@ const TOP_H1 = (() => {   // the 1H record: the page is first halves only (29 No
   const H = LIVE.h1;
   if (!H) return '';
   return vTiles(H.picks.filter(b => b.done && b.ret != null), {open: H.picks.filter(b => !b.done).length, openLabel: 'Open 1H picks', href: '#view=h1', toOpen: 'h1open', toSet: 'h1settled', mu: 'm1', tot: 'res'});
+})();
+
+// the full-game over in the same games as the settled 1H picks, under the 1H record (29 Nov 2026, user): shown only, never a pick
+const TOP_FT = (() => {
+  const F = ((LIVE.h1 || {}).picks || []).filter(b => b.done && b.ft).map(b => ({ret: b.ft.ret, px: b.ft.px, line: b.ft.line, fmu: b.ft.mu, ftot: b.ft.tot}));
+  if (!F.length) return '';
+  return `<p class="ftlabel">Full-game over, same games <span class="muted">· the opening full-game line and price in the games of the settled 1H picks; shown for comparison, not a pick</span></p>`
+    + `<div class="tiles vb" id="ftopt">${vTiles(F, {mu: 'fmu', tot: 'ftot', totLabel: 'Actual FT'})}</div>`;
 })();
 
 // the 1H live test: open 1H picks, the note, settled 1H picks (14 Nov 2026, as the men's page)
@@ -653,7 +663,8 @@ function render(){
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'h1bt' ? 'none' : '';
-  $('top').innerHTML = TOP_H1;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
+  $('top').innerHTML = TOP_H1;
+  $('ftop').innerHTML = view === 'h1bt' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
   $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() : '';
   $('out').innerHTML = RENDER[view]();
 }
