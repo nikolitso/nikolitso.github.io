@@ -415,13 +415,15 @@ input[type=search]{min-width:min(340px,100%)}
 .appt .panel h3{font-size:23px}.appt .facts{display:flex;flex-wrap:wrap;gap:6px 16px;font:15px var(--an-mono);color:var(--an-muted);margin-top:8px}.appt .facts b{color:var(--an-ink);font-weight:500}
 .exp{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.crow{cursor:pointer}.crow:hover td{background:color-mix(in srgb,var(--an-soft) 80%,transparent)}
 .club td{font-size:15.5px;color:var(--an-muted);background:var(--an-soft)}.club td:first-child{padding-left:26px}
+.reflist{list-style:none;padding:0;margin:0;max-width:640px}.reflist li{display:flex;align-items:baseline;gap:6px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 60%,transparent);font-size:17px}
+.reflist a{text-decoration:none}.reflist a:hover{color:var(--an-accent)}.reflist small{margin-left:auto;color:var(--an-muted);font:14px var(--an-mono)}
 .foot{margin-top:50px;color:var(--an-muted);font-size:15px;border-top:1px solid var(--an-rule);padding-top:16px}
 @media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h2{font-size:32px}}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"),
         ("countries", URL + "countries/", "Countries"),
-        ("referees", URL + "#referees", "Referees"), ("method", URL + "#method", "Method")]
+        ("referees", URL + "referees/", "Referees"), ("method", URL + "#method", "Method")]
 
 
 def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · UEFA Referees"):
@@ -537,6 +539,7 @@ def build(matches):
     written.append(countries_page(rows, seasons, updated))
 
     # ---- dashboard
+    written.append(referees_page(by_ref, names, slugs, updated))
     written.append(dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated))
     return rows, written
 
@@ -985,12 +988,23 @@ document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('clic
 document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 $('#minn').addEventListener('input', e => { minN = Math.max(1, +e.target.value || 1); render(); });
 document.querySelectorAll('#rank th.sort').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === 'name' ? 1 : -1); sortKey = k; render(); }));
-// the query is folded like the index (accents off, lower case), and the index also keeps names as shown, so 'Türkiye' and 'turkiye' both match
-const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-\s]+/g, ' ').trim();
-const q = $('#q'); q.addEventListener('input', () => { const v = fold(q.value), w = q.value.trim().toLowerCase(); document.querySelectorAll('#dir li').forEach(li => li.hidden = v && !li.dataset.s.includes(v) && !li.dataset.s.includes(w)); });
 render();
 })();
 </script>"""
+
+
+def referees_page(by_ref, names, slugs, updated):
+    """Every referee in the data, one per line, alphabetical, each linking to the profile."""
+    ids = sorted(by_ref, key=lambda r: slugify(names[r]))
+    items = "".join(
+        f'<li><a href="{URL}{slugs[r]}/">{esc(names[r])}</a>{f" <span class=\"ctry\">{esc(country(r))}</span>" if country(r) else ""}'
+        f'<small>{len(by_ref[r])} game{"s" if len(by_ref[r]) != 1 else ""}</small></li>' for r in ids)
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ids)} referees</p><h2>Referees</h2>
+<p class="lede">Every referee in the Champions League, Europa League and Conference League since 2024–25, qualifying rounds included. Click a name for the profile.</p></section>
+<section class="section"><ul class="reflist">{items}</ul></section>"""
+    return write("referees", page(path=URL + "referees/", title="Referees – UEFA Referees", h1="Referees", tab="referees", body=body,
+                                  desc=f"All {len(ids)} referees in the Champions League, Europa League and Conference League since 2024–25, "
+                                       "with their country and number of games."))
 
 
 def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
@@ -1016,10 +1030,6 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
     comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
         f'<button class="chip" data-comp="{c}">{COMPS[c]}</button>' for c in COMP_ORDER) +
         '<button class="chip" data-comp="all">Everything</button>')
-    directory = "".join(
-        f'<li data-s="{esc(slugify(names[r]).replace("-", " "))} {esc(slugify(country(r)).replace("-", " "))} {esc(names[r].lower())} {esc(country(r).lower())} {" ".join(sorted({x["comp"].lower() for x in by_ref[r]}))}{" qualifying" if any(x["comp"] == "QUAL" for x in by_ref[r]) else ""}">'
-        f'<a href="{URL}{slugs[r]}/">{esc(names[r])}</a>{f" <span class=\"ctry\">{esc(country(r))}</span>" if country(r) else ""}<small>{len(by_ref[r])} · {"/".join(("Q" if c == "QUAL" else c) for c in COMP_ORDER if any(x["comp"] == c for x in by_ref[r]))}</small></li>'
-        for r in ref_ids)
     n_st, c_st = red_stability(rows)
     red_note = (f"Does a referee's red-card rate carry over? Across the {n_st} referees with 16 or more games, the rates in alternate "
                 f"games correlate at {c_st:.2f} (0 = none, 1 = fully): " +
@@ -1082,9 +1092,6 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="panel"><h3>When the cards come</h3><p class="desc">Cards per game by quarter-hour; stoppage time sits in the last block of each half.</p><div class="bars" id="timing"></div></div>
 </div>
 <div class="panel" style="margin-top:14px"><h3>Season by season</h3><div class="scroll"><table id="trend"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th></tr></thead><tbody></tbody></table></div></div></section>
-
-<section class="section" id="referees"><div class="section-head"><h2>Explore referees</h2><input id="q" type="search" placeholder="Search by name, country or competition (ucl, uel, uecl)" aria-label="Search referees"></div>
-<ul class="dir" id="dir">{directory}</ul></section>
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
 <h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The dashboard shows the main competitions unless Qualifying or Everything is chosen; referee profiles include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
