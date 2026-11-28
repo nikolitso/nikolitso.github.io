@@ -1,4 +1,4 @@
-// UEFA Referees collector (user, 27 Nov 2026: "Opta via browser", same feed as the Super League scoresway snippet).
+// Cards and Referees (UEFA) collector (user, 27 Nov 2026: "Opta via browser", same feed as the Super League scoresway snippet).
 // Run in a browser tab on https://www.scoresway.com (any page). It reads the Opta feed for UCL / UEL / UECL,
 // keeps the main competition (league phase onwards, no qualifying rounds), and saves one JSON file with every
 // competition-season to the browser's downloads: uefa_opta_<date>.json. Move it to _uefa/raw/ and run
