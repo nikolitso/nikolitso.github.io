@@ -1016,7 +1016,7 @@ def influence_section():
     return f"""<section class="section" id="influence"><div class="section-head"><h2>How much does the referee matter?</h2></div>
 <p class="desc">One model for every game's card total at once, with the referee, the two clubs, the competition and how evenly matched the teams were all in it, so no one gets credit for another's games. All {a["n"]:,} games, qualifying included; main competitions alongside.</p>
 <div class="metric-grid">
-<div class="metric"><span class="eyebrow">Pure chance</span><strong>{chance:.0f}%</strong><small>of the game-to-game variation, at these card rates</small></div>
+<div class="metric"><span class="eyebrow">Count noise</span><strong>{chance:.0f}%</strong><small>of the game-to-game variation: what card counts would vary by even with each game's expected cards known</small></div>
 <div class="metric"><span class="eyebrow">Referee's share</span><strong>{share(a, "referee"):.0f}%</strong><small>of the predictable part ({share(m, "referee"):.0f}% in the main competitions)</small></div>
 <div class="metric"><span class="eyebrow">One referee step</span><strong>±{a["ref_sd"]:.1f}</strong><small>cards a game for one standard deviation, on {a["mean"]:.1f} average</small></div>
 <div class="metric"><span class="eyebrow">Typical spread</span><strong>{t["p10"]:+.1f} to {t["p90"]:+.1f}</strong><small>cards a game, 10th to 90th percentile of the {t["n"]} referees with 10+ games</small></div>
@@ -1024,7 +1024,7 @@ def influence_section():
 <div class="cols" style="margin-top:14px">
 <div class="panel"><h3>Who moves the card total</h3><p class="desc">Shares of the predictable part of a game's card total.</p>
 <div class="scroll"><table><thead><tr><th></th><th class="n">All games</th><th class="n">Main competitions</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="note">Even if every game had the same expected cards, counts would still vary by chance: that alone is {chance:.0f}% of the variation, so a single game says little. What can be predicted is the rest, and the referee is about a quarter to a third of it.</p></div>
+<p class="note">Count noise is an estimate: at these card rates a Poisson count (yellows, plus reds counted twice) has a variance of {a["floor"]:.2f} around its expected value, {chance:.0f}% of the observed variance of {a["var"]:.2f}. The model's unexplained residual, {a["parts"]["chance"]:.2f}, is about the same, so little systematic variation is left unexplained at this sample size. What can be predicted is the rest, and the referee is about a quarter to a third of it.</p></div>
 <div class="panel"><h3>Tested on unseen games</h3><p class="desc">Share of the card-total variation predicted in games the model was not fitted on, adding one thing at a time.</p>
 <div class="scroll"><table><thead><tr><th>Model</th><th class="n">Cross-validated</th><th class="n">Later games</th></tr></thead><tbody>{oos}</tbody></table></div>
 <p class="note">Cross-validated: ten splits of all games, three times over. Later games: fitted on the {o["time_fit"]:,} games before July 2025, scored on the {o["time_test"]:,} after. Adding the referee gains {gain("cv"):.1f} and {gain("time"):.1f} points, as much as adding the clubs: a real effect, small next to chance.</p></div>
