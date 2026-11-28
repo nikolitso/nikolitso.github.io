@@ -1364,9 +1364,13 @@ def influence_section():
     chance = 100 * a["floor"] / a["var"]
     rows = "".join(f'<tr><td>{lb}</td><td class="n">{share(a, k):.0f}%</td><td class="n">{share(m, k):.0f}%</td></tr>'
                    for k, lb in (("referee", "The referee"), ("clubs", "The two clubs"), ("context", "Competition and how evenly matched")))
-    oos = "".join(f'<tr><td>{esc(n)}</td><td class="n">{100 * cv:.1f}%</td><td class="n">{100 * tm:.1f}%</td></tr>'
-                  for (n, cv), (_, tm) in zip(o["cv"], o["time"]))
-    gain = lambda k: 100 * (o[k][3][1] - o[k][2][1])
+    # plain wording (user, 28 Nov 2026: "Tested on unseen games what is this do not get it"): the later-games test only,
+    # each ingredient shown as what it adds to the guess
+    plain = ["The competition's average", "+ how evenly matched the teams are", "+ the two clubs", "+ the referee"]
+    tm = [x[1] for x in o["time"]]
+    oos = (f'<tr><td>{plain[0]}</td><td class="n">starting point</td></tr>' +
+           "".join(f'<tr><td>{plain[i]}</td><td class="n">{100 * (tm[i] - tm[i - 1]):+.1f} points</td></tr>' for i in range(1, 4)) +
+           f'<tr><td><b>All together</b></td><td class="n"><b>{100 * (tm[3] - tm[0]):.1f}%</b></td></tr>')
     return f"""<section class="section" id="influence"><div class="section-head"><h2>How much does the referee matter?</h2></div>
 <p class="desc">One model for every game's card total at once, with the referee, the two clubs, the competition and how evenly matched the teams were all in it, so no one gets credit for another's games. All {a["n"]:,} games, qualifying included; main competitions alongside.</p>
 <div class="metric-grid">
@@ -1379,9 +1383,9 @@ def influence_section():
 <div class="panel"><h3>Who moves the card total</h3><p class="desc">Shares of the predictable part of a game's card total.</p>
 <div class="scroll"><table><thead><tr><th></th><th class="n">All games</th><th class="n">Main competitions</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="note">Count noise is an estimate: at these card rates a Poisson count (yellows, plus reds counted twice) has a variance of {a["floor"]:.2f} around its expected value, {chance:.0f}% of the observed variance of {a["var"]:.2f}. The model's unexplained residual, {a["parts"]["chance"]:.2f}, is about the same, so little systematic variation is left unexplained at this sample size. What can be predicted is the rest, and the referee is about a quarter to a third of it.</p></div>
-<div class="panel"><h3>Tested on unseen games</h3><p class="desc">Share of the card-total variation predicted in games the model was not fitted on, adding one thing at a time.</p>
-<div class="scroll"><table><thead><tr><th>Model</th><th class="n">Cross-validated</th><th class="n">Later games</th></tr></thead><tbody>{oos}</tbody></table></div>
-<p class="note">Cross-validated: ten splits of all games, three times over. Later games: fitted on the {o["time_fit"]:,} games before July 2025, scored on the {o["time_test"]:,} after. Adding the referee gains {gain("cv"):.1f} and {gain("time"):.1f} points, as much as adding the clubs: a real effect, small next to chance.</p></div>
+<div class="panel"><h3>Can a game's cards be guessed in advance?</h3><p class="desc">We guessed each game's cards using only the games played before it, then checked the guesses against what really happened, adding one piece of information at a time.</p>
+<div class="scroll"><table><thead><tr><th>Guess based on</th><th class="n">Better by</th></tr></thead><tbody>{oos}</tbody></table></div>
+<p class="note">"Better by" is how much more of the game-to-game difference in cards the guess gets right. Even the best guess gets only a few percent right: most of the difference between a 2-card game and a 7-card game is chance. Knowing the referee helps about as much as knowing the two clubs: a real effect, but a small one. (Guesses learned from the {o["time_fit"]:,} games before July 2025 and checked on the {o["time_test"]:,} since.)</p></div>
 </div></section>
 """
 
