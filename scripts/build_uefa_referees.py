@@ -600,7 +600,7 @@ def team_games(rows):
             sd = r["sides"][k]
             out.append({"comp": r["comp"], "season": r["season"], "side": k, "role": "f" if r["fav"] == k else "u",
                         "country": sd["country"], "club": sd["club"], "pts": r[k + "p"], "opp": r[o + "p"],
-                        "yc": sd["yc"], "rc": sd["rc"], "fouls": sd["fouls"], "oside": o, "orole": "f" if r["fav"] == o else "u"})
+                        "yc": sd["yc"], "rc": sd["rc"], "fouls": sd["fouls"], "ofouls": r["sides"][o]["fouls"], "oside": o, "orole": "f" if r["fav"] == o else "u"})
     acc = defaultdict(lambda: [0, 0])
     for t in out:
         a = acc[(t["comp"], t["season"], t["side"], t["role"])]
@@ -649,12 +649,12 @@ const open = new Set();
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[2] !== 'QUAL' : r[2] === comp);
 const pick = () => D.t.filter(r => (season === 'all' || r[3] === season) && inComp(r));
-// row: country, club, comp, season, cards, expected, opponents' cards, opponents' expected, fouls, yellows, reds
+// row: country, club, comp, season, cards, expected, opponents' cards, opponents' expected, fouls, yellows, reds, opponents' fouls
 function agg(rs) {
   const n = rs.length; if (!n) return null;
-  let p = 0, e = 0, o = 0, oe = 0, f = 0, fn = 0, y = 0, rd = 0;
-  rs.forEach(r => { p += r[4]; e += r[5]; o += r[6]; oe += r[7]; if (r[8] != null) { f += r[8]; fn++; } y += r[9]; rd += r[10]; });
-  return {n, avg: p / n, exp: e / n, idx: e ? p / e : null, opp: o / n, tot: (p + o) / n, oidx: oe ? o / oe : null, fouls: fn ? f / fn : null, yc: y / n, rc: 10 * rd / n,
+  let p = 0, e = 0, o = 0, oe = 0, f = 0, fn = 0, of = 0, ofn = 0, tf = 0, tfn = 0, y = 0, rd = 0;
+  rs.forEach(r => { p += r[4]; e += r[5]; o += r[6]; oe += r[7]; if (r[8] != null) { f += r[8]; fn++; } if (r[11] != null) { of += r[11]; ofn++; } if (r[8] != null && r[11] != null) { tf += r[8] + r[11]; tfn++; } y += r[9]; rd += r[10]; });
+  return {n, avg: p / n, exp: e / n, idx: e ? p / e : null, opp: o / n, tot: (p + o) / n, oidx: oe ? o / oe : null, fouls: fn ? f / fn : null, ofouls: ofn ? of / ofn : null, tfouls: tfn ? tf / tfn : null, yc: y / n, rc: 10 * rd / n,
           clubs: new Set(rs.map(r => r[1])).size};
 }
 const idxCell = x => `<b class="${x >= 1 ? 'idx-up' : 'idx-down'}">${f2(x)}</b>`;
@@ -669,7 +669,7 @@ function render() {
   $('#k-avg').textContent = f2(all.avg);
   $('#k-hi').textContent = hi ? D.c[hi.c] : '–'; $('#k-his').textContent = hi ? `${pctTxt(hi.idx)} on expected · ${hi.n} games` : '';
   $('#k-lo').textContent = lo ? D.c[lo.c] : '–'; $('#k-los').textContent = lo ? `${pctTxt(lo.idx)} on expected · ${lo.n} games` : '';
-  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.tot)}</td><td class="n">${idxCell(x.idx)}</td><td class="n">${f2(x.oidx)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.fouls)}</td>`;
+  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.tot)}</td><td class="n">${idxCell(x.idx)}</td><td class="n">${f2(x.oidx)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${f1(x.ofouls)}</td><td class="n">${f1(x.tfouls)}</td>`;
   $('#ct tbody').innerHTML = list.map(x => {
     const isOpen = open.has(x.c);
     let h = `<tr class="crow" data-c="${x.c}"><td><button class="exp" aria-expanded="${isOpen}">${isOpen ? '▾' : '▸'} ${D.c[x.c]}</button></td><td class="n">${x.clubs}</td>${cells(x)}</tr>`;
@@ -701,7 +701,7 @@ def countries_page(rows, seasons, updated):
     r3 = lambda x: round(x, 3)
     data = {"c": ctys, "k": clubs, "comps": COMPS,
             "t": [[ci.get(t["country"], -1), ki[t["club"]], t["comp"], t["season"], t["pts"], r3(t["exp"]), t["opp"], r3(t["oexp"]),
-                   t["fouls"], t["yc"], t["rc"]] for t in tg]}
+                   t["fouls"], t["yc"], t["rc"], t["ofouls"]] for t in tg]}
     stab, n_stab = country_stability(tg)
     stab_txt = (f"Is a country's index more than chance? Split each country's team games into two random halves: the two halves' "
                 f"indexes correlate at {stab:.2f} across the {n_stab} countries with 60 or more team games (0 = pure chance, 1 = fully "
@@ -718,11 +718,12 @@ def countries_page(rows, seasons, updated):
         return f'<th class="sort{" n" if n else ""}" data-k="{k}"{t}>{label}</th>'
     head = (th("name", "Country", False) + th("clubs", "Clubs") + th("n", "Games", tip="Team games: one per club per match") +
             th("avg", "Cards for", tip="Cards the country's clubs got per game: yellow 1, red 2") +
-            th("opp", "Cards against", tip="Cards their opponents got per game") + th("tot", "Total", tip="Cards for plus cards against, per game") +
+            th("opp", "Cards against", tip="Cards their opponents got per game") + th("tot", "Total cards", tip="Cards for plus cards against, per game") +
             th("idx", "Index", tip="Cards for divided by what an average team gets in the same spot") +
             th("oidx", "Against index", tip="Cards against divided by what an average team gets in the same spot") +
-            th("yc", "Yellow", tip="Yellow cards per game") + th("rc", "Red /10", tip="Red cards per 10 games") +
-            th("fouls", "Fouls", tip="Fouls committed per game"))
+            th("yc", "Yellow", tip="Yellow cards per game") +
+            th("fouls", "Fouls for", tip="Fouls the country's clubs committed per game") +
+            th("ofouls", "Fouls against", tip="Fouls their opponents committed per game") + th("tfouls", "Total fouls", tip="Fouls for plus fouls against, per game"))
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ctys)} countries · {len(clubs)} clubs</p><h2>Cards by club country</h2>
 <p class="lede">Do clubs from some countries pick up more cards in European games? Every club's cards in UEFA club competitions since 2024–25, grouped by the country it plays in, and set against what an average team gets in the same spot.</p></section>
 
@@ -742,7 +743,7 @@ def countries_page(rows, seasons, updated):
 
 <section class="section method"><div class="section-head"><h2>How it is counted</h2></div>
 <p>Cards follow the same rule as the rest of this section: a yellow counts 1, a red 2, a second yellow only as its red (so 3 at most per player), only cards to players on the pitch, and only in the 90 minutes plus stoppage time. Extra time and cards after the final whistle are left out.</p>
-<p>A club's country is the country its league is in. The index compares a country's cards with every team game in the data: the average cards for a team in the same competition and season, at home or away, as the favourite or the underdog (from the market's closing odds, from team ratings where there are none). That matters because clubs from the bigger leagues are usually favourites, and favourites get fewer cards. Fouls are the fouls a team committed. Cards against and the against index show whether a country's clubs draw cards from the other side.</p>
+<p>A club's country is the country its league is in. The index compares a country's cards with every team game in the data: the average cards for a team in the same competition and season, at home or away, as the favourite or the underdog (from the market's closing odds, from team ratings where there are none). That matters because clubs from the bigger leagues are usually favourites, and favourites get fewer cards. Fouls for are the fouls a country's clubs committed, fouls against those their opponents committed. Cards against and the against index show whether a country's clubs draw cards from the other side.</p>
 <p>Small samples swing a lot: the default view shows countries with 30 or more team games, and the minimum can be changed above the table.</p></section>"""
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
     return write("countries", page(path=URL + "countries/", title="Cards by Club Country – UEFA Referees",
