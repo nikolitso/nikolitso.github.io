@@ -148,7 +148,8 @@ function render() {
   $('#timing').innerHTML = b.map((v, i) => `<div class="row" title="${D.buckets[i]}: ${f2(v / (rs.length || 1))} cards per game"><span>${D.buckets[i]}</span><span class="track"><span class="fill" style="width:${100 * v / bt}%"></span></span><span class="v">${f2(v / (rs.length || 1))}</span></div>`).join('');
   // what drives the cards
   const pc = x => Math.round(100 * x) + '%', bandName = (i) => `${D.bands[i]}</td><td class="n">${D.bandChance[i]}</td><td class="n">${D.bandOdds[i]}`;
-  $('#drv-band tbody').innerHTML = D.bands.map((_, k) => { const xs = rs.filter(r => r[11] === k), n = xs.length; if (!n) return '';
+  // heavy favourite first (user, 28 Nov 2026)
+  $('#drv-band tbody').innerHTML = D.bands.map((_, k) => D.bands.length - 1 - k).map(k => { const xs = rs.filter(r => r[11] === k), n = xs.length; if (!n) return '';
     let f = 0, u = 0, um = 0, lv = 0, fm = 0; xs.forEach(r => { const fv = r[12] ? r[3] : r[4], dg = r[12] ? r[4] : r[3]; f += fv; u += dg; if (dg > fv) um++; else if (dg === fv) lv++; else fm++; });
     return `<tr><td>${bandName(k)}</td><td class="n">${n}</td><td class="n">${f1((f + u) / n)}</td><td class="n">${f2(f / n)}</td><td class="n">${f2(u / n)}</td><td class="n">${pc(um / n)}</td><td class="n">${pc(lv / n)}</td><td class="n">${pc(fm / n)}</td><td class="n">${pc(xs.filter(r => r[8] > 0).length / n)}</td></tr>`; }).join('');
   const sideRow = (label, xs, mine) => { const n = xs.length; if (!n) return ''; let m = 0, l = 0, o = 0; xs.forEach(r => { const [a, b] = mine(r); if (a > b) m++; else if (a === b) l++; else o++; });
