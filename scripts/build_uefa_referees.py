@@ -1358,7 +1358,8 @@ INFLUENCE = ROOT / "_uefa" / "ref_influence.json"     # written by scripts/uefa_
 
 
 def influence_section():
-    """How much of a game's card total is down to the referee: the variance split and the out-of-sample test."""
+    """Off the overview since 28 Nov 2026 (user: "it is confusing. We will continue the research and come back"); kept
+    for when the research section returns. How much of a game's card total is down to the referee: the variance split and the out-of-sample test."""
     if not INFLUENCE.exists():
         return ""
     d = json.loads(INFLUENCE.read_text(encoding="utf-8"))
@@ -1435,7 +1436,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="scroll"><table id="drv-legs"><thead><tr><th>Game</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody></tbody></table></div></div>
 </div></section>
 
-{influence_section()}<section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
+<section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
 <p class="desc">Six more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
