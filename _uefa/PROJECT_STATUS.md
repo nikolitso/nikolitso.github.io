@@ -20,7 +20,7 @@ An independent, reproducible research resource on cards and referees in European
 | CR-02 | Overview and navigation | P1 | Blocked: decisions D1, D2 | D1, D2 |
 | CR-03 | Referee rankings and profiles | P1 | Blocked: decision D3; expected-cards needs CR-07 | D3, CR-07 |
 | CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
-| CR-05 | Match Centre and appointments | P1 | Not started; the automation probe passed locally, the Actions run needs D6 | D6 |
+| CR-05 | Match Centre and appointments | P1 | In progress: automatic refresh and appointment log ready for review; Match Centre pages not started | – |
 | CR-06 | Competition and country analytics | P2 | Not started | – |
 | CR-07 | Research and model validation | P2 | Not started | – |
 | CR-08 | Private forecasting and performance archive | P2 | Not started | CR-07, CR-05 |
@@ -64,6 +64,19 @@ An independent, reproducible research resource on cards and referees in European
   - 5,156 team games = 2 × 2,578.
   - Preview: no console errors, no sideways scroll at 1200px or phone width.
 
+### Batch 3 (28 Nov 2026)
+
+- **Automation:**
+  - **D6 done:** the `OPTA_KEY` secret was added, and the headless probe passed on Actions (234 UCL matches, matchstats 200).
+  - `scripts/uefa_refresh.py` collects the current season (all three competitions, qualifying included) in a headless browser. It writes `_uefa/raw/uefa_opta_live.json` only when a match changed, and keeps the appointment log `_uefa/appointments.json`: the first time each referee was seen named, and every change.
+  - `.github/workflows/cards-referees.yml` runs every 3 hours. It refreshes the data, the upcoming market chances and the referee-influence figures, rebuilds the section, and commits only on change.
+- **Builder fixes:**
+  - `load()` now orders raw files by the collection times inside them. File dates on a fresh checkout are all equal, so before this the copy that won was arbitrary.
+  - Appointment cards show "Named by …" from the log. The time is when this site first saw the name; the log's very first run is not shown.
+- **Tests:**
+  - Local end-to-end run: 824 current-season matches collected; a second run found no change; the build is unchanged at 2,578 settled games.
+  - Appointment log, simulated: a newly named referee is logged once; a change is appended; played games are never logged.
+
 ## Files modified in batch 1
 
 - `.github/workflows/card-odds.yml` (new)
@@ -100,8 +113,9 @@ An independent, reproducible research resource on cards and referees in European
 - **D3. Adjusted Card Index columns.** The brief prioritises adjusted measures in the rankings. You removed the Index columns from every table on 28 Nov. Show "Expected" and "Observed − expected" as card counts instead of an index, or keep raw only?
 - **D4. Card-odds sources.** The free feed gives about one day of card prices before kick-off and no prices before the referee is named. A paid odds API would add more books and longer histories, at a monthly cost. Stay free-only for now?
 - **D5. The public upcoming-odds script** names the book in its file name. Move it to the private repo?
-- **D6. Opta key as a repository secret.** Add the feed key as the `OPTA_KEY` secret of this repo, so the probe and then scheduled refreshes of results and appointments can run on Actions. The key would stay hidden in GitHub's secret store.
+- **D6. Opta key as a repository secret.** Done 28 Nov 2026, on your OK.
+- **D7. The two scheduled Claude tasks for the 6 and 8 Dec appointments** would duplicate the automatic refresh, and open PRs that conflict with it. Disable them once the refresh has run on Actions?
 
 ## Next development step
 
-With D6, run the probe on Actions. If it passes, add a scheduled refresh: results, appointments with first-seen times, and the referee-influence figures (CR-05). Then CR-07: a rolling validation harness that reproduces the current figures, before any adjusted team or referee figures (D3).
+Merge batch 3 and run the refresh once by hand on Actions. Then CR-07: a rolling validation harness that reproduces the current figures, before any adjusted team or referee figures (D3). Then CR-05 Match Centre pages, using the appointment log.

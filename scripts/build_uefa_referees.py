@@ -58,11 +58,17 @@ LINES = (3.5, 4.5, 5.5)
 # ---------------------------------------------------------------- data
 
 def load():
-    """Every match from _uefa/raw, newest file winning for a match read twice."""
+    """Every match from _uefa/raw, the most recently collected copy winning for a match read twice. Files are ordered by
+    the collection times stored inside them, not by file dates (a fresh checkout on Actions gives every file the same
+    date)."""
     seen = {}
-    for f in sorted(RAW.glob("*.json"), key=lambda p: p.stat().st_mtime):
+    docs = []
+    for f in RAW.glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
-        for block in d.get("files", [d]):
+        blocks = d.get("files", [d])
+        docs.append((max((b.get("fetched") or "" for b in blocks), default=""), f.name, blocks))
+    for _, _, blocks in sorted(docs, key=lambda x: (x[0], x[1])):
+        for block in blocks:
             for m in block.get("matches") or []:
                 if m and m.get("id"):
                     seen[m["id"]] = m
@@ -559,6 +565,23 @@ def write(rel, text):
     return p
 
 
+APPT_LOG = ROOT / "_uefa" / "appointments.json"    # written by scripts/uefa_refresh.py: when each referee was first seen named
+_appt_log = None
+
+
+def appt_seen(mid):
+    """'first seen ...' text for a game's named referee, from the appointment log (empty when not logged)."""
+    global _appt_log
+    if _appt_log is None:
+        _appt_log = json.loads(APPT_LOG.read_text(encoding="utf-8")) if APPT_LOG.exists() else {}
+    e = _appt_log.get(mid)
+    if not e or e.get("first_run"):
+        return ""
+    t = datetime.strptime(e["first_seen_utc"], "%Y-%m-%dT%H:%MZ")
+    changed = f' · changed {len(e["history"]) - 1}×' if len(e.get("history") or []) > 1 else ""
+    return f'<span title="When this site first saw the referee named (it checks every few hours)">Named by {t.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")}{changed}</span>'
+
+
 def appt_card(ko, m, ref, by_ref, base, slugs):
     comp = COMPS.get(m["comp"], m["comp"])
     head = f'<p class="eyebrow">{comp} · {esc(m.get("stage") or "")}</p><h3>{esc(m["home"]["name"])} – {esc(m["away"]["name"])}</h3>'
@@ -575,7 +598,9 @@ def appt_card(ko, m, ref, by_ref, base, slugs):
     facts = (f'<span>Games <b>{s["n"]}</b></span><span>Cards/game <b>{f1(s["avg"])}</b></span>'
              f'<span>Over 4.5 <b>{pct(s["over"][4.5])}</b></span>') if s else \
         '<span>No UEFA main-competition games since 2024–25</span>'
-    return f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {link}</p><div class="facts"><span>{when}</span>{facts}</div>{mk_html}</article>'
+    seen = appt_seen(m["id"])
+    seen_html = f'<div class="facts">{seen}</div>' if seen else ""
+    return f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {link}</p><div class="facts"><span>{when}</span>{facts}</div>{mk_html}{seen_html}</article>'
 
 
 def appointments_page(upcoming, by_ref, base, slugs, updated):
