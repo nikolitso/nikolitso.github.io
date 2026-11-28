@@ -617,7 +617,7 @@ def appointments_page(upcoming, by_ref, base, slugs, updated):
                 'two or three days before kick-off; the page updates when the data does.</p>')
     nxt = "".join(appt_card(ko, m, ref, by_ref, base, slugs) for ko, m, ref in soon if not ref)
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Upcoming referee appointments</h2>
-<p class="lede">Who referees the next Champions League, Europa League and Conference League games, with each referee's card record in UEFA's main competitions since 2024–25.</p></section>
+<p class="lede">Who referees the next Champions League, Europa League and Conference League games, with each referee's card record in UEFA club competitions since 2024–25.</p></section>
 <section class="section"><div class="section-head"><h2>Announced</h2></div>{lead}<div class="appt">{cards}</div></section>
 {f'<section class="section"><div class="section-head"><h2>Next games, referee to come</h2></div><div class="appt">{nxt}</div></section>' if nxt else ''}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. <a href="{URL}#method">How the numbers are made →</a></p>"""
@@ -1128,7 +1128,7 @@ def situations_panel(rs, sit_avg, sides_all):
         for k, lab in (("home", "Home side"), ("dog", "Underdog")))
     return f"""<section class="section"><div class="section-head"><h2>Game situations</h2><a class="small" href="{URL}#drivers">What drives the cards →</a></div><div class="cols">
 <div class="panel"><h3>Cards by situation</h3><p class="desc">This referee's cards per game, against every referee's games in the same situations and competitions.</p>
-<div class="scroll"><table><thead><tr><th>Games</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">All refs</th></tr></thead><tbody>{rows_html}</tbody></table></div></div>
+<div class="scroll"><table><thead><tr><th>Situation</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">All refs</th></tr></thead><tbody>{rows_html}</tbody></table></div></div>
 <div class="panel"><h3>Which side gets more cards</h3><p class="desc">Share of this referee's games in which each side got more cards; the last column is every referee.</p>
 <div class="scroll"><table><thead><tr><th></th><th class="n">More</th><th class="n">Level</th><th class="n">Other more</th><th class="n">All refs</th></tr></thead><tbody>{side_rows}</tbody></table></div></div>
 </div></section>
@@ -1190,9 +1190,6 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
         ko, m = nxt
         nxt_html = (f'<div class="panel" style="margin-top:18px"><p class="eyebrow">Next appointment</p><h3>{esc(m["home"]["name"])} – {esc(m["away"]["name"])}</h3>'
                     f'<p class="muted" style="margin:0">{COMPS[m["comp"]]} · {esc(m.get("stage") or "")} · {ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ")}</p></div>')
-    idx = s["index"]
-    idx_text = ("about average" if abs(idx - 1) < .05 else
-                f"{round(abs(idx - 1) * 100)}% {'more' if idx > 1 else 'fewer'} cards than the average referee in the same competitions")
     first = s["first"]
     med_first = first[len(first) // 2] if first else None
     body = f"""<section class="intro"><p class="eyebrow">Referee profile · Updated {updated}</p><h2>{with_country(name, rid)}</h2>
@@ -1200,11 +1197,11 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 {nxt_html}
 <section class="section"><div class="metric-grid">
 <div class="metric"><span class="eyebrow">Cards per game</span><strong>{f1(s["avg"])}</strong><small>competition average {f1(s["exp"])}</small></div>
-<div class="metric"><span class="eyebrow">Card index</span><strong>{f2(idx)}</strong><small>1.00 = average · raw {f2(s["index_raw"])}</small></div>
+<div class="metric"><span class="eyebrow">Over 4.5 cards</span><strong>{pct(s["over"][4.5])}</strong><small>of the referee's games</small></div>
 <div class="metric"><span class="eyebrow">Yellows · reds</span><strong>{f2(s["yc"])} · {f2(s["rc"])}</strong><small>per game</small></div>
 <div class="metric"><span class="eyebrow">Fouls per game</span><strong>{f1(s["fouls"])}</strong><small>{f2(s["per_foul"])} cards per foul</small></div>
 </div>
-<p class="note">Adjusted for the competitions refereed, {esc(name)} shows {idx_text}. Last 10 games: {f1(last10["avg"])} cards a game. {reliability(s["n"])} A 90% range for the true average: {rng} cards. A red card in {sum(r["rc"] > 0 for r in rs)} of {s["n"]} games ({pct(sum(r["rc"] > 0 for r in rs) / s["n"])}); every referee {pct(red_all)}, and red-card rates hardly carry over from game to game.</p></section>
+<p class="note">{esc(name)}'s games averaged {f1(s["avg"])} cards; the average game in the same competitions and seasons had {f1(s["exp"])}. Last 10 games: {f1(last10["avg"])} cards a game. {reliability(s["n"])} A 90% range for the true average: {rng} cards. A red card in {sum(r["rc"] > 0 for r in rs)} of {s["n"]} games ({pct(sum(r["rc"] > 0 for r in rs) / s["n"])}); every referee {pct(red_all)}, and red-card rates hardly carry over from game to game.</p></section>
 
 <section class="section"><div class="cols">
 <div class="panel"><h3>Match card totals</h3><p class="desc">How many cards the referee's games produced (yellow 1, red 2).</p>{columns(s["dist"], [str(i) for i in range(9)] + ["9+"])}
@@ -1305,13 +1302,6 @@ function render() {
     let sxy = 0, sxx = 0, syy = 0; rs.forEach(r => { sxy += (r[5] - mx) * (r[6] - my); sxx += (r[5] - mx) ** 2; syy += (r[6] - my) ** 2; });
     const c = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0;
     $('#pat-halves-note').textContent = n ? `Correlation between first-half and second-half cards: ${c.toFixed(2)} (0 = none). A busy first half says almost nothing about the second.` : ''; }
-  // strict and lenient referees: does a low-card referee produce more games level on cards?
-  { const byR = {}; rs.forEach(r => (byR[r[2]] = byR[r[2]] || []).push(r));
-    const grp = [[], [], []], nref = [0, 0, 0];
-    Object.values(byR).forEach(xs => { if (xs.length < 8) return; const a = agg(xs), x = a.avg / a.exp, g = x < .9 ? 0 : x <= 1.1 ? 1 : 2; grp[g].push(...xs); nref[g]++; });
-    $('#pat-strict tbody').innerHTML = ['Lenient (10%+ fewer cards than average)', 'Middle (within 10%)', 'Strict (10%+ more cards than average)'].map((lb, g) => { const xs = grp[g], n = xs.length; if (!n) return '';
-      return `<tr><td>${lb}</td><td class="n">${nref[g]}</td><td class="n">${n}</td><td class="n">${f1(xs.reduce((t, r) => t + r[3] + r[4], 0) / n)}</td><td class="n">${pc(xs.filter(r => r[3] === r[4]).length / n)}</td></tr>`; }).join('') ||
-      '<tr><td colspan="5" class="muted">No referee has 8 games in this selection.</td></tr>'; }
   // same-country games against other knockout games
   { const ko = r => r[15] >= 8 && r[15] <= 12;
     const row = (lb, xs) => { const n = xs.length; if (!n) return ''; const x = rel(xs);
@@ -1421,8 +1411,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
     total_pts = sum(r["pts"] for r in rows)
     excluded = sum(len(r["excluded"]) for r in rows)
     et = sum(1 for r in rows if r["et"])
-    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(rows)} games · {len(by_ref)} referees</p><h2>Cards and Referees</h2>
-<p class="lede">Statistical profiles, match appointments and disciplinary trends across European club competitions: every referee in the Champions League, Europa League and Conference League since 2024–25, from the league phase on, with the qualifying rounds as a category of their own.</p></section>
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(rows):,} games · {len(by_ref)} referees</p><h2>Cards and Referees</h2>
+<p class="lede">Cards and referees in European club football: every game, referee and club in the Champions League, Europa League and Conference League since 2024–25, from the league phase on, with the qualifying rounds as a category of their own.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div>
 </section>
@@ -1437,7 +1427,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div></section>
 
 <section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
-<p class="desc">Six more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
+<p class="desc">Five more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
 <div class="scroll"><table id="pat-stage"><thead><tr><th>Stage</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th></tr></thead><tbody></tbody></table></div></div>
@@ -1452,12 +1442,9 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="scroll"><table id="pat-halves"><thead><tr><th>First half</th><th class="n">Games</th><th class="n">Second half</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="pat-halves-note"></p></div>
 </div>
-<div class="cols" style="margin-top:14px">
-<div class="panel"><h3>Strict and lenient referees</h3><p class="desc">Referees with 8 or more games in this selection, grouped by how many cards they show against the average game in the same competitions and seasons, and how often their games ended level on cards (both sides the same count).</p>
-<div class="scroll"><table id="pat-strict"><thead><tr><th>Referees</th><th class="n">Refs</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Level</th></tr></thead><tbody></tbody></table></div>
-<p class="note">Fewer cards make a level count more likely on their own (0–0, 1–1), so this is partly arithmetic: it matters for bets on which side gets more cards.</p></div>
+<div style="margin-top:14px">
 <div class="panel"><h3>Same-country games</h3><p class="desc">Two clubs from one country meeting in Europe, the nearest thing to a derby here, against other games. v average compares with the average game in the same competition and season.</p>
-<div class="scroll"><table id="pat-same"><thead><tr><th>Games</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th><th class="n">Red card</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="pat-same"><thead><tr><th></th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th><th class="n">Red card</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="pat-same-note"></p></div>
 </div></section>
 
@@ -1468,20 +1455,20 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="panel" style="margin-top:14px"><h3>Season by season</h3><div class="scroll"><table id="trend"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th></tr></thead><tbody></tbody></table></div></div></section>
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
-<h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The dashboard shows the main competitions unless Qualifying or Everything is chosen; referee profiles include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
-<h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the exact time of each substitution. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows)} games, {excluded} card{'s' if excluded != 1 else ''} to non-players {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
-<h3>The card index</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee's games are compared with the average game in the same competition and season. The index is the referee's cards divided by that average, after adding {SHRINK} average games to every record: a referee with few games sits close to 1.00 until their own games say otherwise. The {SHRINK} is set by a test: every game was predicted from the referee's earlier games only, and {SHRINK} gave the smallest errors. The same test shows how little a referee's record adds: predictions using it were only about 1% better than using the competition average alone. Above 1.00 means more cards than expected, below means fewer.</p>
-<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's fair odds (margin out) place the game in a band, in 10-point steps of the favourite's win chance, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n} of the {len(rows)} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
-<h3>Data</h3><p>Match data from the Opta feed: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
+<h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The overview and the rankings show the main competitions unless Qualifying or Everything is chosen; referee, club and match pages include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
+<h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the exact time of each substitution. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
+<h3>Comparing referees</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee profile shows the referee's cards per game next to the average game in the same competitions and seasons. Only plain counts and averages are shown; one referee's average moves a lot from game to game, so a gap of a few tenths of a card says little on its own.</p>
+<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance then places the game in a band of 10 percentage points, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
+<h3>Data</h3><p>Match data from the Opta feed: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
 </section>
-<p class="foot">Updated {updated} · {len(rows)} games, {total_pts} counted cards · Data: Opta match feed.</p>"""
+<p class="foot">Updated {updated} · {len(rows):,} games, {total_pts:,} counted cards · Data: Opta match feed.</p>"""
     script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS
     rank_body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_ref)} referees</p><h2>Referees Rankings</h2>
 <p class="lede">Every referee's card and foul record in UEFA club competitions since 2024–25, for any season and competition.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div></section>
 
-<section class="section" id="rankings"><div class="section-head"><h2>Referee rankings</h2><div class="controls" style="margin:0"><input id="q" type="search" placeholder="Search a referee or country" aria-label="Search referees"><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div></div>
+<section class="section" id="rankings"><div class="section-head"><h2>All referees</h2><div class="controls" style="margin:0"><input id="q" type="search" placeholder="Search a referee or country" aria-label="Search referees"><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div></div>
 <p class="desc">Cards per game count a yellow as 1 and a red as 2. Click a heading to sort.</p>
 <div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="rank-note"></p></section>
@@ -1492,7 +1479,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
                                 "referee in the Champions League, Europa League and Conference League since 2024–25."))
     return write("", page(path=URL, title="Cards and Referees: card and referee stats for the Champions League, Europa League and Conference League",
                           h1="Cards and Referees",
-                          desc="Statistical profiles, match appointments and disciplinary trends for every referee in the Champions League, Europa League and Conference League since 2024-25.",
+                          desc="Cards and referees in the Champions League, Europa League and Conference League since 2024-25.",
                           body=body, tab="overview", script=script))
 
 
