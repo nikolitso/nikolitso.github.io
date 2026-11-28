@@ -267,7 +267,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p>
 </section>
 </main>
-<script src="data.js?v=23db9925"></script>
+<script src="data.js?v=e1e923b0"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -508,6 +508,7 @@ function settled(){
       h += `<tr><td>${l.country} <span class="muted">${l.name} ${sexAb(l)}</span></td><td class="n">${g.length}</td><td class="n">${gw}</td><td class="n">${pct(gw / g.length)}</td><td class="n">${avgLine(g, 'line')}</td><td class="n">${avgLine(g, 'fair')}</td><td class="n">${avgLine(g, 'total')}</td><td class="n ${cls(gu)}">${sgn(gu, 2)}</td><td class="n ${cls(gu)}">${sgn(gu / g.length * 100, 1)}%</td></tr>`;
     h += '</tbody></table></div>';
   }
+  if (market === 'all') return h;   // the combined Settled picks table at the top lists these (user, 28 Nov 2026)
   h += `<h2 id="settled">Settled picks, latest first</h2><div class="scroll"><table><thead><tr><th>Date</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Opening line</th><th class="n">Pick line</th><th class="n">Closing line</th><th class="n">Price</th><th class="n">Model line</th><th class="n">Over chance</th><th class="n">Edge</th><th class="n">Sets</th><th class="n">Total</th><th class="n">Profit</th></tr></thead><tbody>`;
   let run = 0;
   const rows = done.map(p => { run += p.profit;
@@ -1109,9 +1110,10 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
       h += `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}${lgCell(p)}</td><td><b>${pickTxt(p)}</b></td><td class="n">${p.line_open != null ? hc(p.line_open) : '–'}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${p.hcap != null ? hc(p.side === 'home' ? p.hcap : -p.hcap) : '–'}</td><td class="n">${pct(hP(p))}</td><td class="n ${cls(hE(p))}">${sgn(hE(p) * 100, 0)}%</td></tr>`;
     h += '</tbody></table></div>';
   }
-  h += '<h2 id="settled">Settled picks, latest first</h2>';
-  if (!n) h += '<p class="empty">No settled handicap picks yet. Each pick is added here once its match is played.</p>';
-  else {
+  const showDone = !(market === 'all' && part === 'live');   // the combined Settled picks table at the top lists these (user, 28 Nov 2026)
+  if (showDone) h += '<h2 id="settled">Settled picks, latest first</h2>';
+  if (showDone && !n) h += '<p class="empty">No settled handicap picks yet. Each pick is added here once its match is played.</p>';
+  else if (showDone) {
     h += `<div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Opening line</th><th class="n">Closing line</th><th class="n">Price</th><th class="n">Points</th><th class="n">Margin</th><th class="n">Profit</th></tr></thead><tbody>`;
     for (const p of done.slice().sort((a, b) => b.dt.localeCompare(a.dt))){
       const mg = (p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1);
@@ -1234,6 +1236,7 @@ function hcapExtra(){
                  ['Leagues', X.leagues.length, 'handicap only']];
   let h = `<h2 id="hx" style="margin-top:56px;font-size:34px;border-top:1px solid var(--line);padding-top:28px">More leagues: handicap only</h2><p class="note">${X.leagues.length} more leagues where the same handicap rule made a profit on past seasons at the opening line, including the men's leagues that come out not competitive, where favourites are bet. Handicap picks only, on their own record, apart from the ${DATA.leagues.length} live leagues above.</p>`;
   h += `<div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;
+  if (market === 'all') return h;   // the combined Settled picks table at the top lists these (user, 28 Nov 2026)
   h += '<h2>Settled picks, latest first</h2>';
   if (!n) h += '<p class="empty">No settled picks yet. Each pick is added here once its match is played.</p>';
   else h += `<div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Opening line</th><th class="n">Closing line</th><th class="n">Price</th><th class="n">Points</th><th class="n">Margin</th><th class="n">Profit</th></tr></thead><tbody>`
@@ -1429,7 +1432,7 @@ function fromHash(){
   if (/to=wopen/.test(location.hash)){ const el = document.getElementById('wopen'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
   if (/to=bets/.test(location.hash)){ const el = document.getElementById('btbets'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 }
-function toSettled(){ const el = document.getElementById('settled'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+function toSettled(){ const el = document.getElementById('allsettled') || document.getElementById('settled'); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 document.addEventListener('click', e => { const a = e.target.closest('a[href*="to=settled"]'); if (a && location.hash === a.getAttribute('href')) { e.preventDefault(); toSettled(); } });
 window.addEventListener('hashchange', fromHash);
 fromHash();
