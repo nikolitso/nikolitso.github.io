@@ -284,6 +284,9 @@ def build_rows(matches):
             "p1": s["half"][0], "p2": s["half"][1], "b": s["buckets"],
             "fouls": (fh + fa) if fh is not None and fa is not None else None,
             "excluded": s["excluded"], "et": s["extra_time"], "first": s["first"], "unchecked": s["unchecked"],
+            # per side, for the clubs-by-country page
+            "sides": {k: {"club": m[nm]["name"], "country": (m[nm].get("country") or {}).get("name") or "",
+                          "yc": s["yc"][k], "rc": s["rc"][k], "fouls": s["fouls"][k]} for k, nm in (("h", "home"), ("a", "away"))},
         })
         c = ctx.get(m["id"], {})
         we = c.get("we", .5)
@@ -410,11 +413,14 @@ input[type=search]{min-width:min(340px,100%)}
 .dir a{text-decoration:none}.dir a:hover{color:var(--an-accent)}.dir small{color:var(--an-muted);font:14px var(--an-mono);margin-left:6px}
 .appt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
 .appt .panel h3{font-size:23px}.appt .facts{display:flex;flex-wrap:wrap;gap:6px 16px;font:15px var(--an-mono);color:var(--an-muted);margin-top:8px}.appt .facts b{color:var(--an-ink);font-weight:500}
+.exp{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.crow{cursor:pointer}.crow:hover td{background:color-mix(in srgb,var(--an-soft) 80%,transparent)}
+.club td{font-size:15.5px;color:var(--an-muted);background:var(--an-soft)}.club td:first-child{padding-left:26px}
 .foot{margin-top:50px;color:var(--an-muted);font-size:15px;border-top:1px solid var(--an-rule);padding-top:16px}
 @media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h2{font-size:32px}}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"),
+        ("countries", URL + "countries/", "Countries"),
         ("referees", URL + "#referees", "Referees"), ("method", URL + "#method", "Method")]
 
 
@@ -527,6 +533,9 @@ def build(matches):
     # ---- appointments
     written.append(appointments_page(upcoming, by_ref, base, slugs, updated))
 
+    # ---- clubs by country
+    written.append(countries_page(rows, seasons, updated))
+
     # ---- dashboard
     written.append(dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated))
     return rows, written
@@ -577,6 +586,167 @@ def appointments_page(upcoming, by_ref, base, slugs, updated):
     return write("appointments", page(path=URL + "appointments/", title="UEFA referee appointments: who referees the next European games",
                                        h1="Appointments", desc="Referee appointments for upcoming Champions League, Europa League and Conference League games, with each referee's card record.",
                                        body=body, tab="appointments"))
+
+
+# ---------------------------------------------------------------- clubs by country
+
+def team_games(rows):
+    """One row per team per game, with what an average team would get in the same spot: same competition and season,
+    home or away, favourite or underdog (market odds, Elo when there are none). Strong-league clubs are mostly
+    favourites and favourites get fewer cards, so the raw rate alone would flatter them."""
+    out = []
+    for r in rows:
+        for k, o in (("h", "a"), ("a", "h")):
+            sd = r["sides"][k]
+            out.append({"comp": r["comp"], "season": r["season"], "side": k, "role": "f" if r["fav"] == k else "u",
+                        "country": sd["country"], "club": sd["club"], "pts": r[k + "p"], "opp": r[o + "p"],
+                        "yc": sd["yc"], "rc": sd["rc"], "fouls": sd["fouls"], "oside": o, "orole": "f" if r["fav"] == o else "u"})
+    acc = defaultdict(lambda: [0, 0])
+    for t in out:
+        a = acc[(t["comp"], t["season"], t["side"], t["role"])]
+        a[0] += t["pts"]; a[1] += 1
+    exp = {k: v[0] / v[1] for k, v in acc.items()}
+    for t in out:
+        t["exp"] = exp[(t["comp"], t["season"], t["side"], t["role"])]
+        t["oexp"] = exp[(t["comp"], t["season"], t["oside"], t["orole"])]
+    return out
+
+
+def country_stability(tg, min_games=60, draws=40):
+    """How much of a country's card index is more than chance: each country's team games split into two random halves,
+    the halves' indexes correlated across countries, averaged over a fixed set of draws (so every build gives one number)."""
+    import random
+    by = defaultdict(list)
+    for t in tg:
+        if t["country"]:
+            by[t["country"]].append(t)
+    big = [v for v in by.values() if len(v) >= min_games]
+    if len(big) < 8:
+        return None, len(big)
+    idx = lambda xs: sum(t["pts"] for t in xs) / sum(t["exp"] for t in xs)
+    rs = []
+    for seed in range(draws):
+        rnd = random.Random(seed)
+        xs, ys = [], []
+        for v in big:
+            v = v[:]
+            rnd.shuffle(v)
+            h = len(v) // 2
+            xs.append(idx(v[:h])); ys.append(idx(v[h:]))
+        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+        sxy = sum((a - mx) * (b - my) for a, b in zip(xs, ys))
+        sxx = sum((a - mx) ** 2 for a in xs); syy = sum((b - my) ** 2 for b in ys)
+        rs.append(sxy / math.sqrt(sxx * syy) if sxx and syy else 0)
+    return sum(rs) / len(rs), len(big)
+
+
+COUNTRY_JS = r"""
+<script>
+(() => {
+const D = window.UEFA_C;
+let season = 'all', comp = 'main', minN = 30, sortKey = 'idx', sortDir = -1;
+const open = new Set();
+const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
+const inComp = r => comp === 'all' || (comp === 'main' ? r[2] !== 'QUAL' : r[2] === comp);
+const pick = () => D.t.filter(r => (season === 'all' || r[3] === season) && inComp(r));
+// row: country, club, comp, season, cards, expected, opponents' cards, opponents' expected, fouls, yellows, reds
+function agg(rs) {
+  const n = rs.length; if (!n) return null;
+  let p = 0, e = 0, o = 0, oe = 0, f = 0, fn = 0, y = 0, rd = 0;
+  rs.forEach(r => { p += r[4]; e += r[5]; o += r[6]; oe += r[7]; if (r[8] != null) { f += r[8]; fn++; } y += r[9]; rd += r[10]; });
+  return {n, avg: p / n, exp: e / n, idx: e ? p / e : null, opp: o / n, oidx: oe ? o / oe : null, fouls: fn ? f / fn : null, yc: y / n, rc: 10 * rd / n,
+          clubs: new Set(rs.map(r => r[1])).size};
+}
+const idxCell = x => `<b class="${x >= 1 ? 'idx-up' : 'idx-down'}">${f2(x)}</b>`;
+const pctTxt = x => x == null ? '–' : (x >= 1 ? '+' : '−') + Math.abs(Math.round(100 * (x - 1))) + '%';
+function render() {
+  const rs = pick(), all = agg(rs) || {};
+  const by = {}; rs.forEach(r => (by[r[0]] = by[r[0]] || []).push(r));
+  const list = Object.entries(by).map(([c, xs]) => ({c: +c, xs, ...agg(xs)})).filter(x => x.n >= minN && D.c[x.c]);
+  list.sort((x, y) => sortKey === 'name' ? sortDir * D.c[x.c].localeCompare(D.c[y.c]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
+  const ranked = [...list].sort((a, b) => b.idx - a.idx), hi = ranked[0], lo = ranked[ranked.length - 1];
+  $('#k-n').textContent = list.length; $('#k-g').textContent = all.n ? all.n.toLocaleString('en') : '0';
+  $('#k-avg').textContent = f2(all.avg);
+  $('#k-hi').textContent = hi ? D.c[hi.c] : '–'; $('#k-his').textContent = hi ? `${pctTxt(hi.idx)} on expected · ${hi.n} games` : '';
+  $('#k-lo').textContent = lo ? D.c[lo.c] : '–'; $('#k-los').textContent = lo ? `${pctTxt(lo.idx)} on expected · ${lo.n} games` : '';
+  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.exp)}</td><td class="n">${idxCell(x.idx)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.oidx)}</td>`;
+  $('#ct tbody').innerHTML = list.map(x => {
+    const isOpen = open.has(x.c);
+    let h = `<tr class="crow" data-c="${x.c}"><td><button class="exp" aria-expanded="${isOpen}">${isOpen ? '▾' : '▸'} ${D.c[x.c]}</button></td><td class="n">${x.clubs}</td>${cells(x)}</tr>`;
+    if (isOpen) {
+      const bc = {}; x.xs.forEach(r => (bc[r[1]] = bc[r[1]] || []).push(r));
+      h += Object.entries(bc).map(([k, ys]) => ({k: +k, ...agg(ys)})).sort((a, b) => b.n - a.n)
+        .map(y => `<tr class="club"><td>${D.k[y.k]}</td><td class="n"></td>${cells(y)}</tr>`).join('');
+    }
+    return h;
+  }).join('') || '<tr><td colspan="11" class="muted">No country has that many team games in this selection.</td></tr>';
+  $('#ct-note').textContent = `${list.length} countr${list.length === 1 ? 'y' : 'ies'} with ${minN}+ team game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'main competitions and qualifying' : comp === 'main' ? 'main competitions' : D.comps[comp]}`;
+  document.querySelectorAll('#ct th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
+  document.querySelectorAll('#ct .crow').forEach(tr => tr.addEventListener('click', () => { const c = +tr.dataset.c; open.has(c) ? open.delete(c) : open.add(c); render(); }));
+}
+document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('click', () => { season = b.dataset.season; document.querySelectorAll('[data-season]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
+document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
+$('#minn').addEventListener('input', e => { minN = Math.max(1, +e.target.value || 1); render(); });
+document.querySelectorAll('#ct th.sort').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === 'name' ? 1 : -1); sortKey = k; render(); }));
+render();
+})();
+</script>"""
+
+
+def countries_page(rows, seasons, updated):
+    tg = team_games(rows)
+    ctys = sorted({t["country"] for t in tg if t["country"]})
+    clubs = sorted({t["club"] for t in tg})
+    ci, ki = {c: i for i, c in enumerate(ctys)}, {c: i for i, c in enumerate(clubs)}
+    r3 = lambda x: round(x, 3)
+    data = {"c": ctys, "k": clubs, "comps": COMPS,
+            "t": [[ci.get(t["country"], -1), ki[t["club"]], t["comp"], t["season"], t["pts"], r3(t["exp"]), t["opp"], r3(t["oexp"]),
+                   t["fouls"], t["yc"], t["rc"]] for t in tg]}
+    stab, n_stab = country_stability(tg)
+    stab_txt = (f"Is a country's index more than chance? Split each country's team games into two random halves: the two halves' "
+                f"indexes correlate at {stab:.2f} across the {n_stab} countries with 60 or more team games (0 = pure chance, 1 = fully "
+                "repeatable). " + ("A real but partial pattern: read the bigger gaps, not the small ones." if stab >= .25 else
+                                   "Mostly chance: read the index with care.")) if stab is not None else ""
+    season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
+        '<button class="chip on" data-season="all">All seasons</button>'
+    comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
+        f'<button class="chip" data-comp="{c}">{COMPS[c]}</button>' for c in COMP_ORDER) +
+        '<button class="chip" data-comp="all">Everything</button>')
+
+    def th(k, label, n=True, tip=""):
+        t = f' title="{esc(tip)}"' if tip else ""
+        return f'<th class="sort{" n" if n else ""}" data-k="{k}"{t}>{label}</th>'
+    head = (th("name", "Country", False) + th("clubs", "Clubs") + th("n", "Games", tip="Team games: one per club per match") +
+            th("avg", "Cards", tip="Cards per game: yellow 1, red 2") + th("exp", "Expected", tip="What an average team gets in the same spots") +
+            th("idx", "Index", tip="Cards divided by expected") + th("yc", "Yellow", tip="Yellow cards per game") +
+            th("rc", "Red /10", tip="Red cards per 10 games") + th("fouls", "Fouls", tip="Fouls committed per game") +
+            th("opp", "Opp. cards", tip="Cards their opponents got per game") + th("oidx", "Opp. index", tip="Opponents' cards divided by expected"))
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ctys)} countries · {len(clubs)} clubs</p><h2>Cards by club country</h2>
+<p class="lede">Do clubs from some countries pick up more cards in European games? Every club's cards in UEFA club competitions since 2024–25, grouped by the country it plays in, and set against what an average team gets in the same spot.</p></section>
+
+<section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div>
+<div class="metric-grid">
+<div class="metric"><span class="eyebrow">Most carded</span><strong id="k-hi">–</strong><small id="k-his"></small></div>
+<div class="metric"><span class="eyebrow">Least carded</span><strong id="k-lo">–</strong><small id="k-los"></small></div>
+<div class="metric"><span class="eyebrow">Cards per team game</span><strong id="k-avg">–</strong><small>yellow 1, red 2</small></div>
+<div class="metric"><span class="eyebrow">Countries shown</span><strong id="k-n">–</strong><small><span id="k-g">–</span> team games in the selection</small></div>
+</div></section>
+
+<section class="section"><div class="section-head"><h2>Countries</h2><label class="small muted">Min. team games <input id="minn" type="number" min="1" value="30" style="width:76px"></label></div>
+<p class="desc">Index = a country's cards divided by what an average team would have got in the same games: same competition and season, home or away, favourite or underdog. 1.10 means 10% more cards than expected. Click a country to see its clubs.</p>
+<div class="scroll"><table id="ct"><thead><tr>{head}</tr></thead><tbody></tbody></table></div>
+<p class="note" id="ct-note"></p>
+<p class="note">{esc(stab_txt)}</p></section>
+
+<section class="section method"><div class="section-head"><h2>How it is counted</h2></div>
+<p>Cards follow the same rule as the rest of this section: a yellow counts 1, a red 2, a second yellow only as its red (so 3 at most per player), only cards to players on the pitch, and only in the 90 minutes plus stoppage time. Extra time and cards after the final whistle are left out.</p>
+<p>A club's country is the country its league is in. The expected figure comes from every team game in the data: the average cards for a team in the same competition and season, at home or away, as the favourite or the underdog (from the market's closing odds, from team ratings where there are none). That matters because clubs from the bigger leagues are usually favourites, and favourites get fewer cards. Fouls are the fouls a team committed. The opponents' columns show whether a country's clubs draw cards from the other side.</p>
+<p>Small samples swing a lot: the default view shows countries with 30 or more team games, and the minimum can be changed above the table.</p></section>"""
+    script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
+    return write("countries", page(path=URL + "countries/", title="Cards by Club Country – UEFA Referees",
+                                   h1="Cards by club country", tab="countries", script=script, body=body,
+                                   desc="Do Spanish, Turkish or English clubs get more cards in European games? Cards per club country in the "
+                                        "Champions League, Europa League and Conference League, set against what an average team gets."))
 
 
 SITUATIONS = [("Evenly matched (favourite under 55%)", lambda r: r["band"] is not None and r["band"] <= 1),
