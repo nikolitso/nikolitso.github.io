@@ -93,6 +93,7 @@ th.sort{cursor:pointer;user-select:none} th.sort:hover,th.sort.on{color:var(--go
 .empty{color:var(--muted);padding:30px 0;text-align:center}
 .note{font:400 16.5px/1.55 var(--body);color:var(--muted);border-left:2px solid var(--gold);padding:2px 0 2px 14px;margin:0 0 14px;max-width:820px}
 .note b{color:var(--text);font-weight:600}
+.split2{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:8px}.split2 h3{font:400 21px/1.2 var(--an-display);margin:14px 0 8px}@media(max-width:860px){.split2{grid-template-columns:1fr}}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 18px}
 .refsub{font:600 18px var(--serif);margin:8px 0 8px}
 .metric{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -267,7 +268,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p>
 </section>
 </main>
-<script src="data.js?v=e1c8e8fc"></script>
+<script src="data.js?v=d71742f3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1330,6 +1331,41 @@ function allOpen(){
     + '</tbody></table></div>';
 }
 
+// live results per bet type, laid out as the backtest's header: tiles, then all / women / men (user, 28 Nov 2026)
+function liveResults(){
+  const hcs = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
+  const mean = (g, f) => { const v = g.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
+  const women = p => /women/.test(p.lg);
+  const hx = lg === 'all' ? (((DATA.hcapx || {}).picks) || []) : [];
+  const H = ((DATA.hcap || {}).picks || []).filter(inLg).concat(hx).filter(p => 'won' in p);
+  const sideH = p => p.hcap == null ? null : (p.side === 'home' ? p.hcap : -p.hcap);
+  const actH = p => -(p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1);
+  const kinds = [
+    ['Over, low totals', DATA.picks.filter(inLg).filter(p => 'won' in p),
+      [['Model line', g => mean(g, p => p.fair), x => x.toFixed(1)], ['Market line', g => mean(g, p => p.line), x => x.toFixed(1)], ['Actual total', g => mean(g, p => p.total), x => x.toFixed(1)]]],
+    ['Favourite', H.filter(p => p.line < 0),
+      [['Model handicap', g => mean(g, sideH), hcs], ['Market handicap', g => mean(g, p => p.line), hcs], ['Actual handicap', g => mean(g, actH), hcs]]],
+    ['Underdog', H.filter(p => p.line > 0),
+      [['Model handicap', g => mean(g, sideH), hcs], ['Market handicap', g => mean(g, p => p.line), hcs], ['Actual handicap', g => mean(g, actH), hcs]]],
+    ['Match winner', (DATA.mlshadow || []).filter(inLg).filter(p => 'won' in p),
+      [['Price', g => mean(g, p => p.px), x => x.toFixed(2)], ['Model chance', g => mean(g, p => p.p), pct], ['Market chance', g => mean(g, p => p.mkt), pct]]]];
+  const tile = ([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`;
+  let h = '';
+  for (const [name, P, cols] of kinds){
+    const row = (label, g) => { const n = g.length, w = g.filter(p => p.won).length, u = g.reduce((a, p) => a + p.profit, 0);
+      return {label, n, w, u, roi: n ? u / n : 0, c: cols.map(([, f, fmt]) => { const v = n ? f(g) : null; return v == null ? '–' : fmt(v); })}; };
+    const A = row('All leagues', P), W = row("Women's leagues", P.filter(women)), M = row("Men's leagues", P.filter(p => !women(p)));
+    h += `<h2 style="margin-top:40px">${name}: live results</h2>`;
+    if (!A.n){ h += '<p class="empty">No settled picks yet.</p>'; continue; }
+    h += `<div class="metrics">${[['ROI', `<span class="${cls(A.roi)}">${sgn(A.roi * 100, 1)}%</span>`, units1(A.u)], ['Record', `${A.w}–${A.n - A.w}`, `${pct(A.w / A.n)} won`], ['Bets', A.n, 'settled picks'],
+      ...cols.map(([l], i) => [l, A.c[i], 'avg of the picks'])].map(tile).join('')}</div>`
+      + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Bets</th><th class="n">Won–lost</th><th class="n">Hit</th><th class="n">Profit</th><th class="n">ROI</th>${cols.map(([l]) => `<th class="n">${l}</th>`).join('')}</tr></thead><tbody>`
+      + [A, W, M].filter((r, i) => !i || r.n).map((r, i) => `<tr${i ? '' : ' style="font-weight:600"'}><td>${r.label}</td><td class="n">${r.n}</td><td class="n">${r.w}–${r.n - r.w}</td><td class="n">${pct(r.w / r.n)}</td><td class="n ${cls(r.u)}">${sgn(r.u, 2)}</td><td class="n ${cls(r.roi)}">${sgn(r.roi * 100, 1)}%</td>${r.c.map(x => `<td class="n">${x}</td>`).join('')}</tr>`).join('')
+      + '</tbody></table></div>';
+  }
+  return h + '<p class="note">Settled picks only, at the price logged before the first serve, 1 unit each. Actual handicap is minus the backed side\'s points margin, so it compares with the market\'s line.</p>';
+}
+
 // every settled pick of all kinds in one table, under Open picks (user, 28 Nov 2026); each bet type keeps its own table lower down
 function allSettled(){
   const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
@@ -1347,7 +1383,7 @@ function allSettled(){
 }
 
 const _picks = RENDER.picks, _bt = RENDER.backtest;
-RENDER.picks = () => market === 'all' ? [allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live') + (lg === 'all' ? hcapExtra() : ''), '<div style="margin-top:40px"></div>' + mlShadow(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog')].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
+RENDER.picks = () => market === 'all' ? [liveResults(), allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live') + (lg === 'all' ? hcapExtra() : ''), '<div style="margin-top:40px"></div>' + mlShadow(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog')].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
   : market === 'hcap' ? renderHcap('live') + (lg === 'all' ? hcapExtra() : '') + (hside ? shadowSection(hside) : shadowSection('fav') + shadowSection('dog')) : market === 'ml' ? mlShadow() + wtestML() : _picks() + shadowSection('over');
 const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
