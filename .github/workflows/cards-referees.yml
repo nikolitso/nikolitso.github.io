@@ -4,6 +4,7 @@ name: Site · Cards and Referees
 # referee appointments are read from the Opta feed in a headless browser (scripts/uefa_refresh.py, key in the OPTA_KEY
 # secret), the appointment log is updated (first time each referee was seen named), the upcoming 1X2 market chances and
 # the referee-influence figures are refreshed, and the section is rebuilt. Commits only when something changed.
+# Since 28 Nov 2026 it also saves pre-match predictions to the private archive (scripts/uefa_forecast.py).
 on:
   schedule:
     - cron: "23 */3 * * *"
@@ -45,6 +46,24 @@ jobs:
           python -u scripts/uefa_ref_influence.py
           python -u scripts/build_uefa_referees.py
           python scripts/seo_meta.py football/cards-and-referees index.html
+      - name: Pre-match predictions (private archive)
+        # CR-08: the validated model's prediction for every upcoming game, appended (only when it changes) to the private
+        # card-odds branch of nikolitso/BettingSignal, next to the card prices; never published here
+        env:
+          TOKEN: ${{ secrets.SITES_TOKEN }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          REPO="https://x-access-token:${TOKEN}@github.com/nikolitso/BettingSignal.git"
+          git clone -q --depth 1 --branch card-odds --single-branch "$REPO" _store
+          python -u scripts/uefa_forecast.py _store
+          cd _store
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add forecasts
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Forecasts $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do git push -q origin card-odds && exit 0; git pull -q --rebase origin card-odds || git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 5)); done
+          exit 1
       - name: Save
         run: |
           git config user.name "github-actions[bot]"

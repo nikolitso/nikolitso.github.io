@@ -433,7 +433,7 @@ input[type=search]{min-width:min(340px,100%)}
 @media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h2{font-size:32px}}
 """
 
-TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"),
+TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("matches", URL + "matches/", "Matches"),
         ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("rankings", URL + "rankings/", "Referees Rankings"),
         ("method", URL + "#method", "Method")]
 
@@ -539,8 +539,10 @@ def build(matches):
     updated = now.strftime("%d %b %Y").lstrip("0")
     written = []
 
-    # ---- teams (first: the referee profiles link to them)
+    # ---- teams and matches (first: the referee profiles link to them)
+    assign_slugs(matches)
     written += team_pages(rows, matches, slugs, names, updated)
+    written += match_pages(rows, matches, slugs, updated)
 
     # ---- referee profiles
     for rid, rs in by_ref.items():
@@ -584,7 +586,7 @@ def appt_seen(mid):
 
 def appt_card(ko, m, ref, by_ref, base, slugs):
     comp = COMPS.get(m["comp"], m["comp"])
-    head = f'<p class="eyebrow">{comp} · {esc(m.get("stage") or "")}</p><h3>{esc(m["home"]["name"])} – {esc(m["away"]["name"])}</h3>'
+    head = f'<p class="eyebrow">{comp} · {esc(m.get("stage") or "")}</p><h3>{f'<a href="{match_url(m["id"])}">' if match_url(m["id"]) else ""}{esc(m["home"]["name"])} – {esc(m["away"]["name"])}{"</a>" if match_url(m["id"]) else ""}</h3>'
     when = ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")
     mk = market(m["id"])
     mk_html = (f'<div class="facts"><span>Market: home <b>{pct(mk[0])}</b> · draw <b>{pct(mk[1])}</b> · away <b>{pct(mk[2])}</b></span></div>'
@@ -758,7 +760,8 @@ def countries_page(rows, seasons, updated):
 # receive (what it draws). Raw rates only for now; adjusted team effects wait for the validation work (CR-07) and for
 # the decision on adjusted measures (PROJECT_STATUS D3).
 
-TEAM_SLUG = {}      # Opta contestant id -> slug, filled by team_pages() before the referee profiles link to it
+TEAM_SLUG = {}      # Opta contestant id -> slug, filled by assign_slugs() before any page links to it
+TEAM_GAMES = {}     # Opta contestant id -> the club's team games (team_rows), filled by team_pages()
 
 STATIC_SORT_JS = r"""<script>
 // every table on the page sorts by a click on any heading (numbers as numbers)
@@ -841,12 +844,7 @@ def team_pages(rows, matches, ref_slugs, names, updated):
             c = m.get(side) or {}
             if c.get("id"):
                 info[c["id"]] = (c["name"], (c.get("country") or {}).get("name") or "")
-    used = defaultdict(list)
-    for tid, (nm, ctry) in info.items():
-        used[slugify(nm)].append(tid)
-    for s, ids in used.items():
-        for tid in ids:
-            TEAM_SLUG[tid] = s if len(ids) == 1 else f"{s}-{slugify(info[tid][1]) or tid[:5]}"
+    TEAM_GAMES.update(by_team)
     now = datetime.now(timezone.utc)
     upcoming = defaultdict(list)
     for m in matches:
@@ -876,7 +874,7 @@ def team_pages(rows, matches, ref_slugs, names, updated):
                           for se in sorted({g["r"]["season"] for g in gs}))
         hist = "".join(
             f'<tr><td class="n" style="text-align:left">{fdate_short(g["r"]["date"])}</td><td><span class="tag">{"Q" if g["r"]["comp"] == "QUAL" else g["r"]["comp"]}</span></td>'
-            f'<td>{"H" if g["venue"] == "h" else "A"}</td><td>{tlink(g["opp_id"], g["opp"])}</td><td class="n">{esc(g["score"])}</td>'
+            f'<td>{"H" if g["venue"] == "h" else "A"}</td><td>{tlink(g["opp_id"], g["opp"])}</td><td class="n"><a href="{match_url(g["r"]["id"])}">{esc(g["score"])}</a></td>'
             f'<td class="n"><b>{g["for"]}</b></td><td class="n">{g["against"]}</td><td class="n">{g["for"] + g["against"]}</td>'
             f'<td class="n">{"–" if g["fouls_for"] is None else g["fouls_for"]}</td><td class="n">{"–" if g["fouls_against"] is None else g["fouls_against"]}</td>'
             f'<td>{rlink(g["r"]["ref_id"], g["r"]["ref"])}</td></tr>'
@@ -936,6 +934,138 @@ def team_pages(rows, matches, ref_slugs, names, updated):
                                        script=STATIC_SORT_JS,
                                        desc=f"Cards and fouls of all {len(by_team)} clubs in the Champions League, Europa League and Conference "
                                             "League since 2024-25: cards received, cards drawn, fouls committed and suffered.")))
+    return written
+
+
+# ---------------------------------------------------------------- Match Centre (CR-05, 28 Nov 2026)
+# A static page per game, played or upcoming: the fixture, referee (and when this site first saw him named), the
+# market's match balance, and for played games the settled cards by side and half, fouls, and every card event with
+# whether it counts. No model estimate is shown (PROJECT_STATUS D3); predictions are kept privately (uefa_forecast.py).
+
+MATCH_SLUG = {}     # Opta match id -> slug
+
+
+def assign_slugs(matches):
+    """Club and match slugs, before any page links to them."""
+    info = {}
+    for m in sorted(matches, key=lambda m: day(m)):
+        for side in ("home", "away"):
+            c = m.get(side) or {}
+            if c.get("id"):
+                info[c["id"]] = (c["name"], (c.get("country") or {}).get("name") or "")
+    used = defaultdict(list)
+    for tid, (nm, _) in info.items():
+        used[slugify(nm)].append(tid)
+    for s, ids in used.items():
+        for tid in ids:
+            TEAM_SLUG[tid] = s if len(ids) == 1 else f"{s}-{slugify(info[tid][1]) or tid[:5]}"
+    seen = defaultdict(int)
+    for m in sorted(matches, key=lambda m: (day(m), m["id"])):
+        if not (m.get("home") and m.get("away")) or m["home"].get("id") not in TEAM_SLUG or m["away"].get("id") not in TEAM_SLUG:
+            continue
+        s = f'{day(m)}-{TEAM_SLUG[m["home"]["id"]]}-{TEAM_SLUG[m["away"]["id"]]}'
+        seen[s] += 1
+        MATCH_SLUG[m["id"]] = s if seen[s] == 1 else f"{s}-{seen[s]}"
+    return info
+
+
+def match_url(mid):
+    return f"{URL}matches/{MATCH_SLUG[mid]}/" if mid in MATCH_SLUG else None
+
+
+CARD_NAMES = {"YC": "Yellow", "Y2C": "Second yellow (red)", "RC": "Red"}
+
+
+def match_pages(rows, matches, ref_slugs, updated):
+    by_id = {r["id"]: r for r in rows}
+    tlink = lambda c: (f'<a href="{URL}teams/{TEAM_SLUG[c["id"]]}/">{esc(c["name"])}</a>' if c.get("id") in TEAM_SLUG else esc(c.get("name") or ""))
+    rlink = lambda o: (f'<a href="{URL}{ref_slugs[o["id"]]}/">{esc(o["name"])}</a>' if o["id"] in ref_slugs else esc(o["name"]))
+    written, index_up, index_done = [], [], []
+    now = datetime.now(timezone.utc)
+    for m in matches:
+        if m["id"] not in MATCH_SLUG or m.get("status") not in ("Played", "Fixture", "Playing"):
+            continue
+        r = by_id.get(m["id"])
+        ko = kickoff(m)
+        when = ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ") if ko else day(m)
+        comp = COMPS.get("QUAL" if is_qualifying(m.get("stage")) else m["comp"], m["comp"])
+        if is_qualifying(m.get("stage")):
+            comp = f'{COMPS[m["comp"]]} qualifying'
+        ref = main_ref(m)
+        ref_html = (f'Referee {rlink(ref)}{f" <span class=ctry>{esc(country(ref["id"]))}</span>" if country(ref["id"]) else ""}'
+                    if ref else "Referee not announced yet")
+        seen = appt_seen(m["id"]) if ref else ""
+        mk = market(m["id"])
+        mk_html = ""
+        if mk:
+            bd = band(max(mk[0], mk[2]))
+            mk_html = (f'<div class="metric"><span class="eyebrow">Market</span><strong>{pct(mk[0])} · {pct(mk[1])} · {pct(mk[2])}</strong>'
+                       f'<small>home · draw · away, margin out · {BANDS[bd]} ({BAND_CHANCE[bd]})</small></div>')
+        score = ""
+        ft = (m.get("scores") or {}).get("ft") or {}
+        if m.get("status") == "Played" and ft:
+            score = f' <span class="muted">{ft.get("home")}–{ft.get("away")}</span>'
+        body_played = ""
+        if r:
+            sh, sa = r["sides"]["h"], r["sides"]["a"]
+            ev = ""
+            for c in sorted(m.get("cards") or [], key=_key):
+                side = "h" if c.get("contestantId") == m["home"]["id"] else "a"
+                if c.get("periodId") not in NORMAL_TIME:
+                    status = "extra time: not counted"
+                else:
+                    ok = on_pitch(m, c)
+                    status = "counted" if ok is not False else "not counted: not on the pitch"
+                pts = POINTS.get(c.get("type"), 0)
+                ev += (f'<tr><td class="n">{esc(str(c.get("timeMin", "")))}\'</td><td>{esc((m["home"] if side == "h" else m["away"])["name"])}</td>'
+                       f'<td>{esc(c.get("playerName") or c.get("officialName") or "staff")}</td><td>{CARD_NAMES.get(c.get("type"), esc(c.get("type") or ""))}</td>'
+                       f'<td class="n">{pts if status == "counted" else 0}</td><td class="muted small">{status}</td></tr>')
+            body_played = f"""<section class="section"><div class="metric-grid">
+<div class="metric"><span class="eyebrow">Cards</span><strong>{r["pts"]}</strong><small>{esc(m["home"]["name"])} {r["hp"]} · {esc(m["away"]["name"])} {r["ap"]}</small></div>
+<div class="metric"><span class="eyebrow">Halves</span><strong>{r["p1"]} · {r["p2"]}</strong><small>1st half · 2nd half</small></div>
+<div class="metric"><span class="eyebrow">Yellows · reds</span><strong>{r["yc"]} · {r["rc"]}</strong><small>a second yellow counts as its red</small></div>
+<div class="metric"><span class="eyebrow">Fouls</span><strong>{"–" if sh["fouls"] is None else sh["fouls"]} · {"–" if sa["fouls"] is None else sa["fouls"]}</strong><small>home · away</small></div>
+{mk_html}</div></section>
+<section class="section"><div class="section-head"><h2>Every card</h2></div>
+<div class="scroll"><table><thead><tr><th class="n">Min</th><th>Team</th><th>Player</th><th>Card</th><th class="n">Counts</th><th></th></tr></thead><tbody>{ev or '<tr><td colspan="6" class="muted">No cards.</td></tr>'}</tbody></table></div>
+<p class="note">Settled as on the rest of the section: yellow 1, red 2, a second yellow only as its red, 90 minutes and stoppage time only, players on the pitch only.</p></section>"""
+        else:
+            body_played = f'<section class="section"><div class="metric-grid">{mk_html}</div></section>' if mk_html else ""
+        # the two clubs' records in the data (all their games, not only before this one)
+        ctx = ""
+        for side in ("home", "away"):
+            c = m[side]
+            gs = TEAM_GAMES.get(c["id"], [])
+            s = team_summary(gs)
+            if s:
+                ctx += (f'<tr><td>{tlink(c)}</td><td class="n">{s["n"]}</td><td class="n">{f2(s["for"])}</td><td class="n">{f2(s["against"])}</td>'
+                        f'<td class="n">{f1(s["fouls_for"])}</td><td class="n">{f1(s["fouls_against"])}</td></tr>')
+        ctx_html = (f'<section class="section"><div class="section-head"><h2>The two clubs</h2></div><div class="scroll"><table><thead><tr><th>Club</th>'
+                    f'<th class="n">Games</th><th class="n">Cards for</th><th class="n">Cards against</th><th class="n">Fouls for</th><th class="n">Fouls against</th></tr></thead>'
+                    f'<tbody>{ctx}</tbody></table></div><p class="note">Per game over all their games in the data, this one included where played.</p></section>') if ctx else ""
+        h1 = f'{m["home"]["name"]} – {m["away"]["name"]}'
+        body = f"""<section class="intro"><p class="eyebrow">{esc(comp)} · {esc(m.get("stage") or "")} · {when}</p><h2>{tlink(m["home"])} – {tlink(m["away"])}{score}</h2>
+<p class="lede">{ref_html}.{(" " + seen) if seen else ""}{(" Venue: " + esc(m["venue"]) + ".") if m.get("venue") else ""}</p></section>
+{body_played}{ctx_html}
+<p class="foot"><a href="{URL}matches/">← All matches</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
+        title = f'{h1}: cards and referee, {comp} {day(m)}'
+        desc = (f'{h1}, {comp}, {day(m)}: ' + (f'{r["pts"]} cards ({r["hp"]}–{r["ap"]}), referee {ref["name"]}, every card and fouls.' if r
+                                                 else f'referee {"and" if ref else "(not announced yet),"} both clubs\' card records.'))
+        written.append(write(f"matches/{MATCH_SLUG[m['id']]}", page(path=match_url(m["id"]), title=title, h1=h1, tab="matches",
+                                                                   body=body, script=STATIC_SORT_JS, desc=desc)))
+        line = (f'<tr><td class="n" style="text-align:left">{day(m)}</td><td><span class="tag">{"Q" if is_qualifying(m.get("stage")) else m["comp"]}</span></td>'
+                f'<td><a href="{match_url(m["id"])}">{esc(h1)}</a></td><td class="n">{(str(ft.get("home")) + "–" + str(ft.get("away"))) if r and ft else ""}</td>'
+                f'<td class="n">{r["pts"] if r else ""}</td><td>{esc(ref["name"]) if ref else ("–" if r else "not announced")}</td></tr>')
+        (index_done if r else index_up).append((ko or now, line))
+    up = "".join(l for _, l in sorted(index_up, key=lambda x: x[0]))
+    done = "".join(l for _, l in sorted(index_done, key=lambda x: x[0], reverse=True)[:150])
+    head = '<thead><tr><th>Date</th><th></th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th>Referee</th></tr></thead>'
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(index_up)} upcoming · {len(index_done):,} played</p><h2>Matches</h2>
+<p class="lede">A page for every UEFA club game since 2024–25: the referee, the market's match balance, and for played games the cards by side and half, fouls and every card event.</p></section>
+<section class="section"><div class="section-head"><h2>Upcoming</h2></div><div class="scroll"><table>{head}<tbody>{up or '<tr><td colspan="6" class="muted">No games scheduled.</td></tr>'}</tbody></table></div></section>
+<section class="section"><div class="section-head"><h2>Latest results</h2><span class="muted small">the last 150; every game is on its clubs' and referee's pages</span></div><div class="scroll"><table>{head}<tbody>{done}</tbody></table></div></section>"""
+    written.append(write("matches", page(path=URL + "matches/", title="Matches – Cards and Referees", h1="Matches", tab="matches", body=body,
+                                         script=STATIC_SORT_JS, desc="Every UEFA club game since 2024-25: referee, match balance, cards by side and half, fouls and every card.")))
     return written
 
 
@@ -1049,7 +1179,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
     for r in sorted(rs, key=lambda r: r["date"], reverse=True):
         ex = f' title="Not counted: {esc(", ".join(r["excluded"]))}"' if r["excluded"] else ""
         hist += (f'<tr><td class="n" style="text-align:left">{fdate_short(r["date"])}</td><td><span class="tag">{r["comp"]}</span></td>'
-                 f'<td>{team_link(r["sides"]["h"])} – {team_link(r["sides"]["a"])} <span class="muted small">{esc(r["score"])}</span></td>'
+                 f'<td>{team_link(r["sides"]["h"])} – {team_link(r["sides"]["a"])} <a class="muted small" href="{match_url(r["id"])}">{esc(r["score"])}</a></td>'
                  f'<td class="n">{r["hp"]}</td><td class="n">{r["ap"]}</td><td class="n"{ex}><b>{r["pts"]}</b>{"*" if r["excluded"] else ""}</td>'
                  f'<td class="n">{r["yc"]}</td><td class="n">{r["rc"]}</td><td class="n">{r["p1"]}–{r["p2"]}</td><td class="n">{"–" if r["fouls"] is None else r["fouls"]}</td></tr>')
     last10 = summary(sorted(rs, key=lambda r: r["date"])[-10:], base)
@@ -1391,7 +1521,7 @@ def update_home(rows, n_refs, upcoming):
 
 # pages taken off the section, and where their address now leads (user, 28 Nov 2026: "remove the Referees section")
 GONE = {"referees": "rankings"}
-NEW_SINCE_MOVE = {"teams"}          # sections added after the move: no redirect pages at the old address
+NEW_SINCE_MOVE = {"teams", "matches"}          # sections added after the move: no redirect pages at the old address
 REFRESH = 'http-equiv="refresh"'
 
 
