@@ -883,7 +883,7 @@ DASH_JS = r"""
 <script>
 (() => {
 const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League', QUAL:'Qualifying'};
-let season = D.seasons[D.seasons.length - 1], comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
+let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[0] !== 'QUAL' : r[0] === comp);
 const pick = () => D.m.filter(r => (season === 'all' || r[1] === season) && inComp(r));
@@ -1004,8 +1004,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
         nxt = upcoming[0] if upcoming else None
         when = f' The next UEFA games are on {nxt[0].strftime("%a %d %b").replace(" 0", " ")}.' if nxt else ""
         appt = f'<p class="desc">No referees named yet for the next matchday: UEFA usually announces them two or three days before kick-off.{when}</p>'
-    season_btns = "".join(f'<button class="chip{" on" if s == seasons[-1] else ""}" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
-        '<button class="chip" data-season="all">All seasons</button>'
+    season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
+        '<button class="chip on" data-season="all">All seasons</button>'
     comp_btns = ('<button class="chip on" data-comp="main">Main competitions</button>' + "".join(
         f'<button class="chip" data-comp="{c}">{COMPS[c]}</button>' for c in COMP_ORDER) +
         '<button class="chip" data-comp="all">Everything</button>')
