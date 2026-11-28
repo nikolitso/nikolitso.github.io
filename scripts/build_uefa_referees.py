@@ -424,15 +424,15 @@ input[type=search]{min-width:min(340px,100%)}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"),
-        ("countries", URL + "countries/", "Countries"),
+        ("countries", URL + "countries/", "Countries"), ("rankings", URL + "rankings/", "Rankings"),
         ("referees", URL + "referees/", "Referees"), ("method", URL + "#method", "Method")]
 
 
-def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · UEFA Referees"):
+def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · Cards and Referees"):
     from head_nav import menu
     canonical = SITE + path
     tabs = "".join(f'<a{" class=\"on\"" if k == tab else ""} href="{h}">{l}</a>' for k, h, l in TABS)
-    home_h1 = f"<h1>{esc(h1)}</h1>" if path == URL else "UEFA Referees"
+    home_h1 = f"<h1>{esc(h1)}</h1>" if path == URL else "Cards and Referees"
     ld = {"@context": "https://schema.org", "@type": "WebPage", "url": canonical, "name": title, "description": desc,
           "inLanguage": "en", "isPartOf": {"@id": SITE + "/#website"}}
     return f"""<!doctype html>
@@ -714,7 +714,7 @@ def countries_page(rows, seasons, updated):
 <p>A club's country is the country its league is in. Raw cards per game do not allow for the games a country's clubs play: clubs from the bigger leagues are usually favourites, and favourites get fewer cards (see How evenly matched on the overview). Fouls for are the fouls a country's clubs committed, fouls against those their opponents committed. Cards against shows whether a country's clubs draw cards from the other side.</p>
 <p>Small samples swing a lot: the default view shows countries with 10 or more team games, and the minimum can be changed above the table.</p></section>"""
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
-    return write("countries", page(path=URL + "countries/", title="Cards by Club Country – UEFA Referees",
+    return write("countries", page(path=URL + "countries/", title="Cards by Club Country – Cards and Referees",
                                    h1="Cards by club country", tab="countries", script=script, body=body,
                                    desc="Do Spanish, Turkish or English clubs get more cards in European games? Cards per club country in the "
                                         "Champions League, Europa League and Conference League, set against what an average team gets."))
@@ -874,7 +874,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 <section class="section"><div class="section-head"><h2>Every game</h2><span class="muted small">Cards: home · away · total · YC · RC · 1st–2nd half</span></div>
 <div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th></th><th>Game</th><th class="n">Home</th><th class="n">Away</th><th class="n">Cards</th><th class="n">YC</th><th class="n">RC</th><th class="n">Halves</th><th class="n">Fouls</th></tr></thead><tbody>{hist}</tbody></table></div>
 <p class="note">* a card was shown that does not count (to a manager, a substitute on the bench or a player already substituted off); hover the total to see whose.</p></section>
-<p class="foot"><a href="{URL}">← All UEFA referees</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
+<p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
     nat = f" ({country(rid)})" if country(rid) else ""
     title = f"{name}{nat}: referee stats in the Champions League, Europa League and Conference League"
     desc = f"{name}{nat}: UEFA referee record since 2024-25: {s['n']} games, {s['avg']:.1f} cards per game, card timing, home and away, fouls and every game."
@@ -886,7 +886,9 @@ DASH_JS = r"""
 (() => {
 const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League', QUAL:'Qualifying'};
 let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1;
-const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
+// one script for the overview and the rankings page: a missing element takes writes and listeners silently
+const NONE = {set textContent(v) {}, set innerHTML(v) {}, addEventListener() {}};
+const $ = s => document.querySelector(s) || NONE, f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[0] !== 'QUAL' : r[0] === comp);
 const pick = () => D.m.filter(r => (season === 'all' || r[1] === season) && inComp(r));
 const base = {}; { const a = {}; D.m.forEach(r => { const k = r[0] + r[1]; (a[k] = a[k] || [0, 0]); a[k][0] += r[3] + r[4]; a[k][1]++; }); for (const k in a) base[k] = a[k][0] / a[k][1]; }
@@ -982,9 +984,45 @@ def referees_page(by_ref, names, slugs, updated):
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ids)} referees</p><h2>Referees</h2>
 <p class="lede">Every referee in the Champions League, Europa League and Conference League since 2024–25, qualifying rounds included. Click a name for the profile.</p></section>
 <section class="section"><ul class="reflist">{items}</ul></section>"""
-    return write("referees", page(path=URL + "referees/", title="Referees – UEFA Referees", h1="Referees", tab="referees", body=body,
+    return write("referees", page(path=URL + "referees/", title="Referees – Cards and Referees", h1="Referees", tab="referees", body=body,
                                   desc=f"All {len(ids)} referees in the Champions League, Europa League and Conference League since 2024–25, "
                                        "with their country and number of games."))
+
+
+INFLUENCE = ROOT / "_uefa" / "ref_influence.json"     # written by scripts/uefa_ref_influence.py
+
+
+def influence_section():
+    """How much of a game's card total is down to the referee: the variance split and the out-of-sample test."""
+    if not INFLUENCE.exists():
+        return ""
+    d = json.loads(INFLUENCE.read_text(encoding="utf-8"))
+    a, m, o, t = d["all"], d["main"], d["oos"], d["refs10"]
+    syst = lambda g: g["parts"]["context"] + g["parts"]["referee"] + g["parts"]["clubs"]
+    share = lambda g, k: 100 * g["parts"][k] / syst(g)
+    chance = 100 * a["floor"] / a["var"]
+    rows = "".join(f'<tr><td>{lb}</td><td class="n">{share(a, k):.0f}%</td><td class="n">{share(m, k):.0f}%</td></tr>'
+                   for k, lb in (("referee", "The referee"), ("clubs", "The two clubs"), ("context", "Competition and how evenly matched")))
+    oos = "".join(f'<tr><td>{esc(n)}</td><td class="n">{100 * cv:.1f}%</td><td class="n">{100 * tm:.1f}%</td></tr>'
+                  for (n, cv), (_, tm) in zip(o["cv"], o["time"]))
+    gain = lambda k: 100 * (o[k][3][1] - o[k][2][1])
+    return f"""<section class="section" id="influence"><div class="section-head"><h2>How much does the referee matter?</h2></div>
+<p class="desc">One model for every game's card total at once, with the referee, the two clubs, the competition and how evenly matched the teams were all in it, so no one gets credit for another's games. All {a["n"]:,} games, qualifying included; main competitions alongside.</p>
+<div class="metric-grid">
+<div class="metric"><span class="eyebrow">Pure chance</span><strong>{chance:.0f}%</strong><small>of the game-to-game variation, at these card rates</small></div>
+<div class="metric"><span class="eyebrow">Referee's share</span><strong>{share(a, "referee"):.0f}%</strong><small>of the predictable part ({share(m, "referee"):.0f}% in the main competitions)</small></div>
+<div class="metric"><span class="eyebrow">One referee step</span><strong>±{a["ref_sd"]:.1f}</strong><small>cards a game for one standard deviation, on {a["mean"]:.1f} average</small></div>
+<div class="metric"><span class="eyebrow">Typical spread</span><strong>{t["p10"]:+.1f} to {t["p90"]:+.1f}</strong><small>cards a game, 10th to 90th percentile of the {t["n"]} referees with 10+ games</small></div>
+</div>
+<div class="cols" style="margin-top:14px">
+<div class="panel"><h3>Who moves the card total</h3><p class="desc">Shares of the predictable part of a game's card total.</p>
+<div class="scroll"><table><thead><tr><th></th><th class="n">All games</th><th class="n">Main competitions</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="note">Even if every game had the same expected cards, counts would still vary by chance: that alone is {chance:.0f}% of the variation, so a single game says little. What can be predicted is the rest, and the referee is about a quarter to a third of it.</p></div>
+<div class="panel"><h3>Tested on unseen games</h3><p class="desc">Share of the card-total variation predicted in games the model was not fitted on, adding one thing at a time.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th class="n">Cross-validated</th><th class="n">Later games</th></tr></thead><tbody>{oos}</tbody></table></div>
+<p class="note">Cross-validated: ten splits of all games, three times over. Later games: fitted on the {o["time_fit"]:,} games before July 2025, scored on the {o["time_test"]:,} after. Adding the referee gains {gain("cv"):.1f} and {gain("time"):.1f} points, as much as adding the clubs: a real effect, small next to chance.</p></div>
+</div></section>
+"""
 
 
 def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
@@ -1019,7 +1057,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
     total_pts = sum(r["pts"] for r in rows)
     excluded = sum(len(r["excluded"]) for r in rows)
     et = sum(1 for r in rows if r["et"])
-    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(rows)} games · {len(by_ref)} referees</p><h2>UEFA Referees</h2>
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(rows)} games · {len(by_ref)} referees</p><h2>Cards and Referees</h2>
 <p class="lede">Statistical profiles, match appointments and disciplinary trends across European club competitions: every referee in the Champions League, Europa League and Conference League since 2024–25, from the league phase on, with the qualifying rounds as a category of their own.</p></section>
 
 <section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div>
@@ -1031,11 +1069,6 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div></section>
 
 <section class="section"><div class="section-head"><h2>Upcoming appointments</h2><a class="small" href="{URL}appointments/">All appointments →</a></div><div class="appt">{appt}</div></section>
-
-<section class="section" id="rankings"><div class="section-head"><h2>Referee rankings</h2><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div>
-<p class="desc">Cards per game count a yellow as 1 and a red as 2.Click a heading to sort.</p>
-<div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
-<p class="note" id="rank-note"></p></section>
 
 <section class="section"><div class="section-head"><h2>Competition comparison</h2></div>
 <div class="scroll"><table id="comp"><thead><tr><th>Competition</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">YC/g</th><th class="n">RC/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th><th class="n">Over 4.5</th></tr></thead><tbody></tbody></table></div></section>
@@ -1051,7 +1084,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="scroll"><table id="drv-legs"><thead><tr><th>Game</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody></tbody></table></div></div>
 </div></section>
 
-<section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
+{influence_section()}<section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
 <p class="desc">Six more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
@@ -1091,8 +1124,22 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </section>
 <p class="foot">Updated {updated} · {len(rows)} games, {total_pts} counted cards · Data: Opta match feed.</p>"""
     script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS
-    return write("", page(path=URL, title="UEFA Referees: referee stats for the Champions League, Europa League and Conference League",
-                          h1="UEFA Referees",
+    rank_body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_ref)} referees</p><h2>Referee rankings</h2>
+<p class="lede">Every referee's card and foul record in UEFA club competitions since 2024–25, for any season and competition.</p></section>
+
+<section class="section"><div class="controls"><div class="seg" role="group" aria-label="Season">{season_btns}</div><div class="seg" role="group" aria-label="Competition">{comp_btns}</div></div></section>
+
+<section class="section" id="rankings"><div class="section-head"><h2>Referee rankings</h2><label class="small muted">Min. games <input id="minn" type="number" min="1" value="3" style="width:76px"></label></div>
+<p class="desc">Cards per game count a yellow as 1 and a red as 2. Click a heading to sort.</p>
+<div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="rank-note"></p></section>
+"""
+    write("rankings", page(path=URL + "rankings/", title="Referee Rankings – Cards and Referees", h1="Referee rankings", tab="rankings",
+                           body=rank_body, script=script,
+                           desc="UEFA referee rankings: cards per game, yellows, reds, home and away, halves, fouls and over 4.5 for every "
+                                "referee in the Champions League, Europa League and Conference League since 2024–25."))
+    return write("", page(path=URL, title="Cards and Referees: card and referee stats for the Champions League, Europa League and Conference League",
+                          h1="Cards and Referees",
                           desc="Statistical profiles, match appointments and disciplinary trends for every referee in the Champions League, Europa League and Conference League since 2024-25.",
                           body=body, tab="overview", script=script))
 
