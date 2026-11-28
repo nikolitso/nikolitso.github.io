@@ -216,12 +216,9 @@ def basketball_totals(folder):
         p1 = record(sum(p["ret"] > 0 for p in h1d), sum(p["ret"] < 0 for p in h1d),
                     sum(p["ret"] for p in h1d), sum(not p.get("done") for p in h1["picks"]), word="1H pick", show_units=True)
         p1[0] = p1[0].replace("Record ", "1H record ", 1)
-        w, l = sum(p["ret"] > 0 for p in done), sum(p["ret"] < 0 for p in done)
-        fg = f"Full game {w}–{l} · ROI {sum(p['ret'] for p in done) / (w + l) * 100:+.1f}%" if w + l else "No settled full-game picks yet"
-        n0 = sum(not p.get("done") for p in picks)
         if h1.get("rows") is not None:                          # first halves projected, back on request (24 Nov 2026)
             p1.append(f"{len(h1['rows'])} first halves projected")
-        return p1 + [fg, f"{n0} open full-game pick{'s' if n0 != 1 else ''}" if n0 else "No open full-game picks"]
+        return p1                                               # first halves only since 29 Nov 2026 (user): no full-game pills
     if h1.get("rows") is not None:
         n1 = sum(not p.get("done") for p in h1.get("picks") or [])
         pills.append(f"{n1} open 1H pick{'s' if n1 != 1 else ''}" if n1 else "No open 1H picks")
@@ -248,7 +245,7 @@ def render(slug, pills):
     def span(p):                                        # the ROI pill stands out, in the accent (red when negative)
         cls = ' class="roi neg"' if p.startswith("ROI -") else ' class="roi"' if p.startswith("ROI ") else ""
         return f"<span{cls}>{html.escape(p)}</span>"
-    spans = "".join(span(p) for p in pills[:6 if slug == "basketball-women" else 5])   # Women Basketball: six pills, 1H and full game (24 Nov 2026)
+    spans = "".join(span(p) for p in pills[:5])
     return (f"<!-- live:{slug}:start --><div class=\"meta\">{spans}</div><!-- live:{slug}:end -->\n")
 
 
