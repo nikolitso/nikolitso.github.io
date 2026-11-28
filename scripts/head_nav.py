@@ -28,7 +28,7 @@ NAV_CURRENT = re.compile(r'<a (?:class="an-navchip" )?href="([^"]+)" aria-curren
 # The projects menu (user, 22 Nov 2026): Home, then every project in one row, grouped by sport; PAOK is its own group.
 SPORTS = [
     ("Football", [("/superleague/", "Greek Super League"), ("/football/greek-cup/", "Greek Cup"),
-                  ("/football/uefa-referees/", "Cards and Referees")]),   # user, 28 Nov 2026 (renamed: "Cards and Referees, as it will expand beyond UEFA")
+                  ("/football/cards-and-referees/", "Cards and Referees")]),   # user, 28 Nov 2026 (renamed: "Cards and Referees, as it will expand beyond UEFA")
     ("Basketball", [("/basketball/", "Greek League"), ("/basketball/overs/", "Men Basketball"),
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
@@ -38,7 +38,7 @@ SPORTS = [
 # the header pill's name for each project: the title on the project's own home page, so a renamed project renames
 # its pills on every page (user, 22 Nov 2026); these are only the fallback
 NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek Cup", "/paok-hub/": "PAOK Hub",
-         "/football/uefa-referees/": "Cards and Referees",
+         "/football/cards-and-referees/": "Cards and Referees",
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
          "/volleyball/": "European Volleyball", "/handball/": "Handball"}

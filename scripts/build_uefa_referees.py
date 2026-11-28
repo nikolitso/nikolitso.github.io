@@ -30,8 +30,11 @@ RAW = ROOT / "_uefa" / "raw"
 # Opta feed: Wikidata nationality, set to the association UEFA lists (England/Scotland, not United Kingdom), the rest
 # by hand; checked against the data: no referee ever had a game with a club from that country. Add new referees here.
 COUNTRIES = ROOT / "_uefa" / "referee_countries.json"
-OUT = ROOT / "football" / "uefa-referees"
-URL = "/football/uefa-referees/"
+OUT = ROOT / "football" / "cards-and-referees"
+URL = "/football/cards-and-referees/"
+# the section's first address (user, 28 Nov 2026: "change the link also"): every page there redirects to its new one
+OLD = ROOT / "football" / "uefa-referees"
+OLD_URL = "/football/uefa-referees/"
 SITE = "https://antonisnikolitsopoulos.com"
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -965,11 +968,31 @@ function render() {
     $('#pat-same-note').textContent = n ? (n < 40 ? `Only ${n} same-country game${n === 1 ? '' : 's'} in this selection: too few to call a pattern either way.` : '') : 'No same-country games in this selection: clubs from one country cannot meet before the knockout rounds.'; }
   // seasons trend
   $('#trend tbody').innerHTML = D.seasons.map(s => { const x = agg(D.m.filter(r => r[1] === s && inComp(r))); return x ? `<tr><td>${s.replace('-', '–')}</td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f1(x.hp)}–${f1(x.ap)}</td><td class="n">${f1(x.p1)}–${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td></tr>` : ''; }).join('');
+  document.querySelectorAll('main table').forEach(applySort);
 }
 document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('click', () => { season = b.dataset.season; document.querySelectorAll('[data-season]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 $('#minn').addEventListener('input', e => { minN = Math.max(1, +e.target.value || 1); render(); });
 document.querySelectorAll('#rank th.sort').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === 'name' ? 1 : -1); sortKey = k; render(); }));
+// every table on the page sorts by a click on any heading (user, 28 Nov 2026); the choice survives a filter change
+const SORT = new Map();
+const num = t => { const m = t.replace(/−/g, '-').replace(/,/g, '').match(/[-+]?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+function applySort(t) {
+  const st = SORT.get(t), tb = t.tBodies[0]; if (!st || !tb) return;
+  const rows = [...tb.rows].filter(r => r.cells.length > 1); if (rows.length < 2) return;
+  const vals = rows.map(r => (r.cells[st.i] ? r.cells[st.i].textContent.trim() : ''));
+  const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
+  rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? st.d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : st.d * a[1].localeCompare(b[1]))
+    .forEach(([r]) => tb.appendChild(r));
+  t.tHead.querySelectorAll('th').forEach((th, k) => k === st.i ? th.setAttribute('aria-sort', st.d < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
+}
+document.querySelectorAll('main table').forEach(t => {
+  if (t.id === 'rank' || !t.tHead) return;
+  t.tHead.querySelectorAll('th').forEach((th, i) => {
+    th.classList.add('sort'); th.title = th.title || 'Click to sort';
+    th.addEventListener('click', () => { const st = SORT.get(t); SORT.set(t, {i, d: st && st.i === i ? -st.d : (i === 0 ? 1 : -1)}); applySort(t); });
+  });
+});
 render();
 })();
 </script>"""
@@ -1145,7 +1168,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 
 
 LIVE = re.compile(r"(<!-- live:uefa-referees:start -->).*?(<!-- live:uefa-referees:end -->)", re.S)
-SITEMAP_URL = re.compile(r"<url><loc>" + re.escape(SITE + URL) + r"[^<]*</loc>(?:<lastmod>[^<]*</lastmod>)?</url>")
+SITEMAP_URL = re.compile(r"<url><loc>" + re.escape(SITE) + "(?:" + re.escape(URL) + "|" + re.escape(OLD_URL) + r")[^<]*</loc>(?:<lastmod>[^<]*</lastmod>)?</url>")
 
 
 def update_home(rows, n_refs, upcoming):
@@ -1175,6 +1198,25 @@ def update_home(rows, n_refs, upcoming):
         sm.write_text(s[:at] + urls + s[at:], encoding="utf-8", newline="")
 
 
+def redirects():
+    """A redirect page at the old address of every page (the pattern of the site's other moved pages)."""
+    n = 0
+    for f in OUT.rglob("index.html"):
+        rel = f.parent.relative_to(OUT).as_posix()
+        new = URL + (rel + "/" if rel != "." else "")
+        title = re.search(r"<title>(.*?)</title>", f.read_text(encoding="utf-8"), re.S)
+        t = title.group(1) if title else "Cards and Referees"
+        stub = (f'<!doctype html><meta charset="utf-8"><title>{t}</title><link rel="canonical" href="{new}">'
+                f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={new}">'
+                f'<script>location.replace("{new}" + location.hash)</script><a href="{new}">{t}</a>\n')
+        old = OLD / (rel if rel != "." else "") / "index.html"
+        old.parent.mkdir(parents=True, exist_ok=True)
+        if not old.exists() or old.read_text(encoding="utf-8") != stub:
+            old.write_text(stub, encoding="utf-8", newline="\n")
+        n += 1
+    return n
+
+
 def main():
     matches = load()
     if not matches:
@@ -1189,7 +1231,7 @@ def main():
               "· games with extra-time cards:", sum(1 for r in rows if r["et"]))
         return
     rows, written = build(matches)
-    print(f"{len(rows)} games, {len(written)} pages written to {OUT.relative_to(ROOT)}")
+    print(f"{len(rows)} games, {len(written)} pages written to {OUT.relative_to(ROOT)}; {redirects()} redirects at {OLD.relative_to(ROOT)}")
     if "--no-home" not in sys.argv:
         now = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         upcoming = sorted(((kickoff(m), m) for m in matches
