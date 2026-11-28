@@ -654,7 +654,7 @@ function agg(rs) {
   const n = rs.length; if (!n) return null;
   let p = 0, e = 0, o = 0, oe = 0, f = 0, fn = 0, y = 0, rd = 0;
   rs.forEach(r => { p += r[4]; e += r[5]; o += r[6]; oe += r[7]; if (r[8] != null) { f += r[8]; fn++; } y += r[9]; rd += r[10]; });
-  return {n, avg: p / n, exp: e / n, idx: e ? p / e : null, opp: o / n, oidx: oe ? o / oe : null, fouls: fn ? f / fn : null, yc: y / n, rc: 10 * rd / n,
+  return {n, avg: p / n, exp: e / n, idx: e ? p / e : null, opp: o / n, tot: (p + o) / n, oidx: oe ? o / oe : null, fouls: fn ? f / fn : null, yc: y / n, rc: 10 * rd / n,
           clubs: new Set(rs.map(r => r[1])).size};
 }
 const idxCell = x => `<b class="${x >= 1 ? 'idx-up' : 'idx-down'}">${f2(x)}</b>`;
@@ -669,7 +669,7 @@ function render() {
   $('#k-avg').textContent = f2(all.avg);
   $('#k-hi').textContent = hi ? D.c[hi.c] : '–'; $('#k-his').textContent = hi ? `${pctTxt(hi.idx)} on expected · ${hi.n} games` : '';
   $('#k-lo').textContent = lo ? D.c[lo.c] : '–'; $('#k-los').textContent = lo ? `${pctTxt(lo.idx)} on expected · ${lo.n} games` : '';
-  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.exp)}</td><td class="n">${idxCell(x.idx)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.oidx)}</td>`;
+  const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.tot)}</td><td class="n">${idxCell(x.idx)}</td><td class="n">${f2(x.oidx)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.fouls)}</td>`;
   $('#ct tbody').innerHTML = list.map(x => {
     const isOpen = open.has(x.c);
     let h = `<tr class="crow" data-c="${x.c}"><td><button class="exp" aria-expanded="${isOpen}">${isOpen ? '▾' : '▸'} ${D.c[x.c]}</button></td><td class="n">${x.clubs}</td>${cells(x)}</tr>`;
@@ -679,7 +679,7 @@ function render() {
         .map(y => `<tr class="club"><td>${D.k[y.k]}</td><td class="n"></td>${cells(y)}</tr>`).join('');
     }
     return h;
-  }).join('') || '<tr><td colspan="11" class="muted">No country has that many team games in this selection.</td></tr>';
+  }).join('') || '<tr><td colspan="10" class="muted">No country has that many team games in this selection.</td></tr>';
   $('#ct-note').textContent = `${list.length} countr${list.length === 1 ? 'y' : 'ies'} with ${minN}+ team game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'main competitions and qualifying' : comp === 'main' ? 'main competitions' : D.comps[comp]}`;
   document.querySelectorAll('#ct th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
   document.querySelectorAll('#ct .crow').forEach(tr => tr.addEventListener('click', () => { const c = +tr.dataset.c; open.has(c) ? open.delete(c) : open.add(c); render(); }));
@@ -717,10 +717,12 @@ def countries_page(rows, seasons, updated):
         t = f' title="{esc(tip)}"' if tip else ""
         return f'<th class="sort{" n" if n else ""}" data-k="{k}"{t}>{label}</th>'
     head = (th("name", "Country", False) + th("clubs", "Clubs") + th("n", "Games", tip="Team games: one per club per match") +
-            th("avg", "Cards", tip="Cards per game: yellow 1, red 2") + th("exp", "Expected", tip="What an average team gets in the same spots") +
-            th("idx", "Index", tip="Cards divided by expected") + th("yc", "Yellow", tip="Yellow cards per game") +
-            th("rc", "Red /10", tip="Red cards per 10 games") + th("fouls", "Fouls", tip="Fouls committed per game") +
-            th("opp", "Opp. cards", tip="Cards their opponents got per game") + th("oidx", "Opp. index", tip="Opponents' cards divided by expected"))
+            th("avg", "Cards for", tip="Cards the country's clubs got per game: yellow 1, red 2") +
+            th("opp", "Cards against", tip="Cards their opponents got per game") + th("tot", "Total", tip="Cards for plus cards against, per game") +
+            th("idx", "Index", tip="Cards for divided by what an average team gets in the same spot") +
+            th("oidx", "Against index", tip="Cards against divided by what an average team gets in the same spot") +
+            th("yc", "Yellow", tip="Yellow cards per game") + th("rc", "Red /10", tip="Red cards per 10 games") +
+            th("fouls", "Fouls", tip="Fouls committed per game"))
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(ctys)} countries · {len(clubs)} clubs</p><h2>Cards by club country</h2>
 <p class="lede">Do clubs from some countries pick up more cards in European games? Every club's cards in UEFA club competitions since 2024–25, grouped by the country it plays in, and set against what an average team gets in the same spot.</p></section>
 
@@ -733,14 +735,14 @@ def countries_page(rows, seasons, updated):
 </div></section>
 
 <section class="section"><div class="section-head"><h2>Countries</h2><label class="small muted">Min. team games <input id="minn" type="number" min="1" value="30" style="width:76px"></label></div>
-<p class="desc">Index = a country's cards divided by what an average team would have got in the same games: same competition and season, home or away, favourite or underdog. 1.10 means 10% more cards than expected. Click a country to see its clubs.</p>
+<p class="desc">Cards for = cards the country's clubs got; cards against = cards their opponents got; total = both. Index = cards for divided by what an average team would have got in the same games: same competition and season, home or away, favourite or underdog. 1.10 means 10% more cards than expected. Click a country to see its clubs.</p>
 <div class="scroll"><table id="ct"><thead><tr>{head}</tr></thead><tbody></tbody></table></div>
 <p class="note" id="ct-note"></p>
 <p class="note">{esc(stab_txt)}</p></section>
 
 <section class="section method"><div class="section-head"><h2>How it is counted</h2></div>
 <p>Cards follow the same rule as the rest of this section: a yellow counts 1, a red 2, a second yellow only as its red (so 3 at most per player), only cards to players on the pitch, and only in the 90 minutes plus stoppage time. Extra time and cards after the final whistle are left out.</p>
-<p>A club's country is the country its league is in. The expected figure comes from every team game in the data: the average cards for a team in the same competition and season, at home or away, as the favourite or the underdog (from the market's closing odds, from team ratings where there are none). That matters because clubs from the bigger leagues are usually favourites, and favourites get fewer cards. Fouls are the fouls a team committed. The opponents' columns show whether a country's clubs draw cards from the other side.</p>
+<p>A club's country is the country its league is in. The index compares a country's cards with every team game in the data: the average cards for a team in the same competition and season, at home or away, as the favourite or the underdog (from the market's closing odds, from team ratings where there are none). That matters because clubs from the bigger leagues are usually favourites, and favourites get fewer cards. Fouls are the fouls a team committed. Cards against and the against index show whether a country's clubs draw cards from the other side.</p>
 <p>Small samples swing a lot: the default view shows countries with 30 or more team games, and the minimum can be changed above the table.</p></section>"""
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
     return write("countries", page(path=URL + "countries/", title="Cards by Club Country – UEFA Referees",
