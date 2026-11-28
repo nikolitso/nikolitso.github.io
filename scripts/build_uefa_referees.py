@@ -100,7 +100,7 @@ def settle(m):
     home, away = m["home"]["id"], m["away"]["id"]
     side = {home: "h", away: "a"}
     r = {"pts": {"h": 0, "a": 0}, "yc": {"h": 0, "a": 0}, "rc": {"h": 0, "a": 0},
-         "half": [0, 0], "buckets": [0] * 6, "excluded": [], "extra_time": 0, "first": None, "unchecked": 0}
+         "half": [0, 0], "halfs": {"h": [0, 0], "a": [0, 0]}, "buckets": [0] * 6, "excluded": [], "extra_time": 0, "first": None, "unchecked": 0}
     for c in sorted(m.get("cards") or [], key=_key):
         s = side.get(c.get("contestantId"))
         p = POINTS.get(c.get("type"))
@@ -118,6 +118,7 @@ def settle(m):
         r["pts"][s] += p
         r["yc" if c["type"] == "YC" else "rc"][s] += 1
         r["half"][0 if c.get("periodId") == 1 else 1] += p
+        r["halfs"][s][0 if c.get("periodId") == 1 else 1] += p
         r["buckets"][bucket(c)] += p
         if r["first"] is None:
             r["first"] = c.get("timeMin")
@@ -289,9 +290,10 @@ def build_rows(matches):
             "p1": s["half"][0], "p2": s["half"][1], "b": s["buckets"],
             "fouls": (fh + fa) if fh is not None and fa is not None else None,
             "excluded": s["excluded"], "et": s["extra_time"], "first": s["first"], "unchecked": s["unchecked"],
-            # per side, for the clubs-by-country page
-            "sides": {k: {"club": m[nm]["name"], "country": (m[nm].get("country") or {}).get("name") or "",
-                          "yc": s["yc"][k], "rc": s["rc"][k], "fouls": s["fouls"][k]} for k, nm in (("h", "home"), ("a", "away"))},
+            # per side, for the clubs-by-country page and the team pages
+            "sides": {k: {"club": m[nm]["name"], "id": m[nm]["id"], "country": (m[nm].get("country") or {}).get("name") or "",
+                          "yc": s["yc"][k], "rc": s["rc"][k], "fouls": s["fouls"][k], "halves": s["halfs"][k]}
+                      for k, nm in (("h", "home"), ("a", "away"))},
         })
         c = ctx.get(m["id"], {})
         we = c.get("we", .5)
@@ -420,12 +422,13 @@ input[type=search]{min-width:min(340px,100%)}
 .appt .panel h3{font-size:23px}.appt .facts{display:flex;flex-wrap:wrap;gap:6px 16px;font:15px var(--an-mono);color:var(--an-muted);margin-top:8px}.appt .facts b{color:var(--an-ink);font-weight:500}
 .exp{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.crow{cursor:pointer}.crow:hover td{background:color-mix(in srgb,var(--an-soft) 80%,transparent)}
 .club td{font-size:15.5px;color:var(--an-muted);background:var(--an-soft)}.club td:first-child{padding-left:26px}
+.nextlist{margin:0;padding-left:20px}.nextlist li{padding:4px 0}
 .foot{margin-top:50px;color:var(--an-muted);font-size:15px;border-top:1px solid var(--an-rule);padding-top:16px}
 @media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h2{font-size:32px}}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"),
-        ("countries", URL + "countries/", "Countries"), ("rankings", URL + "rankings/", "Referees Rankings"),
+        ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("rankings", URL + "rankings/", "Referees Rankings"),
         ("method", URL + "#method", "Method")]
 
 
@@ -529,6 +532,9 @@ def build(matches):
     seasons = sorted({r["season"] for r in rows})
     updated = now.strftime("%d %b %Y").lstrip("0")
     written = []
+
+    # ---- teams (first: the referee profiles link to them)
+    written += team_pages(rows, matches, slugs, names, updated)
 
     # ---- referee profiles
     for rid, rs in by_ref.items():
@@ -651,7 +657,7 @@ function render() {
     if (isOpen) {
       const bc = {}; x.xs.forEach(r => (bc[r[1]] = bc[r[1]] || []).push(r));
       h += Object.entries(bc).map(([k, ys]) => ({k: +k, ...agg(ys)})).sort((a, b) => b.n - a.n)
-        .map(y => `<tr class="club"><td>${D.k[y.k]}</td><td class="n"></td>${cells(y)}</tr>`).join('');
+        .map(y => `<tr class="club"><td>${D.ks[y.k] ? `<a href="${D.url}teams/${D.ks[y.k]}/">${D.k[y.k]}</a>` : D.k[y.k]}</td><td class="n"></td>${cells(y)}</tr>`).join('');
     }
     return h;
   }).join('') || '<tr><td colspan="10" class="muted">No country has that many team games in this selection.</td></tr>';
@@ -674,7 +680,8 @@ def countries_page(rows, seasons, updated):
     clubs = sorted({t["club"] for t in tg})
     ci, ki = {c: i for i, c in enumerate(ctys)}, {c: i for i, c in enumerate(clubs)}
     r3 = lambda x: round(x, 3)
-    data = {"c": ctys, "k": clubs, "comps": COMPS,
+    club_slug = {r["sides"][k]["club"]: TEAM_SLUG.get(r["sides"][k]["id"]) for r in rows for k in "ha"}
+    data = {"c": ctys, "k": clubs, "ks": [club_slug.get(c) for c in clubs], "url": URL, "comps": COMPS,
             "t": [[ci.get(t["country"], -1), ki[t["club"]], t["comp"], t["season"], t["pts"], r3(t["exp"]), t["opp"], r3(t["oexp"]),
                    t["fouls"], t["yc"], t["rc"], t["ofouls"]] for t in tg]}
     season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
@@ -718,6 +725,193 @@ def countries_page(rows, seasons, updated):
                                    h1="Cards by club country", tab="countries", script=script, body=body,
                                    desc="Do Spanish, Turkish or English clubs get more cards in European games? Cards per club country in the "
                                         "Champions League, Europa League and Conference League, set against what an average team gets."))
+
+
+# ---------------------------------------------------------------- teams (CR-04, 28 Nov 2026)
+# A page per club and a Teams index, all static HTML (the numbers are in the page, not filled in by a script).
+# Two separate tendencies, as the brief asks: cards a club RECEIVES (its own discipline) and cards its OPPONENTS
+# receive (what it draws). Raw rates only for now; adjusted team effects wait for the validation work (CR-07) and for
+# the decision on adjusted measures (PROJECT_STATUS D3).
+
+TEAM_SLUG = {}      # Opta contestant id -> slug, filled by team_pages() before the referee profiles link to it
+
+STATIC_SORT_JS = r"""<script>
+// every table on the page sorts by a click on any heading (numbers as numbers)
+(() => {
+const num = t => { const m = t.replace(/−/g, '-').replace(/,/g, '').match(/[-+]?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+document.querySelectorAll('main table').forEach(t => {
+  if (!t.tHead || !t.tBodies[0]) return;
+  t.tHead.querySelectorAll('th').forEach((th, i) => {
+    th.classList.add('sort'); th.title = th.title || 'Click to sort';
+    th.addEventListener('click', () => {
+      const d = th.getAttribute('aria-sort') === 'descending' ? 1 : (th.getAttribute('aria-sort') === 'ascending' ? -1 : (i === 0 ? 1 : -1));
+      const tb = t.tBodies[0], rows = [...tb.rows], vals = rows.map(r => (r.cells[i] ? r.cells[i].textContent.trim() : ''));
+      const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
+      rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : d * a[1].localeCompare(b[1]))
+        .forEach(([r]) => tb.appendChild(r));
+      t.tHead.querySelectorAll('th').forEach(x => x === th ? x.setAttribute('aria-sort', d < 0 ? 'descending' : 'ascending') : x.removeAttribute('aria-sort'));
+    });
+  });
+});
+})();
+</script>"""
+
+
+def team_rows(rows):
+    """One row per club per played game, from the club's side."""
+    out = defaultdict(list)
+    for r in rows:
+        h, a = r["score"].split("–") if "–" in r["score"] else ("", "")
+        for k, o in (("h", "a"), ("a", "h")):
+            me, op = r["sides"][k], r["sides"][o]
+            out[me["id"]].append({
+                "r": r, "venue": k, "opp_id": op["id"], "opp": op["club"], "opp_country": op["country"],
+                "score": f"{h}–{a}" if k == "h" else f"{a}–{h}",
+                "for": r[k + "p"], "against": r[o + "p"], "yc": me["yc"], "rc": me["rc"],
+                "fouls_for": me["fouls"], "fouls_against": op["fouls"],
+                "h_for": me["halves"], "h_against": op["halves"],
+                "fav": (r["fav"] == k) if r["band"] is not None else None})
+    return out
+
+
+def team_summary(gs):
+    n = len(gs)
+    if not n:
+        return None
+    ff = [g for g in gs if g["fouls_for"] is not None and g["fouls_against"] is not None]
+    fouls_for = sum(g["fouls_for"] for g in ff)
+    yc = sum(g["yc"] for g in ff)
+    return {"n": n, "for": sum(g["for"] for g in gs) / n, "against": sum(g["against"] for g in gs) / n,
+            "total": sum(g["for"] + g["against"] for g in gs) / n,
+            "yc": sum(g["yc"] for g in gs) / n, "rc": sum(g["rc"] for g in gs) / n,
+            "fouls_for": fouls_for / len(ff) if ff else None,
+            "fouls_against": sum(g["fouls_against"] for g in ff) / len(ff) if ff else None,
+            "yc_per100": 100 * yc / fouls_for if fouls_for else None, "n_fouls": len(ff),
+            "both2": sum(g["for"] >= 2 and g["against"] >= 2 for g in gs) / n,
+            "p1_for": sum(g["h_for"][0] for g in gs) / n, "p2_for": sum(g["h_for"][1] for g in gs) / n,
+            "p1_against": sum(g["h_against"][0] for g in gs) / n, "p2_against": sum(g["h_against"][1] for g in gs) / n}
+
+
+def _split_row(label, gs):
+    s = team_summary(gs)
+    if not s:
+        return ""
+    return (f'<tr><td>{label}</td><td class="n">{s["n"]}</td><td class="n">{f2(s["for"])}</td><td class="n">{f2(s["against"])}</td>'
+            f'<td class="n">{f2(s["total"])}</td><td class="n">{f1(s["fouls_for"])}</td><td class="n">{f1(s["fouls_against"])}</td>'
+            f'<td class="n">{pct(s["both2"])}</td></tr>')
+
+
+SPLIT_HEAD = ('<thead><tr><th></th><th class="n">Games</th><th class="n" title="Cards the club received per game">Cards for</th>'
+              '<th class="n" title="Cards its opponents received per game">Cards against</th><th class="n">Total</th>'
+              '<th class="n" title="Fouls the club committed per game">Fouls for</th><th class="n" title="Fouls committed against the club per game">Fouls against</th>'
+              '<th class="n" title="Both sides received 2 or more cards">Both 2+</th></tr></thead>')
+
+
+def team_pages(rows, matches, ref_slugs, names, updated):
+    """A page per club, and the Teams index."""
+    by_team = team_rows(rows)
+    info = {}
+    for m in sorted(matches, key=lambda m: day(m)):
+        for side in ("home", "away"):
+            c = m.get(side) or {}
+            if c.get("id"):
+                info[c["id"]] = (c["name"], (c.get("country") or {}).get("name") or "")
+    used = defaultdict(list)
+    for tid, (nm, ctry) in info.items():
+        used[slugify(nm)].append(tid)
+    for s, ids in used.items():
+        for tid in ids:
+            TEAM_SLUG[tid] = s if len(ids) == 1 else f"{s}-{slugify(info[tid][1]) or tid[:5]}"
+    now = datetime.now(timezone.utc)
+    upcoming = defaultdict(list)
+    for m in matches:
+        ko = kickoff(m)
+        if m.get("status") in ("Fixture", "Playing") and ko and ko >= now.replace(hour=0, minute=0, second=0):
+            for side in ("home", "away"):
+                upcoming[m[side]["id"]].append((ko, m))
+    tlink = lambda tid, nm: f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(nm)}</a>' if tid in TEAM_SLUG else esc(nm)
+    rlink = lambda rid, nm: f'<a href="{URL}{ref_slugs[rid]}/">{esc(nm)}</a>' if rid in ref_slugs else esc(nm)
+    written = []
+    index_rows = []
+    for tid, gs in by_team.items():
+        name, ctry = info.get(tid, (gs[0]["r"]["home"], ""))
+        slug = TEAM_SLUG[tid]
+        s = team_summary(gs)
+        main = [g for g in gs if g["r"]["comp"] != "QUAL"]
+        index_rows.append(
+            f'<tr><td>{tlink(tid, name)}</td><td>{esc(ctry)}</td><td class="n">{s["n"]}</td><td class="n">{len(main)}</td>'
+            f'<td class="n">{f2(s["for"])}</td><td class="n">{f2(s["against"])}</td><td class="n">{f2(s["total"])}</td>'
+            f'<td class="n">{f1(s["fouls_for"])}</td><td class="n">{f1(s["fouls_against"])}</td>'
+            f'<td class="n">{f1(s["yc_per100"])}</td><td class="n">{pct(s["both2"])}</td></tr>')
+        splits = _split_row("<b>All games</b>", gs) + _split_row("Home", [g for g in gs if g["venue"] == "h"]) + \
+            _split_row("Away", [g for g in gs if g["venue"] == "a"]) + \
+            _split_row("As favourite", [g for g in gs if g["fav"] is True]) + _split_row("As underdog", [g for g in gs if g["fav"] is False])
+        comps = "".join(_split_row(COMPS[c], [g for g in gs if g["r"]["comp"] == c]) for c in COMP_ORDER)
+        seasons = "".join(_split_row(se.replace("-", "–"), [g for g in gs if g["r"]["season"] == se])
+                          for se in sorted({g["r"]["season"] for g in gs}))
+        hist = "".join(
+            f'<tr><td class="n" style="text-align:left">{fdate_short(g["r"]["date"])}</td><td><span class="tag">{"Q" if g["r"]["comp"] == "QUAL" else g["r"]["comp"]}</span></td>'
+            f'<td>{"H" if g["venue"] == "h" else "A"}</td><td>{tlink(g["opp_id"], g["opp"])}</td><td class="n">{esc(g["score"])}</td>'
+            f'<td class="n"><b>{g["for"]}</b></td><td class="n">{g["against"]}</td><td class="n">{g["for"] + g["against"]}</td>'
+            f'<td class="n">{"–" if g["fouls_for"] is None else g["fouls_for"]}</td><td class="n">{"–" if g["fouls_against"] is None else g["fouls_against"]}</td>'
+            f'<td>{rlink(g["r"]["ref_id"], g["r"]["ref"])}</td></tr>'
+            for g in sorted(gs, key=lambda g: g["r"]["date"], reverse=True))
+        nxt = ""
+        for ko, m in sorted(upcoming.get(tid, []), key=lambda x: x[0])[:4]:
+            ref = main_ref(m)
+            opp_side = "away" if m["home"]["id"] == tid else "home"
+            nxt += (f'<li>{ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")} · {COMPS.get(m["comp"], m["comp"])} · '
+                    f'{"home" if opp_side == "away" else "away"} v {tlink(m[opp_side]["id"], m[opp_side]["name"])} · '
+                    f'{("referee " + rlink(ref["id"], ref["name"])) if ref else "referee not announced yet"}</li>')
+        nxt_html = f'<section class="section"><div class="section-head"><h2>Next games</h2></div><ul class="nextlist">{nxt}</ul></section>' if nxt else ""
+        small = "" if s["n"] >= 10 else '<p class="note">Fewer than 10 games: treat these numbers as a first impression.</p>'
+        n_q = s["n"] - len(main)
+        body = f"""<section class="intro"><p class="eyebrow">Club profile · Updated {updated}</p><h2>{esc(name)}{f' <span class="ctry">{esc(ctry)}</span>' if ctry else ''}</h2>
+<p class="lede">{esc(name)}'s cards and fouls in UEFA club competitions since 2024–25: {s["n"]} game{"s" if s["n"] != 1 else ""}{f" ({len(main)} in the main competitions, {n_q} in qualifying)" if n_q and main else (" in qualifying" if n_q else "")}. Cards count a yellow as 1 and a red as 2, in the 90 minutes, players on the pitch only.</p></section>
+
+<section class="section"><div class="metric-grid">
+<div class="metric"><span class="eyebrow">Cards received</span><strong>{f2(s["for"])}</strong><small>per game · yellows {f2(s["yc"])}, reds {f2(s["rc"])}</small></div>
+<div class="metric"><span class="eyebrow">Cards drawn</span><strong>{f2(s["against"])}</strong><small>opponents' cards per game</small></div>
+<div class="metric"><span class="eyebrow">Fouls</span><strong>{f1(s["fouls_for"])} · {f1(s["fouls_against"])}</strong><small>committed · suffered per game{f" ({s['n_fouls']} games with fouls)" if s["n_fouls"] < s["n"] else ""}</small></div>
+<div class="metric"><span class="eyebrow">Yellows per 100 fouls</span><strong>{f1(s["yc_per100"])}</strong><small>both sides 2+ cards in {pct(s["both2"])} of games</small></div>
+</div>{small}</section>
+{nxt_html}
+<section class="section"><div class="section-head"><h2>Splits</h2></div>
+<div class="scroll"><table>{SPLIT_HEAD}<tbody>{splits}</tbody></table></div>
+<p class="note">Favourite and underdog come from the closing match odds with the margin taken out.</p></section>
+
+<section class="section"><div class="cols">
+<div class="panel"><h3>By competition</h3><div class="scroll"><table>{SPLIT_HEAD}<tbody>{comps}</tbody></table></div></div>
+<div class="panel"><h3>By season</h3><div class="scroll"><table>{SPLIT_HEAD}<tbody>{seasons}</tbody></table></div></div>
+</div></section>
+
+<section class="section"><div class="section-head"><h2>By half</h2></div>
+<div class="scroll"><table><thead><tr><th></th><th class="n">1st half</th><th class="n">2nd half</th></tr></thead><tbody>
+<tr><td>Cards received</td><td class="n">{f2(s["p1_for"])}</td><td class="n">{f2(s["p2_for"])}</td></tr>
+<tr><td>Cards drawn</td><td class="n">{f2(s["p1_against"])}</td><td class="n">{f2(s["p2_against"])}</td></tr></tbody></table></div></section>
+
+<section class="section"><div class="section-head"><h2>Every game</h2></div>
+<div class="scroll"><table><thead><tr><th>Date</th><th></th><th></th><th>Opponent</th><th class="n">Score</th><th class="n">Cards for</th><th class="n">Against</th><th class="n">Total</th><th class="n">Fouls for</th><th class="n">Against</th><th>Referee</th></tr></thead><tbody>{hist}</tbody></table></div></section>
+<p class="foot"><a href="{URL}teams/">← All teams</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
+        nat = f" ({ctry})" if ctry else ""
+        written.append(write(f"teams/{slug}", page(
+            path=f"{URL}teams/{slug}/", title=f"{name}{nat}: cards and fouls in European competitions", h1=name, tab="teams",
+            body=body, script=STATIC_SORT_JS,
+            desc=f"{name}{nat} in the Champions League, Europa League and Conference League since 2024-25: {s['n']} games, "
+                 f"{s['for']:.2f} cards received and {s['against']:.2f} drawn per game, fouls, splits and every game.")))
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_team)} clubs</p><h2>Teams</h2>
+<p class="lede">Every club in the Champions League, Europa League and Conference League since 2024–25, qualifying included: the cards it receives, the cards its opponents receive, and fouls both ways. Click a heading to sort, a club for its page.</p></section>
+<section class="section"><div class="scroll"><table><thead><tr><th>Club</th><th>Country</th><th class="n">Games</th><th class="n" title="Games in the main competitions">Main</th>
+<th class="n" title="Cards the club received per game">Cards for</th><th class="n" title="Cards its opponents received per game">Cards against</th><th class="n">Total</th>
+<th class="n" title="Fouls the club committed per game">Fouls for</th><th class="n" title="Fouls committed against the club per game">Fouls against</th>
+<th class="n" title="The club's yellow cards per 100 fouls it committed">YC per 100 fouls</th><th class="n" title="Both sides received 2 or more cards">Both 2+</th></tr></thead>
+<tbody>{"".join(sorted(index_rows, key=lambda x: re.sub("<[^>]+>", "", x).lower()))}</tbody></table></div>
+<p class="note">Cards: yellow 1, red 2, 90 minutes, players on the pitch. Fouls are missing for most qualifying games and are averaged over the games that have them. Raw rates: a club that plays mostly as an underdog, or mostly in one competition, will differ for those reasons too; each club page splits them out.</p></section>"""
+    written.append(write("teams", page(path=URL + "teams/", title="Teams – Cards and Referees", h1="Teams", tab="teams", body=body,
+                                       script=STATIC_SORT_JS,
+                                       desc=f"Cards and fouls of all {len(by_team)} clubs in the Champions League, Europa League and Conference "
+                                            "League since 2024-25: cards received, cards drawn, fouls committed and suffered.")))
+    return written
 
 
 SITUATIONS = [("Evenly matched (favourite under 60%, odds over 1.67)", lambda r: r["band"] is not None and r["band"] <= 1),
@@ -794,6 +988,11 @@ document.querySelectorAll('button[data-ps]').forEach(b => b.addEventListener('cl
 </script>"""
 
 
+def team_link(side):
+    tid = side.get("id")
+    return f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(side["club"])}</a>' if tid in TEAM_SLUG else esc(side["club"])
+
+
 def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all, red_all):
     s = summary(rs, base)
     comps = {r["comp"] for r in rs}
@@ -825,7 +1024,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
     for r in sorted(rs, key=lambda r: r["date"], reverse=True):
         ex = f' title="Not counted: {esc(", ".join(r["excluded"]))}"' if r["excluded"] else ""
         hist += (f'<tr><td class="n" style="text-align:left">{fdate_short(r["date"])}</td><td><span class="tag">{r["comp"]}</span></td>'
-                 f'<td>{esc(r["home"])} – {esc(r["away"])} <span class="muted small">{esc(r["score"])}</span></td>'
+                 f'<td>{team_link(r["sides"]["h"])} – {team_link(r["sides"]["a"])} <span class="muted small">{esc(r["score"])}</span></td>'
                  f'<td class="n">{r["hp"]}</td><td class="n">{r["ap"]}</td><td class="n"{ex}><b>{r["pts"]}</b>{"*" if r["excluded"] else ""}</td>'
                  f'<td class="n">{r["yc"]}</td><td class="n">{r["rc"]}</td><td class="n">{r["p1"]}–{r["p2"]}</td><td class="n">{"–" if r["fouls"] is None else r["fouls"]}</td></tr>')
     last10 = summary(sorted(rs, key=lambda r: r["date"])[-10:], base)
@@ -1167,6 +1366,7 @@ def update_home(rows, n_refs, upcoming):
 
 # pages taken off the section, and where their address now leads (user, 28 Nov 2026: "remove the Referees section")
 GONE = {"referees": "rankings"}
+NEW_SINCE_MOVE = {"teams"}          # sections added after the move: no redirect pages at the old address
 REFRESH = 'http-equiv="refresh"'
 
 
@@ -1190,6 +1390,8 @@ def redirects():
         if REFRESH in text[:1500]:
             continue
         rel = f.parent.relative_to(OUT).as_posix()
+        if rel.split("/")[0] in NEW_SINCE_MOVE:      # never had an old address
+            continue
         title = re.search(r"<title>(.*?)</title>", text, re.S)
         stub(OLD / (rel if rel != "." else ""), URL + (rel + "/" if rel != "." else ""), title.group(1) if title else "Cards and Referees")
         n += 1

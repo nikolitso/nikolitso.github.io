@@ -16,11 +16,11 @@ An independent, reproducible research resource on cards and referees in European
 | ID | Package | Priority | Status | Depends on |
 |---|---|---|---|---|
 | CR-00 | Repository and methodology audit | P0 | Completed (28 Nov 2026) | – |
-| CR-01 | Historical card odds collection | P0 | Ready for review (collector built and tested; goes live when both PRs are merged) | – |
+| CR-01 | Historical card odds collection | P0 | Completed (live since 28 Nov 2026, hourly; first run passed) | – |
 | CR-02 | Overview and navigation | P1 | Blocked: decisions D1, D2 | D1, D2 |
 | CR-03 | Referee rankings and profiles | P1 | Blocked: decision D3; expected-cards needs CR-07 | D3, CR-07 |
-| CR-04 | Teams database and profiles | P1 | Not started | – |
-| CR-05 | Match Centre and appointments | P1 | Not started; automation probe first | Automation probe |
+| CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
+| CR-05 | Match Centre and appointments | P1 | Not started; the automation probe passed locally, the Actions run needs D6 | D6 |
 | CR-06 | Competition and country analytics | P2 | Not started | – |
 | CR-07 | Research and model validation | P2 | Not started | – |
 | CR-08 | Private forecasting and performance archive | P2 | Not started | CR-07, CR-05 |
@@ -46,7 +46,25 @@ An independent, reproducible research resource on cards and referees in European
   - Live run against a league with markets up: 663 card prices in 3 games; an immediate second run added 0 new rows.
   - UEFA dry run: 54 games listed, no card markets yet (first kick-off 8 Dec).
 
-## Files modified in this batch
+### Batch 2 (28 Nov 2026)
+
+- **Automation probe:**
+  - Local result: a headless Chromium read the Opta feed from the scoreboard site's page. It got 234 Champions League matches, and matchstats came back 200.
+  - Files: `scripts/uefa_opta_probe.py`, and `.github/workflows/cards-opta-probe.yml` (run by hand; prints counts only, commits nothing).
+  - Waiting for the `OPTA_KEY` repository secret (D6).
+- **CR-04 Teams:**
+  - 353 static club pages at `/teams/<club>/`, plus a sortable Teams index.
+  - Club pages show cards received and cards drawn (kept separate), fouls committed and suffered, yellows per 100 fouls, and both sides 2+.
+  - Splits: home and away, favourite and underdog, competition, season and half. Each page also has next games (with the referee once named) and every game.
+  - Cross-links: referee profiles and the Countries club rows link to club pages, and club pages link to referees and opponents.
+  - Builder: `settle()` now keeps cards per half for each side.
+- **Validation:**
+  - Cards received over all clubs = cards drawn = first-half plus second-half cards = 11,463, the settled match total.
+  - Fouls committed = fouls suffered.
+  - 5,156 team games = 2 × 2,578.
+  - Preview: no console errors, no sideways scroll at 1200px or phone width.
+
+## Files modified in batch 1
 
 - `.github/workflows/card-odds.yml` (new)
 - `_uefa/AUDIT_CR00.md` and `_uefa/PROJECT_STATUS.md` (new)
@@ -82,7 +100,8 @@ An independent, reproducible research resource on cards and referees in European
 - **D3. Adjusted Card Index columns.** The brief prioritises adjusted measures in the rankings. You removed the Index columns from every table on 28 Nov. Show "Expected" and "Observed − expected" as card counts instead of an index, or keep raw only?
 - **D4. Card-odds sources.** The free feed gives about one day of card prices before kick-off and no prices before the referee is named. A paid odds API would add more books and longer histories, at a monthly cost. Stay free-only for now?
 - **D5. The public upcoming-odds script** names the book in its file name. Move it to the private repo?
+- **D6. Opta key as a repository secret.** Add the feed key as the `OPTA_KEY` secret of this repo, so the probe and then scheduled refreshes of results and appointments can run on Actions. The key would stay hidden in GitHub's secret store.
 
 ## Next development step
 
-Merge the two CR-01 PRs, one here and one in BettingSignal, so the hourly archive starts before the 8 Dec matchday. Then the automation probe (headless Opta collection on Actions), then CR-04 Teams.
+With D6, run the probe on Actions. If it passes, add a scheduled refresh: results, appointments with first-seen times, and the referee-influence figures (CR-05). Then CR-07: a rolling validation harness that reproduces the current figures, before any adjusted team or referee figures (D3).
