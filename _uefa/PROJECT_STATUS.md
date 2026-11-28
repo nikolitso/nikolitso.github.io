@@ -22,7 +22,7 @@ An independent, reproducible research resource on cards and referees in European
 | CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
 | CR-05 | Match Centre and appointments | P1 | In progress: automatic refresh and appointment log ready for review; Match Centre pages not started | – |
 | CR-06 | Competition and country analytics | P2 | Not started | – |
-| CR-07 | Research and model validation | P2 | Not started | – |
+| CR-07 | Research and model validation | P2 | In progress: rolling validation harness and first results ready for review (`_uefa/VALIDATION.md`) | – |
 | CR-08 | Private forecasting and performance archive | P2 | Not started | CR-07, CR-05 |
 | CR-09 | SEO, accessibility and final QA | P2 | Not started | CR-02 to CR-06 |
 
@@ -77,6 +77,21 @@ An independent, reproducible research resource on cards and referees in European
   - Local end-to-end run: 824 current-season matches collected; a second run found no change; the build is unchanged at 2,578 settled games.
   - Appointment log, simulated: a newly named referee is logged once; a change is appended; played games are never logged.
 
+### Batch 4 (28 Nov 2026)
+
+- **CR-07 rolling validation:** `scripts/uefa_validate.py` and `_uefa/validation.json`. Results and findings in `_uefa/VALIDATION.md`.
+- **Design:**
+  - Every game is predicted from earlier dates only (asserted).
+  - Tuned on 1 Jan – 30 Jun 2025 (207 games); tested on every game from 1 Jul 2025 (1,632 games).
+  - Six models: competition average, balance and venue, teams, referee, balance + referee, and a penalised Poisson regression.
+  - Scores: MAE, RMSE, bias, R², log score, Brier at 3.5/4.5/5.5, 80% interval coverage, and calibration. Breakdowns by stage, season and referee sample size.
+- **Results:**
+  - The best model is balance + venue + teams: R² 3.3% on unseen games.
+  - The referee adds about 0.3 points of R² with the site's shrinkage of 20 games, and makes predictions worse with the weak shrinkage the short validation window chose.
+  - Every model predicts too many cards on recent seasons (bias +0.1 to +0.3).
+  - The over/under probabilities are too confident.
+- **The site is unchanged.** The test supports the card index's shrinkage of 20.
+
 ## Files modified in batch 1
 
 - `.github/workflows/card-odds.yml` (new)
@@ -118,4 +133,4 @@ An independent, reproducible research resource on cards and referees in European
 
 ## Next development step
 
-Merge batch 3 and run the refresh once by hand on Actions. Then CR-07: a rolling validation harness that reproduces the current figures, before any adjusted team or referee figures (D3). Then CR-05 Match Centre pages, using the appointment log.
+CR-07, second round: a recency weighting and probability recalibration, tuned on a longer validation window, plus separate yellow/red and home/away models. Then CR-05 Match Centre pages, using the appointment log. Adjusted team or referee figures go on the site only if they beat the teams model out of sample (D3).
