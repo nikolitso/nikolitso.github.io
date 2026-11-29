@@ -124,9 +124,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
   - Ledger and settled totals agree in every game. No duplicate fixtures, no copies that disagree on cards.
   - Closing odds: 3,340 of 3,363. The 23 missing games are the latest weekend's, not yet in the odds files.
   - A second source agrees with the feed's own card events on 96.1% of team-sides (93.5% of games, all four counts). The UEFA check was 98.5%.
-- **Not done yet:**
-  - Odds for new league games are not refreshed automatically: add the four leagues (feed tournaments 106, 98, 104, 245) to the private `upcoming_odds.py` in PR 2.
-  - Pages (PR 2) and profiles (PR 3).
+- **PR 2 (pages):** `scripts/build_league_cards.py` writes /football/cards-and-referees/leagues/ (Overview with Method, Appointments, Matches, Teams, Referees Rankings) with League and Season pills; one shared `leagues/data.js`. UEFA tab bar gains Leagues; UEFA Method links to it. The private `upcoming_odds.py` (BettingSignal PR #19) writes `_leagues/market_upcoming.json` for new league games (91 of 91 matched on test).
+- **Not done yet:** referee, club and match pages for the leagues, and the referee profile's Europe and domestic-league blocks (PR 3). Names on the league pages are not links yet.
 
 ## Methodological decisions
 
@@ -179,7 +178,7 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 
 ## Next recommended actions
 
-1. Domestic leagues PR 2 (pages), then PR 3 (referee profiles).
+1. Domestic leagues PR 3: referee, club and match pages, and the Europe and league blocks on referee profiles.
 1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
 2. After 8 Dec: CR-08 prospective scoring (outstanding tasks 1–3).
 3. When 2026–27 ends: Step 9 season-to-season persistence, and recheck the CAx decision (D10).
