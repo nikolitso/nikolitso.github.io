@@ -268,7 +268,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p>
 </section>
 </main>
-<script src="data.js?v=1460354f"></script>
+<script src="data.js?v=f7e72989"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1350,13 +1350,15 @@ function renderAccuracy(){
         row(l, [x.n.toLocaleString('en-US'), f2(x.mae), f2(x.rmse), sgn(x.signed, 2)])).join('')
     + `</tbody></table></div><p class="note">Points between the estimate and the real total. Typical miss is the root mean square; bias is estimate minus actual (positive: too high). The median is the line the total is as likely to finish above as below; the average is shown for reference only.</p>`;
   h += `<h2>Sets</h2><p>Set score log loss ${f4(S.logloss)}, ranked probability score ${f4(S.rps)}. Five-set matches: the uncorrected model expects ${pct(S.pred_5_sets)}, and ${pct(S.obs_5_sets)} happen, which is why the set chances shown on the site carry a correction.</p>`;
-  const name = (key, v) => key === 'sex' ? (v === 'W' ? 'Women' : 'Men') : key === 'group' ? v[0].toUpperCase() + v.slice(1) : String(v).replace('-', '–');
-  const seg = (key, title) => { const rows = (((A.segments || {})[key]) || []).filter(r => r.n_ml).sort((a, b) => key === 'season' ? String(b[key]).localeCompare(String(a[key])) : b.n - a.n);
+  const ALL = [...DATA.leagues, ...((DATA.test || {}).leagues || []), ...((DATA.hcapx || {}).leagues || [])];
+  const lgOf = k => ALL.find(l => l.key === k), k_w = l => /women/.test(l.key);
+  const name = (key, v) => key === 'league' ? (l => `${l.name.startsWith(l.country) ? "" : l.country + " "}<span class="muted">${l.name}${l.women || k_w(l) ? ' (W)' : ' (M)'}</span>`)(lgOf(v)) : key === 'sex' ? (v === 'W' ? 'Women' : 'Men') : key === 'group' ? v[0].toUpperCase() + v.slice(1) : String(v).replace('-', '–');
+  const seg = (key, title) => { const rows = (((A.segments || {})[key]) || []).filter(r => r.n_ml && (key !== 'league' || lgOf(r.league))).sort((a, b) => key === 'season' ? String(b[key]).localeCompare(String(a[key])) : b.n - a.n);
     return `<h2>${title}</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Total miss</th><th class="n">Who wins: model</th><th class="n">market</th><th class="n">Over: model</th><th class="n">market</th></tr></thead><tbody>`
       + rows.map(r => row(name(key, r[key]), [r.n.toLocaleString('en-US'), f2(r.mae_med), `<span class="${r.ll_ml_model < r.ll_ml_market ? 'pos' : ''}">${f4(r.ll_ml_model)}</span>`, f4(r.ll_ml_market),
           `<span class="${r.ll_ou_model < r.ll_ou_market ? 'pos' : ''}">${f4(r.ll_ou_model)}</span>`, f4(r.ll_ou_market)])).join('')
       + '</tbody></table></div>'; };
-  h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + '<p class="note">Log loss at the closing price; green where the model beats the market.</p>';
+  h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + seg('league', 'By league') + '<p class="note">Log loss at the closing price; green where the model beats the market. By league lists the leagues on this page; the model was checked on others too.</p>';
   return h;
 }
 const RENDER = {home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, backtest: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy};
