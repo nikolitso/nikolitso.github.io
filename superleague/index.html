@@ -224,9 +224,9 @@ th{font-size:14px}
 </main>
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
-<script src="data.js?v=ffc9eebc"></script>
+<script src="data.js?v=e43938cf"></script>
 <script src="referees.js?v=babb1698"></script>
-<script src="referee-games.js?v=d3cb60db" onerror="window.SLREFGAMES=null"></script>
+<script src="referee-games.js?v=e4df9fef" onerror="window.SLREFGAMES=null"></script>
 <script>
 const D = window.SL, $ = id => document.getElementById(id);
 // xG and possession have no odds: Teams only, as actual averages
@@ -476,7 +476,7 @@ function renderMethod(){
     <p>The line is the half-point next to the projected total: ${c.proj.total.toFixed(1)} corners gives over ${Math.floor(c.proj.total) + .5}, and 25.1 shots would give over 25.5. Goals always use 2.5, in every match.</p>
 
     <h3><span class="num">5</span>Cards: who is the favourite</h3>
-    <p>Cards are counted the way the bookmaker settles them: every yellow and red shown, so a player sent off for a second yellow counts as 3 cards (both yellows and the red). Cards start the same way, from each team's ratings:</p>
+    <p>Cards start the same way, from each team's ratings:</p>
     <div class="calc">
       ${H} cards = ${k.mu_home.toFixed(2)} × ${k.home_for.toFixed(2)} × ${k.away_against.toFixed(2)} = ${x(k.mu_home,k.home_for,k.away_against)}<br>
       ${W} cards = ${k.mu_away.toFixed(2)} × ${k.away_for.toFixed(2)} × ${k.home_against.toFixed(2)} = ${x(k.mu_away,k.away_for,k.home_against)}
@@ -485,7 +485,7 @@ function renderMethod(){
     <p>Here ${E.balance.home < E.balance.away ? H : W} are the favourites (the odds make them ${Math.abs(g.proj.home - g.proj.away).toFixed(1)} goals better, see step 7), so their cards go down and ${E.balance.home < E.balance.away ? W : H}'s ${(E.balance.home < E.balance.away ? E.balance.away : E.balance.home) >= 1 ? 'go up slightly' : 'barely change'}:</p>
     <div class="calc">${H} ${x(k.mu_home,k.home_for,k.away_against)} × ${E.balance.home.toFixed(2)} = <b>${bal(k.mu_home*k.home_for*k.away_against, E.balance.home)}</b> · ${W} ${x(k.mu_away,k.away_for,k.home_against)} × ${E.balance.away.toFixed(2)} = <b>${bal(k.mu_away*k.away_for*k.home_against, E.balance.away)}</b></div>
 
-    <p><b>Big-4 derbies</b> get one more step: both sides' cards × 1.13. In the 75 games between the Big 4 since 2023–24 the ratings projected 5.37 cards and there were 6.07, short in every season, while other games came within 0.1.</p>
+    <p><b>Big-4 derbies</b> get one more step: both sides' cards × 1.13. In the 73 games between the Big 4 since 2023–24 the ratings projected 5.19 cards and there were 5.86, short in every season, while other games came within 0.1.</p>
     <h3><span class="num">6</span>Add the referee (cards and fouls)</h3>`;
     const cH = +bal(k.mu_home*k.home_for*k.away_against, E.balance.home), cW = +bal(k.mu_away*k.away_for*k.home_against, E.balance.away);
     if (E.ref && E.ref.games){
@@ -921,7 +921,7 @@ function renderRefs(){
   if (!R) return '<p class="empty">Referee data is not available.</p>';
   const all = refGameList(), T = all ? refTables(all) : R;
   const sec = [['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
-  let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); ratings and comments are from diaititis.gr's referee reports. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown, so a sending-off for a second yellow is 3 cards (both yellows and the red), as the bookmaker settles them; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
+  let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); ratings and comments are from diaititis.gr's referee reports. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
     <div class="jump">${sec.map(([id, t]) => `<button class="chip" data-jump="${id}">${t}</button>`).join('')}</div>`;
 
   h += `<h2 id="rf-cards">Cards per game by referee</h2><div class="scroll"><table class="mk sortable" style="max-width:620px"><thead><tr><th>Referee</th><th class="n">Games</th><th class="n">Cards</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody>`;
