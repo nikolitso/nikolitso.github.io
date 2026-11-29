@@ -249,7 +249,7 @@ a.tile:hover{border-color:var(--gold)}
 </main>
 <script src="data.js?v=w129"></script>
 <script src="live.js"></script>
-<script src="research.js?v=r2"></script>
+<script src="research.js?v=r3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -668,7 +668,7 @@ document.addEventListener('click', e => {
   [...groups.flat(), ...tots].forEach(r => tb.appendChild(r));
 });
 
-function renderMethod(){ return `<div class="doc">${DATA.method}${window.RESEARCH ? `<h3><span class='num'>8</span>Model checks</h3><p>The backtest was rebuilt from the stored results and first-half quotes, and the method re-tested on games before each one predicted: against simple forecasts, in all 30 leagues with data, with single changes to Model 1H, other spreads for the over chance and other gaps. The market’s low first-half line, Model 1H’s skill over the league average and the line, and the league choice each add to the profit; none of the changes beat the model as it is. <a href="#view=checks">Model checks</a> has every table.</p>` : ''}</div>`; }
+function renderMethod(){ return `<div class="doc">${DATA.method}${window.RESEARCH ? `<h3><span class='num'>8</span>Model checks</h3><p>The backtest was rebuilt from the stored results and first-half quotes, and the method re-tested on games before each one predicted: against simple forecasts, in all 30 leagues with data, with single changes to Model 1H, other spreads for the over chance and other gaps. The market’s low first-half line, Model 1H’s skill over the league average and the line, and the league choice each add to the profit; none of the changes beat the model as it is. <a href="#view=checks">Model checks</a> has every table.</p><h3><span class='num'>9</span>Dropping a league</h3><p>Leagues are not dropped for results or for the market check. Dropping a league after two losing seasons, or after a season in which its first halves finished under the line, was tested in all 30 leagues with data: the leagues dropped did better the next season than those kept. A league leaves only for a structural reason: no first-half lines or quarter scores any more, or a change of format. The test is run again at the end of each season with that season added.</p>` : ''}</div>`; }
 
 document.addEventListener('click', e => {
   const r = e.target.closest('tr.srow');
@@ -762,6 +762,12 @@ function renderChecks(){
     + T(['League so far', 'Picks', 'Won', 'ROI'], Object.keys(an).filter(k => A[k]).map(k => `<tr><td>${an[k]}</td><td class="n">${A[k].n}</td><td class="n">${pct(A[k].won / A[k].n, 1)}</td><td class="n ${cls(A[k].roi)}">${sgn(A[k].roi * 100, 1)}%</td></tr>`).join(''), 760);
   h += `<h2>The over chance</h2><p class="note">The over chance shown with each game is more confident than the results: its calibration slope is ${RS.calibration.slope.toFixed(2)} (1 would be right), with a normal, a t or the past misses’ own shape alike. The spread itself is right (80% ranges held ${Object.values(RS.calibration.coverage80).map(v => pct(v, 0)).join(', ')} of first halves by season); what it leaves out is Model 1H’s own error. Picks do not use the chance, only the points gap, so the Calibration tables show chances above the win rate.</p>`;
   h += `<h2>Tried and kept out</h2><p class="note">${RS.tested.n} single changes to Model 1H were tried, each on games before the one it predicts: shorter and longer memory for the league and the teams, more or less of last season, a stronger or weaker pull toward it, separate scoring and conceding numbers with a home term, a league-by-league correction, rest days and how one-sided the game looked. None came closer to the first-half points by more than about 0.01 points a game; the one-sided-game term (${sgn(RS.tested.mismatch, 3)} points) is kept for the end-of-season retest. The model stays as it is.</p>`;
+  if (RS.drop) {   // league drop rules tested (29 Nov 2026, owner)
+    const D = RS.drop, r = (k, x) => `<tr><td>${k}</td><td class="n">${x.dropped.n}</td><td class="n ${cls(x.dropped.roi)}">${sgn(x.dropped.roi * 100, 1)}%</td><td class="n">${x.kept.n}</td><td class="n ${cls(x.kept.roi)}">${sgn(x.kept.roi * 100, 1)}%</td></tr>`;
+    h += `<h2>When to drop a league</h2><p class="note">Two drop rules, tested at the end of each season from 2022–23 to 2024–25 in all 30 leagues with data, using only that season and earlier ones, and scored on the next season's picks. Keeping every league made ${sgn(D.all.roi * 100, 1)}% over ${D.all.n.toLocaleString('en')} picks. The leagues each rule would have dropped did better the next season than the leagues it kept, so neither rule is used: a league's season does not carry into the next one.</p>`
+      + `<div class="scroll"><table style="max-width:900px"><thead><tr><th>Drop a league when</th><th class="n">Dropped picks</th><th class="n">Their ROI</th><th class="n">Kept picks</th><th class="n">Their ROI</th></tr></thead><tbody>`
+      + r('Its picks lost over the last two seasons (shrunk toward 0)', D.A) + r('Its first halves finished last season under the closing 1H line', D.B) + `</tbody></table></div>`;
+  }
   h += `<h2>Limits</h2><p class="note">The line is the median of the books’ lines and the price their average: not always a price one book offered. ${pct(RS.single_book_share, 0)} of backtest picks rest on one book’s opening quote, and live picks come from hourly checks, sometimes after the line opened. Stake limits are not measured.</p>`;
   return h;
 }
