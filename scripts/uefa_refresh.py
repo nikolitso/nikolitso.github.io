@@ -89,11 +89,26 @@ def update_log(data, now):
     return new, changed
 
 
+def backfill(key, tags, now):
+    """Collect whole past competition-seasons again into a new raw file (never overwriting an older one): the builder
+    lets the newest copy of each match win, and uefa_integrity.py reports any copy that disagrees with an older one.
+        python scripts/uefa_refresh.py --backfill UECL_2024-25,UECL_2025-26"""
+    data = collect(key, tags)
+    n = sum(len(f.get("matches") or []) for f in data.get("files", []))
+    if len(data.get("files", [])) != len(tags) or not n:
+        sys.exit(f"incomplete collection: {len(data.get('files', []))} of {len(tags)} competitions, {n} matches")
+    out = LIVE.with_name(f"uefa_opta_backfill_{now.strftime('%Y-%m-%d')}.json")
+    out.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8", newline="\n")
+    print(f"{n} matches of {', '.join(tags)} saved to {out.relative_to(ROOT)}")
+
+
 def main():
     key = os.environ.get("OPTA_KEY")
     if not key:
         sys.exit("OPTA_KEY is not set")
     now = dt.datetime.now(dt.timezone.utc)
+    if "--backfill" in sys.argv:
+        return backfill(key, sys.argv[sys.argv.index("--backfill") + 1].split(","), now)
     tags = [f"{c}_{season(now)}" for c in COMPS]
     data = collect(key, tags)
     n = sum(len(f.get("matches") or []) for f in data.get("files", []))
