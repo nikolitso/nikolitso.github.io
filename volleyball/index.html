@@ -245,6 +245,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
     <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=season" data-view="season">Season Ratings</a>
     <a href="#view=backtest" data-view="backtest">Backtest</a>
+    <a href="#view=accuracy" data-view="accuracy">Model accuracy</a>
     <a href="#view=method" data-view="method">How it works</a>
   </nav>
 </div></header>
@@ -267,7 +268,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p>
 </section>
 </main>
-<script src="data.js?v=f33cdaac"></script>
+<script src="data.js?v=02c6b152"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -443,7 +444,10 @@ function renderHome(){
   const best = Object.values(BLG).map(l => ({l, s: B.leagues[l.key]})).filter(x => x.s && x.s.n).sort((a, b) => b.s.roi - a.s.roi)
     .map(({l, s}) => `${chipName(l)} ${sgn(s.roi * 100, 1)}% (${s.n})`).join(', ');
   const r = x => x && x.n ? `<b>${sgn(x.roi * 100, 1)}%</b> on ${x.n.toLocaleString('en-US')} bets` : 'no bets';
-  return homeTiles() + `<div class="doc">
+  // model version and coverage (roadmap Batch 6, 29 Nov 2026)
+  const nlg = DATA.leagues.length + ((DATA.test || {}).leagues || []).length + ((DATA.hcapx || {}).leagues || []).length, AC = DATA.accuracy;
+  const ver = `<p class="note" style="margin-top:14px">Model ${AC ? AC.model_version.replace('volleyball-prod-', '') : ''} · ${nlg} leagues projected · updated ${DATA.updated} (Athens)${AC ? ` · checked on ${AC.historical.toLocaleString('en-US')} past matches: <a href="#view=accuracy">Model accuracy</a>` : ''}</p>`;
+  return homeTiles() + ver + `<div class="doc">
   <h2>Do the picks make a profit?</h2>
   <p>In the backtest, yes: from ${B.first.slice(0, 4)}–${B.first.slice(7, 9) || (+B.first.slice(2, 4) + 1)} to 2025–26 the over on a low total returned ${r(A)}, handicap favourites ${r(fav)} and handicap underdogs ${r(dog)}. Treat those figures as optimistic: the rules, including where each bet is made, were chosen on these same seasons. The ${DATA.season.replace('-', '–')} record above, logged before every first serve, is the real test.</p>
   <h3><span class="num">1</span>Four kinds of bet</h3>
@@ -1314,7 +1318,48 @@ function wOpenTop(){
     + `</tbody></table></div><p class="note"><a href="#view=wtest">The Women Leagues test record →</a></p>`;
 }
 
-const RENDER = {home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, backtest: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod};
+// Model accuracy (roadmap Batch 6, 29 Nov 2026): the walk-forward validation baseline, model v market, from validate.py
+function renderAccuracy(){
+  const A = DATA.accuracy;
+  if (!A) return '<p class="empty">The accuracy figures are not available right now.</p>';
+  const f4 = x => x == null ? '–' : x.toFixed(4), f2 = x => x == null ? '–' : x.toFixed(2);
+  const W = A.winner_open, O = A.over_open, T = A.totals_points, S = A.set_score;
+  const better = d => d < 0 ? 'pos' : 'neg';
+  const tile = (l, v, sm, c) => `<div class="metric"><div class="lbl">${l}</div><div class="big ${c || ''}">${v}</div><div class="sm">${sm}</div></div>`;
+  const rel = x => sgn(-x.diff_model_minus_market_ll / x.market.logloss * 100, 1) + '%';
+  let h = `<h2>How accurate is the model?</h2><div class="metrics">`
+    + tile('Who wins: model v market', rel(W), `log loss ${f4(W.model.logloss)} v ${f4(W.market.logloss)} · ${W.n.toLocaleString('en-US')} games`, better(W.diff_model_minus_market_ll))
+    + tile('Over/under: model v market', rel(O), `log loss ${f4(O.model.logloss)} v ${f4(O.market.logloss)} · ${O.n.toLocaleString('en-US')} games`, better(O.diff_model_minus_market_ll))
+    + tile('Total points, average miss', f2(T['model median'].mae), `market line ${f2(T['market line (close)'].mae)} · ${T['model median'].n.toLocaleString('en-US')} games`)
+    + tile('80% range holds the total', pct(T.coverage_80), 'should be 80%')
+    + `</div>`;
+  h += `<p class="note">Every match in finished seasons (${A.historical.toLocaleString('en-US')} in ${A.leagues} leagues), each predicted from earlier matches only, against the market's opening price with its margin taken out. Log loss: lower is better; the first two tiles show how much better (green) or worse (red) the model's is than the market's. The current season is kept apart until it ends.</p>`;
+  const row = (l, v) => `<tr><td>${l}</td>${v.map(x => `<td class="n">${x}</td>`).join('')}</tr>`;
+  h += `<h2>Model, market and a blend of the two</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Model</th><th class="n">Market</th><th class="n">Difference (90% range)</th><th class="n">Blend</th></tr></thead><tbody>`
+    + [['Who wins, opening price', A.winner_open], ['Who wins, closing price', A.winner_close], ['Over at the opening line', A.over_open], ['Over at the closing line', A.over_close]].map(([l, x]) =>
+        row(l, [x.n.toLocaleString('en-US'), f4(x.model.logloss), f4(x.market.logloss), `<span class="${better(x.diff_model_minus_market_ll)}">${sgn(x.diff_model_minus_market_ll, 4)}</span> (${sgn(x.diff_ci90[0], 4)} to ${sgn(x.diff_ci90[1], 4)})`, f4(x.hybrid.logloss)])).join('')
+    + `</tbody></table></div><p class="note">Log loss of each chance against what happened. The 90% range comes from re-drawing whole match days, so model and market are compared on the same games. The blend mixes the two, with the mix for each season set on the seasons before it.</p>`;
+  const band = b => b.split('-').map(x => Math.round(parseFloat(x) * 100) + '%').join('–');
+  const cal = (rows, name) => `<div class="scroll"><table style="max-width:700px"><thead><tr><th>${name}: model's chance</th><th class="n">Games</th><th class="n">Average chance</th><th class="n">Happened</th></tr></thead><tbody>`
+    + rows.map(r => row(band(r.band), [r.n.toLocaleString('en-US'), pct(r.pred), pct(r.obs)])).join('') + '</tbody></table></div>';
+  h += `<h2>Calibration</h2><p class="note">When the model gives a chance, how often it happens (closing price). A well-calibrated model sits close to its own chance in every row.</p>`
+    + cal(A.winner_close.calibration_model, 'Home team wins') + cal(A.over_close.calibration_model, 'Over at the market line');
+  h += `<p class="note">The win chances are close to what happens. The over chances are not: when the model is far from the market's line it is too sure of itself, which is why the over chance shown is pulled towards the market's and picks need a large edge.</p>`;
+  h += `<h2>Total points</h2><div class="scroll"><table style="max-width:800px"><thead><tr><th></th><th class="n">Games</th><th class="n">Average miss</th><th class="n">Typical miss</th><th class="n">Bias</th></tr></thead><tbody>`
+    + [['Model line (median)', T['model median']], ['Model average (reference)', T['model mean']], ['Market line, opening', T['market line (open)']], ['Market line, closing', T['market line (close)']]].map(([l, x]) =>
+        row(l, [x.n.toLocaleString('en-US'), f2(x.mae), f2(x.rmse), sgn(x.signed, 2)])).join('')
+    + `</tbody></table></div><p class="note">Points between the estimate and the real total. Typical miss is the root mean square; bias is estimate minus actual (positive: too high). The median is the line the total is as likely to finish above as below; the average is shown for reference only.</p>`;
+  h += `<h2>Sets</h2><p>Set score log loss ${f4(S.logloss)}, ranked probability score ${f4(S.rps)}. Five-set matches: the uncorrected model expects ${pct(S.pred_5_sets)}, and ${pct(S.obs_5_sets)} happen, which is why the set chances shown on the site carry a correction.</p>`;
+  const name = (key, v) => key === 'sex' ? (v === 'W' ? 'Women' : 'Men') : key === 'group' ? v[0].toUpperCase() + v.slice(1) : String(v).replace('-', '–');
+  const seg = (key, title) => { const rows = (((A.segments || {})[key]) || []).filter(r => r.n_ml).sort((a, b) => key === 'season' ? String(b[key]).localeCompare(String(a[key])) : b.n - a.n);
+    return `<h2>${title}</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Total miss</th><th class="n">Who wins: model</th><th class="n">market</th><th class="n">Over: model</th><th class="n">market</th></tr></thead><tbody>`
+      + rows.map(r => row(name(key, r[key]), [r.n.toLocaleString('en-US'), f2(r.mae_med), `<span class="${r.ll_ml_model < r.ll_ml_market ? 'pos' : ''}">${f4(r.ll_ml_model)}</span>`, f4(r.ll_ml_market),
+          `<span class="${r.ll_ou_model < r.ll_ou_market ? 'pos' : ''}">${f4(r.ll_ou_model)}</span>`, f4(r.ll_ou_market)])).join('')
+      + '</tbody></table></div>'; };
+  h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + '<p class="note">Log loss at the closing price; green where the model beats the market.</p>';
+  return h;
+}
+const RENDER = {home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, backtest: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy};
 // Live test and Backtest each carry the totals first, then the points handicap, with separate records (user, 22 Nov 2026)
 const SEC = (id, t) => `<h2 id="${id}" style="margin-top:56px;font-size:34px;border-top:1px solid var(--line);padding-top:28px">${t}</h2>`;
 // every open pick of all four kinds in one table, at the top of Live test (user, 27 Nov 2026)
@@ -1406,7 +1451,7 @@ function hcapBacktest(){
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' ? '' : '&lg=' + lg}`; });
   const hb = (view === 'backtest' && DATA.hcap && DATA.hcap.backtest) || view === 'picks' || view === 'wtest';   // the pills: Backtest, Live test, Women Leagues test
-  const chips = view === 'method' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'backtest' && market === 'ml') ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'backtest' && market === 'hcap' ? hLeagues() : view === 'backtest' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
+  const chips = view === 'method' || view === 'accuracy' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'backtest' && market === 'ml') ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'backtest' && market === 'hcap' ? hLeagues() : view === 'backtest' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
   const sw = hb ? ([['totals', 'Over, low totals'], ['hcap:fav', 'Favourite'], ['hcap:dog', 'Underdog'], ...(view === 'picks' || view === 'backtest' ? [['ml', 'Match winner']] : [])]).map(([k, t]) =>
       `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' ? '&m=ml' : view === 'picks' ? '&m=totals' : ''}${lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'backtest') && (view === 'backtest' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || market === 'all' || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
       + (chips.length ? '<span style="flex-basis:100%;height:2px"></span>' : '') : '';
