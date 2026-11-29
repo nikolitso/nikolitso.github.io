@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 29 Nov 2026
-- **Current phase:** all roadmap work that can be done before new data exists is done (11 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15) or the end of 2026–27 (Step 9).
+- **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -58,10 +58,20 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - On 2026–27: log score +0.0267 over the competition-season average (2.8 se), RMSE 2.195 down to 2.142. Stage adds nothing. Clubs are just short of the rule (1.5 se).
   - Open: every model over-predicts by 0.2–0.3 cards (falling card levels), so a trend term is next.
   - Referee CAx correlates 0.98 with the competition-season gap behind the Card Index, so it stays off the site (D10, user, 29 Nov).
-- [ ] **9. Persistence research.** Partly done (split-half at 10/16/20 games and season-to-season for cards, benchmark gap, fouls and ratios, in Phase 2; CAx split-half r 0.41 / 0.47 / 0.38 at 10 / 16 / 20 games, in Phase 3):
-  - Red-card stability: split-half correlation of red-card rates, 0.28 for 54 referees with 16+ games.
-  - Rolling chronological validation shows the referee adds about 1% of explained variance at most.
-  - Open: season-to-season correlations of raw, adjusted and CAx averages at several game thresholds.
+- [x] **9. Persistence research.** Done 29 Nov 2026 on the four domestic leagues, 2018–19 on (`_uefa/ANALYSIS_STEP9.md`, `scripts/leagues_step9.py`, rules fixed before the run):
+  - 12,044 games, 191 referees, 527 season pairs at 8+ games (72 at 20+).
+  - Season to season, Pearson r:
+    - card level against the league-season average: 0.34–0.44;
+    - against league-season plus market: 0.35–0.44;
+    - raw: 0.52–0.61, inflated by league differences;
+    - fouls per game: 0.70–0.77;
+    - cards per 100 fouls: 0.34–0.38;
+    - games with a red: 0.21–0.31;
+    - home share: about 0.
+  - Prediction of unseen games: the referee's history improves the log score by +0.0127 (se 0.0020, 6.5 se) on 4,815 report games. The best form is a 365-day half-life with k 20. There is no gain with fewer than 10 earlier games.
+  - Domestic league v UEFA Card Index: r −0.01 (28 referees, interval ±0.45), so no evidence of carry-over. UEFA qualifying v main: r 0.38.
+  - Earlier UEFA-only work (Phase 2–4) stands: split-half for cards, fouls and ratios; CAx split-half 0.41 / 0.47 / 0.38; red-card split-half 0.28.
+  - Still open, as a recheck: UEFA season-to-season pairs when 2026–27 ends.
 - [x] **10. Statistical shrinkage:**
   - The Phase 4 comparison on top of model D covers no referee, raw, fixed k, empirical Bayes, current season and recency decay (`_uefa/ANALYSIS_PHASE4.md`).
   - The raw average hurts (log score −0.16). All shrunk methods give about +0.005 to +0.007 (RMSE −0.013).
@@ -109,7 +119,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 2. On those games and against card-market lines: flat (k 20) v recency-weighted referee factors (Step 10), the level-bias fixes, and a linear market term (Step 5) for the expected-cards model.
 3. Step 12: when card markets open, check the book's settlement rules and fill the `SETTLEMENT` table in `card_odds.py`.
 4. Recheck the club block (model E) of the expected-cards model with more data.
-5. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
+5. Step 9 recheck on UEFA season pairs when 2026–27 ends (the domestic test is done).
 6. Step 15: the roadmap's full model table by competition, season, band and stage, on the prospective games.
 7. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
 
@@ -125,6 +135,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
   - Closing odds: 3,340 of 3,363. The 23 missing games are the latest weekend's, not yet in the odds files.
   - A second source agrees with the feed's own card events on 96.1% of team-sides (93.5% of games, all four counts). The UEFA check was 98.5%.
 - **PR 2 (pages):** `scripts/build_league_cards.py` writes /football/cards-and-referees/leagues/ (Overview with Method, Appointments, Matches, Teams, Referees Rankings) with League and Season pills; one shared `leagues/data.js`. UEFA tab bar gains Leagues; UEFA Method links to it. The private `upcoming_odds.py` (BettingSignal PR #19) writes `_leagues/market_upcoming.json` for new league games (91 of 91 matched on test).
+- **League prices (private, 29 Nov 2026):** BettingSignal `card_odds.py` also collects the leagues' card markets every hour (they are open; UEFA's were not yet). `league_prices.py` stores each league game's Bet365 1X2 and over/under 2.5 goals prices, pre-closing and closing, on the `card-odds` branch (`league_prices/bet365.json`); it runs every 3 hours from `cards-referees.yml`. 3,340 of 3,369 games matched on the first run. The site's bands still use the average closing odds.
+- **History (research only):** 2018–19 to 2023–24 for the four leagues in `_leagues/history/`, read by no page (Step 9).
 - **PR 3 (profiles):** league referee pages (/leagues/referees/<slug>/: Card Index v league-season average with t range, timing, home/away, fouls, card reasons v same leagues, by season, In Europe block, every game), club pages (/leagues/teams/<slug>/, link to the UEFA club page where one exists), match pages (/leagues/matches/<slug>/, every card with its reason; played pages use only earlier games and are written only when changed). UEFA profiles gain an "In the domestic league" block from `_leagues/games.json` (47 referees work in both). League data step now runs before the build. `.scroll` is now `position:relative` (a hidden column label escaped its scroll box on phones).
 
 ## Methodological decisions
@@ -174,10 +186,11 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 - The Card Index adjusts for competition and season only, not for teams or match balance. It describes the games a referee had, not how strict the referee is.
 - Red cards and the home/away card split show no persistence at this sample size.
 - Expected-cards models run 0.2–0.3 cards high on 2026–27, because card levels fall each season.
-- Season-to-season persistence cannot be measured yet (17–21 referee-seasons with 8+ games in both).
+- Season-to-season persistence is measured on the domestic leagues, not yet on UEFA games. Domestic records do not carry over to UEFA (r about 0, small sample).
 
 ## Next recommended actions
 
 1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
 2. After 8 Dec: CR-08 prospective scoring (outstanding tasks 1–3).
-3. When 2026–27 ends: Step 9 season-to-season persistence, and recheck the CAx decision (D10).
+3. When 2026–27 ends: the UEFA season-to-season recheck (Step 9), and recheck the CAx decision (D10).
+4. CR-08: score the referee factor as a 365-day half-life with k 20 (Step 9), with the flat k 20–40 as the alternative; do not use domestic records as a UEFA prior.

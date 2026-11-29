@@ -43,7 +43,8 @@ def rows(folder):
                 if not lg or not r.get("HomeTeam"):
                     continue
                 odds = None
-                for cols in (("AvgCH", "AvgCD", "AvgCA"), ("AvgH", "AvgD", "AvgA")):
+                # closing average; else the pre-closing average; else (2018-19 files) the older average columns
+                for cols in (("AvgCH", "AvgCD", "AvgCA"), ("AvgH", "AvgD", "AvgA"), ("BbAvH", "BbAvD", "BbAvA")):
                     try:
                         odds = [float(r[c]) for c in cols]
                         break
