@@ -14,6 +14,10 @@ on:
         description: "Also collect these past competition-seasons again, e.g. UECL_2024-25,UECL_2025-26 (empty: normal refresh)"
         required: false
         default: ""
+      leagues_backfill:
+        description: "Collect these finished domestic league-seasons once, e.g. PL_2024-25,LL_2024-25 (empty: none)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -47,6 +51,17 @@ jobs:
           PYTHONIOENCODING: utf-8
           TAGS: ${{ github.event.inputs.backfill }}
         run: python -u scripts/uefa_refresh.py --backfill "$TAGS"
+      - name: Collect domestic leagues
+        # Premier League, LaLiga, Serie A, Bundesliga (29 Nov 2026): same feed and collector, kept in _leagues/, not
+        # published yet; a failure here never stops the UEFA refresh
+        continue-on-error: true
+        env:
+          OPTA_KEY: ${{ secrets.OPTA_KEY }}
+          PYTHONIOENCODING: utf-8
+          TAGS: ${{ github.event.inputs.leagues_backfill }}
+        run: |
+          python -u scripts/leagues_refresh.py
+          if [ -n "$TAGS" ]; then python -u scripts/leagues_refresh.py --backfill "$TAGS"; fi
       - name: Settlement tests
         # the card-counting rules (Phase 1, 29 Nov 2026): a failing rule stops the run before anything is published
         env:
@@ -74,7 +89,13 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -u scripts/uefa_integrity.py
+      - name: Domestic league data
+        # settles the league games with the same rule (card ledger, games, integrity); fails only on a ledger mismatch
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -u scripts/leagues_data.py
       - name: Pre-match predictions (private archive)
+        if: github.ref == 'refs/heads/main'      # a run on a work branch never writes to the archive
         # CR-08: the validated model's prediction for every upcoming game, appended (only when it changes) to the private
         # card-odds branch of nikolitso/BettingSignal, next to the card prices; never published here
         env:
@@ -100,6 +121,7 @@ jobs:
                   _uefa/card_ledger.json _uefa/match_context.json _uefa/integrity.json \
                   football/cards-and-referees football/uefa-referees index.html sitemap.xml
           git add _uefa/raw/uefa_opta_backfill_*.json 2>/dev/null || true
+          git add _leagues 2>/dev/null || true
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git commit -q -m "Cards and Referees: refresh $(date -u '+%Y-%m-%d %H:%M') UTC"
           for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 5)); done

@@ -32,7 +32,9 @@ def season(now):
     return f"{y}-{(y + 1) % 100:02d}"
 
 
-def collect(key, tags):
+def collect(key, tags, tmcl=None):
+    """tmcl: [[comp, season, feed season id or None, feed competition id], ...] to collect instead of the collector's UEFA
+    list (the domestic leagues); a None id is looked up in the feed's season calendar."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True)
@@ -40,7 +42,19 @@ def collect(key, tags):
                                                               "(KHTML, like Gecko) Chrome/130.0 Safari/537.36")
         page = ctx.new_page()
         page.goto("https://www.scoresway.com/en_GB/soccer/", wait_until="domcontentloaded", timeout=90000)
-        page.evaluate("([k, only]) => { window.OPTA_KEY = k; window.UEFA_ONLY = only; window.UEFA_STAGES = 'all'; }", [key, tags])
+        if tmcl and any(t[2] is None for t in tmcl):
+            # a season the list does not know yet (a new season each summer): its id from the feed's season calendar
+            found = page.evaluate("""async ([k, comps]) => { const out = {};
+                for (const c of comps) { const r = await fetch(`https://api.performfeeds.com/soccerdata/tournamentcalendar/${k}?comp=${c}&_fmt=json&_rt=c`);
+                  if (r.ok) for (const t of ((await r.json()).competition || [])[0]?.tournamentCalendar || []) out[c + ' ' + t.name] = t.id; }
+                return out; }""", [key, sorted({t[3] for t in tmcl if t[2] is None})])
+            tmcl = [[c, s, i or found.get(f"{cid} {s[:4]}/{int(s[:4]) + 1}"), cid] for c, s, i, cid in tmcl]
+            missing = [f"{c}_{s}" for c, s, i, _ in tmcl if not i]
+            if missing:
+                raise SystemExit(f"no feed season id for {missing}")
+            tmcl = [t[:3] for t in tmcl]
+        page.evaluate("([k, only, tm]) => { window.OPTA_KEY = k; window.UEFA_ONLY = only; window.UEFA_STAGES = 'all';"
+                      " if (tm) window.CR_TMCL = tm; }", [key, tags, tmcl])
         with page.expect_download(timeout=900000) as dl:
             # the collector is a self-running script; run it as a function body (it starts and returns at once)
             page.evaluate("() => {\n" + COLLECTOR.read_text(encoding="utf-8") + "\n}")
@@ -61,7 +75,8 @@ def main_ref(m):
     return next((o for o in m.get("officials") or [] if o.get("type") == "Main"), None)
 
 
-def update_log(data, now):
+def update_log(data, now, log_path=None):
+    LOG = log_path or globals()["LOG"]
     stamp = now.strftime("%Y-%m-%dT%H:%MZ")
     first_run = not LOG.exists()            # the log file itself marks when logging began
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
