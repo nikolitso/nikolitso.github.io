@@ -24,7 +24,7 @@ An independent, reproducible research resource on cards and referees in European
 | CR-06 | Competition and country analytics | P2 | Ready for review: Competitions tab with 6 competition pages (29 Nov 2026); Countries page already live | – |
 | CR-07 | Research and model validation | P2 | In progress: rolling validation harness and first results ready for review (`_uefa/VALIDATION.md`) | – |
 | CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started | – |
-| CR-09 | SEO, accessibility and final QA | P2 | Not started | CR-02 to CR-06 |
+| CR-09 | SEO, accessibility and final QA | P2 | Ready for review: audit of all 3,418 pages clean (29 Nov 2026) | – |
 
 ## Completed work
 
@@ -156,6 +156,10 @@ An independent, reproducible research resource on cards and referees in European
   - Six competition pages at `/competitions/<slug>/`: cards per game, overs 3.5/4.5/5.5, home and away, halves; tables by season, round and match balance (heavy favourite first); when the cards come; the distribution; next games; every referee and club in the competition; the latest 15 games.
   - Raw counts and averages only (D3). Builder: `comp_pages()` in `scripts/build_uefa_referees.py`.
 
+- **CR-09 SEO and QA (29 Nov 2026):** an audit of every page (titles, descriptions, canonicals, headings, labels, JSON-LD, internal links, sitemap, orphan pages).
+  - Found and fixed: no h1 on any subpage (the intro title is now the h1), 2,381 titles over 70 characters, 359 descriptions over 170, blank table headings (now labelled for screen readers), a skipped heading level on referee pages (new "Card record" heading), and sortable headings that only worked with a mouse (now Enter or Space).
+  - Already clean: no broken internal links, every page in the sitemap, no orphan pages, valid JSON-LD, one canonical per page matching its address.
+
 ## Next development step
 
-Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Then CR-09: SEO, accessibility and final QA. Separate yellow/red and home/away models remain open (CR-07). Adjusted figures go on the site only with your answer to D3.
+Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Separate yellow/red and home/away models remain open (CR-07). Adjusted figures go on the site only with your answer to D3.
