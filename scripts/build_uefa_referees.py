@@ -400,7 +400,7 @@ CSS = """
 :root{--an-wrap:1180px}*{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}a{color:inherit}
 .wrap{max-width:1180px;margin:auto;padding:28px 16px 80px}
 .eyebrow{font:600 14px/1.4 var(--an-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--an-muted)}
-.intro h2{font:400 40px/1.08 var(--an-display);margin:4px 0 10px}.lede{color:var(--an-muted);max-width:72ch;margin:0}
+.intro h1,.intro h2{font:400 40px/1.08 var(--an-display);margin:4px 0 10px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.lede{color:var(--an-muted);max-width:72ch;margin:0}
 .section{margin-top:44px}.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .section-head h2{font:400 32px/1.1 var(--an-display);margin:0}.desc{font-size:16px;color:var(--an-muted);margin:0 0 14px;max-width:80ch}
 .metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -443,7 +443,7 @@ input[type=search]{min-width:min(340px,100%)}
 .club td{font-size:15.5px;color:var(--an-muted);background:var(--an-soft)}.club td:first-child{padding-left:26px}
 .nextlist{margin:0;padding-left:20px}.nextlist li{padding:4px 0}
 .foot{margin-top:50px;color:var(--an-muted);font-size:15px;border-top:1px solid var(--an-rule);padding-top:16px}
-@media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h2{font-size:32px}}
+@media(max-width:860px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h1,.intro h2{font-size:32px}}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("matches", URL + "matches/", "Matches"),
@@ -456,6 +456,8 @@ def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · Car
     canonical = SITE + path
     tabs = "".join(f'<a{" class=\"on\"" if k == tab else ""} href="{h}">{l}</a>' for k, h, l in TABS)
     home_h1 = f"<h1>{esc(h1)}</h1>" if path == URL else "Cards and Referees"
+    if path != URL:   # the intro's title is the page's one h1
+        body = re.sub(r'(<section class="intro">.*?)<h2>(.*?)</h2>', lambda m: m.group(1) + '<h1>' + m.group(2) + '</h1>', body, count=1, flags=re.S)
     ld = {"@context": "https://schema.org", "@type": "WebPage", "url": canonical, "name": title, "description": desc,
           "inLanguage": "en", "isPartOf": {"@id": SITE + "/#website"}}
     return f"""<!doctype html>
@@ -487,8 +489,18 @@ def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · Car
 {body}
 </main>
 {script}
+<script>/* sortable headings work from the keyboard too */
+const kbSort = () => document.querySelectorAll('th.sort:not([tabindex])').forEach(th => th.tabIndex = 0);
+kbSort(); new MutationObserver(kbSort).observe(document.querySelector('main'), {{childList: true, subtree: true}});
+document.addEventListener('keydown', e => {{ const th = e.target.closest && e.target.closest('th.sort');
+  if (th && (e.key === 'Enter' || e.key === ' ')) {{ e.preventDefault(); th.click(); }} }});</script>
 </body></html>
 """
+
+
+def fit(*options, limit=70):
+    """The first title that fits in a search result (about 70 characters), else the shortest."""
+    return next((o for o in options if len(o) <= limit), min(options, key=len))
 
 
 def bars(values, labels, fmt=f1, title=""):
@@ -764,8 +776,8 @@ def countries_page(rows, seasons, updated):
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
     return write("countries", page(path=URL + "countries/", title="Cards by Club Country – Cards and Referees",
                                    h1="Cards by club country", tab="countries", script=script, body=body,
-                                   desc="Do Spanish, Turkish or English clubs get more cards in European games? Cards per club country in the "
-                                        "Champions League, Europa League and Conference League, set against what an average team gets."))
+                                   desc="Do Spanish, Turkish or English clubs get more cards in European games? Cards and fouls per club country "
+                                        "in UEFA club competitions since 2024-25."))
 
 
 # ---------------------------------------------------------------- teams (CR-04, 28 Nov 2026)
@@ -843,7 +855,7 @@ def _split_row(label, gs):
             f'<td class="n">{pct(s["both2"])}</td></tr>')
 
 
-SPLIT_HEAD = ('<thead><tr><th></th><th class="n">Games</th><th class="n" title="Cards the club received per game">Cards for</th>'
+SPLIT_HEAD = ('<thead><tr><th><span class="vh">Split</span></th><th class="n">Games</th><th class="n" title="Cards the club received per game">Cards for</th>'
               '<th class="n" title="Cards its opponents received per game">Cards against</th><th class="n">Total</th>'
               '<th class="n" title="Fouls the club committed per game">Fouls for</th><th class="n" title="Fouls committed against the club per game">Fouls against</th>'
               '<th class="n" title="Both sides received 2 or more cards">Both 2+</th></tr></thead>')
@@ -923,18 +935,18 @@ def team_pages(rows, matches, ref_slugs, names, updated):
 </div></section>
 
 <section class="section"><div class="section-head"><h2>By half</h2></div>
-<div class="scroll"><table><thead><tr><th></th><th class="n">1st half</th><th class="n">2nd half</th></tr></thead><tbody>
+<div class="scroll"><table><thead><tr><th><span class="vh">Cards</span></th><th class="n">1st half</th><th class="n">2nd half</th></tr></thead><tbody>
 <tr><td>Cards received</td><td class="n">{f2(s["p1_for"])}</td><td class="n">{f2(s["p2_for"])}</td></tr>
 <tr><td>Cards drawn</td><td class="n">{f2(s["p1_against"])}</td><td class="n">{f2(s["p2_against"])}</td></tr></tbody></table></div></section>
 
 <section class="section"><div class="section-head"><h2>Every game</h2></div>
-<div class="scroll"><table><thead><tr><th>Date</th><th></th><th></th><th>Opponent</th><th class="n">Score</th><th class="n">Cards for</th><th class="n">Against</th><th class="n">Total</th><th class="n">Fouls for</th><th class="n">Against</th><th>Referee</th></tr></thead><tbody>{hist}</tbody></table></div></section>
+<div class="scroll"><table><thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th><span class="vh">Venue</span></th><th>Opponent</th><th class="n">Score</th><th class="n">Cards for</th><th class="n">Against</th><th class="n">Total</th><th class="n">Fouls for</th><th class="n">Against</th><th>Referee</th></tr></thead><tbody>{hist}</tbody></table></div></section>
 <p class="foot"><a href="{URL}teams/">← All teams</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
         nat = f" ({ctry})" if ctry else ""
         written.append(write(f"teams/{slug}", page(
-            path=f"{URL}teams/{slug}/", title=f"{name}{nat}: cards and fouls in European competitions", h1=name, tab="teams",
+            path=f"{URL}teams/{slug}/", title=fit(f"{name}{nat}: cards and fouls in Europe", f"{name}: cards and fouls in Europe", f"{name}: cards and fouls"), h1=name, tab="teams",
             body=body, script=STATIC_SORT_JS,
-            desc=f"{name}{nat} in the Champions League, Europa League and Conference League since 2024-25: {s['n']} games, "
+            desc=f"{name}{nat} in UEFA club competitions since 2024-25: {s['n']} games, "
                  f"{s['for']:.2f} cards received and {s['against']:.2f} drawn per game, fouls, splits and every game.")))
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_team)} clubs</p><h2>Teams</h2>
 <p class="lede">Every club in the Champions League, Europa League and Conference League since 2024–25, qualifying included: the cards it receives, the cards its opponents receive, and fouls both ways. Click a heading to sort, a club for its page.</p></section>
@@ -961,7 +973,7 @@ COMP_PAGES = [("UCL", "UCL", "champions-league", "Champions League"), ("UEL", "U
               ("QUAL", "UEL", "europa-league-qualifying", "Europa League qualifying"),
               ("QUAL", "UECL", "conference-league-qualifying", "Conference League qualifying")]
 
-COMP_HEAD = ('<thead><tr><th></th><th class="n">Games</th><th class="n" title="Cards per game: yellow 1, red 2">Cards/g</th>'
+COMP_HEAD = ('<thead><tr><th><span class="vh">Group</span></th><th class="n">Games</th><th class="n" title="Cards per game: yellow 1, red 2">Cards/g</th>'
              '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th>'
              '<th class="n" title="Yellow cards per game">Yellows</th><th class="n" title="Red cards per game, second yellows included">Reds</th>'
              '<th class="n" title="Cards received by the home side per game">Home</th><th class="n" title="Cards received by the away side per game">Away</th>'
@@ -1095,7 +1107,7 @@ def comp_pages(rows, matches, ref_slugs, base, updated):
             path=f"{URL}competitions/{slug}/", title=f"{name}: cards and referees since 2024-25", h1=name, tab="competitions",
             body=body, script=STATIC_SORT_JS,
             desc=f"Cards in the {name}{' rounds' if comp == 'QUAL' else ''} since 2024-25: {s['n']:,} games, {s['avg']:.2f} cards per game, over 4.5 in "
-                 f"{round(100 * s['over'][4.5])}%, by season, round and match balance, with every referee and club.")))
+                 f"{round(100 * s['over'][4.5])}%, by season, round and match balance.")))
     head_se = "".join(f'<th class="n">{se.replace("-", "–")}</th>' for se in seasons_all)
     season_rows = ""
     for comp, frm, slug, name in COMP_PAGES:
@@ -1106,14 +1118,14 @@ def comp_pages(rows, matches, ref_slugs, base, updated):
         season_rows += f'<tr><td><a href="{URL}competitions/{slug}/">{esc(name)}</a></td>{cells}</tr>'
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Competitions</h2>
 <p class="lede">The Champions League, Europa League and Conference League since 2024–25, and the qualifying rounds of each, side by side. Click a competition for its page, a heading to sort.</p></section>
-<section class="section"><div class="scroll"><table>{COMP_HEAD.replace("<th></th>", "<th>Competition</th>", 1)}<tbody>{"".join(index)}</tbody></table></div></section>
+<section class="section"><div class="scroll"><table>{COMP_HEAD.replace('<th><span class="vh">Group</span></th>', "<th>Competition</th>", 1)}<tbody>{"".join(index)}</tbody></table></div></section>
 <section class="section"><div class="section-head"><h2>Cards per game by season</h2></div>
 <div class="scroll"><table><thead><tr><th>Competition</th>{head_se}</tr></thead><tbody>{season_rows}</tbody></table></div>
 <p class="note">Games in brackets. Cards: yellow 1, red 2, 90 minutes, players on the pitch. Fouls are missing for many qualifying games and are averaged over the games that have them.</p></section>"""
     written.append(write("competitions", page(path=URL + "competitions/", title="Competitions – Cards and Referees", h1="Competitions",
                                               tab="competitions", body=body, script=STATIC_SORT_JS,
-                                              desc="Cards per game in the Champions League, Europa League and Conference League since 2024-25, "
-                                                   "and in the qualifying rounds of each: by season, over 3.5, 4.5 and 5.5, yellows, reds and fouls.")))
+                                              desc="Cards per game in the Champions League, Europa League, Conference League and their qualifying rounds "
+                                                   "since 2024-25: by season, overs, yellows, reds and fouls.")))
     return written
 
 
@@ -1209,7 +1221,7 @@ def match_pages(rows, matches, ref_slugs, updated):
 <div class="metric"><span class="eyebrow">Fouls</span><strong>{"–" if sh["fouls"] is None else sh["fouls"]} · {"–" if sa["fouls"] is None else sa["fouls"]}</strong><small>home · away</small></div>
 {mk_html}</div></section>
 <section class="section"><div class="section-head"><h2>Every card</h2></div>
-<div class="scroll"><table><thead><tr><th class="n">Min</th><th>Team</th><th>Player</th><th>Card</th><th class="n">Counts</th><th></th></tr></thead><tbody>{ev or '<tr><td colspan="6" class="muted">No cards.</td></tr>'}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th class="n">Min</th><th>Team</th><th>Player</th><th>Card</th><th class="n">Counts</th><th><span class="vh">Note</span></th></tr></thead><tbody>{ev or '<tr><td colspan="6" class="muted">No cards.</td></tr>'}</tbody></table></div>
 <p class="note">Settled as on the rest of the section: yellow 1, red 2, a second yellow only as its red, 90 minutes and stoppage time only, players on the pitch only.</p></section>"""
         else:
             body_played = f'<section class="section"><div class="metric-grid">{mk_html}</div></section>' if mk_html else ""
@@ -1230,7 +1242,7 @@ def match_pages(rows, matches, ref_slugs, updated):
 <p class="lede">{ref_html}.{(" " + seen) if seen else ""}{(" Venue: " + esc(m["venue"]) + ".") if m.get("venue") else ""}</p></section>
 {body_played}{ctx_html}
 <p class="foot"><a href="{URL}matches/">← All matches</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
-        title = f'{h1}: cards and referee, {comp} {day(m)}'
+        title = fit(f'{h1}: cards and referee, {fdate_short(day(m))}', f'{h1}: cards, {fdate_short(day(m))}', f'{h1} cards')
         desc = (f'{h1}, {comp}, {day(m)}: ' + (f'{r["pts"]} cards ({r["hp"]}–{r["ap"]}), referee {ref["name"]}, every card and fouls.' if r
                                                  else f'referee {"and" if ref else "(not announced yet),"} both clubs\' card records.'))
         written.append(write(f"matches/{MATCH_SLUG[m['id']]}", page(path=match_url(m["id"]), title=title, h1=h1, tab="matches",
@@ -1241,7 +1253,7 @@ def match_pages(rows, matches, ref_slugs, updated):
         (index_done if r else index_up).append((ko or now, line))
     up = "".join(l for _, l in sorted(index_up, key=lambda x: x[0]))
     done = "".join(l for _, l in sorted(index_done, key=lambda x: x[0], reverse=True)[:150])
-    head = '<thead><tr><th>Date</th><th></th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th>Referee</th></tr></thead>'
+    head = '<thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th>Referee</th></tr></thead>'
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(index_up)} upcoming · {len(index_done):,} played</p><h2>Matches</h2>
 <p class="lede">A page for every UEFA club game since 2024–25: the referee, the market's match balance, and for played games the cards by side and half, fouls and every card event.</p></section>
 <section class="section"><div class="section-head"><h2>Upcoming</h2></div><div class="scroll"><table>{head}<tbody>{up or '<tr><td colspan="6" class="muted">No games scheduled.</td></tr>'}</tbody></table></div></section>
@@ -1312,7 +1324,7 @@ def situations_panel(rs, sit_avg, sides_all):
 <div class="panel"><h3>Cards by situation</h3><p class="desc">This referee's cards per game, against every referee's games in the same situations and competitions.</p>
 <div class="scroll"><table><thead><tr><th>Situation</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">All refs</th></tr></thead><tbody>{rows_html}</tbody></table></div></div>
 <div class="panel"><h3>Which side gets more cards</h3><p class="desc">Share of this referee's games in which each side got more cards; the last column is every referee.</p>
-<div class="scroll"><table><thead><tr><th></th><th class="n">More</th><th class="n">Level</th><th class="n">Other more</th><th class="n">All refs</th></tr></thead><tbody>{side_rows}</tbody></table></div></div>
+<div class="scroll"><table><thead><tr><th><span class="vh">Side</span></th><th class="n">More</th><th class="n">Level</th><th class="n">Other more</th><th class="n">All refs</th></tr></thead><tbody>{side_rows}</tbody></table></div></div>
 </div></section>
 """
 
@@ -1385,7 +1397,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 </div>
 <p class="note">{esc(name)}'s games averaged {f1(s["avg"])} cards; the average game in the same competitions and seasons had {f1(s["exp"])}. Last 10 games: {f1(last10["avg"])} cards a game. {reliability(s["n"])} A 90% range for the true average: {rng} cards. A red card in {sum(r["rc"] > 0 for r in rs)} of {s["n"]} games ({pct(sum(r["rc"] > 0 for r in rs) / s["n"])}); every referee {pct(red_all)}, and red-card rates hardly carry over from game to game.</p></section>
 
-<section class="section"><div class="cols">
+<section class="section"><div class="section-head"><h2>Card record</h2></div><div class="cols">
 <div class="panel"><h3>Match card totals</h3><p class="desc">How many cards the referee's games produced (yellow 1, red 2).</p>{columns(s["dist"], [str(i) for i in range(9)] + ["9+"])}
 <p class="note">Over 3.5 in {pct(s["over"][3.5])} · over 4.5 in {pct(s["over"][4.5])} · over 5.5 in {pct(s["over"][5.5])} of the referee's games.</p></div>
 <div class="panel"><h3>When the cards come</h3><p class="desc">Cards per game by quarter-hour, stoppage time in the last block of each half.</p>{bars(s["b"], BUCKETS, f2)}
@@ -1405,11 +1417,11 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 <div class="scroll"><table id="ps-table"><thead><tr><th>Competition</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Comp. avg</th><th class="n">YC/g</th><th class="n">RC/g</th><th class="n">Fouls/g</th></tr></thead>{split_bodies}</table></div></section>
 
 <section class="section"><div class="section-head"><h2>Every game</h2><span class="muted small">Cards: home · away · total · YC · RC · 1st–2nd half</span></div>
-<div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th></th><th>Game</th><th class="n">Home</th><th class="n">Away</th><th class="n">Cards</th><th class="n">YC</th><th class="n">RC</th><th class="n">Halves</th><th class="n">Fouls</th></tr></thead><tbody>{hist}</tbody></table></div>
+<div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th>Game</th><th class="n">Home</th><th class="n">Away</th><th class="n">Cards</th><th class="n">YC</th><th class="n">RC</th><th class="n">Halves</th><th class="n">Fouls</th></tr></thead><tbody>{hist}</tbody></table></div>
 <p class="note">* a card was shown that does not count (to a manager, a substitute on the bench or a player already substituted off); hover the total to see whose.</p></section>
 <p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
     nat = f" ({country(rid)})" if country(rid) else ""
-    title = f"{name}{nat}: referee stats in the Champions League, Europa League and Conference League"
+    title = fit(f"{name}{nat}: referee cards and stats", f"{name}: referee cards and stats", f"{name}: referee stats")
     desc = f"{name}{nat}: UEFA referee record since 2024-25: {s['n']} games, {s['avg']:.1f} cards per game, card timing, home and away, fouls and every game."
     return write(slug, page(path=f"{URL}{slug}/", title=title, h1=name, desc=desc, body=body, tab="referees", script=PROFILE_JS))
 
@@ -1558,7 +1570,7 @@ def influence_section():
 </div>
 <div class="cols" style="margin-top:14px">
 <div class="panel"><h3>Who moves the card total</h3><p class="desc">Shares of the predictable part of a game's card total.</p>
-<div class="scroll"><table><thead><tr><th></th><th class="n">All games</th><th class="n">Main competitions</th></tr></thead><tbody>{rows}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th><span class="vh">Measure</span></th><th class="n">All games</th><th class="n">Main competitions</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="note">Count noise is an estimate: at these card rates a Poisson count (yellows, plus reds counted twice) has a variance of {a["floor"]:.2f} around its expected value, {chance:.0f}% of the observed variance of {a["var"]:.2f}. The model's unexplained residual, {a["parts"]["chance"]:.2f}, is about the same, so little systematic variation is left unexplained at this sample size. What can be predicted is the rest, and the referee is about a quarter to a third of it.</p></div>
 <div class="panel"><h3>Can a game's cards be guessed in advance?</h3><p class="desc">We guessed each game's cards using only the games played before it, then checked the guesses against what really happened, adding one piece of information at a time.</p>
 <div class="scroll"><table><thead><tr><th>Guess based on</th><th class="n">Better by</th></tr></thead><tbody>{oos}</tbody></table></div>
@@ -1626,7 +1638,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div>
 <div style="margin-top:14px">
 <div class="panel"><h3>Same-country games</h3><p class="desc">Two clubs from one country meeting in Europe, the nearest thing to a derby here, against other games. v average compares with the average game in the same competition and season.</p>
-<div class="scroll"><table id="pat-same"><thead><tr><th></th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th><th class="n">Red card</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="pat-same"><thead><tr><th><span class="vh">Situation</span></th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th><th class="n">Red card</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="pat-same-note"></p></div>
 </div></section>
 
@@ -1657,9 +1669,9 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 """
     write("rankings", page(path=URL + "rankings/", title="Referees Rankings – Cards and Referees", h1="Referees Rankings", tab="rankings",
                            body=rank_body, script=script,
-                           desc="UEFA referee rankings: cards per game, yellows, reds, home and away, halves, fouls and over 4.5 for every "
-                                "referee in the Champions League, Europa League and Conference League since 2024–25."))
-    return write("", page(path=URL, title="Cards and Referees: card and referee stats for the Champions League, Europa League and Conference League",
+                           desc="Every referee in the Champions League, Europa League and Conference League since 2024-25, ranked by cards "
+                                "per game, yellows, reds, fouls and over 4.5."))
+    return write("", page(path=URL, title="Cards and Referees: Champions League, Europa League, Conference League",
                           h1="Cards and Referees",
                           desc="Cards and referees in the Champions League, Europa League and Conference League since 2024-25.",
                           body=body, tab="overview", script=script))
