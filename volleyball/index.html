@@ -268,7 +268,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p>
 </section>
 </main>
-<script src="data.js?v=1fea6a64"></script>
+<script src="data.js?v=585e5d64"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -345,8 +345,8 @@ const setSub = () => {   // each Backtest tab counts its own leagues and says wh
 setSub();
 
 function renderProjections(){
-  // columns (user, 29 Nov 2026): handicap then total, each as model, market, edge; the set chances left out
-  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it. <b>Total points</b>: the <b>model</b>'s line, where over and under are even, the <b>market</b>'s once posted, and the <b>over edge</b>: model chance × the average over price − 1. Edges are shown corrected, keeping ${REAL * 100}% (over) and ${Math.round(HREAL() * 100)}% (handicap) of the model's advantage over the market's chance with the margin taken out, and only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: overs on lines ${DATA.min_line}.5 to ${DATA.low - 0.5}, where model chance is at least ${DATA.min_chance*100}% and edge is at least ${DATA.edge*100}%, and handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. A corrected edge can show less than the rule's edge. Set chances and each team's points are on every game's own page.</p>`;
+  // columns (user, 29 Nov 2026): total then handicap, each as model, market, edge; the set chances left out
+  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Total points</b>: the <b>model</b>'s line, where over and under are even, the <b>market</b>'s once posted, and the <b>over edge</b>: model chance × the average over price − 1. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it. Edges are shown corrected, keeping ${REAL * 100}% (over) and ${Math.round(HREAL() * 100)}% (handicap) of the model's advantage over the market's chance with the margin taken out, and only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: overs on lines ${DATA.min_line}.5 to ${DATA.low - 0.5}, where model chance is at least ${DATA.min_chance*100}% and edge is at least ${DATA.edge*100}%, and handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. A corrected edge can show less than the rule's edge. Set chances and each team's points are on every game's own page.</p>`;
   const foot = note + '<p class="note"><a href="/volleyball/games/">Every game, one page each →</a></p>';   // below the matches (user, 14 Nov 2026)
   let h = '';   // the record tiles moved to Live test (user, 29 Nov 2026)
   const fx = DATA.fixtures.filter(inLg);
@@ -361,19 +361,19 @@ function renderProjections(){
     const px = a[side], other = a[side === 'home' ? 'away' : 'home'], mk = (1 / px) / (1 / px + 1 / other);
     return {e: (mk + HREAL() * (mp - mk)) * px - 1, raw: mp * px - 1, team: g[side]};
   };
-  const nL = lg === 'all' ? 3 : 2;   // grouped (user, 29 Nov 2026): handicap then total, each model, market, edge
-  const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="3">Handicap (home side)</th><th class="grp" colspan="3">Total points</th></tr>`
-    + `<tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th><th class="n">Model</th><th class="n">Market</th><th class="n">Over edge</th></tr></thead>`;
+  const nL = lg === 'all' ? 3 : 2;   // grouped (user, 29 Nov 2026): total then handicap (user), each model, market, edge
+  const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="3">Total points</th><th class="grp" colspan="3">Handicap (home side)</th></tr>`
+    + `<tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Model</th><th class="n">Market</th><th class="n">Over edge</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th></tr></thead>`;
   for (const [d, gs] of Object.entries(byDay)){
     h += `<h2 class="day">${dayName(d)}</h2><div class="scroll"><table class="proj">${head}<tbody>`;
     for (const g of gs){
       const he = hEdge(g);
       h += `<tr${g.pick || g.hpick ? ' class="pk"' : ''}><td>${g.dt.slice(11)}</td>${lg === 'all' ? `<td>${lgShort(g.lg)}</td>` : ''}
       <td class="wr">${gameLink(g)}${g.pick ? `<span class="badge">Over ${g.mk.line}</span>` : ''}${g.hpick && g.ah ? `<span class="badge">${hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${g.note ? `<div class="flag">${g.note}</div>` : ''}</td>
-      <td class="n">${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
-      ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${he.team}</div></td>` : '<td class="n muted">–</td>'}
       <td class="n"><b>${g.fair}</b></td><td class="n">${g.mk ? g.mk.line : '<span class="muted">–</span>'}</td>
-      ${g.mk && g.edge > 0 ? `<td class="n ${cls(g.edge)}">${sgn(realEdge(g.p_over, g.mk.over, g.mk.under)*100, 0)}%</td>` : '<td class="n muted">–</td>'}</tr>`;
+      ${g.mk && g.edge > 0 ? `<td class="n ${cls(g.edge)}">${sgn(realEdge(g.p_over, g.mk.over, g.mk.under)*100, 0)}%</td>` : '<td class="n muted">–</td>'}
+      <td class="n">${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
+      ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${he.team}</div></td>` : '<td class="n muted">–</td>'}</tr>`;
     }
     h += '</tbody></table></div>';
   }
