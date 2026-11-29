@@ -1621,7 +1621,6 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div></section>
 
 <section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
-<p class="desc">Five more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
 <div class="scroll"><table id="pat-stage"><thead><tr><th>Stage</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th></tr></thead><tbody></tbody></table></div></div>
