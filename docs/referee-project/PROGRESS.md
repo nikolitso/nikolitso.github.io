@@ -32,18 +32,18 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - `_uefa/card_ledger.json` keeps every card event with its eligibility, units, exclusion reason and quality flags. The raw files are never changed.
   - 17 settlement tests cover the brief's scenarios 1–10 and run before every build.
   - Ambiguous cases are flagged, not guessed: 7 cards at the same second as a substitution, and 2 bench bookings of players who came on only in extra time.
-- [ ] **3. Referee comparison benchmark.** Partly done:
+- [x] **3. Referee comparison benchmark:**
   - The appointment-weighted competition-season benchmark existed and is now documented.
   - Leave-one-referee-out was tested: it moves a benchmark by 0.006 on average and never by more than 0.038, so it was not adopted.
-  - Referee Card Index (D8): PR #102, open.
+  - Referee Card Index (D8): live on every referee profile, with its 90% range (PR #102, merged 29 Nov 2026). It is described as competition-season-adjusted only.
 - [ ] **4. Uncertainty and sample reliability.** Mostly done:
   - The Student-t 90% range replaced the normal range. In resampling, the normal range covered the true mean only 77–86% of the time with 10 or fewer games; t covers about 90% at every n, and bootstrap did worse.
   - The five sample labels are live.
-  - Open: an interval for the Card Index (in PR #102), and intervals for context-adjusted measures (after Step 8).
+  - The Card Index carries the same range, scaled. Open: intervals for context-adjusted measures (after Step 8).
 - [ ] **5. Match balance classification.** Partly done:
   - Margin-free 1X2 chances, with the favourite taken as the higher win chance, were already correct.
   - The continuous chances are now stored in `_uefa/match_context.json`.
-  - The band rename (D9) is in PR #101, open.
+  - The bands are renamed Balanced to Heavy favourite (D9, PR #101, merged).
   - Open: a formal test of linear versus non-linear effects, by competition. Also, overround, book count and timestamp are not stored for past games (see limitations).
 - [ ] **6. Two-legged tie analysis.** Data done, analysis not:
   - The exact first-leg score, the second-leg hosts' goal difference (from leading by 3+ to trailing by 3+) and the other leg's id are stored.
@@ -65,7 +65,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - `scripts/uefa_integrity.py` runs after every build and writes `_uefa/integrity.json`: 12 checks, all clean after the backfill.
   - Raw files are never overwritten; the newest copy of a match wins, and disagreeing copies are reported.
 - [ ] **12. Card-market odds foundation.** Collection is live: every card market for UCL, UEL and UECL games in the next 14 days, hourly, append-only, with the first price flagged, on the private `card-odds` branch (CR-01). Open: the explicit settlement-convention field, and joining prices to settled results (needs weeks of games).
-- [ ] **13. Public pages.** Partly done: Competitions tab, team and match pages, SEO and accessibility pass, Data coverage, Card Index (PR #102). Open: season-by-season referee comparison and match-context breakdowns on profiles (Phase 2).
+- [ ] **13. Public pages.** Partly done: Competitions tab, team and match pages, SEO and accessibility pass, Data coverage, Card Index. Open: season-by-season referee comparison and match-context breakdowns on profiles (Phase 2).
 - [ ] **14. Methodology page.** Updated for Phase 1: the settlement convention without claiming all books agree, the weighted benchmark, the interval, sample labels, ambiguous cases and coverage. A full rewrite is due once Phase 2 and 3 measures are final.
 - [ ] **15. Backtesting and acceptance criteria.** Partly done:
   - CR-07 rounds 1–3: chronological, earlier-dates-only predictions; MAE, RMSE, bias, log score, Brier and calibration; a paired standard error and a rule fixed before each run.
@@ -76,17 +76,17 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Collector paging bug fixed (PR #100).** The feed was read one page of 400 games per competition-season, so 18 UECL qualifying first legs (2024–25 and 2025–26) were missing. The backfill run on 29 Nov collected 818 games, and the site now has 2,596 games.
 - Card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels and Data coverage (PR #100).
 - Second-source card cross-check: after two fixes (cards after the final whistle, and bench bookings of players who came on), the sources agree on 98.5% of team-sides (`_uefa/CROSSCHECK.md`).
+- PR #101 (band names, D9), PR #102 (Referee Card Index, D8) and PR #103 (these documents and `.claude/CLAUDE.md`), merged.
 - CR-06 competition pages, CR-09 SEO and accessibility pass, CR-07 round 3 (home/away and yellow/red variants tested, none adopted).
 
 ## Outstanding tasks
 
-1. Merge PR #101 (band names, D9) and PR #102 (Referee Card Index, D8).
-2. Step 6 analysis: second-leg cards by first-leg goal difference.
-3. Step 7: the full foul profile on referee pages.
-4. Step 9: season-to-season and split-half persistence at several thresholds.
-5. Step 8: a CAx reference model without the referee, chronologically validated, published only if it beats the competition-season benchmark.
-6. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
-7. The 18 backfilled games have no 1X2 odds yet (the market file was matched before they existed), so odds coverage is 2,577 of 2,596.
+1. Step 6 analysis: second-leg cards by first-leg goal difference.
+2. Step 7: the full foul profile on referee pages.
+3. Step 9: season-to-season and split-half persistence at several thresholds.
+4. Step 8: a CAx reference model without the referee, chronologically validated, published only if it beats the competition-season benchmark.
+5. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
+6. The 18 backfilled games have no 1X2 odds yet (the market file was matched before they existed), so odds coverage is 2,577 of 2,596.
 
 ## Methodological decisions
 
@@ -127,7 +127,6 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Next recommended actions
 
-1. Merge #101 and #102.
-2. Step 6 and Step 7 analyses (descriptive, Phase 2).
-3. Step 9 persistence research, then Step 8 CAx with chronological validation (Phase 3).
-4. After 8 Dec: CR-08 prospective scoring.
+1. Step 6 and Step 7 analyses (descriptive, Phase 2).
+2. Step 9 persistence research, then Step 8 CAx with chronological validation (Phase 3).
+3. After 8 Dec: CR-08 prospective scoring.
