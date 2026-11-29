@@ -66,4 +66,4 @@ CAx = mean(actual − expected) over the referee's games, using model D, with a 
 
 - At game level, the context model is a real improvement. Market chances and tie state together beat the competition-season average on both windows, so it is the basis for Layer 3 and the private forecasts. Its level bias must be fixed first.
 - At referee level, CAx adds nothing over the Referee Card Index already on the profiles (r 0.98). Publishing it would be a second number saying the same thing.
-- **Recommendation: do not publish CAx for now** (roadmap Step 8: "defer publication rather than introducing a misleading metric"). Keep it in `_uefa/cax.json` and revisit when club effects (model E) or a trend term change the picture.
+- **Decision D10 (user, 29 Nov 2026): CAx is not published** (roadmap Step 8: "defer publication rather than introducing a misleading metric"). Keep it in `_uefa/cax.json` and revisit when club effects (model E) or a trend term change the picture.

@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 29 Nov 2026
-- **Current phase:** Phase 3 (statistical research). Step 8 CAx model is built and validated (`_uefa/ANALYSIS_PHASE3.md`); publication is deferred (recommendation, D10 open). Phase 2: Steps 6 and 7 are done; Step 13 extras are open.
+- **Current phase:** Phase 3 (statistical research). Step 8 CAx model is built and validated (`_uefa/ANALYSIS_PHASE3.md`); publication deferred (D10: keep it off). Phase 2: Steps 6 and 7 are done; Step 13 extras are open.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -56,7 +56,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - The model (`scripts/uefa_cax.py`) is refitted monthly on earlier games only; blocks were kept by a fixed rule (gain over 2 se on the tuning window). Chosen: competition-season + market chances + tie state (model D).
   - On 2026–27: log score +0.0267 over the competition-season average (2.8 se), RMSE 2.195 down to 2.142. Stage adds nothing. Clubs are just short of the rule (1.5 se).
   - Open: every model over-predicts by 0.2–0.3 cards (falling card levels), so a trend term is next.
-  - Referee CAx correlates 0.98 with the competition-season gap behind the Card Index, so publication is deferred (D10).
+  - Referee CAx correlates 0.98 with the competition-season gap behind the Card Index, so it stays off the site (D10, user, 29 Nov).
 - [ ] **9. Persistence research.** Partly done (split-half at 10/16/20 games and season-to-season for cards, benchmark gap, fouls and ratios, in Phase 2; CAx split-half r 0.41 / 0.47 / 0.38 at 10 / 16 / 20 games, in Phase 3):
   - Red-card stability: split-half correlation of red-card rates, 0.28 for 54 referees with 16+ games.
   - Rolling chronological validation shows the referee adds about 1% of explained variance at most.
@@ -87,12 +87,11 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Outstanding tasks
 
-1. D10: confirm that CAx stays unpublished (recommended: it duplicates the Card Index, r 0.98).
-2. Step 8 follow-up: add a season-trend or recency term to the expected-cards model (bias +0.2–0.3, +0.4 in qualifying), then recheck the club block (E).
-3. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
-4. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
-5. The 18 backfilled games have no 1X2 odds yet, so odds coverage is 2,577 of 2,596.
-6. Step 13: season-by-season referee table on profiles (descriptive).
+1. Step 8 follow-up: add a season-trend or recency term to the expected-cards model (bias +0.2–0.3, +0.4 in qualifying), then recheck the club block (E).
+2. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
+3. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
+4. The 18 backfilled games have no 1X2 odds yet, so odds coverage is 2,577 of 2,596.
+5. Step 13: season-by-season referee table on profiles (descriptive).
 
 ## Methodological decisions
 
@@ -108,7 +107,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Intervals:** Student t on game-level card units.
 - **Model changes** are adopted only by a rule fixed before the run: better log score in both windows, and a report gain over 2 standard errors.
 - **Never named on the site:** the data source, Flashscore, any bookmaker. No rule-change dates in page text.
-- **D10** (open): publish referee CAx? Recommended no, because it duplicates the Card Index (r 0.98).
+- **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.
 - **Workflow:** one PR per request, and the user merges.
 
 ## Backtesting and validation results
@@ -142,6 +141,5 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Next recommended actions
 
-1. Answer D10 (CAx publication; recommended no).
-2. Phase 4: a trend/recency term for the expected-cards model, then the referee shrinkage comparison (Step 10) on top of model D.
-3. After 8 Dec: CR-08 prospective scoring.
+1. Phase 4: a trend/recency term for the expected-cards model, then the referee shrinkage comparison (Step 10) on top of model D.
+2. After 8 Dec: CR-08 prospective scoring.
