@@ -425,7 +425,17 @@ function h1Books(mode){
   const kx = Object.keys((C && C.lg) || {}).filter(k => isH1X(k)), every = [...new Set([...ks, ...kx])].sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);
   const baseL = base.replace(`in the 6 main leagues (not the 4 added ones, so this season compares with the same leagues' past)`, `in all 10 leagues; the sentence below and the 6 main leagues row are the 6 main leagues only, so this season compares with the same leagues' past`);
   return `<h2 id="h1books">Market v actual, 2026–27</h2><p class="note">A check that the market has not caught up with first halves. ${baseL} Updates every hour (${LIVE.updated}, Athens). ${say}</p>`
-    + T('League', every.map(k => `<tr><td>${lgShort(k)}${X1(k)}</td>${cells(C && C.lg && C.lg[k])}</tr>`).join('') + `<tr class="sub tot"><td><b>6 main leagues</b></td>${cells(C && C.all)}</tr>` + (C && C.allx && kx.length ? `<tr class="sub tot"><td><b>All leagues</b></td>${cells(C.allx)}</tr>` : ''));
+    + T('League', every.map(k => `<tr><td>${lgShort(k)}${X1(k)}</td>${cells(C && C.lg && C.lg[k])}</tr>`).join('') + `<tr class="sub tot"><td><b>6 main leagues</b></td>${cells(C && C.all)}</tr>` + (C && C.allx && kx.length ? `<tr class="sub tot"><td><b>All leagues</b></td>${cells(C.allx)}</tr>` : ''))
+    + h1BooksMonths(C, cells, T, P.allx || past);   // all leagues, as the months
+}
+
+// the same check by month, all 10 leagues (29 Nov 2026, owner): the first sign if the books start giving first halves more of the total
+function h1BooksMonths(C, cells, T, past){
+  const M = (C && C.mo) || {}, ks = Object.keys(M).sort();
+  if (!ks.length) return '';
+  const name = k => new Date(k + '-15T12:00:00Z').toLocaleString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+  return `<h2>Market v actual by month, 2026–27</h2><p class="note">The table above, month by month, all 10 leagues. Watch <b>Market 1H share</b>: in the backtest seasons, in the same leagues, it stayed at about ${pct(past.lr, 1)} while first halves scored about ${pct(past.ar, 1)}. If it climbs toward the actual share, the books are pricing first halves right and first-half lines will stop sitting low. A month of a few dozen games can move by a few tenths of a percent by chance.</p>`
+    + T('Month', ks.map(k => `<tr><td>${name(k)}</td>${cells(M[k])}</tr>`).join(''));
 }
 
 // First half v second half (22 Nov 2026, user). Past seasons on the 1H backtest tab (mode 'bt', leagues open to their seasons);
