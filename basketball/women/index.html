@@ -221,6 +221,7 @@ a.tile:hover{border-color:var(--gold)}
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
     <a href="#view=home" data-view="home" class="on">Home</a>
     <a href="#view=h1" data-view="h1">1H live test</a>
+    <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=h1bt" data-view="h1bt">1H backtest</a>
     <a href="#view=method" data-view="method">How it works</a>
   </nav>
@@ -245,7 +246,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w127"></script>
+<script src="data.js?v=w128"></script>
 <script src="live.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -327,7 +328,7 @@ function renderH1Live(){
     open.map(b => `<tr><td data-s="${b.dt}">${dayName(b.dt)} ${b.dt.slice(11)}</td><td>${lgShort(b.lg)}</td><td>${mlink(b)}</td><td class="n"><b>${side(b)}</b></td><td class="n">${b.px.toFixed(2)}</td><td class="n">${b.m1 != null ? b.m1.toFixed(1) : '–'}</td><td class="n">${b.m1 != null ? sgn(b.m1 - b.line, 1) : '–'}</td><td class="n">${b.now == null ? '–' : b.now_last ? `${b.now} <span class="muted">last seen</span>` : b.now}</td>${b.now != null && b.m1 != null ? gapCell(Math.round((b.m1 - b.now) * 10) / 10, e) : '<td class="n muted">–</td>'}</tr>`).join('') + '</tbody></table></div>'
     : '<p class="empty">No open 1H picks right now. New ones appear here as first-half lines open.</p>';
   h += h1GapTable(H, e) + h1Halves('live') + h1Books('live');   // 1H v 2H check (22 Nov 2026, user)                                       // Market v actual removed 22 Nov 2026 (user): one sentence in How it works instead
-  h += h1Proj() + H1NOTE(H);
+  h += H1NOTE(H);   // the next 7 days moved to the Projections tab (29 Nov 2026, user)
   const done = H.picks.filter(b => b.done);
   if (done.length) {
     let run = 0;
@@ -661,23 +662,24 @@ document.addEventListener('click', e => {
   render();
 });
 
-const RENDER = {home: renderFindings, h1: renderH1Live, h1bt: renderH1Bt, method: renderMethod};   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
-const CHIPS = {};
+const renderProj = () => LIVE.h1 ? h1Proj() + H1NOTE(LIVE.h1) : '<p class="empty">No first-half data yet.</p>';   // Projections tab back, first halves (29 Nov 2026, user)
+const RENDER = {home: renderFindings, h1: renderH1Live, projections: renderProj, h1bt: renderH1Bt, method: renderMethod};   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
+const CHIPS = {projections: 1};
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' || !CHIPS[a.dataset.view] ? '' : '&lg=' + lg}`; });
   let keys = ALLG.map(l => l.key);
-  if (view === 'h1') keys = DATA.leagues.map(l => l.key).filter(k => ((LIVE.h1 || {}).rows || []).some(g => g.lg === k));
+  if (view === 'h1' || view === 'projections') keys = ALL10.filter(k => ((LIVE.h1 || {}).rows || []).some(g => g.lg === k));
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'h1bt' ? 'none' : '';
   $('top').innerHTML = TOP_H1;
-  $('ftop').innerHTML = view === 'h1bt' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
+  $('ftop').innerHTML = view === 'h1bt' || view === 'projections' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
   $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() + BT_FT() : '';
   $('out').innerHTML = RENDER[view]();
 }
 function fromHash(){
   const m = location.hash.match(/view=(\w+)/), l = location.hash.match(/lg=([\w-]+)/);
-  const old = {leagues: 'home', live: 'h1', picks: 'h1', findings: 'home', h1live: 'h1', picksover: 'h1', picksunder: 'h1', overs: 'h1bt', unders: 'h1bt', testing: 'h1bt', livetest: 'h1', backtest: 'h1bt', projections: 'h1'}, v = m && (old[m[1]] || m[1]);   // old links: Live test is part of Picks, Findings is Home
+  const old = {leagues: 'home', live: 'h1', picks: 'h1', findings: 'home', h1live: 'h1', picksover: 'h1', picksunder: 'h1', overs: 'h1bt', unders: 'h1bt', testing: 'h1bt', livetest: 'h1', backtest: 'h1bt'}, v = m && (old[m[1]] || m[1]);   // old links: Live test is part of Picks, Findings is Home
   view = RENDER[v] ? v : 'home';
   lg = l && LG[l[1]] ? l[1] : 'all';
   render();
