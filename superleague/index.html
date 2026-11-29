@@ -474,6 +474,7 @@ function renderMethod(){
     <p>${c.proj.total.toFixed(1)} is what this game would average if it could be played many times over. Any single game lands above or below. I measured how widely real totals have spread around their projections in more than 1,000 past games, and used that spread to get the chance of going over the line:</p>
     <div class="calc">${lines(c.proj.lines)}</div>
     <p>The line is the half-point next to the projected total: ${c.proj.total.toFixed(1)} corners gives over ${Math.floor(c.proj.total) + .5}, and 25.1 shots would give over 25.5. Goals always use 2.5, in every match.</p>
+    <p><b>Team shots and team shots on target</b> (on the Picks tab only) are priced from that side's own projection, the Home or Away number in the Shots and SoT rows, against the market's line for that team. A single team's count spreads more than Poisson, so its chances use the spread measured on every team in past games.</p>
 
     <h3><span class="num">5</span>Cards: who is the favourite</h3>
     <p>Cards are counted the way the bookmaker settles them: every yellow and red shown, so a player sent off for a second yellow counts as 3 cards (both yellows and the red). Cards start the same way, from each team's ratings:</p>
@@ -568,7 +569,9 @@ function renderMethod(){
 
 // Value picks: market prices where the model's chance x the odds is at least 1 + min_ev
 const lc = s => ({sot: 'SoT', saves: 'GK saves', xg: 'xG', result: 'match result'})[s] || L[s].toLowerCase();
-const betName = b => b.stat === 'result' ? ({1: 'Home win', X: 'Draw', 2: 'Away win'})[b.side] : `${b.side === 'over' ? 'Over' : 'Under'} ${b.line} ${lc(b.stat)}`;
+// team markets (one side's shots or SoT): the pick names the team, 'Under 3.5 PAOK SoT'
+const TEAM_STAT = {shots_home: ['home', 'shots'], shots_away: ['away', 'shots'], sot_home: ['home', 'sot'], sot_away: ['away', 'sot']};
+const betName = b => b.stat === 'result' ? ({1: 'Home win', X: 'Draw', 2: 'Away win'})[b.side] : `${b.side === 'over' ? 'Over' : 'Under'} ${b.line} ${TEAM_STAT[b.stat] ? b[TEAM_STAT[b.stat][0]] + ' ' + lc(TEAM_STAT[b.stat][1]) : lc(b.stat)}`;
 const evPct = x => `${x >= 0 ? '+' : ''}${Math.round(x * 100)}%`;
 const clvPct = x => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
 
@@ -597,7 +600,7 @@ function renderValue(){
   const settled = R.settled.filter(b => b.ev >= valMin - 1e-9);
   const all = summary(settled);
   const started = (R.started || []).filter(b => b.ev >= valMin - 1e-9);
-  let h = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> = model chance × market odds − 1, the expected return per 1 staked (EV +20% = 1.20 back per 1, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%.</p>
+  let h = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> = model chance × market odds − 1, the expected return per 1 staked (EV +20% = 1.20 back per 1, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
   <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line and odds once it reaches EV 10% and settled when the results come in; results and the record are further down this tab.</p>
   <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>. Every table on this tab, the record and the calibration use that one rule.</p>`;
   h += `<div class="metrics">
