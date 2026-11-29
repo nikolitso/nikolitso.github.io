@@ -3,7 +3,7 @@
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:** `scripts/build_uefa_referees.py` and `scripts/uefa_*.py` in this repo.
 - **Private side:** `nikolitso/BettingSignal` `cards-referees/`.
-- **Audit:** `_uefa/AUDIT_CR00.md`.
+- **Audits:** `_uefa/AUDIT_CR00.md` (first brief) and `_uefa/AUDIT_PHASE1.md` (methodology brief, 29 Nov 2026).
 
 Status labels: Not started · In progress · Blocked · Ready for review · Completed.
 
@@ -25,6 +25,16 @@ An independent, reproducible research resource on cards and referees in European
 | CR-07 | Research and model validation | P2 | Round 3 done (29 Nov 2026): separate home/away and yellow/red models tested, none adopted; recheck on the prospective archive | CR-08 |
 | CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started | – |
 | CR-09 | SEO, accessibility and final QA | P2 | Ready for review: audit of all 3,418 pages clean (29 Nov 2026) | – |
+
+## Methodology brief phases (pasted 29 Nov 2026)
+
+| Phase | Content | Status |
+|---|---|---|
+| 1 | Data integrity and methodological corrections | Ready for review: audit `AUDIT_PHASE1.md`; card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels, Data coverage, collector paging fix. Backfill of 18 missing UECL qualifying games after merge |
+| 2 | Enhanced descriptive analytics (benchmark gap or index, foul profiles, season by season) | Waiting on D8 and D9 |
+| 3 | Statistical research (persistence, reliability, Cards Above Expected) | Partly done by CR-07 rounds 1–3 (rolling validation, referee shrinkage tuned, red-card stability) |
+| 4 | Predictive research (shrinkage, weighting, hierarchical) | Partly done by CR-07 (k_ref shrinkage and recency tested); prospective scoring after 8 Dec (CR-08) |
+| 5 | Market intelligence | Collection live since 28 Nov (CR-01, private); analysis needs months of prices |
 
 ## Completed work
 
@@ -136,11 +146,10 @@ An independent, reproducible research resource on cards and referees in European
 ## Outstanding issues
 
 - **Second-source card cross-check:** done 29 Nov 2026 (`_uefa/CROSSCHECK.md`). Two settlement errors were fixed: cards after the final whistle, and substitutes booked before coming on. 1.5% of team-sides still differ between the sources.
-- **Hernández Hernández:** one game is missing for him (19 shown, 20 expected). Check it against the cross-check.
+- **Hernández Hernández:** closed 29 Nov 2026. He has 19 games as referee in every source; 20 was a miscount.
+- **Missing UECL qualifying games (Phase 1):** the collector read only the first 400 games per competition-season, so 9 first legs each of UECL 2024–25 and 2025–26 were missing. Fixed; run the workflow with `backfill = UECL_2024-25,UECL_2025-26` once.
 - **Card-odds settlement rule:** not stated by the feed. Confirm it before any research use.
-- **No automation:** results and appointments need a browser session.
-- **Fouls:** missing for 68% of qualifying games.
-- **Scheduled task (6 Dec, Champions League appointments):** its prompt still uses the old address. The update was blocked by the permission check, so the user must paste the new prompt or allow the update.
+- **Fouls:** missing for about a third of all games, mostly qualifying (Data coverage on the Method section).
 
 ## Decisions (answered 28 Nov 2026)
 
@@ -151,6 +160,10 @@ An independent, reproducible research resource on cards and referees in European
 - **D5. Upcoming-odds script:** moved to the private repo (`cards-referees/upcoming_odds.py`); the refresh runs it from there (batch 6). The old file is still in this public repo's git history.
 - **D6. Opta key secret:** added.
 - **D7. Scheduled Claude appointment tasks:** disabled.
+
+Open (29 Nov 2026, methodology brief):
+- **D8. Referee benchmark on the site:** show the gap to the benchmark (cards and %) or a 100-scale Referee Card Index? D3 and the removed index columns say raw only.
+- **D9. Match-balance band names:** keep Toss-up / Narrow / Favourite / Clear / Heavy, or use the brief's Balanced / Slight / Clear / Strong / Heavy favourite.
 
 - **CR-06 Competitions (29 Nov 2026):**
   - A Competitions tab: an index comparing the Champions League, Europa League, Conference League and the qualifying rounds of each, plus cards per game by season.
@@ -163,4 +176,4 @@ An independent, reproducible research resource on cards and referees in European
 
 ## Next development step
 
-Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Recheck the home/away + yellow/red variant on the archive once a few hundred games are scored (CR-07). Adjusted figures go on the site only with your answer to D3.
+After the Phase 1 merge: run the UECL backfill and check `_uefa/integrity.json` shows no unpaired ties. Then Phase 2 once D8 and D9 are answered. Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Recheck the home/away + yellow/red variant on the archive once a few hundred games are scored (CR-07). Adjusted figures go on the site only with your answer to D3.

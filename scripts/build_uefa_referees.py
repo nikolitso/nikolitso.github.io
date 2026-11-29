@@ -111,6 +111,37 @@ def bucket(card):
     return 3 if mins <= 60 else 4 if mins <= 75 else 5
 
 
+def card_status(m, c):
+    """How one card event settles, without changing it: (units counted, exclusion reason or None, data-quality flags).
+    The single place the settlement rule lives; settle() and the card ledger both use it (Phase 1, 29 Nov 2026)."""
+    p = POINTS.get(c.get("type"))
+    flags = []
+    if p is None:
+        return 0, f"unknown card type {c.get('type')}", flags
+    if not c.get("timestamp"):
+        flags.append("no timestamp")
+    if c.get("periodId") not in NORMAL_TIME:
+        return 0, "extra time or shoot-out", flags
+    if not any(pt.get("id") == 2 and pt.get("end") for pt in m.get("period_times") or []):
+        flags.append("no period end time: after-whistle check not possible")
+    if after_whistle(m, c):
+        return 0, "after the final whistle", flags
+    pid = c.get("playerId")
+    if pid:
+        for sb in m.get("subs") or []:
+            if pid in (sb.get("playerOnId"), sb.get("playerOffId")):
+                if sb.get("timestamp") and sb.get("timestamp") == c.get("timestamp"):
+                    flags.append("card and substitution at the same second")
+                if sb.get("playerOnId") == pid and _key(sb) > _key(c) and sb.get("periodId") not in NORMAL_TIME:
+                    flags.append("booked before coming on; came on only in extra time")
+    ok = on_pitch(m, c)
+    if ok is False:
+        return 0, ("not a player (staff)" if not pid else "not on the pitch"), flags
+    if ok is None:
+        flags.append("no line-ups: on-pitch check not possible")
+    return p, None, flags
+
+
 def settle(m):
     """One played match -> its card count by team, half and quarter-hour, plus fouls and the cards left out."""
     home, away = m["home"]["id"], m["away"]["id"]
@@ -119,20 +150,19 @@ def settle(m):
          "half": [0, 0], "halfs": {"h": [0, 0], "a": [0, 0]}, "buckets": [0] * 6, "excluded": [], "extra_time": 0, "first": None, "unchecked": 0}
     for c in sorted(m.get("cards") or [], key=_key):
         s = side.get(c.get("contestantId"))
-        p = POINTS.get(c.get("type"))
-        if s is None or p is None:
+        if s is None or POINTS.get(c.get("type")) is None:
             continue
-        if c.get("periodId") not in NORMAL_TIME:
-            r["extra_time"] += p
+        p, why, flags = card_status(m, c)
+        if why == "extra time or shoot-out":
+            r["extra_time"] += POINTS[c["type"]]
             continue
-        if after_whistle(m, c):
+        if why == "after the final whistle":
             r["excluded"].append((c.get("playerName") or "player") + " (after the final whistle)")
             continue
-        ok = on_pitch(m, c)
-        if ok is False:
+        if why:
             r["excluded"].append(c.get("playerName") or c.get("officialName") or "staff")
             continue
-        if ok is None:
+        if "no line-ups: on-pitch check not possible" in flags:
             r["unchecked"] += 1
         r["pts"][s] += p
         r["yc" if c["type"] == "YC" else "rc"][s] += 1
@@ -364,12 +394,30 @@ def summary(rs, base):
     }
 
 
+SAMPLE_LABELS = [(40, "Larger sample"), (20, "Moderate sample"), (10, "Developing sample"), (5, "Limited sample"), (1, "Very limited sample")]
+
+
+def sample_label(n):
+    """Presentation labels by number of games (brief, 29 Nov 2026): guidelines, not tested reliability limits."""
+    return next(lb for k, lb in SAMPLE_LABELS if n >= k)
+
+
 def reliability(n):
-    if n < 10:
-        return "Small sample: treat these numbers as a first impression."
-    if n < 25:
-        return "Moderate sample: averages can still move by half a card or more."
-    return "Solid sample for UEFA games, though one referee's card average still carries real noise."
+    note = ("treat these numbers as a first impression." if n < 10 else
+            "averages can still move by half a card or more." if n < 20 else
+            "one referee's card average still carries real noise.")
+    return f"{sample_label(n)} ({n} game{'s' if n != 1 else ''}): {note}"
+
+
+# Student t, 95th percentile by degrees of freedom: the 90% range for a referee's average card count. The normal 1.645 it
+# replaced covered the true average in only 77% (3 games) to 86% (10 games) of resampled referee records; t covers ~90%
+# at every size, a bootstrap less (Phase 1 audit, 29 Nov 2026).
+T95 = [None, 6.314, 2.920, 2.353, 2.132, 2.015, 1.943, 1.895, 1.860, 1.833, 1.812, 1.796, 1.782, 1.771, 1.761, 1.753, 1.746,
+       1.740, 1.734, 1.729, 1.725, 1.721, 1.717, 1.714, 1.711, 1.708, 1.706, 1.703, 1.701, 1.699, 1.697]
+
+
+def t95(df):
+    return T95[df] if df < len(T95) else 1.645 + 1.6 / df
 
 
 # ---------------------------------------------------------------- html
@@ -525,11 +573,149 @@ def comp_tags(comps):
     return "".join(f'<span class="tag">{"Qualifying" if c == "QUAL" else c}</span>' for c in COMP_ORDER if c in comps)
 
 
+# ---------------------------------------------------------------- data files (Phase 1, 29 Nov 2026)
+LEDGER = ROOT / "_uefa" / "card_ledger.json"          # every card event of every played game and how it settles
+CONTEXT = ROOT / "_uefa" / "match_context.json"       # per played game: market chances, favourite, two-legged tie detail
+
+
+def ledger(matches):
+    """One row per card event, read straight from the raw feed (never changed) plus the settlement decision, so other
+    settlement conventions can be rebuilt later without collecting again."""
+    out = []
+    for m in sorted(matches, key=lambda m: (day(m), m["id"])):
+        if m.get("status") != "Played":
+            continue
+        for c in sorted(m.get("cards") or [], key=_key):
+            pid, cid = c.get("playerId"), c.get("contestantId")
+            team = (m.get("teams") or {}).get(cid) or {}
+            on = [sb for sb in m.get("subs") or [] if pid and sb.get("playerOnId") == pid]
+            off = [sb for sb in m.get("subs") or [] if pid and sb.get("playerOffId") == pid]
+            role = ("staff" if not pid else "starter" if pid in team.get("start", []) else
+                    "substitute" if pid in team.get("bench", []) else "unknown" if not team else "not in line-ups")
+            units, why, flags = card_status(m, c)
+            out.append({"match": m["id"], "date": day(m), "team": cid, "player": pid, "official": c.get("teamOfficialId"),
+                        "type": c.get("type"), "period": c.get("periodId"), "minute": c.get("timeMin"),
+                        "clock": c.get("timeMinSec"), "timestamp": c.get("timestamp"), "reason": c.get("cardReason"),
+                        "role": role, "came_on": on[0].get("timeMin") if on else None, "went_off": off[0].get("timeMin") if off else None,
+                        "eligible": why is None, "units": units, "excluded": why, "flags": flags})
+    return out
+
+
+def tie_detail(matches):
+    """Second legs: the first leg, its score, and the second-leg hosts' goal difference before kick-off."""
+    played = {m["id"] for m in matches if m.get("status") == "Played" and ((m.get("scores") or {}).get("ft") or {}).get("home") is not None}
+    ties = defaultdict(list)
+    for m in matches:
+        if m.get("stage") not in ("League Stage", "Final") and m.get("home") and m.get("away"):
+            ties[(m["comp"], m["season"], m.get("stage"), frozenset((m["home"]["id"], m["away"]["id"])))].append(m)
+    out = {}
+    for legs in ties.values():
+        if len(legs) != 2:
+            continue
+        l1, l2 = sorted(legs, key=lambda m: (day(m), m.get("time") or ""))
+        if l1["id"] not in played:
+            continue
+        ft = l1["scores"]["ft"]
+        out[l1["id"]] = {"leg": 1, "other_leg": l2["id"]}
+        gd = ft["away"] - ft["home"]          # the second-leg hosts were the first-leg visitors
+        out[l2["id"]] = {"leg": 2, "other_leg": l1["id"], "first_leg_score": f'{ft["home"]}-{ft["away"]}',
+                         "home_gd_before": gd, "home_situation": ("leading by 3+" if gd >= 3 else "leading by 2" if gd == 2 else
+                                                                  "leading by 1" if gd == 1 else "level" if gd == 0 else
+                                                                  "trailing by 1" if gd == -1 else "trailing by 2" if gd == -2 else "trailing by 3+")}
+    return out
+
+
+def match_context_file(rows, matches):
+    td = tie_detail(matches)
+    out = {}
+    for r in rows:
+        mk = r["mk"]
+        out[r["id"]] = {"date": r["date"], "comp": r["comp"], "comp_entered": r["comp_from"], "season": r["season"], "stage": r["stage"],
+                        "p_home": mk[0] if mk else None, "p_draw": mk[1] if mk else None, "p_away": mk[2] if mk else None,
+                        "favourite": r["fav"] if mk else None, "p_favourite": max(mk[0], mk[2]) if mk else None,
+                        "band": BANDS[r["band"]] if r["band"] is not None else None,
+                        "elo_home_expected": round(r["we"], 4), **td.get(r["id"], {"leg": 0})}
+    return out
+
+
+COVERAGE = {}
+
+
+def coverage(rows, matches, led):
+    """Data coverage for the Method section, recomputed at every build (no hand-typed counts)."""
+    played = [m for m in matches if m.get("status") == "Played"]
+    by = defaultdict(lambda: defaultdict(int))
+    for r in rows:
+        by[COMPS[r["comp"]] if r["comp"] != "QUAL" else COMPS[r["comp_from"]] + " qualifying"][r["season"]] += 1
+    flags = defaultdict(int)
+    for x in led:
+        for f in x["flags"]:
+            flags[f] += 1
+    now = datetime.now(timezone.utc)
+    return {"played": len(played), "settled": len(rows), "no_ref": sum(1 for m in played if not main_ref(m)),
+            "other_status": sum(1 for m in matches if m.get("status") not in ("Played", "Fixture", "Playing")),
+            "upcoming": sum(1 for m in matches if m.get("status") in ("Fixture", "Playing") and kickoff(m) and kickoff(m) >= now),
+            "refs": len({r["ref_id"] for r in rows}), "odds": sum(r["mk"] is not None for r in rows),
+            "fouls": sum(r["fouls"] is not None for r in rows),
+            "lineups": sum(1 for m in played if m.get("teams")),
+            "whistle": sum(1 for m in played if any(p.get("id") == 2 and p.get("end") for p in m.get("period_times") or [])),
+            "cards": len(led), "counted": sum(x["eligible"] for x in led),
+            "excluded": {k: sum(1 for x in led if x["excluded"] == k) for k in sorted({x["excluded"] for x in led if x["excluded"]})},
+            "flags": dict(flags), "by": {k: dict(v) for k, v in by.items()}, "seasons": sorted({r["season"] for r in rows}),
+            "first": min(r["date"] for r in rows), "last": max(r["date"] for r in rows)}
+
+
+def coverage_html():
+    c = COVERAGE
+    if not c:
+        return ""
+    se = c["seasons"]
+    order = [COMPS[k] for k in MAIN] + [COMPS[k] + " qualifying" for k in MAIN]
+    trs = "".join(f'<tr><td>{esc(k)}</td>' + "".join(f'<td class="n">{c["by"].get(k, {}).get(x, 0):,}</td>' for x in se) +
+                  f'<td class="n"><b>{sum(c["by"].get(k, {}).values()):,}</b></td></tr>' for k in order if k in c["by"])
+    pc_ = lambda a, b: f"{a:,} of {b:,} ({round(100 * a / b) if b else 0}%)"
+    ex, fl = c["excluded"], c["flags"]
+    items = [("Closing match odds", pc_(c["odds"], c["settled"])),
+             ("Fouls for both teams", pc_(c["fouls"], c["settled"])),
+             ("Line-ups and substitutions", pc_(c["lineups"], c["played"])),
+             ("Exact time of the final whistle", pc_(c["whistle"], c["played"])),
+             ("Card events recorded", f'{c["cards"]:,}, of which {c["counted"]:,} count'),
+             ("Left out: extra time or shoot-out", f'{ex.get("extra time or shoot-out", 0):,}'),
+             ("Left out: staff, not players", f'{ex.get("not a player (staff)", 0):,}'),
+             ("Left out: player not on the pitch", f'{ex.get("not on the pitch", 0):,}'),
+             ("Left out: after the final whistle", f'{ex.get("after the final whistle", 0):,}'),
+             ("Uncertain, counted: card and substitution at the same second", f'{fl.get("card and substitution at the same second", 0)}'),
+             ("Uncertain, counted: booked on the bench, came on only in extra time", f'{fl.get("booked before coming on; came on only in extra time", 0)}'),
+             ("Played games without a named referee (left out)", f'{c["no_ref"]}'),
+             ("Games awarded, not played out (left out)", f'{c["other_status"]}')]
+    rows_ = "".join(f'<tr><td>{esc(a)}</td><td class="n">{esc(b)}</td></tr>' for a, b in items)
+    head = "".join(f'<th class="n">{x.replace("-", "–")}</th>' for x in se)
+    return (f'<h3>Data coverage</h3><p>Recounted at every update: {c["settled"]:,} played games with a referee, from '
+            f'{fdate_short(c["first"])} to {fdate_short(c["last"])}, {c["refs"]} referees, and {c["upcoming"]} games still to play.</p>'
+            f'<div class="scroll"><table><thead><tr><th>Competition</th>{head}<th class="n">All</th></tr></thead><tbody>{trs}</tbody></table></div>'
+            f'<div class="scroll"><table><thead><tr><th>Item</th><th class="n">Count</th></tr></thead><tbody>{rows_}</tbody></table></div>')
+
+
+def write_json(path, data):
+    """One row per line, so a refresh changes only the lines of new games in git; written only when it changes."""
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    if isinstance(data, dict):
+        text = "{\n" + ",\n".join(f"{dump(k)}:{dump(v)}" for k, v in data.items()) + "\n}\n"
+    else:
+        text = "[\n" + ",\n".join(dump(x) for x in data) + "\n]\n"
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
 # ---------------------------------------------------------------- pages
 
 def build(matches):
     rows = build_rows(matches)
     base = baselines(rows)
+    led = ledger(matches)
+    write_json(LEDGER, led)
+    COVERAGE.update(coverage(rows, matches, led))
+    write_json(CONTEXT, match_context_file(rows, matches))
     sit_avg = situation_averages(rows)
     sides_all = sides(rows)
     by_ref = defaultdict(list)
@@ -1378,7 +1564,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
                  f'<td class="n">{r["yc"]}</td><td class="n">{r["rc"]}</td><td class="n">{r["p1"]}–{r["p2"]}</td><td class="n">{"–" if r["fouls"] is None else r["fouls"]}</td></tr>')
     last10 = summary(sorted(rs, key=lambda r: r["date"])[-10:], base)
     se = s["sd"] / math.sqrt(s["n"]) if s["n"] > 1 else None
-    rng = f'{f1(s["avg"] - 1.645 * se)}–{f1(s["avg"] + 1.645 * se)}' if se else "–"
+    rng = f'{f1(max(0, s["avg"] - t95(s["n"] - 1) * se))}–{f1(s["avg"] + t95(s["n"] - 1) * se)}' if se else "–"
     nxt_html = ""
     if nxt:
         ko, m = nxt
@@ -1652,10 +1838,11 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
 <h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The overview and the rankings show the main competitions unless Qualifying or Everything is chosen; referee, club and match pages include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
-<h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the substitutions (a substitute booked on the bench who then comes on does count), and a second-half card against the exact time of the final whistle. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
-<h3>Comparing referees</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee profile shows the referee's cards per game next to the average game in the same competitions and seasons. Only plain counts and averages are shown; one referee's average moves a lot from game to game, so a gap of a few tenths of a card says little on its own.</p>
-<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance then places the game in a band of 10 percentage points, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
+<h3>How cards are counted</h3><p>The site follows one common card-market convention (settlement rules differ between bookmakers, so check the rules of any market you compare with): a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the substitutions (a substitute booked on the bench who then comes on does count), and a second-half card against the exact time of the final whistle. Cards shown during the half-time break count. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. Where the feed cannot settle a case it is flagged, not guessed: a card at the same second as the player's substitution counts, and so does a substitute booked on the bench who comes on only in extra time; both are rare and counted under Data coverage. Every card event is kept as recorded, with how it was settled, so other settlement conventions can be rebuilt later. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
+<h3>Comparing referees</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee profile shows the referee's cards per game next to a benchmark: the average game of each competition and season the referee worked in, weighted by the number of games the referee had there (qualifying apart from the main draw). The benchmark includes the referee's own games; leaving them out moves it by 0.006 cards on average and never more than 0.04, because every competition-season has at least 72 games. Only plain counts and averages are shown; one referee's average moves a lot from game to game, so a gap of a few tenths of a card says little on its own.</p>
+<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance then places the game in a band of 10 percentage points, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's average cards per game (a Student-t interval: the range of the average, not of a single game, which varies far more) and a sample label: very limited (1–4 games), limited (5–9), developing (10–19), moderate (20–39) or larger (40+). The labels are reading guides, not tested limits. With fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
 <h3>Data</h3><p>Match data for every game: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
+{coverage_html()}
 </section>
 <p class="foot">Updated {updated} · {len(rows):,} games, {total_pts:,} counted cards</p>"""
     script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS

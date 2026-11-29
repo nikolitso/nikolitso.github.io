@@ -33,8 +33,18 @@
     if (window.UEFA_ONLY && !window.UEFA_ONLY.includes(tag)) continue;
     P.current = tag;
     try {
-      const list = await get(`${base}/match/${key}/?_rt=c&tmcl=${tmcl}&live=yes&_pgSz=400&_lcl=en&_fmt=json`);
-      const ms = (list.match || []).filter(m => main(m.matchInfo.stage?.name));
+      // every page: one page holds at most 400 games, and a Conference League season has more (until 29 Nov 2026 only the
+      // first page was read, so 18 of its early qualifying games in 2024-25 and 2025-26 were missing)
+      const PG = 400, all = new Map();
+      for (let pg = 1; pg <= 10; pg++) {
+        let list;
+        try { list = await get(`${base}/match/${key}/?_rt=c&tmcl=${tmcl}&live=yes&_pgSz=${PG}&_pgNm=${pg}&_lcl=en&_fmt=json`); }
+        catch (e) { if (pg === 1) throw e; break; }        // a page past the end may come back as an error
+        const xs = list.match || [], before = all.size;
+        xs.forEach(m => all.set(m.matchInfo.id, m));
+        if (xs.length < PG || all.size === before) break;   // last page, or the feed ignored the page number
+      }
+      const ms = [...all.values()].filter(m => main(m.matchInfo.stage?.name));
       const out = new Array(ms.length);
       P.total = ms.length; P.n = 0;
       // four workers, no timers between requests: Chrome throttles timers in background tabs to a crawl
