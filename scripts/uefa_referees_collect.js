@@ -47,6 +47,8 @@
           id: mi.id, comp, season, stage: mi.stage?.name, date: mi.date, time: mi.time, week: mi.week,
           home: mi.contestant.find(c => c.position === 'home'), away: mi.contestant.find(c => c.position === 'away'),
           venue: mi.venue?.longName, status: md.matchStatus, winner: md.winner, scores: md.scores, periods: (md.period || []).map(p => p.id),
+          // when each period started and ended: a card after the end of period 2 came after the final whistle (28 Nov 2026)
+          period_times: (md.period || []).map(p => ({ id: p.id, start: p.start, end: p.end })),
           officials: (ld.matchDetailsExtra?.matchOfficial || []).map(o => ({ id: o.id, type: o.type, name: `${o.firstName} ${o.lastName}`.trim() })),
           cards: (ld.card || []).map(strip), subs: (ld.substitute || []).map(strip),
         };

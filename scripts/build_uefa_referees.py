@@ -89,9 +89,19 @@ def on_pitch(m, card):
         return None
     t = _key(card)
     subs = [s for s in m.get("subs") or [] if s.get("contestantId") == cid]
-    came_on = any(s.get("playerOnId") == pid and _key(s) <= t for s in subs)
+    # a substitute counts if he comes on at any point: booked on the bench and then brought on, he plays a later part
+    # in the game (user's rule: only substitutes "who play no subsequent part" are left out; cross-check, 29 Nov 2026)
+    came_on = any(s.get("playerOnId") == pid for s in subs)
     went_off = any(s.get("playerOffId") == pid and _key(s) < t for s in subs)
     return (pid in team["start"] or came_on) and not went_off
+
+
+def after_whistle(m, card):
+    """True if a second-half card came after the full-time whistle: its time is later than the end of period 2. Needs the
+    period end times (collected from 29 Nov 2026); without them the card is kept, as before."""
+    end = next((p.get("end") for p in m.get("period_times") or [] if p.get("id") == 2), None)
+    t = card.get("timestamp")
+    return bool(card.get("periodId") == 2 and end and t and t > end)
 
 
 def bucket(card):
@@ -114,6 +124,9 @@ def settle(m):
             continue
         if c.get("periodId") not in NORMAL_TIME:
             r["extra_time"] += p
+            continue
+        if after_whistle(m, c):
+            r["excluded"].append((c.get("playerName") or "player") + " (after the final whistle)")
             continue
         ok = on_pitch(m, c)
         if ok is False:
@@ -1013,6 +1026,8 @@ def match_pages(rows, matches, ref_slugs, updated):
                 side = "h" if c.get("contestantId") == m["home"]["id"] else "a"
                 if c.get("periodId") not in NORMAL_TIME:
                     status = "extra time: not counted"
+                elif after_whistle(m, c):
+                    status = "after the final whistle: not counted"
                 else:
                     ok = on_pitch(m, c)
                     status = "counted" if ok is not False else "not counted: not on the pitch"
@@ -1456,7 +1471,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
 <h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The overview and the rankings show the main competitions unless Qualifying or Everything is chosen; referee, club and match pages include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards.</p>
-<h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the exact time of each substitution. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
+<h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the substitutions (a substitute booked on the bench who then comes on does count), and a second-half card against the exact time of the final whistle. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
 <h3>Comparing referees</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee profile shows the referee's cards per game next to the average game in the same competitions and seasons. Only plain counts and averages are shown; one referee's average moves a lot from game to game, so a gap of a few tenths of a card says little on its own.</p>
 <h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance then places the game in a band of 10 percentage points, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
 <h3>Data</h3><p>Match data from the Opta feed: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
