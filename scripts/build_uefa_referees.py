@@ -1623,7 +1623,6 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div></section>
 
 <section class="section" id="patterns"><div class="section-head"><h2>More patterns</h2></div>
-<p class="desc">Five more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
 <div class="seg" role="group" aria-label="Competition for By stage" style="margin-bottom:10px"><button class="chip on" data-stc="sel">As selected above</button><button class="chip" data-stc="UCL">Champions League</button><button class="chip" data-stc="UEL">Europa League</button><button class="chip" data-stc="UECL">Conference League</button><button class="chip" data-stc="QUAL">Qualifying</button></div>
