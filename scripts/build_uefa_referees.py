@@ -20,7 +20,7 @@ import math
 import re
 import sys
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -463,7 +463,7 @@ CSS = """
 .metric{padding:15px 16px}.metric strong{display:block;font:400 34px/1.1 var(--an-display);margin:6px 0 2px}.metric small{color:var(--an-muted);font-size:15px}
 .panel{padding:20px;min-width:0}.panel h3{font:400 26px var(--an-display);margin:0 0 6px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;position:relative}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{text-align:left;color:var(--an-muted);font:600 13.5px var(--an-mono);letter-spacing:.07em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid var(--an-rule);white-space:nowrap}
 td{padding:10px 8px;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 70%,transparent);font-size:17px}
@@ -1557,6 +1557,61 @@ def season_table(rs, base):
             f'season-to-season changes are mostly noise until a referee has many games in both.</p></section>')
 
 
+# ---------------------------------------------------------------- the domestic leagues, seen from the UEFA pages
+
+LEAGUE_GAMES = ROOT / "_leagues" / "games.json"      # written by scripts/leagues_data.py
+LEAGUE_NAMES = {"PL": "Premier League", "LL": "LaLiga", "SA": "Serie A", "BL": "Bundesliga"}
+_league = None
+
+
+def unique_slugs(names):
+    """id -> slug from id -> name; two ids with one name get the id's start (the rule of the UEFA referee slugs)."""
+    used = defaultdict(list)
+    for i, nm in names.items():
+        used[slugify(nm)].append(i)
+    return {i: (sl if len(ids) == 1 else f"{sl}-{i[:5]}") for sl, ids in used.items() for i in ids}
+
+
+def league_data():
+    """The league games by referee, the league-season averages and the league referee slugs (one place for both
+    builders: scripts/build_league_cards.py uses the same slugs)."""
+    global _league
+    if _league is None:
+        gs = json.loads(LEAGUE_GAMES.read_text(encoding="utf-8")) if LEAGUE_GAMES.exists() else {}
+        acc = defaultdict(lambda: [0, 0])
+        by_ref = defaultdict(list)
+        for g in gs.values():
+            a = acc[(g["league"], g["season"])]
+            a[0] += sum(g["units"]); a[1] += 1
+            by_ref[g["ref"]].append(g)
+        _league = {"by_ref": by_ref, "base": {k: v[0] / v[1] for k, v in acc.items()},
+                   "slugs": unique_slugs({g["ref"]: g["ref_name"] for g in gs.values()})}
+    return _league
+
+
+def league_block(rid):
+    """A UEFA referee profile's block on the referee's domestic-league games, against the league's own average."""
+    d = league_data()
+    gs = d["by_ref"].get(rid)
+    if not gs:
+        return ""
+    n = len(gs)
+    pts = sum(sum(g["units"]) for g in gs)
+    exp = sum(d["base"][(g["league"], g["season"])] for g in gs)
+    lgs = Counter(g["league"] for g in gs)
+    rc = sum(sum(g["rc"]) for g in gs)
+    yc = sum(sum(g["yc"]) for g in gs)
+    over = sum(sum(g["units"]) > 4.5 for g in gs)
+    return (f'<section class="section"><div class="section-head"><h2>In the domestic league</h2></div>'
+            f"<p class=\"desc\">The same referee's games in the {' and '.join(LEAGUE_NAMES[k] for k, _ in lgs.most_common())}, counted the same way "
+            f"and set against the league's own average, never mixed with the UEFA games above.</p>"
+            f'<div class="metric-grid"><div class="metric"><span class="eyebrow">League games</span><strong>{n}</strong><small>since 2024–25</small></div>'
+            f'<div class="metric"><span class="eyebrow">Cards per game</span><strong>{f1(pts / n)}</strong><small>league average {f1(exp / n)}</small></div>'
+            f'<div class="metric"><span class="eyebrow">Referee Card Index</span><strong>{round(100 * pts / exp)}</strong><small>100 = league average</small></div>'
+            f'<div class="metric"><span class="eyebrow">Yellows · reds</span><strong>{f2(yc / n)} · {f2(rc / n)}</strong><small>per game · over 4.5 in {pct(over / n)}</small></div></div>'
+            f'<p class="note"><a href="{URL}leagues/referees/{d["slugs"][rid]}/">The full domestic-league record →</a></p></section>')
+
+
 def team_link(side):
     tid = side.get("id")
     return f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(side["club"])}</a>' if tid in TEAM_SLUG else esc(side["club"])
@@ -1642,6 +1697,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 
 {situations_panel(rs, sit_avg, sides_all)}
 {season_table(rs, base)}
+{league_block(rid)}
 <section class="section"><div class="section-head"><h2>By competition</h2></div>
 <div class="controls"><div class="seg" role="group" aria-label="Season">{split_pills}</div></div>
 <div class="scroll"><table id="ps-table"><thead><tr><th>Competition</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Comp. avg</th><th class="n">YC/g</th><th class="n">RC/g</th><th class="n">Fouls/g</th></tr></thead>{split_bodies}</table></div></section>
@@ -1885,7 +1941,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The overview and the rankings show the main competitions unless Qualifying or Everything is chosen; referee, club, match and competition pages include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards. Games that were awarded rather than played out are left out. The Premier League, LaLiga, Serie A and Bundesliga have pages of their own under <a href="{URL}leagues/">Leagues</a>, counted the same way but with their own averages: nothing on the UEFA pages mixes in league games.</p>
 <h3>How cards are counted</h3><p>The site follows one common card-market convention; settlement rules differ between bookmakers, so check the rules of any market you compare with. A yellow card counts 1 and a red card 2. A second yellow counts only as its red, so one player adds at most 3. Only players on the pitch count: not managers or staff, not substitutes who never come on, not players already substituted off. A substitute booked on the bench who then comes on does count. Only the 90 minutes and stoppage time count, plus the half-time break; cards after the full-time whistle, in extra time or in a penalty shoot-out do not. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out, and {et} game{'s' if et != 1 else ''} had extra-time or shoot-out cards that were left out.</p>
 <details><summary>Technical detail: edge cases and checks</summary><p>Whether a player was on the pitch is checked against the line-ups and the timed substitutions, and a second-half card against the exact time of the final whistle. Where the data cannot settle a case it is flagged, not guessed: a card at the same second as the player's substitution counts, and so does a bench booking of a player who comes on only in extra time; both are rare and counted under Data coverage. Every card event is kept as recorded, with how it was settled, so other settlement conventions can be rebuilt later without collecting the data again. Seventeen automatic tests of the counting rules run before every update, and the update stops if one fails; integrity checks after it look for duplicate games or cards, unpaired ties, odd market figures and conflicting copies of a game. A second, independent source agreed with the settled count for 98.5% of team-sides; the differences are mostly qualifying games where the sources disagree on who was on the pitch or on a card's existence.</p></details>
-<h3>Comparing referees</h3><p>Referees do not choose their games: a Conference League referee and a Champions League referee face different matches. So each referee profile sets the referee's cards per game against a benchmark, the average game of each competition and season the referee worked in, weighted by the number of games the referee had there (qualifying apart). The <b>Referee Card Index</b> is 100 × the referee's cards per game ÷ that benchmark: 100 is exactly in line, 110 is 10% above, 90 is 10% below. It allows for competition and season only, not for the teams or how evenly matched the games were, so it describes the games a referee had rather than measuring how strict the referee is.</p>
+<h3>Comparing referees</h3><p>Referees do not choose their games: a Conference League referee and a Champions League referee face different matches. So each referee profile sets the referee's cards per game against a benchmark, the average game of each competition and season the referee worked in, weighted by the number of games the referee had there (qualifying apart). The <b>Referee Card Index</b> is 100 × the referee's cards per game ÷ that benchmark: 100 is exactly in line, 110 is 10% above, 90 is 10% below. It allows for competition and season only, not for the teams or how evenly matched the games were, so it describes the games a referee had rather than measuring how strict the referee is. A referee who also works in the Premier League, LaLiga, Serie A or Bundesliga has a domestic-league block on the profile, with the league games set against the league's own average and never added to the UEFA figures.</p>
 <details><summary>Technical detail: why only competition and season</summary><p>The benchmark includes the referee's own games; leaving them out moves it by 0.006 cards on average and never more than 0.04, because every competition-season has at least 72 games. A fuller expected-cards model, adding the market's view of the match and the state of a two-legged tie and refitted each month on earlier games only, predicts games better than the competition-season average, yet ranks referees almost exactly as the Card Index does (correlation 0.98): over ten or more games each referee's mix of close and one-sided ties evens out. It is therefore not shown separately.</p></details>
 <h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's average cards per game, and the Card Index the same range on its own scale. It is the range of the average, not of a single game, which varies far more. A sample label goes with it: very limited (1–4 games), limited (5–9), developing (10–19), moderate (20–39) or larger (40+); the labels are reading guides, not tested limits. With fewer than 10 games treat everything as a first impression, and two referees a few tenths of a card apart are not meaningfully different.</p>
 <details><summary>Technical detail: the range and how much carries over</summary><p>The range is a Student-t interval on the referee's game totals. Resampling real games showed the plain normal range (1.645 standard errors) covered the true average only 77% of the time with 3 games and 86% with 10; the t range covers about 90% at every size, a bootstrap range less. Splitting each referee's games in two (alternate games in date order), the two halves agree moderately for cards per game (correlation about 0.4–0.5), fouls per game and cards per 100 fouls (about 0.3–0.4), and hardly at all for red cards or the home/away split. In predicting unseen games, a referee's raw average makes predictions worse; only a heavily shrunk version helps, and only slightly. Season-to-season carry-over cannot be measured yet.</p></details>

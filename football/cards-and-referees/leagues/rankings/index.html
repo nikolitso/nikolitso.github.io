@@ -29,7 +29,7 @@
 .metric{padding:15px 16px}.metric strong{display:block;font:400 34px/1.1 var(--an-display);margin:6px 0 2px}.metric small{color:var(--an-muted);font-size:15px}
 .panel{padding:20px;min-width:0}.panel h3{font:400 26px var(--an-display);margin:0 0 6px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;position:relative}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{text-align:left;color:var(--an-muted);font:600 13.5px var(--an-mono);letter-spacing:.07em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid var(--an-rule);white-space:nowrap}
 td{padding:10px 8px;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 70%,transparent);font-size:17px}
@@ -104,7 +104,7 @@ input[type=search]{min-width:min(340px,100%)}
 <div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="rank-note"></p></section>
 </main>
-<script src="/football/cards-and-referees/leagues/data.js?v=3ef11a70"></script><script>document.body.dataset.page="rankings"</script>
+<script src="/football/cards-and-referees/leagues/data.js?v=311ec31f"></script><script>document.body.dataset.page="rankings"</script>
 <script>
 (() => {
 const D = window.LG; if (!D) return;
@@ -118,6 +118,8 @@ const fold = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const pick = () => D.m.filter(r => (lg === 'all' || r[0] === +lg) && (season === 'all' || r[1] === season));
 const base = {}; { const a = {}; D.m.forEach(r => { const k = r[0] + r[1]; (a[k] = a[k] || [0, 0]); a[k][0] += r[3] + r[4]; a[k][1]++; }); for (const k in a) base[k] = a[k][0] / a[k][1]; }
+const rl = i => D.refSlugs[i] ? `<a href="${D.url}referees/${D.refSlugs[i]}/">${esc(D.refs[i])}</a>` : esc(D.refs[i]);
+const tl = i => D.teamSlugs[i] ? `<a href="${D.url}teams/${D.teamSlugs[i]}/">${esc(D.teams[i])}</a>` : esc(D.teams[i]);
 const sel = () => `${lg === 'all' ? 'all four leagues' : D.leagues[+lg]} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')}`;
 function agg(rs) {
   const n = rs.length; if (!n) return null;
@@ -167,7 +169,7 @@ function rankings(rs) {
     return {i: +i, lgs: Object.keys(c).sort((p, q) => c[q] - c[p]).map(k => D.leagues[k]).join(', '), ...agg(xs)}; })
     .filter(x => x.n >= minN && (!qq || fold(D.refs[x.i]).includes(qq)));
   list.sort((x, y) => sortKey === 'name' ? sortDir * D.refs[x.i].localeCompare(D.refs[y.i]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
-  $('#rank tbody').innerHTML = list.map(x => `<tr><td>${esc(D.refs[x.i])} <span class="ctry">${x.lgs}</span></td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${pc(x.o45)}</td></tr>`).join('') ||
+  $('#rank tbody').innerHTML = list.map(x => `<tr><td>${rl(x.i)} <span class="ctry">${x.lgs}</span></td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${pc(x.o45)}</td></tr>`).join('') ||
     `<tr><td colspan="11" class="muted">${qq ? 'No referee matches that search in this selection.' : 'No referee has that many games in this selection.'}</td></tr>`;
   $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${sel()}`;
   document.querySelectorAll('#rank th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
@@ -176,7 +178,7 @@ function rankings(rs) {
 function matches(rs) {
   const qq = fold(query);
   const xs = qq ? rs.filter(r => fold(D.teams[r[14]] + ' ' + D.teams[r[15]] + ' ' + D.refs[r[2]]).includes(qq)) : rs;
-  $('#games tbody').innerHTML = xs.slice(0, limit).map(r => `<tr><td class="n">${r[16]}</td><td>${D.leagues[r[0]]}</td><td>${esc(D.teams[r[14]])} – ${esc(D.teams[r[15]])}</td><td class="n">${r[17]}</td><td>${esc(D.refs[r[2]])}</td><td class="n">${r[3]}–${r[4]}</td><td class="n"><b>${r[3] + r[4]}</b></td><td class="n">${r[7]}</td><td class="n">${r[8]}</td><td class="n">${r[9] ?? '–'}</td></tr>`).join('') ||
+  $('#games tbody').innerHTML = xs.slice(0, limit).map(r => `<tr><td class="n">${r[16]}</td><td>${D.leagues[r[0]]}</td><td>${tl(r[14])} – ${tl(r[15])}</td><td class="n">${r[25] ? `<a href="${D.url}matches/${r[25]}/">${r[17]}</a>` : r[17]}</td><td>${rl(r[2])}</td><td class="n">${r[3]}–${r[4]}</td><td class="n"><b>${r[3] + r[4]}</b></td><td class="n">${r[7]}</td><td class="n">${r[8]}</td><td class="n">${r[9] ?? '–'}</td></tr>`).join('') ||
     '<tr><td colspan="10" class="muted">No game matches that search in this selection.</td></tr>';
   $('#games-note').textContent = `${Math.min(limit, xs.length).toLocaleString('en')} of ${xs.length.toLocaleString('en')} games · ${sel()} · newest first`;
   $('#more').hidden = xs.length <= limit;
@@ -191,7 +193,7 @@ function teams(rs) {
   const list = Object.values(by).filter(x => !qq || fold(D.teams[x.t]).includes(qq)).map(x => ({...x, name: D.teams[x.t], for: x.f / x.n, against: x.a / x.n, total: (x.f + x.a) / x.n,
     ycg: x.yc / x.n, rcg: x.rc / x.n, foulsFor: x.fn ? x.ff / x.fn : null, foulsAgainst: x.fn ? x.fa / x.fn : null, both2: x.b2 / x.n}));
   list.sort((x, y) => sortKey === 'name' ? sortDir * x.name.localeCompare(y.name) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
-  $('#clubs tbody').innerHTML = list.map(x => `<tr><td>${esc(x.name)} <span class="ctry">${D.leagues[x.lg]}</span></td><td class="n">${x.n}</td><td class="n">${f2(x.for)}</td><td class="n">${f2(x.against)}</td><td class="n">${f2(x.total)}</td><td class="n">${f2(x.ycg)}</td><td class="n">${f2(x.rcg)}</td><td class="n">${f1(x.foulsFor)}</td><td class="n">${f1(x.foulsAgainst)}</td><td class="n">${pc(x.both2)}</td></tr>`).join('') ||
+  $('#clubs tbody').innerHTML = list.map(x => `<tr><td>${tl(x.t)} <span class="ctry">${D.leagues[x.lg]}</span></td><td class="n">${x.n}</td><td class="n">${f2(x.for)}</td><td class="n">${f2(x.against)}</td><td class="n">${f2(x.total)}</td><td class="n">${f2(x.ycg)}</td><td class="n">${f2(x.rcg)}</td><td class="n">${f1(x.foulsFor)}</td><td class="n">${f1(x.foulsAgainst)}</td><td class="n">${pc(x.both2)}</td></tr>`).join('') ||
     '<tr><td colspan="10" class="muted">No club matches that search in this selection.</td></tr>';
   $('#clubs-note').textContent = `${list.length} club${list.length === 1 ? '' : 's'} · ${sel()}`;
   document.querySelectorAll('#clubs th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));

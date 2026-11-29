@@ -125,7 +125,7 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
   - Closing odds: 3,340 of 3,363. The 23 missing games are the latest weekend's, not yet in the odds files.
   - A second source agrees with the feed's own card events on 96.1% of team-sides (93.5% of games, all four counts). The UEFA check was 98.5%.
 - **PR 2 (pages):** `scripts/build_league_cards.py` writes /football/cards-and-referees/leagues/ (Overview with Method, Appointments, Matches, Teams, Referees Rankings) with League and Season pills; one shared `leagues/data.js`. UEFA tab bar gains Leagues; UEFA Method links to it. The private `upcoming_odds.py` (BettingSignal PR #19) writes `_leagues/market_upcoming.json` for new league games (91 of 91 matched on test).
-- **Not done yet:** referee, club and match pages for the leagues, and the referee profile's Europe and domestic-league blocks (PR 3). Names on the league pages are not links yet.
+- **PR 3 (profiles):** league referee pages (/leagues/referees/<slug>/: Card Index v league-season average with t range, timing, home/away, fouls, card reasons v same leagues, by season, In Europe block, every game), club pages (/leagues/teams/<slug>/, link to the UEFA club page where one exists), match pages (/leagues/matches/<slug>/, every card with its reason; played pages use only earlier games and are written only when changed). UEFA profiles gain an "In the domestic league" block from `_leagues/games.json` (47 referees work in both). League data step now runs before the build. `.scroll` is now `position:relative` (a hidden column label escaped its scroll box on phones).
 
 ## Methodological decisions
 
@@ -178,7 +178,6 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 
 ## Next recommended actions
 
-1. Domestic leagues PR 3: referee, club and match pages, and the Europe and league blocks on referee profiles.
 1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
 2. After 8 Dec: CR-08 prospective scoring (outstanding tasks 1–3).
 3. When 2026–27 ends: Step 9 season-to-season persistence, and recheck the CAx decision (D10).
