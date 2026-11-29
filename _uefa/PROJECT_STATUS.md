@@ -134,7 +134,7 @@ An independent, reproducible research resource on cards and referees in European
 
 ## Outstanding issues
 
-- **Second-source card cross-check:** running in a browser, 1,360 of 2,598 games read so far. Discrepancies get reported when it finishes.
+- **Second-source card cross-check:** done 29 Nov 2026 (`_uefa/CROSSCHECK.md`). Two settlement errors were fixed: cards after the final whistle, and substitutes booked before coming on. 1.5% of team-sides still differ between the sources.
 - **Hernández Hernández:** one game is missing for him (19 shown, 20 expected). Check it against the cross-check.
 - **Card-odds settlement rule:** not stated by the feed. Confirm it before any research use.
 - **No automation:** results and appointments need a browser session.
