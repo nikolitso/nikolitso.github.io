@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 29 Nov 2026
-- **Current phase:** Phase 4 (predictive research), batch 1 done: level-bias fixes and the Step 10 referee weighting comparison (`_uefa/ANALYSIS_PHASE4.md`). Phases 1–3 research is done (CAx built, not published: D10). Next: CR-08 prospective scoring after 8 Dec.
+- **Current phase:** Phases 1–4 batch work done. Steps 13 (By season on profiles) and 14 (Method rewrite) are done. Next: CR-08 prospective scoring after the 8 Dec matchday (Phase 4 and 5 validation).
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -71,8 +71,16 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - `scripts/uefa_integrity.py` runs after every build and writes `_uefa/integrity.json`: 12 checks, all clean after the backfill.
   - Raw files are never overwritten; the newest copy of a match wins, and disagreeing copies are reported.
 - [ ] **12. Card-market odds foundation.** Collection is live: every card market for UCL, UEL and UECL games in the next 14 days, hourly, append-only, with the first price flagged, on the private `card-odds` branch (CR-01). Open: the explicit settlement-convention field, and joining prices to settled results (needs weeks of games).
-- [ ] **13. Public pages.** Partly done: Competitions tab, team and match pages, SEO and accessibility pass, Data coverage, Card Index. Open: season-by-season referee comparison and match-context breakdowns on profiles (Phase 2).
-- [ ] **14. Methodology page.** Updated for Phase 1: the settlement convention without claiming all books agree, the weighted benchmark, the interval, sample labels, ambiguous cases and coverage. A full rewrite is due once Phase 2 and 3 measures are final.
+- [x] **13. Public pages:**
+  - Competitions tab, team and match pages, SEO and accessibility pass, Data coverage, Card Index, foul profile.
+  - A By season table on every referee profile: games, cards, benchmark, Card Index, yellows, reds, fouls and cards per 100 fouls.
+  - Match-context breakdowns (balance bands, first and second legs) were already in Game situations.
+  - Not added: uncertainty charts and rolling averages beyond the last 10 games. A plain range and labels were judged clearer.
+- [x] **14. Methodology page:** rewritten 29 Nov 2026.
+  - Three kinds of numbers: descriptive, context-adjusted (the Card Index only) and predictive (none published).
+  - Sections: games, counting, comparing referees, reading the numbers, match balance, two-legged ties, fouls, data and updates, coverage.
+  - Three expandable technical notes: edge cases and checks; why only competition and season; the range and persistence.
+  - It describes the real code, and nothing unpublished is presented as live.
 - [ ] **15. Backtesting and acceptance criteria.** Partly done:
   - CR-07 rounds 1–3: chronological, earlier-dates-only predictions; MAE, RMSE, bias, log score, Brier and calibration; a paired standard error and a rule fixed before each run.
   - Open: the brief's model table (overall average to shrunk referee), by competition, season, band and stage, plus prospective scoring after 8 Dec (CR-08).
@@ -82,6 +90,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Collector paging bug fixed (PR #100).** The feed was read one page of 400 games per competition-season, so 18 UECL qualifying first legs (2024–25 and 2025–26) were missing. The backfill run on 29 Nov collected 818 games, and the site now has 2,596 games.
 - Card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels and Data coverage (PR #100).
 - Second-source card cross-check: after two fixes (cards after the final whistle, and bench bookings of players who came on), the sources agree on 98.5% of team-sides (`_uefa/CROSSCHECK.md`).
+- Steps 13 and 14: By season table on referee profiles, Method section rewritten (three kinds of numbers, technical notes).
 - Phase 4 batch 1: level-bias fixes tested (none adopted by the rule) and the Step 10 referee weighting comparison (`scripts/uefa_phase4.py`, `_uefa/ANALYSIS_PHASE4.md`).
 - Phase 3 batch 1: Step 8 CAx reference model, chronological and with a fixed selection rule (`scripts/uefa_cax.py`, `_uefa/ANALYSIS_PHASE3.md`, `_uefa/cax.json`).
 - Phase 2 batch 1: Step 6 tie analysis and Step 7 foul profiles (`scripts/uefa_phase2.py`, `_uefa/ANALYSIS_PHASE2.md`).
@@ -90,11 +99,13 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Outstanding tasks
 
-1. Step 8 follow-up: add a season-trend or recency term to the expected-cards model (bias +0.2–0.3, +0.4 in qualifying), then recheck the club block (E).
-2. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
-3. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
-4. The 18 backfilled games have no 1X2 odds yet, so odds coverage is 2,577 of 2,596.
-5. Step 13: season-by-season referee table on profiles (descriptive).
+1. CR-08: after the 8 Dec matchday, score the archived pre-match predictions on unseen games and join card prices to settled results.
+2. On those games and against card-market lines: flat (k 20) v recency-weighted referee factors (Step 10), and the level-bias fixes for the expected-cards model (Phase 4).
+3. Recheck the club block (model E) of the expected-cards model with more data.
+4. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
+5. Step 12: store the settlement convention with each card-market price, then market-efficiency checks once weeks of prices are settled.
+6. Step 15: the roadmap's full model table by competition, season, band and stage, on the prospective games.
+7. The 18 backfilled games have no 1X2 odds yet, so odds coverage is 2,577 of 2,596.
 
 ## Methodological decisions
 
@@ -146,6 +157,6 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Next recommended actions
 
-1. After 8 Dec: CR-08 prospective scoring. Compare flat (k 20) and recency-weighted referee factors, and the level-bias fixes, on unseen games and against card-market lines.
-2. Step 13: season-by-season referee table on profiles (descriptive).
-3. Step 14: full rewrite of the Method section once the measures are settled.
+1. After 8 Dec: CR-08 prospective scoring (outstanding tasks 1–2).
+2. Step 12: add the settlement convention to the card-odds archive rows (private repo).
+3. When 2026–27 ends: Step 9 season-to-season persistence, and recheck the CAx decision (D10).
