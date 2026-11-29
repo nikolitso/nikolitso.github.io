@@ -1430,7 +1430,7 @@ DASH_JS = r"""
 <script>
 (() => {
 const D = window.UEFA, C = {UCL:'Champions League', UEL:'Europa League', UECL:'Conference League', QUAL:'Qualifying'};
-let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1, query = '';
+let season = 'all', comp = 'main', minN = 3, sortKey = 'n', sortDir = -1, query = '', stComp = 'sel';   // stComp: the By stage pills ('sel' = the selection above)
 const fold = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 // one script for the overview and the rankings page: a missing element takes writes and listeners silently
 const NONE = {set textContent(v) {}, set innerHTML(v) {}, addEventListener() {}};
@@ -1481,7 +1481,8 @@ function render() {
     '<tr><td colspan="5" class="muted">No two-legged ties in this selection yet.</td></tr>';
   // more patterns
   const rel = xs => { const p = xs.reduce((t, r) => t + r[3] + r[4], 0), e = xs.reduce((t, r) => t + base[r[0] + r[1]], 0); return e ? p / e : null; };
-  $('#pat-stage tbody').innerHTML = D.stages.map((st, k) => { const xs = rs.filter(r => r[15] === k); if (!xs.length) return '';
+  const rsSt = stComp === 'sel' ? rs : D.m.filter(r => (season === 'all' || r[1] === season) && r[0] === stComp);
+  $('#pat-stage tbody').innerHTML = D.stages.map((st, k) => { const xs = rsSt.filter(r => r[15] === k); if (!xs.length) return '';
     const x = rel(xs); return `<tr><td>${st}</td><td class="n">${xs.length}</td><td class="n">${f1(xs.reduce((t, r) => t + r[3] + r[4], 0) / xs.length)}</td><td class="n">${x == null ? '–' : (x >= 1 ? '+' : '−') + Math.abs(Math.round(100 * (x - 1))) + '%'}</td></tr>`; }).join('');
   $('#pat-red tbody').innerHTML = [['UCL', 'Champions League'], ['UEL', 'Europa League'], ['UECL', 'Conference League'], ['QUAL', 'Qualifying'], ['all', 'All selected']].map(([c, nm]) => {
     const xs = rs.filter(r => c === 'all' || r[0] === c); if (!xs.length) return '';
@@ -1510,6 +1511,7 @@ function render() {
 }
 document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('click', () => { season = b.dataset.season; document.querySelectorAll('[data-season]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
+document.querySelectorAll('[data-stc]').forEach(b => b.addEventListener('click', () => { stComp = b.dataset.stc; document.querySelectorAll('[data-stc]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 $('#minn').addEventListener('input', e => { minN = Math.max(1, +e.target.value || 1); render(); });
 // referee search (user, 28 Nov 2026, D2): name or country, accents ignored
 $('#q').addEventListener('input', e => { query = e.target.value; render(); });
@@ -1624,6 +1626,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <p class="desc">Five more questions from the card literature, answered with these games. Where the answer is "no pattern", that is shown too.</p>
 <div class="cols">
 <div class="panel"><h3>By stage</h3><p class="desc">Cards per game at each stage, and against the average game in the same competition and season.</p>
+<div class="seg" role="group" aria-label="Competition for By stage" style="margin-bottom:10px"><button class="chip on" data-stc="sel">As selected above</button><button class="chip" data-stc="UCL">Champions League</button><button class="chip" data-stc="UEL">Europa League</button><button class="chip" data-stc="UECL">Conference League</button><button class="chip" data-stc="QUAL">Qualifying</button></div>
 <div class="scroll"><table id="pat-stage"><thead><tr><th>Stage</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">v average</th></tr></thead><tbody></tbody></table></div></div>
 <div class="panel"><h3>Red cards</h3><p class="desc">Games with at least one red card (a second yellow included).</p>
 <div class="scroll"><table id="pat-red"><thead><tr><th>Competition</th><th class="n">Games</th><th class="n">With a red</th><th class="n">Reds/g</th></tr></thead><tbody></tbody></table></div>
