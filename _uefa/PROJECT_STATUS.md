@@ -21,7 +21,7 @@ An independent, reproducible research resource on cards and referees in European
 | CR-03 | Referee rankings and profiles | P1 | Completed for now: raw figures only (D3); search added (D2) | – |
 | CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
 | CR-05 | Match Centre and appointments | P1 | Ready for review: automatic refresh and appointment log live; Match Centre pages (2,722) in batch 5 | – |
-| CR-06 | Competition and country analytics | P2 | Not started | – |
+| CR-06 | Competition and country analytics | P2 | Ready for review: Competitions tab with 6 competition pages (29 Nov 2026); Countries page already live | – |
 | CR-07 | Research and model validation | P2 | In progress: rolling validation harness and first results ready for review (`_uefa/VALIDATION.md`) | – |
 | CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started | – |
 | CR-09 | SEO, accessibility and final QA | P2 | Not started | CR-02 to CR-06 |
@@ -151,6 +151,11 @@ An independent, reproducible research resource on cards and referees in European
 - **D6. Opta key secret:** added.
 - **D7. Scheduled Claude appointment tasks:** disabled.
 
+- **CR-06 Competitions (29 Nov 2026):**
+  - A Competitions tab: an index comparing the Champions League, Europa League, Conference League and the qualifying rounds of each, plus cards per game by season.
+  - Six competition pages at `/competitions/<slug>/`: cards per game, overs 3.5/4.5/5.5, home and away, halves; tables by season, round and match balance (heavy favourite first); when the cards come; the distribution; next games; every referee and club in the competition; the latest 15 games.
+  - Raw counts and averages only (D3). Builder: `comp_pages()` in `scripts/build_uefa_referees.py`.
+
 ## Next development step
 
-Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Then CR-06: competition pages. Separate yellow/red and home/away models remain open (CR-07). Adjusted figures go on the site only with your answer to D3.
+Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Then CR-09: SEO, accessibility and final QA. Separate yellow/red and home/away models remain open (CR-07). Adjusted figures go on the site only with your answer to D3.

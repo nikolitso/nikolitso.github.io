@@ -447,7 +447,7 @@ input[type=search]{min-width:min(340px,100%)}
 """
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("matches", URL + "matches/", "Matches"),
-        ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("rankings", URL + "rankings/", "Referees Rankings"),
+        ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("competitions", URL + "competitions/", "Competitions"), ("rankings", URL + "rankings/", "Referees Rankings"),
         ("method", URL + "#method", "Method")]
 
 
@@ -556,6 +556,7 @@ def build(matches):
     assign_slugs(matches)
     written += team_pages(rows, matches, slugs, names, updated)
     written += match_pages(rows, matches, slugs, updated)
+    written += comp_pages(rows, matches, slugs, base, updated)
 
     # ---- referee profiles
     for rid, rs in by_ref.items():
@@ -947,6 +948,172 @@ def team_pages(rows, matches, ref_slugs, names, updated):
                                        script=STATIC_SORT_JS,
                                        desc=f"Cards and fouls of all {len(by_team)} clubs in the Champions League, Europa League and Conference "
                                             "League since 2024-25: cards received, cards drawn, fouls committed and suffered.")))
+    return written
+
+
+# ---------------------------------------------------------------- competitions (CR-06)
+# A page per competition (the three main ones, and the qualifying rounds of each), and an index comparing them.
+# Raw counts and averages only (PROJECT_STATUS D3).
+
+COMP_PAGES = [("UCL", "UCL", "champions-league", "Champions League"), ("UEL", "UEL", "europa-league", "Europa League"),
+              ("UECL", "UECL", "conference-league", "Conference League"),
+              ("QUAL", "UCL", "champions-league-qualifying", "Champions League qualifying"),
+              ("QUAL", "UEL", "europa-league-qualifying", "Europa League qualifying"),
+              ("QUAL", "UECL", "conference-league-qualifying", "Conference League qualifying")]
+
+COMP_HEAD = ('<thead><tr><th></th><th class="n">Games</th><th class="n" title="Cards per game: yellow 1, red 2">Cards/g</th>'
+             '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th>'
+             '<th class="n" title="Yellow cards per game">Yellows</th><th class="n" title="Red cards per game, second yellows included">Reds</th>'
+             '<th class="n" title="Cards received by the home side per game">Home</th><th class="n" title="Cards received by the away side per game">Away</th>'
+             '<th class="n" title="Fouls by both sides per game, over the games that have fouls">Fouls</th></tr></thead>')
+
+
+def comp_row(label, rs, base):
+    s = summary(rs, base)
+    if not s:
+        return ""
+    return (f'<tr><td>{label}</td><td class="n">{s["n"]:,}</td><td class="n"><b>{f2(s["avg"])}</b></td>'
+            f'<td class="n">{pct(s["over"][3.5])}</td><td class="n">{pct(s["over"][4.5])}</td><td class="n">{pct(s["over"][5.5])}</td>'
+            f'<td class="n">{f2(s["yc"])}</td><td class="n">{f2(s["rc"])}</td><td class="n">{f2(s["hp"])}</td><td class="n">{f2(s["ap"])}</td>'
+            f'<td class="n">{f1(s["fouls"])}</td></tr>')
+
+
+def linked(href, text):
+    return f'<a href="{href}">{text}</a>' if href else text
+
+
+def comp_pages(rows, matches, ref_slugs, base, updated):
+    written, index = [], []
+    now = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    tlink = lambda tid, nm: f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(nm)}</a>' if tid in TEAM_SLUG else esc(nm)
+    rlink = lambda rid, nm: f'<a href="{URL}{ref_slugs[rid]}/">{with_country(nm, rid)}</a>' if rid in ref_slugs else with_country(nm, rid)
+    seasons_all = sorted({r["season"] for r in rows})
+    by_season_idx = defaultdict(dict)
+    for comp, frm, slug, name in COMP_PAGES:
+        rs = [r for r in rows if r["comp"] == comp and r["comp_from"] == frm]
+        if not rs:
+            continue
+        s = summary(rs, base)
+        link = f'<a href="{URL}competitions/{slug}/">{esc(name)}</a>'
+        index.append(comp_row(link, rs, base))
+        for se in seasons_all:
+            x = [r for r in rs if r["season"] == se]
+            by_season_idx[slug][se] = (len(x), sum(r["pts"] for r in x) / len(x)) if x else None
+        seasons = "".join(comp_row(se.replace("-", "–"), [r for r in rs if r["season"] == se], base)
+                          for se in sorted({r["season"] for r in rs}))
+        stages = "".join(comp_row(esc(STAGES[c]), [r for r in rs if r["stage_code"] == c], base)
+                         for c in sorted({r["stage_code"] for r in rs}))
+        bands = "".join(comp_row(f'{BANDS[b]} <span class="muted small">{BAND_CHANCE[b]}, odds {BAND_ODDS[b]}</span>',
+                                 [r for r in rs if r["band"] == b], base)
+                        for b in reversed(range(len(BANDS))) if any(r["band"] == b for r in rs))
+        n_band = sum(r["band"] is not None for r in rs)
+        # referees in this competition
+        by_ref = defaultdict(list)
+        for r in rs:
+            by_ref[r["ref_id"]].append(r)
+        ref_rows = "".join(
+            f'<tr><td>{rlink(rid, g[0]["ref"])}</td><td class="n">{len(g)}</td><td class="n">{f2(sr["avg"])}</td>'
+            f'<td class="n">{pct(sr["over"][4.5])}</td><td class="n">{f2(sr["yc"])}</td><td class="n">{f2(sr["rc"])}</td><td class="n">{f1(sr["fouls"])}</td></tr>'
+            for rid, g in sorted(by_ref.items(), key=lambda kv: (-len(kv[1]), kv[1][0]["ref"])) for sr in [summary(g, base)])
+        # clubs in this competition
+        ids = {r["id"] for r in rs}
+        club_rows = []
+        for tid, gs in TEAM_GAMES.items():
+            g = [x for x in gs if x["r"]["id"] in ids]
+            if not g:
+                continue
+            ts = team_summary(g)
+            club_rows.append((-ts["n"], g[0]["r"]["sides"][g[0]["venue"]]["club"],
+                              f'<tr><td>{tlink(tid, g[0]["r"]["sides"][g[0]["venue"]]["club"])}</td><td>{esc(g[0]["r"]["sides"][g[0]["venue"]]["country"])}</td>'
+                              f'<td class="n">{ts["n"]}</td><td class="n">{f2(ts["for"])}</td><td class="n">{f2(ts["against"])}</td><td class="n">{f2(ts["total"])}</td>'
+                              f'<td class="n">{f1(ts["fouls_for"])}</td><td class="n">{f1(ts["fouls_against"])}</td></tr>'))
+        clubs = "".join(x[2] for x in sorted(club_rows))
+        # latest results and next games
+        latest = "".join(
+            f'<tr><td class="n" style="text-align:left">{fdate_short(r["date"])}</td><td>{esc(STAGES[r["stage_code"]])}</td>'
+            f'<td>{tlink(r["sides"]["h"]["id"], r["home"])} – {tlink(r["sides"]["a"]["id"], r["away"])}</td>'
+            f'<td class="n">{linked(match_url(r["id"]), esc(r["score"]))}</td>'
+            f'<td class="n"><b>{r["pts"]}</b></td><td class="n">{r["hp"]}–{r["ap"]}</td><td>{rlink(r["ref_id"], r["ref"])}</td></tr>'
+            for r in sorted(rs, key=lambda r: (r["date"], r["home"]), reverse=True)[:15])
+        nxt = []
+        for m in matches:
+            ko = kickoff(m)
+            if (m.get("status") in ("Fixture", "Playing") and ko and ko >= now and m["comp"] == frm
+                    and is_qualifying(m.get("stage")) == (comp == "QUAL")):
+                nxt.append((ko, m))
+        nxt_html = ""
+        if nxt:
+            items = ""
+            for ko, m in sorted(nxt, key=lambda x: x[0])[:12]:
+                ref = main_ref(m)
+                mu = match_url(m["id"])
+                fixture = f'{esc(m["home"]["name"])} v {esc(m["away"]["name"])}'
+                items += (f'<li>{ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")} · '
+                          f'{linked(mu, fixture)} · '
+                          f'{("referee " + rlink(ref["id"], ref["name"])) if ref else "referee not announced yet"}</li>')
+            nxt_html = f'<section class="section"><div class="section-head"><h2>Next games</h2></div><ul class="nextlist">{items}</ul></section>'
+        n_seasons = len({r["season"] for r in rs})
+        fouled = sum(r["fouls"] is not None for r in rs)
+        foul_note = "" if fouled == len(rs) else f" Fouls are known for {fouled:,} of the {len(rs):,} games and are averaged over those."
+        body = f"""<section class="intro"><p class="eyebrow">Competition · Updated {updated}</p><h2>{esc(name)}</h2>
+<p class="lede">Cards in the {esc(name) + (" rounds" if comp == "QUAL" else "")} since 2024–25: {s["n"]:,} games over {n_seasons} season{"s" if n_seasons != 1 else ""}, {len(by_ref)} referees and {len(club_rows)} clubs. Cards count a yellow as 1 and a red as 2, in the 90 minutes, players on the pitch only.</p></section>
+
+<section class="section"><div class="metric-grid">
+<div class="metric"><span class="eyebrow">Cards per game</span><strong>{f2(s["avg"])}</strong><small>yellows {f2(s["yc"])} · reds {f2(s["rc"])}</small></div>
+<div class="metric"><span class="eyebrow">Over 4.5 cards</span><strong>{pct(s["over"][4.5])}</strong><small>over 3.5 {pct(s["over"][3.5])} · over 5.5 {pct(s["over"][5.5])}</small></div>
+<div class="metric"><span class="eyebrow">Home · away</span><strong>{f2(s["hp"])} · {f2(s["ap"])}</strong><small>cards received per game</small></div>
+<div class="metric"><span class="eyebrow">1st half · 2nd half</span><strong>{f2(s["p1"])} · {f2(s["p2"])}</strong><small>cards per game</small></div>
+</div></section>
+
+<section class="section"><div class="section-head"><h2>By season</h2></div>
+<div class="scroll"><table>{COMP_HEAD}<tbody>{seasons}</tbody></table></div></section>
+
+<section class="section"><div class="section-head"><h2>By round</h2></div>
+<div class="scroll"><table>{COMP_HEAD}<tbody>{stages}</tbody></table></div></section>
+
+<section class="section"><div class="section-head"><h2>How evenly matched</h2></div>
+<div class="scroll"><table>{COMP_HEAD}<tbody>{bands}</tbody></table></div>
+<p class="note">The favourite's win chance from the closing match odds with the margin taken out; odds cover {n_band:,} of the {len(rs):,} games.</p></section>
+
+<section class="section"><div class="cols">
+<div class="panel"><h3>When the cards come</h3>{bars(s["b"], BUCKETS, fmt=f2, title="Cards per game, minutes ")}</div>
+<div class="panel"><h3>Cards in a game</h3>{columns(s["dist"], [str(i) for i in range(9)] + ["9+"])}</div>
+</div></section>
+{nxt_html}
+<section class="section"><div class="section-head"><h2>Referees</h2></div>
+<div class="scroll"><table><thead><tr><th>Referee</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Over 4.5</th><th class="n">Yellows</th><th class="n">Reds</th><th class="n">Fouls</th></tr></thead><tbody>{ref_rows}</tbody></table></div>
+<p class="note">Games in this competition only; each referee's page has the full record.</p></section>
+
+<section class="section"><div class="section-head"><h2>Clubs</h2></div>
+<div class="scroll"><table><thead><tr><th>Club</th><th>Country</th><th class="n">Games</th><th class="n" title="Cards the club received per game">Cards for</th><th class="n" title="Cards its opponents received per game">Cards against</th><th class="n">Total</th><th class="n" title="Fouls the club committed per game">Fouls for</th><th class="n" title="Fouls committed against the club per game">Fouls against</th></tr></thead><tbody>{clubs}</tbody></table></div></section>
+
+<section class="section"><div class="section-head"><h2>Latest games</h2></div>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Round</th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th class="n" title="Home side – away side">Split</th><th>Referee</th></tr></thead><tbody>{latest}</tbody></table></div>
+<p class="note">Click a heading to sort any table.{foul_note}</p></section>
+<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}matches/">All matches</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+        written.append(write(f"competitions/{slug}", page(
+            path=f"{URL}competitions/{slug}/", title=f"{name}: cards and referees since 2024-25", h1=name, tab="competitions",
+            body=body, script=STATIC_SORT_JS,
+            desc=f"Cards in the {name}{' rounds' if comp == 'QUAL' else ''} since 2024-25: {s['n']:,} games, {s['avg']:.2f} cards per game, over 4.5 in "
+                 f"{round(100 * s['over'][4.5])}%, by season, round and match balance, with every referee and club.")))
+    head_se = "".join(f'<th class="n">{se.replace("-", "–")}</th>' for se in seasons_all)
+    season_rows = ""
+    for comp, frm, slug, name in COMP_PAGES:
+        if slug not in by_season_idx:
+            continue
+        cells = "".join(f'<td class="n">{"–" if v is None else f"{v[1]:.2f} <span class=\"muted small\">({v[0]})</span>"}</td>'
+                        for se in seasons_all for v in [by_season_idx[slug][se]])
+        season_rows += f'<tr><td><a href="{URL}competitions/{slug}/">{esc(name)}</a></td>{cells}</tr>'
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Competitions</h2>
+<p class="lede">The Champions League, Europa League and Conference League since 2024–25, and the qualifying rounds of each, side by side. Click a competition for its page, a heading to sort.</p></section>
+<section class="section"><div class="scroll"><table>{COMP_HEAD.replace("<th></th>", "<th>Competition</th>", 1)}<tbody>{"".join(index)}</tbody></table></div></section>
+<section class="section"><div class="section-head"><h2>Cards per game by season</h2></div>
+<div class="scroll"><table><thead><tr><th>Competition</th>{head_se}</tr></thead><tbody>{season_rows}</tbody></table></div>
+<p class="note">Games in brackets. Cards: yellow 1, red 2, 90 minutes, players on the pitch. Fouls are missing for many qualifying games and are averaged over the games that have them.</p></section>"""
+    written.append(write("competitions", page(path=URL + "competitions/", title="Competitions – Cards and Referees", h1="Competitions",
+                                              tab="competitions", body=body, script=STATIC_SORT_JS,
+                                              desc="Cards per game in the Champions League, Europa League and Conference League since 2024-25, "
+                                                   "and in the qualifying rounds of each: by season, over 3.5, 4.5 and 5.5, yellows, reds and fouls.")))
     return written
 
 
@@ -1532,7 +1699,7 @@ def update_home(rows, n_refs, upcoming):
 
 # pages taken off the section, and where their address now leads (user, 28 Nov 2026: "remove the Referees section")
 GONE = {"referees": "rankings"}
-NEW_SINCE_MOVE = {"teams", "matches"}          # sections added after the move: no redirect pages at the old address
+NEW_SINCE_MOVE = {"teams", "matches", "competitions"}          # sections added after the move: no redirect pages at the old address
 REFRESH = 'http-equiv="refresh"'
 
 
