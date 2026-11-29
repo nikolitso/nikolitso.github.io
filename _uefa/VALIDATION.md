@@ -149,3 +149,27 @@ This is a sensitivity check on the test window. It is reported here but was **no
 - `scripts/uefa_forecast.py`, model version `m3c-r2-2026-11-28`, predicts every upcoming game.
 - It runs in the 3-hourly refresh and appends to the private archive (BettingSignal `card-odds` branch, `forecasts/`) only when a prediction changes, never rewriting a row.
 - Nothing is published on the site (decision D3).
+
+## Round 3 (29 Nov 2026): separate home/away and yellow/red models
+
+`scripts/uefa_validate_r3.py`, results in `_uefa/validation_round3.json`. Same windows as round 2: tuned on 1,159 games (Jan 2025 – Jun 2026), reported on 680 games of 2026–27 (seen before, so not a clean test). Every game is predicted from earlier dates only.
+
+- **HA home/away:** each club's card-receiving and card-drawing factors split by venue, each pulled toward the club's all-venue factor (k_venue 40, tuned).
+- **YR yellow/red:** the model run once on yellows (k_team 20, k_ref 10, pull 0.6) and once on reds (no club effect, k_ref 320, pull 0.4), total = yellows + 2 × reds.
+- **Decision rule, fixed before the run:** replace production only if the log score improves in both windows and the report-window gain is more than twice its paired standard error.
+
+### Results (log score gain over production; higher is better)
+
+| Model | Tune gain (se) | Report gain (se) | Report RMSE | Report Brier 4.5 |
+|---|---|---|---|---|
+| Production m3c-r2 | – | – | 2.152 | 0.2376 |
+| HA home/away | +0.0021 (0.0020) | +0.0021 (0.0023) | 2.149 | 0.2377 |
+| YR yellow/red | +0.0017 (0.0020) | +0.0027 (0.0026) | 2.146 | 0.2368 |
+| HA + YR | +0.0031 (0.0024) | +0.0051 (0.0029) | 2.142 | 0.2366 |
+
+### Findings
+
+- All three variants are slightly better in both windows, but no gain clears the rule. HA + YR comes closest at 1.8 standard errors on the report window. **Production stays as it is.**
+- Reds carry almost no club signal: the tuning chose no club effect for reds at all, and a heavily shrunk referee effect. Sorted into fifths by predicted reds, the report window shows no rising pattern (observed 0.22, 0.15, 0.18, 0.21, 0.18 reds per game). Red cards are close to random at this sample size.
+- Home and away: a club's venue split adds little beyond its overall record once the market's match balance and the home/away side averages are in.
+- Recheck HA + YR when the prospective archive (CR-08) has a few hundred scored games: a gain of this size would need roughly three times the data to show clearly.
