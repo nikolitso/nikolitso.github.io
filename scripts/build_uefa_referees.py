@@ -928,7 +928,7 @@ def team_pages(rows, matches, ref_slugs, names, updated):
 
 <section class="section"><div class="section-head"><h2>Every game</h2></div>
 <div class="scroll"><table><thead><tr><th>Date</th><th></th><th></th><th>Opponent</th><th class="n">Score</th><th class="n">Cards for</th><th class="n">Against</th><th class="n">Total</th><th class="n">Fouls for</th><th class="n">Against</th><th>Referee</th></tr></thead><tbody>{hist}</tbody></table></div></section>
-<p class="foot"><a href="{URL}teams/">← All teams</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
+<p class="foot"><a href="{URL}teams/">← All teams</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
         nat = f" ({ctry})" if ctry else ""
         written.append(write(f"teams/{slug}", page(
             path=f"{URL}teams/{slug}/", title=f"{name}{nat}: cards and fouls in European competitions", h1=name, tab="teams",
@@ -1062,7 +1062,7 @@ def match_pages(rows, matches, ref_slugs, updated):
         body = f"""<section class="intro"><p class="eyebrow">{esc(comp)} · {esc(m.get("stage") or "")} · {when}</p><h2>{tlink(m["home"])} – {tlink(m["away"])}{score}</h2>
 <p class="lede">{ref_html}.{(" " + seen) if seen else ""}{(" Venue: " + esc(m["venue"]) + ".") if m.get("venue") else ""}</p></section>
 {body_played}{ctx_html}
-<p class="foot"><a href="{URL}matches/">← All matches</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
+<p class="foot"><a href="{URL}matches/">← All matches</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
         title = f'{h1}: cards and referee, {comp} {day(m)}'
         desc = (f'{h1}, {comp}, {day(m)}: ' + (f'{r["pts"]} cards ({r["hp"]}–{r["ap"]}), referee {ref["name"]}, every card and fouls.' if r
                                                  else f'referee {"and" if ref else "(not announced yet),"} both clubs\' card records.'))
@@ -1240,7 +1240,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 <section class="section"><div class="section-head"><h2>Every game</h2><span class="muted small">Cards: home · away · total · YC · RC · 1st–2nd half</span></div>
 <div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th></th><th>Game</th><th class="n">Home</th><th class="n">Away</th><th class="n">Cards</th><th class="n">YC</th><th class="n">RC</th><th class="n">Halves</th><th class="n">Fouls</th></tr></thead><tbody>{hist}</tbody></table></div>
 <p class="note">* a card was shown that does not count (to a manager, a substitute on the bench or a player already substituted off); hover the total to see whose.</p></section>
-<p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}#method">How the numbers are made</a> · Data: Opta match feed.</p>"""
+<p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
     nat = f" ({country(rid)})" if country(rid) else ""
     title = f"{name}{nat}: referee stats in the Champions League, Europa League and Conference League"
     desc = f"{name}{nat}: UEFA referee record since 2024-25: {s['n']} games, {s['avg']:.1f} cards per game, card timing, home and away, fouls and every game."
@@ -1474,9 +1474,9 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <h3>How cards are counted</h3><p>As bookmakers settle card markets: a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the substitutions (a substitute booked on the bench who then comes on does count), and a second-half card against the exact time of the final whistle. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
 <h3>Comparing referees</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee profile shows the referee's cards per game next to the average game in the same competitions and seasons. Only plain counts and averages are shown; one referee's average moves a lot from game to game, so a gap of a few tenths of a card says little on its own.</p>
 <h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance then places the game in a band of 10 percentage points, from a toss-up (under 50%, odds over 2.00) to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's true average and a sample label; with fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
-<h3>Data</h3><p>Match data from the Opta feed: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
+<h3>Data</h3><p>Match data for every game: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
 </section>
-<p class="foot">Updated {updated} · {len(rows):,} games, {total_pts:,} counted cards · Data: Opta match feed.</p>"""
+<p class="foot">Updated {updated} · {len(rows):,} games, {total_pts:,} counted cards</p>"""
     script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS
     rank_body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_ref)} referees</p><h2>Referees Rankings</h2>
 <p class="lede">Every referee's card and foul record in UEFA club competitions since 2024–25, for any season and competition.</p></section>
