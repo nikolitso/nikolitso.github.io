@@ -22,7 +22,7 @@ An independent, reproducible research resource on cards and referees in European
 | CR-04 | Teams database and profiles | P1 | Ready for review (raw rates; adjusted effects wait for CR-07 and D3) | – |
 | CR-05 | Match Centre and appointments | P1 | Ready for review: automatic refresh and appointment log live; Match Centre pages (2,722) in batch 5 | – |
 | CR-06 | Competition and country analytics | P2 | Ready for review: Competitions tab with 6 competition pages (29 Nov 2026); Countries page already live | – |
-| CR-07 | Research and model validation | P2 | In progress: rolling validation harness and first results ready for review (`_uefa/VALIDATION.md`) | – |
+| CR-07 | Research and model validation | P2 | Round 3 done (29 Nov 2026): separate home/away and yellow/red models tested, none adopted; recheck on the prospective archive | CR-08 |
 | CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started | – |
 | CR-09 | SEO, accessibility and final QA | P2 | Ready for review: audit of all 3,418 pages clean (29 Nov 2026) | – |
 
@@ -97,6 +97,7 @@ An independent, reproducible research resource on cards and referees in European
 - **CR-07 round 2:** tuned on Jan 2025 – Jun 2026, reported on 2026–27 (not a clean test; see `VALIDATION.md`).
   - Settings chosen: no recency weighting, k_team 40, k_ref 20, a 20% pull to the competition average.
   - R² 4.6%, the best log score and Brier, and much better calibration.
+- **CR-07 round 3 (29 Nov 2026):** `scripts/uefa_validate_r3.py`. Home/away club factors and separate yellow and red models, alone and together, all slightly better than production but none clears the fixed rule (best: HA + YR, +0.0051 log score at 1.8 standard errors). Production unchanged. Reds show no predictable club pattern. Details in `VALIDATION.md`.
 - **CR-08:** `scripts/uefa_forecast.py`, model `m3c-r2-2026-11-28`.
   - A pre-match prediction for every upcoming game, appended to the private archive whenever it changes. It is part of the 3-hourly refresh.
   - The first rows are saved before the 8 Dec matchday, so they form the clean prospective test.
@@ -162,4 +163,4 @@ An independent, reproducible research resource on cards and referees in European
 
 ## Next development step
 
-Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Separate yellow/red and home/away models remain open (CR-07). Adjusted figures go on the site only with your answer to D3.
+Score the archived predictions as games are played (CR-08), and join them to the card-market prices for the first market-efficiency checks. Recheck the home/away + yellow/red variant on the archive once a few hundred games are scored (CR-07). Adjusted figures go on the site only with your answer to D3.
