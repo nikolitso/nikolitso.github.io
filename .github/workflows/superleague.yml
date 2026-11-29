@@ -32,7 +32,9 @@ jobs:
           run: |
             python -u update.py | tee /tmp/superleague.log
             python -u games.py
-          pages: superleague/data.js superleague/index.html superleague/referee-games.js superleague/games superleague/sitemap.xml
+            # the research page /superleague/research/europe/ (the Big 4 after a European game), rebuilt with every update
+            python -u research_europe.py || echo "europe research: rebuild failed, page kept as it was"
+          pages: superleague/data.js superleague/index.html superleague/referee-games.js superleague/games superleague/sitemap.xml superleague/research/europe/index.html
           label: Super League
           token: ${{ secrets.SITES_TOKEN }}
       - name: Message new picks
