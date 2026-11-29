@@ -223,6 +223,7 @@ a.tile:hover{border-color:var(--gold)}
     <a href="#view=h1" data-view="h1">1H live test</a>
     <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=h1bt" data-view="h1bt">1H backtest</a>
+    <a href="#view=checks" data-view="checks">Model checks</a>
     <a href="#view=method" data-view="method">How it works</a>
   </nav>
 </div></header>
@@ -230,9 +231,9 @@ a.tile:hover{border-color:var(--gold)}
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://antonisnikolitsopoulos.com/basketball/women/#webpage","url":"https://antonisnikolitsopoulos.com/basketball/women/","name":"Women Basketball: first-half overs","inLanguage":"en","isPartOf":{"@id":"https://antonisnikolitsopoulos.com/#website"},"author":{"@id":"https://antonisnikolitsopoulos.com/#person"},"description":"First-half totals in 10 European women's domestic leagues: Model 1H against the first-half line, four seasons of backtests at the opening line and a live record."},{"@type":"Person","@id":"https://antonisnikolitsopoulos.com/#person","name":"Antonis Nikolitsopoulos","url":"https://antonisnikolitsopoulos.com/","image":"https://antonisnikolitsopoulos.com/photo.jpg","homeLocation":{"@type":"Place","name":"Thessaloniki, Greece"},"knowsAbout":["Sports analytics","Football","Basketball","Probability modelling","Books","World cinema","Greek wine"],"sameAs":["https://www.linkedin.com/in/antonis-nikolitsopoulos/","https://x.com/nikolitso","https://letterboxd.com/nikolitso/","https://whatalgomissed.com/"]},{"@type":"WebSite","@id":"https://antonisnikolitsopoulos.com/#website","url":"https://antonisnikolitsopoulos.com/","name":"Antonis Nikolitsopoulos","inLanguage":"en","publisher":{"@id":"https://antonisnikolitsopoulos.com/#person"}}]}</script>
 <main class="wrap">
-<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>First-half totals in women's domestic leagues: the 1H backtest and the 1H live record are kept apart. Market lines and settled first-half points are separate references.</span></div><div class="an-data-key" role="group" aria-label="How to read basketball projections"><span class="an-data-key__title">Reading the numbers</span><span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--expected" aria-hidden="true"></i><b>Model</b> projected margin / total and team power</span>
-<span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--market" aria-hidden="true"></i><b>Market</b> spread / total</span>
-<span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--actual" aria-hidden="true"></i><b>Actual</b> final score and box score</span></div>
+<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>First-half totals in women's domestic leagues: the 1H backtest and the 1H live record are kept apart. Market lines and settled first-half points are separate references.</span></div><div class="an-data-key" role="group" aria-label="How to read basketball projections"><span class="an-data-key__title">Reading the numbers</span><span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--expected" aria-hidden="true"></i><b>Model</b> Model 1H, the projected first-half points</span>
+<span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--market" aria-hidden="true"></i><b>Market</b> the first-half line, opening and closing</span>
+<span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--actual" aria-hidden="true"></i><b>Actual</b> first-half points, first and second quarters</span></div>
 
   <div class="sub an-meta-strip" id="sub" style="margin:0 0 12px"></div>
   <div class="tiles vb" id="top"></div>
@@ -246,8 +247,9 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w128"></script>
+<script src="data.js?v=w129"></script>
 <script src="live.js"></script>
+<script src="research.js?v=r1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -337,8 +339,8 @@ function renderH1Live(){
       const res = b.ret == null ? '<span class="pill">Void</span>' : b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>';
       return `<tr data-mv="${b.close == null ? '' : b.close > b.line ? 'up' : b.close < b.line ? 'dn' : '0'}"><td data-s="${b.dt}">${dayName(b.dt)}</td><td>${lgShort(b.lg)}</td><td>${mlink(b)}</td><td class="n"><b>Over</b></td><td class="n">${b.line}</td><td class="n">${b.close ?? '–'}</td><td class="n">${b.px.toFixed(2)}</td><td class="n">${b.m1 != null ? b.m1.toFixed(1) : '–'}</td><td class="n">${b.m1 != null ? sgn(b.m1 - b.line, 1) : '–'}</td><td class="n ${b.ret > 0 ? 'w' : b.ret < 0 ? 'l' : ''}"><b>${b.res ?? '–'}</b></td><td class="n">${res}</td></tr>`;
     });
-    h += '<h2 style="margin-top:36px">1H live test, settled picks</h2><p class="note">The tables below are the live test only, at the line and price logged.</p>' + h1Tables(done.filter(b => b.ret != null));
-    h += `<h2 id="h1settled">Settled 1H picks <span class="pill">Test</span></h2><p class="note">Latest first. Settled on first-half points. Opening: the first-half line taken; Closing: the first-half line at tip-off.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Opening</th><th class="n">Closing</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Gap</th><th class="n">1H pts</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
+    h += '<h2 style="margin-top:36px">1H live test, settled picks</h2><p class="note">The tables below are the live test only, at the line and price logged.</p>' + unitsChart(done.filter(b => b.ret != null), 'Live units, pick by pick', 'Settled 1H live picks in date order, level stakes at the price logged. The live record only, apart from the backtest.') + h1Tables(done.filter(b => b.ret != null));
+    h += `<h2 id="h1settled">Settled 1H picks <span class="pill">Test</span></h2><p class="note"><button class="chip" data-csv="live">Download every live pick (CSV)</button> Latest first. Settled on first-half points. Opening: the first-half line taken; Closing: the first-half line at tip-off.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Opening</th><th class="n">Closing</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Gap</th><th class="n">1H pts</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
   }
   return h;
 }
@@ -363,7 +365,7 @@ function renderH1Bt(){
   if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
   const P = D.picks, sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
-  let h = calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread.') + `<h2>By points over the line</h2>` + h1Table('Model 1H − line', [
+  let h = calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread.') + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>By points over the line</h2>` + h1Table('Model 1H − line', [
       [`Under 2${SKIPPED}`, gb(sk('skipped_gap'), -99, 2)], [`2 to 3${SKIPPED}`, gb(sk('skipped_gap'), 2, 3)], ['3 to 4', gb(P, 3, 4)], ['4 to 5', gb(P, 4, 5)], ['5 or more', gb(P, 5, 999)]],
     `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season, both teams ${g0}+ games in, in the ${LIVE.leagues.length} main leagues${H1LGS()}, 2022–23 to 2025–26. Settled on first-half points. The rows marked skipped are the first halves that met every other rule but sat closer to the line.`);
   h += `<h2>By line</h2>` + h1Table('Opening line', H1LB.map(([label, lo, hi]) => [label, P.filter(x => x.line >= lo && x.line < hi)]), 'The opening first-half line in 5-point bands.');
@@ -392,7 +394,7 @@ function h1BtPicks(){
   if (!D || !D.picks.length) return '';
   const P = D.picks;
   const rows = P.slice().reverse().slice(0, 400).map(b => `<tr><td data-s="${b.dt}">${short(b.dt)} ${b.dt.slice(0, 4)}</td><td>${lgShort(b.lg)}</td><td class="wr">${b.home} – ${b.away}</td><td class="n ${wl(b)}">Over</td><td class="n">${b.line}</td><td class="n">${b.close ?? '–'}</td><td class="n">${b.px.toFixed(2)}</td><td class="n">${b.mu.toFixed(1)}</td><td class="n">${sgn(b.g0, 1)}</td><td class="n ${wl(b)}">${b.total}</td><td class="n">${b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>'}</td></tr>`).join('');
-  return `<h2>Every pick, latest first</h2><p class="note">${P.length} backtest picks${P.length > 400 ? ', the latest 400 shown' : ''}. Opening: the opening first-half line, the one taken, with its price; Closing: the first-half line at tip-off.</p><div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Opening</th><th class="n">Closing</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Gap</th><th class="n">1H pts</th><th class="n">Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<h2>Every pick, latest first</h2><p class="note"><button class="chip" data-csv="bt">Download all ${P.length} (CSV)</button> ${P.length} backtest picks${P.length > 400 ? ', the latest 400 shown' : ''}. Opening: the opening first-half line, the one taken, with its price; Closing: the first-half line at tip-off.</p><div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Opening</th><th class="n">Closing</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Gap</th><th class="n">1H pts</th><th class="n">Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // Market v actual (22 Nov 2026, user: has the market caught up with first halves?). Past seasons on the 1H backtest tab (mode 'bt'),
@@ -564,7 +566,10 @@ function renderFindings(){
   let h = `<div class="verdict"><h2>Do the model's first-half overs make a profit?</h2><p>${F.verdict}</p></div>`;
   if (F.note) h += `<p class="note">${F.note}</p>`;
   h += tiles(F.tiles.map(t => [t[0], t[1], t[2]]));
-  F.items.forEach((f, i) => { h += `<div class="find"><h3><span class="num">${String(i + 1).padStart(2, '0')}</span>${f.h}</h3><p>${f.p}</p></div>`; });
+  const items = [...F.items, ...(window.RESEARCH ? [
+    {h: 'The market line is low, and has stayed low', p: `First-half points finished about 2 points above the closing first-half line in every full season since 2023–24, in the 10 leagues and in all 30 with data, and the opening line missed by as much. So far in 2026–27 the 10 leagues are at ${sgn(RESEARCH.market_now.miss, 1)}. <a href="#view=checks">Model checks</a> has the detail.`},
+    {h: 'About half the backtest profit comes from the league choice', p: `The same rule in all 30 leagues with data made ${sgn(RESEARCH.split[3].roi * 100, 1)}% over ${RESEARCH.split[3].n.toLocaleString('en')} picks, and ${sgn(RESEARCH.split[4].roi * 100, 1)}% in the 20 leagues not chosen, against the 10 leagues’ +18%. Model 1H still adds to the market’s low line on its own. Expect the live record to sit below the backtest.`}] : [])];
+  items.forEach((f, i) => { h += `<div class="find"><h3><span class="num">${String(i + 1).padStart(2, '0')}</span>${f.h}</h3><p>${f.p}</p></div>`; });
   return h;
 }
 
@@ -653,7 +658,7 @@ document.addEventListener('click', e => {
   [...groups.flat(), ...tots].forEach(r => tb.appendChild(r));
 });
 
-function renderMethod(){ return `<div class="doc">${DATA.method}</div>`; }
+function renderMethod(){ return `<div class="doc">${DATA.method}${window.RESEARCH ? `<h3><span class='num'>8</span>Model checks</h3><p>The backtest was rebuilt from the stored results and first-half quotes, and the method re-tested on games before each one predicted: against simple forecasts, in all 30 leagues with data, with single changes to Model 1H, other spreads for the over chance and other gaps. The market’s low first-half line, Model 1H’s skill over the league average and the line, and the league choice each add to the profit; none of the changes beat the model as it is. <a href="#view=checks">Model checks</a> has every table.</p>` : ''}</div>`; }
 
 document.addEventListener('click', e => {
   const r = e.target.closest('tr.srow');
@@ -662,8 +667,96 @@ document.addEventListener('click', e => {
   render();
 });
 
+
+// ---- Model checks tab, cumulative units charts and CSV downloads (Batch F of the research roadmap) ----
+// research.js is generated by BettingSignal women-totals/research/h1lab/site_export.py from the research runs; never edited by hand
+const RS = window.RESEARCH;
+const rng95 = c => c ? `${sgn(c[0] * 100, 1)}% to ${sgn(c[1] * 100, 1)}%` : '–';
+const SYL = s => `${s}–${String(+s + 1).slice(2)}`;
+const UCH = {};
+function unitsChart(L, title, cap){
+  L = L.filter(b => b.ret != null).slice().sort((a, b) => a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0);
+  if (L.length < 5) return '';
+  let c = 0, peak = 0, dd = 0;
+  const pts = L.map((b, i) => { c += b.ret; peak = Math.max(peak, c); dd = Math.min(dd, c - peak); return {i: i + 1, u: c, b}; });
+  const W = 640, H = 230, pl = 46, pr = 14, pt = 14, pb = 28;
+  const lo = Math.min(0, ...pts.map(p => p.u)), hi = Math.max(0, ...pts.map(p => p.u));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100].find(s => (hi - lo) / s <= 5) || 100;
+  const X = i => pl + (W - pl - pr) * (i - 1) / Math.max(1, pts.length - 1), Y = v => pt + (H - pt - pb) * (hi - v) / ((hi - lo) || 1);
+  let grid = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step)
+    grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="${v === 0 ? 1.5 : 1}"${v === 0 ? '' : ' stroke-dasharray="2 4"'}/><text x="${pl - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="var(--mono)">${sgn(v, 0) || '0'}</text>`;
+  const d = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)},${Y(p.u).toFixed(1)}`).join('');
+  const id = 'u' + Object.keys(UCH).length; UCH[id] = {pts, X, Y, W, H, pt, pb};
+  const last = pts[pts.length - 1];
+  const xt = [1, Math.round(pts.length / 2), pts.length].map(i => `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--mono)">${i}</text>`).join('');
+  return `<div class="charts"><div class="chart uchart" data-id="${id}"><h3><span>${title}</span><span class="key">${sgn(last.u, 1)} units · ${pts.length} picks · deepest drop ${sgn(dd, 1)}</span></h3>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}: ${sgn(last.u, 1)} units after ${pts.length} picks, deepest drop ${sgn(dd, 1)} units">${grid}${xt}
+    <path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line class="ux" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/><circle class="ud" r="4.5" fill="var(--gold)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
+    <rect class="hit" x="${pl}" y="0" width="${W - pl - pr}" height="${H}"/></svg><p class="cap">${cap} Units are profit at level one-unit stakes; the deepest drop is the largest fall from a high point.</p></div></div>`;
+}
+let utip;
+document.addEventListener('mousemove', e => {
+  const box = e.target.closest && e.target.closest('.uchart');
+  utip = utip || Object.assign(document.body.appendChild(document.createElement('div')), {className: 'tip'});
+  if (!box) { utip.style.display = 'none'; document.querySelectorAll('.uchart .ux,.uchart .ud').forEach(n => n.setAttribute('visibility', 'hidden')); return; }
+  const C = UCH[box.dataset.id], svg = box.querySelector('svg'), r = svg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * C.W / r.width;
+  let best = C.pts[0];
+  for (const p of C.pts) if (Math.abs(C.X(p.i) - x) < Math.abs(C.X(best.i) - x)) best = p;
+  const ux = box.querySelector('.ux'), ud = box.querySelector('.ud');
+  ux.setAttribute('x1', C.X(best.i)); ux.setAttribute('x2', C.X(best.i)); ux.setAttribute('visibility', 'visible');
+  ud.setAttribute('cx', C.X(best.i)); ud.setAttribute('cy', C.Y(best.u)); ud.setAttribute('visibility', 'visible');
+  const b = best.b;
+  utip.innerHTML = `Pick ${best.i} · ${short(b.dt)} ${b.dt.slice(0, 4)}<br>${b.home} – ${b.away}<br>Over ${b.line} at ${b.px.toFixed(2)}: ${b.ret > 0 ? 'won' : b.ret < 0 ? 'lost' : 'push'}<br>Running total <b>${sgn(best.u, 2)} units</b>`;
+  utip.style.display = 'block'; utip.style.left = Math.min(e.clientX + 14, innerWidth - 260) + 'px'; utip.style.top = (e.clientY + 14) + 'px';
+});
+// CSV: every backtest pick, every live pick (frozen fields as logged), built in the browser from data.js and live.js
+const csvq = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+function csvFile(kind){
+  let head, rows;
+  if (kind === 'bt') {
+    head = ['date', 'season', 'league', 'home', 'away', 'pick', 'opening_line', 'opening_price', 'closing_line', 'closing_price', 'model_1h', 'gap', 'games_played', 'h1_points', 'full_game_points', 'units'];
+    rows = DATA.h1bt.picks.map(b => [b.dt, SYL(b.sy), lgName(b.lg), b.home, b.away, 'over', b.line, b.px, b.close, b.cpx, b.mu, b.g0, b.gp, b.total, b.ft, b.ret]);
+  } else {
+    head = ['date', 'league', 'home', 'away', 'pick', 'line', 'price', 'model_1h', 'edge', 'hours_before_tipoff', 'games_played', 'closing_line', 'closing_price', 'h1_points', 'units', 'settled'];
+    rows = ((LIVE.h1 || {}).picks || []).map(b => [b.dt, lgName(b.lg), b.home, b.away, b.side, b.line, b.px, b.m1, b.edge, b.hours, b.gp, b.close, b.cpx, b.res, b.ret, b.done ? 'yes' : 'no']);
+  }
+  const blob = new Blob([[head, ...rows].map(r => r.map(csvq).join(',')).join('\n') + '\n'], {type: 'text/csv'});
+  const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: kind === 'bt' ? 'women-1h-backtest.csv' : 'women-1h-live.csv'});
+  document.body.appendChild(a); a.click(); a.remove();
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-csv]'); if (b) csvFile(b.dataset.csv); });
+
+function renderChecks(){
+  if (!RS) return '<p class="empty">The model checks are not loaded.</p>';
+  const T = (head, body, w = 1000) => `<div class="scroll"><table style="max-width:${w}px"><thead><tr>${head.map((x, i) => `<th${i ? ' class="n"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  let h = `<p class="note">Checks of where the first-half profit comes from, run again from the stored results and first-half quotes. Every number uses only games before the one it predicts. These seasons had been looked at before, and the leagues and the 3-point rule were chosen with them known, so this is a fair re-test of the method, not a clean out-of-sample trial. The 2026–27 live record is that trial.</p>`;
+  h += `<h2>Where the profit comes from</h2><p class="note">The same first halves (2022–23 to 2025–26, regular season, both teams 5+ games, an opening .5 line), at the opening price. The 95% range comes from resampling whole match days. The Model 1H row counts the games where both teams already had numbers that season (${RS.split[2].n} picks, against the backtest tab’s 827).</p>`
+    + T(['Test', 'Picks', 'ROI', '95% range'], RS.split.map(r => `<tr><td style="white-space:normal">${r.k}</td><td class="n">${r.n.toLocaleString('en')}</td><td class="n ${cls(r.roi)}">${sgn(r.roi * 100, 1)}%</td><td class="n">${rng95(r.ci)}</td></tr>`).join(''));
+  h += `<p class="note"><b>Reading it:</b> the market’s first-half line is low on its own (the blind over makes a profit), Model 1H adds to that, and the choice of the 10 leagues adds about as much again. In the leagues not chosen the same rule made ${sgn(RS.split[4].roi * 100, 1)}%. A fair expectation for the live record sits nearer the all-league and past-seasons rows than the 10-league one.</p>`;
+  const P = RS.paired;
+  h += `<h2>How close each forecast came</h2><p class="note">Every one of the ${RS.sources.games.toLocaleString('en')} first halves above. Avg miss: the average gap between the forecast and the first-half points. Bias: points minus forecast, on average (above 0: the forecast was low). Model 1H came ${Math.abs(P.league.mean).toFixed(2)} points closer than the league average (95% range ${Math.abs(P.league.ci[1]).toFixed(2)} to ${Math.abs(P.league.ci[0]).toFixed(2)}) and ${Math.abs(P.open.mean).toFixed(2)} closer than the opening line (${Math.abs(P.open.ci[1]).toFixed(2)} to ${Math.abs(P.open.ci[0]).toFixed(2)}), closer in every season.</p>`
+    + T(['Forecast', 'Games', 'Avg miss', 'Bias'], RS.error.map(r => `<tr><td>${r.k}</td><td class="n">${r.n.toLocaleString('en')}</td><td class="n">${r.mae.toFixed(2)}</td><td class="n">${sgn(r.bias, 2)}</td></tr>`).join(''), 760);
+  const M = RS.market, seasons = Object.keys(M.ten);
+  const cell = x => x ? `<td class="n ${cls(x.miss)}">${sgn(x.miss, 2)}</td><td class="n">${pct(x.overs, 1)}</td><td class="n muted">${x.n.toLocaleString('en')}</td>` : '<td class="n muted">–</td>'.repeat(3);
+  h += `<h2>Has the market caught up?</h2><p class="note">Every regular-season game with a closing first-half line, whether or not the rule picked it. Miss: first-half points minus the closing line, on average; Overs: how often the first half went over it. The opening line missed by the same amount (within 0.1 points a season), so the line does not move toward the points before tip-off. First halves scored ${Object.values(RS.halves).map(v => pct(v, 1)).join(', ')} of regulation points in the 10 leagues, 2020–21 to 2025–26, while the books put about half the full-game line in the first half. So far in 2026–27 the 10 leagues are at ${sgn(RS.market_now.miss, 2)} over ${RS.market_now.n} games (the Market v actual table on the 1H live test tab has them by league).</p>`
+    + T(['Season', 'Six original: miss', 'Overs', 'Games', 'Ten leagues: miss', 'Overs', 'Games', 'All 30 leagues: miss', 'Overs', 'Games'],
+        seasons.map(s => `<tr><td>${SYL(s)}</td>${cell(M.six[s])}${cell(M.ten[s])}${cell(M.all[s])}</tr>`).join(''), 1150);
+  h += `<h2>Bigger gaps</h2><p class="note">Over picks at different gaps between Model 1H and the opening line, on the same first halves. Returns rise with the gap, as a real signal should, but the ranges overlap widely; the 3-point rule stays, since re-tuning it on these seasons would mostly fit chance.</p>`
+    + T(['Model 1H − line', 'Picks', 'ROI', '95% range'], RS.gaps.map(r => `<tr><td>${r.k.replace('gap >= 0 (model above line)', 'Above the line').replace('gap >= ', '') + (r.k.startsWith('gap >= 0') ? '' : ' or more')}</td><td class="n">${r.picks.toLocaleString('en')}</td><td class="n ${cls(r.roi)}">${sgn(r.roi * 100, 1)}%</td><td class="n">${rng95(r.ci)}</td></tr>`).join(''), 760);
+  const A = RS.alerts, an = {'green (+1 or more)': 'Running +1 or more', 'amber (0 to +1)': 'Running 0 to +1', 'red (< 0)': 'Running below 0', 'too few games': 'Under 20 games so far'};
+  h += `<h2>Picks by how the league was running</h2><p class="note">The league’s first-half points minus the closing line so far that season, at the time of each backtest pick (games before it only). Picks in leagues running below 0 did worst, but they are few. This is reported, never used to drop a pick.</p>`
+    + T(['League so far', 'Picks', 'Won', 'ROI'], Object.keys(an).filter(k => A[k]).map(k => `<tr><td>${an[k]}</td><td class="n">${A[k].n}</td><td class="n">${pct(A[k].won / A[k].n, 1)}</td><td class="n ${cls(A[k].roi)}">${sgn(A[k].roi * 100, 1)}%</td></tr>`).join(''), 760);
+  h += `<h2>The over chance</h2><p class="note">The over chance shown with each game is more confident than the results: its calibration slope is ${RS.calibration.slope.toFixed(2)} (1 would be right), with a normal, a t or the past misses’ own shape alike. The spread itself is right (80% ranges held ${Object.values(RS.calibration.coverage80).map(v => pct(v, 0)).join(', ')} of first halves by season); what it leaves out is Model 1H’s own error. Picks do not use the chance, only the points gap, so the Calibration tables show chances above the win rate.</p>`;
+  h += `<h2>Tried and kept out</h2><p class="note">${RS.tested.n} single changes to Model 1H were tried, each on games before the one it predicts: shorter and longer memory for the league and the teams, more or less of last season, a stronger or weaker pull toward it, separate scoring and conceding numbers with a home term, a league-by-league correction, rest days and how one-sided the game looked. None came closer to the first-half points by more than about 0.01 points a game; the one-sided-game term (${sgn(RS.tested.mismatch, 3)} points) is kept for the end-of-season retest. The model stays as it is.</p>`;
+  h += `<h2>Limits</h2><p class="note">The line is the median of the books’ lines and the price their average: not always a price one book offered. ${pct(RS.single_book_share, 0)} of backtest picks rest on one book’s opening quote, and live picks come from hourly checks, sometimes after the line opened. Stake limits are not measured.</p>`;
+  return h;
+}
+
 const renderProj = () => LIVE.h1 ? h1Proj() + H1NOTE(LIVE.h1) : '<p class="empty">No first-half data yet.</p>';   // Projections tab back, first halves (29 Nov 2026, user)
-const RENDER = {home: renderFindings, h1: renderH1Live, projections: renderProj, h1bt: renderH1Bt, method: renderMethod};   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
+const RENDER = {home: renderFindings, h1: renderH1Live, projections: renderProj, h1bt: renderH1Bt, checks: renderChecks, method: renderMethod};   // Model checks tab: research checks (h1lab, site_export.py)   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
 const CHIPS = {projections: 1};
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' || !CHIPS[a.dataset.view] ? '' : '&lg=' + lg}`; });
@@ -671,9 +764,9 @@ function render(){
   if (view === 'h1' || view === 'projections') keys = ALL10.filter(k => ((LIVE.h1 || {}).rows || []).some(g => g.lg === k));
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
-  $('top').style.display = $('sub').style.display = view === 'h1bt' ? 'none' : '';
+  $('top').style.display = $('sub').style.display = view === 'h1bt' || view === 'checks' ? 'none' : '';
   $('top').innerHTML = TOP_H1;
-  $('ftop').innerHTML = view === 'h1bt' || view === 'projections' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
+  $('ftop').innerHTML = view === 'h1bt' || view === 'projections' || view === 'checks' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
   $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() + BT_FT() : '';
   $('out').innerHTML = RENDER[view]();
 }
