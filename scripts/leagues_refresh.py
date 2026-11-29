@@ -5,7 +5,8 @@ UEFA games (scripts/uefa_referees_collect.js through scripts/uefa_refresh.py). K
 _leagues/, so nothing on the UEFA pages changes:
 
 - the current season of all four leagues -> _leagues/raw/leagues_live.json, written only when a match changed;
-- finished seasons, once (--backfill) -> _leagues/raw/<LEAGUE>_<season>.json, never overwritten;
+- finished seasons, once (--backfill) -> _leagues/raw/<LEAGUE>_<season>.json, never overwritten; seasons before
+  2024-25 go to _leagues/history/ instead (research only, read by no page);
 - _leagues/appointments.json, the same appointment log as the UEFA one: when each referee was first seen named.
 
 Season ids come from the feed's own season calendar, so a new season needs no change here. The feed key comes from the
@@ -28,6 +29,10 @@ DIR = ROOT / "_leagues"
 RAW = DIR / "raw"
 LIVE = RAW / "leagues_live.json"
 LOG = DIR / "appointments.json"
+# seasons before the pages' first season go to _leagues/history/, which no page or league file reads: research only
+# (roadmap Step 9, 29 Nov 2026: season-to-season persistence needs more seasons than the pages show)
+HISTORY = DIR / "history"
+PAGES_FROM = "2024-25"
 # league code -> (name, the feed's competition id)
 LEAGUES = {"PL": ("Premier League", "2kwbbcootiqqgmrzs6o5inle5"), "LL": ("LaLiga", "34pl8szyvrbwcmfkuocjm3r6t"),
            "SA": ("Serie A", "1r097lpxe0xn03ihb7wi98kao"), "BL": ("Bundesliga", "6by3h89i2eykc341oz7lv1ddd")}
@@ -48,7 +53,9 @@ def check(data, tags):
 
 def backfill(key, tags):
     for t in tags:                       # one league-season per file and per run: a whole season is ~380 games
-        out = RAW / f"{t}.json"
+        folder = RAW if t.split("_")[1] >= PAGES_FROM else HISTORY
+        folder.mkdir(parents=True, exist_ok=True)
+        out = folder / f"{t}.json"
         if out.exists():
             print(f"{out.relative_to(ROOT)} exists: kept (never overwritten)")
             continue
