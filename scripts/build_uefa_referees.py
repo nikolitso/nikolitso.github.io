@@ -1984,9 +1984,14 @@ def update_home(rows, n_refs, upcoming):
     text = home.read_text(encoding="utf-8")
     last = max(r["date"] for r in rows)
     nxt = next((ko for ko, m, ref in upcoming), None)
-    spans = [f"Last: {fdate_short(last)}", f"{len(rows):,} games", f"{n_refs} referees"]
+    # the domestic leagues too (user, 29 Nov 2026: "Update the homepage card with league numbers")
+    lg = [g for gs in league_data()["by_ref"].values() for g in gs]
+    refs = {r["ref_id"] for r in rows} | {g["ref"] for g in lg}
+    if lg:
+        last = max(last, max(g["date"] for g in lg))
+    spans = [f"Last: {fdate_short(last)}", f"{len(rows):,} UEFA games"] + ([f"{len(lg):,} league games"] if lg else []) + [f"{len(refs)} referees"]
     if nxt:
-        spans.append(f"Next: {nxt.strftime('%a %d %b').replace(' 0', ' ')}")
+        spans.append(f"Next UEFA: {nxt.strftime('%a %d %b').replace(' 0', ' ')}")      # the leagues play every week
     meta = '<div class="meta">' + "".join(f"<span>{esc(s)}</span>" for s in spans) + "</div>"
     new = LIVE.sub(lambda m: m.group(1) + meta + m.group(2), text)
     if new != text:
