@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 29 Nov 2026
-- **Current phase:** Phase 1 (data integrity and methodological corrections) is merged and live. Phase 2 (enhanced descriptive analytics) has started.
+- **Current phase:** Phase 2 (enhanced descriptive analytics), batch 1 done: Step 6 research and the Step 7 foul profile (`_uefa/ANALYSIS_PHASE2.md`).
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -45,15 +45,15 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - The continuous chances are now stored in `_uefa/match_context.json`.
   - The bands are renamed Balanced to Heavy favourite (D9, PR #101, merged).
   - Open: a formal test of linear versus non-linear effects, by competition. Also, overround, book count and timestamp are not stored for past games (see limitations).
-- [ ] **6. Two-legged tie analysis.** Data done, analysis not:
+- [x] **6. Two-legged tie analysis:**
   - The exact first-leg score, the second-leg hosts' goal difference (from leading by 3+ to trailing by 3+) and the other leg's id are stored.
   - All ties are paired since the backfill (0 unpaired).
-  - Open: the second-leg card analysis by goal difference, balance and stage.
-- [ ] **7. Officiating profiles from fouls.** Partly done:
-  - Fouls per game and pooled cards per foul are on the profiles.
-  - Open: home and away fouls, yellows per 100 fouls on the profiles, the home share of card units, and persistence of foul and ratio measures.
+  - Analysis done (`_uefa/ANALYSIS_PHASE2.md`): second legs +0.65 card units on first legs; live ties (hosts level or trailing by 1–2) +0.45 to +0.69 over the competition × band average; settled ties (3+) no lift or below; first-leg cards do not predict second-leg cards (r 0.04 over 773 ties). The public table keeps leading / level / trailing, as the roadmap asks.
+- [x] **7. Officiating profiles from fouls:**
+  - Profiles show fouls per game (home and away), card units and yellows per 100 fouls (totals over totals, with the number of games behind them) and the all-referee figure.
+  - Persistence: split-half r 0.3–0.5 for cards, fouls and cards per foul; about 0 for home share and reds. Season to season is not measurable yet (17–21 referee-seasons, intervals ±0.4).
 - [ ] **8. Cards Above Expected (CAx).** Not started as a published measure. The CR-07 models (M0 to M3) already give rolling, earlier-dates-only expected cards, with and without the referee. That is the basis for the reference model.
-- [ ] **9. Persistence research.** Partly done:
+- [ ] **9. Persistence research.** Partly done (split-half at 10/16/20 games and season-to-season for cards, benchmark gap, fouls and ratios, in Phase 2):
   - Red-card stability: split-half correlation of red-card rates, 0.28 for 54 referees with 16+ games.
   - Rolling chronological validation shows the referee adds about 1% of explained variance at most.
   - Open: season-to-season correlations of raw, adjusted and CAx averages at several game thresholds.
@@ -76,17 +76,16 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Collector paging bug fixed (PR #100).** The feed was read one page of 400 games per competition-season, so 18 UECL qualifying first legs (2024–25 and 2025–26) were missing. The backfill run on 29 Nov collected 818 games, and the site now has 2,596 games.
 - Card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels and Data coverage (PR #100).
 - Second-source card cross-check: after two fixes (cards after the final whistle, and bench bookings of players who came on), the sources agree on 98.5% of team-sides (`_uefa/CROSSCHECK.md`).
+- Phase 2 batch 1: Step 6 tie analysis and Step 7 foul profiles (`scripts/uefa_phase2.py`, `_uefa/ANALYSIS_PHASE2.md`).
 - PR #101 (band names, D9), PR #102 (Referee Card Index, D8) and PR #103 (these documents and `.claude/CLAUDE.md`), merged.
 - CR-06 competition pages, CR-09 SEO and accessibility pass, CR-07 round 3 (home/away and yellow/red variants tested, none adopted).
 
 ## Outstanding tasks
 
-1. Step 6 analysis: second-leg cards by first-leg goal difference.
-2. Step 7: the full foul profile on referee pages.
-3. Step 9: season-to-season and split-half persistence at several thresholds.
-4. Step 8: a CAx reference model without the referee, chronologically validated, published only if it beats the competition-season benchmark.
-5. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
-6. The 18 backfilled games have no 1X2 odds yet (the market file was matched before they existed), so odds coverage is 2,577 of 2,596.
+1. Step 9: complete the persistence work (CAx-based, and again when 2026–27 ends); season-to-season samples are too small now.
+2. Step 8: a CAx reference model without the referee, chronologically validated, published only if it beats the competition-season benchmark. Include the live-tie effect from Step 6 as a candidate feature.
+3. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
+4. The 18 backfilled games have no 1X2 odds yet (the market file was matched before they existed), so odds coverage is 2,577 of 2,596.
 
 ## Methodological decisions
 
@@ -116,6 +115,10 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 | Second-source cross-check | 98.5% of team-sides agree |
 | CR-07 round 2 production model | R² 4.6% on 2026–27; k_team 40, k_ref 20, pull 0.8 |
 | CR-07 round 3 (home/away + yellow/red) | +0.0051 log score at 1.8 se: not adopted |
+| Second legs v first legs | 4.82 v 4.17 card units (773 each); band gaps +0.28 [+0.13, +0.42] v −0.38 [−0.52, −0.25] |
+| Live ties (hosts level, or trailing by 1–2) | +0.45 to +0.69 over the competition × band average, all intervals above 0 |
+| Split-half reliability, 16+ games (54 referees) | cards r 0.51, benchmark gap 0.46, fouls 0.31, cards per 100 fouls 0.31, home share −0.11, reds 0.25 |
+| Season to season, 8+ games each | benchmark gap r −0.02 [−0.38, +0.36] over 21 referee-seasons: not measurable yet |
 
 ## Known limitations
 
@@ -123,10 +126,11 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - Fouls are missing for about a third of games, mostly qualifying.
 - Overround, book count and odds timestamps were not kept for past 1X2 odds; only fair chances are stored, so that no book is named.
 - The Card Index adjusts for competition and season only, not for teams or match balance. It describes the games a referee had, not how strict the referee is.
-- Red cards show little predictable pattern at this sample size.
+- Red cards and the home/away card split show no persistence at this sample size.
+- Season-to-season persistence cannot be measured yet (17–21 referee-seasons with 8+ games in both).
 
 ## Next recommended actions
 
-1. Step 6 and Step 7 analyses (descriptive, Phase 2).
-2. Step 9 persistence research, then Step 8 CAx with chronological validation (Phase 3).
-3. After 8 Dec: CR-08 prospective scoring.
+1. Phase 3: Step 8 CAx reference model (competition-season, stage, market chances, tie state, team tendencies; earlier games only), then Step 9 persistence of CAx.
+2. After 8 Dec: CR-08 prospective scoring.
+3. Step 13: season-by-season referee table on profiles (descriptive).

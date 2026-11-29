@@ -387,6 +387,12 @@ def summary(rs, base):
         "p1": sum(r["p1"] for r in rs) / n, "p2": sum(r["p2"] for r in rs) / n,
         "fouls": fouls / len(fouled) if fouled else None,
         "per_foul": cards_in_fouled / fouls if fouls else None,
+        # roadmap Step 7 (29 Nov 2026): pooled over games with fouls for both teams (totals over totals)
+        "n_fouls": len(fouled),
+        "units_per100": 100 * sum(r["pts"] for r in fouled) / fouls if fouls else None,
+        "yc_per100": 100 * sum(r["yc"] for r in fouled) / fouls if fouls else None,
+        "home_fouls": sum(r["sides"]["h"]["fouls"] for r in fouled) / len(fouled) if fouled else None,
+        "away_fouls": sum(r["sides"]["a"]["fouls"] for r in fouled) / len(fouled) if fouled else None,
         "over": {ln: sum(x > ln for x in pts) / n for ln in LINES},
         "dist": dist, "b": [sum(r["b"][i] for r in rs) / n for i in range(6)],
         "exp": avg_exp, "index_raw": mean / avg_exp if avg_exp else None,
@@ -640,6 +646,7 @@ def match_context_file(rows, matches):
 
 
 COVERAGE = {}
+FOUL_ALL = {}      # every referee's games pooled: the reference on the profiles' foul panel
 
 
 def coverage(rows, matches, led):
@@ -718,6 +725,7 @@ def build(matches):
     COVERAGE.update(coverage(rows, matches, led))
     write_json(CONTEXT, match_context_file(rows, matches))
     sit_avg = situation_averages(rows)
+    FOUL_ALL.update(summary(rows, base))
     sides_all = sides(rows)
     by_ref = defaultdict(list)
     names = {}
@@ -1586,7 +1594,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 <div class="metric"><span class="eyebrow">Referee Card Index</span><strong>{"–" if idx is None else idx}</strong><small>100 = competition average{f" · 90% range {idx_rng}" if idx_rng else ""}</small></div>
 <div class="metric"><span class="eyebrow">Over 4.5 cards</span><strong>{pct(s["over"][4.5])}</strong><small>of the referee's games</small></div>
 <div class="metric"><span class="eyebrow">Yellows · reds</span><strong>{f2(s["yc"])} · {f2(s["rc"])}</strong><small>per game</small></div>
-<div class="metric"><span class="eyebrow">Fouls per game</span><strong>{f1(s["fouls"])}</strong><small>{f2(s["per_foul"])} cards per foul</small></div>
+<div class="metric"><span class="eyebrow">Fouls per game</span><strong>{f1(s["fouls"])}</strong><small>{f1(s["units_per100"])} cards per 100 fouls</small></div>
 </div>
 <p class="note">{esc(name)}'s games averaged {f1(s["avg"])} cards; the average game in the same competitions and seasons had {f1(s["exp"])}. Last 10 games: {f1(last10["avg"])} cards a game. {reliability(s["n"])} A 90% range for the true average: {rng} cards. A red card in {sum(r["rc"] > 0 for r in rs)} of {s["n"]} games ({pct(sum(r["rc"] > 0 for r in rs) / s["n"])}); every referee {pct(red_all)}, and red-card rates hardly carry over from game to game.</p></section>
 
@@ -1599,9 +1607,12 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 
 <section class="section"><div class="cols">
 <div class="panel"><h3>Home and away</h3><p class="desc">Cards per game to each side.</p>{bars([s["hp"], s["ap"]], ["Home", "Away"], f2)}</div>
-<div class="panel"><h3>Fouls and sanctions</h3><p class="desc">How often a foul becomes a card in these games.</p>
-<div class="metric-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="metric"><span class="eyebrow">Fouls per game</span><strong>{f1(s["fouls"])}</strong><small>both teams</small></div>
-<div class="metric"><span class="eyebrow">Fouls per card</span><strong>{f1(1 / s["per_foul"]) if s["per_foul"] else "–"}</strong><small>yellows and reds</small></div></div></div>
+<div class="panel"><h3>Fouls and sanctions</h3><p class="desc">The referee's games, from the {s["n_fouls"]} of {s["n"]} with fouls recorded for both teams.</p>
+<div class="metric-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="metric"><span class="eyebrow">Fouls per game</span><strong>{f1(s["fouls"])}</strong><small>home {f1(s["home_fouls"])} · away {f1(s["away_fouls"])}</small></div>
+<div class="metric"><span class="eyebrow">Cards per 100 fouls</span><strong>{f1(s["units_per100"])}</strong><small>yellow 1, red 2</small></div>
+<div class="metric"><span class="eyebrow">Yellows per 100 fouls</span><strong>{f1(s["yc_per100"])}</strong><small>yellow cards only</small></div>
+<div class="metric"><span class="eyebrow">Every referee</span><strong>{f1(FOUL_ALL["units_per100"])}</strong><small>cards per 100 fouls · {f1(FOUL_ALL["fouls"])} fouls a game</small></div></div>
+<p class="note">Totals over totals. Cards also come for dissent, time-wasting and other offences, so this is not the chance that a foul is carded.</p></div>
 </div></section>
 
 {situations_panel(rs, sit_avg, sides_all)}
@@ -1848,7 +1859,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <h3>How cards are counted</h3><p>The site follows one common card-market convention (settlement rules differ between bookmakers, so check the rules of any market you compare with): a yellow card counts 1 and a red card 2. A second yellow is ignored and only its red counts, so one player can add at most 3 (yellow 1 + red 2). Cards shown to non-players do not count: managers and staff, substitutes who have not come on, and players already substituted off. Whether a carded player was on the pitch is checked against the lineups and the substitutions (a substitute booked on the bench who then comes on does count), and a second-half card against the exact time of the final whistle. Cards shown during the half-time break count. Only the scheduled 90 minutes count, stoppage time included: cards shown after the full-time whistle, in extra time or in a penalty shoot-out are left out. Where the feed cannot settle a case it is flagged, not guessed: a card at the same second as the player's substitution counts, and so does a substitute booked on the bench who comes on only in extra time; both are rare and counted under Data coverage. Every card event is kept as recorded, with how it was settled, so other settlement conventions can be rebuilt later. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out and {et} game{'s' if et != 1 else ''} had cards in extra time or a shoot-out that were left out.</p>
 <h3>Comparing referees</h3><p>Referees do not choose their games. A Conference League referee and a Champions League referee face different matches, so each referee profile shows the referee's cards per game next to a benchmark: the average game of each competition and season the referee worked in, weighted by the number of games the referee had there (qualifying apart from the main draw). The benchmark includes the referee's own games; leaving them out moves it by 0.006 cards on average and never more than 0.04, because every competition-season has at least 72 games. The Referee Card Index on each profile is 100 × the referee's cards per game ÷ that benchmark: 100 is exactly in line, 110 is 10% above, 90 is 10% below, shown with the same 90% range. It allows only for the competitions and seasons worked, not for the teams or how evenly matched the games were, so it describes the games a referee had rather than measuring how strict the referee is. One referee's average moves a lot from game to game, so a gap of a few tenths of a card says little on its own.</p>
 <h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion; the favourite's win chance then places the game in a band of 10 percentage points, from balanced (under 50%, odds over 2.00) through slight, clear and strong favourite to a heavy favourite (80% or more, odds up to 1.25). Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p><h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. Finals and league-phase games are single games.</p><h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's average cards per game (a Student-t interval: the range of the average, not of a single game, which varies far more) and a sample label: very limited (1–4 games), limited (5–9), developing (10–19), moderate (20–39) or larger (40+). The labels are reading guides, not tested limits. With fewer than 10 games treat everything as a first impression. These are descriptive statistics, not predictions: the games a referee is given, the teams and what is at stake all shape the cards.</p>
-<h3>Data</h3><p>Match data for every game: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
+<h3>Data</h3><p>Match data for every game: referee, every card with its type, minute and player, substitutions, lineups and fouls. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours. Fouls are the fouls committed by both teams. On referee profiles, cards and yellows per 100 fouls are totals over totals, from the games with fouls recorded for both teams (the panel says how many); cards also come for dissent, time-wasting and other offences, so the figure is not the chance that a foul is carded. A referee's country is the football association they referee for, which is not in the feed and is added separately.</p>
 {coverage_html()}
 </section>
 <p class="foot">Updated {updated} · {len(rows):,} games, {total_pts:,} counted cards</p>"""
