@@ -113,6 +113,21 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 6. Step 15: the roadmap's full model table by competition, season, band and stage, on the prospective games.
 7. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
 
+## Domestic leagues (added 29 Nov 2026, outside the 15 steps)
+
+The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples and card markets. Planned in three PRs: 1 collector and data (this one), 2 the pages with a League pill, 3 referee profiles with a Europe block and a domestic-league block, each against its own benchmark.
+
+- **PR 1 (data, not published):** `scripts/leagues_refresh.py` (current season every 3 hours in `cards-referees.yml`; finished seasons once with the `leagues_backfill` input), `scripts/leagues_data.py` (same settlement rule, writes `_leagues/card_ledger.json`, `games.json`, `integrity.json`), `scripts/leagues_market_match.py` (closing 1X2 chances, `_leagues/market.json`, and the second-source card check, `_leagues/crosscheck.json`).
+- **Validated:**
+  - 3,363 played games with a referee over 2024–25, 2025–26 and 2026–27 so far, 132 referees.
+  - Every played game has its referee, line-ups, fouls for both teams and the final-whistle time. One 2024–25 Bundesliga game was not played out and is left out.
+  - Ledger and settled totals agree in every game. No duplicate fixtures, no copies that disagree on cards.
+  - Closing odds: 3,340 of 3,363. The 23 missing games are the latest weekend's, not yet in the odds files.
+  - A second source agrees with the feed's own card events on 96.1% of team-sides (93.5% of games, all four counts). The UEFA check was 98.5%.
+- **Not done yet:**
+  - Odds for new league games are not refreshed automatically: add the four leagues (feed tournaments 106, 98, 104, 245) to the private `upcoming_odds.py` in PR 2.
+  - Pages (PR 2) and profiles (PR 3).
+
 ## Methodological decisions
 
 - **Settlement:**
@@ -164,6 +179,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Next recommended actions
 
+1. Domestic leagues PR 2 (pages), then PR 3 (referee profiles).
 1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
 2. After 8 Dec: CR-08 prospective scoring (outstanding tasks 1–3).
 3. When 2026–27 ends: Step 9 season-to-season persistence, and recheck the CAx decision (D10).

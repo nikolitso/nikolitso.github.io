@@ -57,13 +57,13 @@ LINES = (3.5, 4.5, 5.5)
 
 # ---------------------------------------------------------------- data
 
-def load():
+def load(raw=None):
     """Every match from _uefa/raw, the most recently collected copy winning for a match read twice. Files are ordered by
     the collection times stored inside them, not by file dates (a fresh checkout on Actions gives every file the same
     date)."""
     seen = {}
     docs = []
-    for f in RAW.glob("*.json"):
+    for f in (raw or RAW).glob("*.json"):
         d = json.loads(f.read_text(encoding="utf-8"))
         blocks = d.get("files", [d])
         docs.append((max((b.get("fetched") or "" for b in blocks), default=""), f.name, blocks))

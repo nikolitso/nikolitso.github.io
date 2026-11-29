@@ -9,7 +9,8 @@
   // scoresway snippet uses, kept outside the site repo), or paste it when asked
   const key = window.OPTA_KEY || prompt('Opta feed key'), base = 'https://api.performfeeds.com/soccerdata';
   if (!key) throw new Error('no feed key');
-  const TMCL = [
+  // window.CR_TMCL = [[comp, season, tmcl], ...] collects those instead (the domestic leagues, scripts/leagues_refresh.py)
+  const TMCL = window.CR_TMCL || [
     ['UCL', '2024-25', 'bam3j6qs1v79osuz7nwgy4rh0'], ['UCL', '2025-26', '2mr0u0l78k2gdsm79q56tb2fo'], ['UCL', '2026-27', '99jev9kv55deht65t6myggxlg'],
     ['UEL', '2024-25', 'ejcp3vqc3ac7q66lowlv41ixg'], ['UEL', '2025-26', '7ttpe5jzya3vjhjadiemjy7mc'], ['UEL', '2026-27', '1rpi0q64a7kut2wiuvecmgbv8'],
     ['UECL', '2024-25', 'cc4kfcd13e029cj3nawmm0hec'], ['UECL', '2025-26', '7x2zp2hm4p6wuijwdw3h7a8t0'], ['UECL', '2026-27', 'acatl9aedc5l4im3r8l890y6s'],
