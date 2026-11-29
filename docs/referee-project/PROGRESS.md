@@ -94,6 +94,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Collector paging bug fixed (PR #100).** The feed was read one page of 400 games per competition-season, so 18 UECL qualifying first legs (2024–25 and 2025–26) were missing. The backfill run on 29 Nov collected 818 games, and the site now has 2,596 games.
 - Card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels and Data coverage (PR #100).
 - Second-source card cross-check: after two fixes (cards after the final whistle, and bench bookings of players who came on), the sources agree on 98.5% of team-sides (`_uefa/CROSSCHECK.md`).
+- Closing odds re-matched from the 28 Nov odds file: the 18 backfilled UECL qualifying games now have odds (coverage 2,595 of 2,596); no existing game changed.
 - Steps 4, 5 and 12 (structure): Step 5 relationship and shape test (`_uefa/ANALYSIS_STEP5.md`), the rankings noise note, the card-price settlement field and 1X2 margin storage (BettingSignal PR #18).
 - Steps 13 and 14: By season table on referee profiles, Method section rewritten (three kinds of numbers, technical notes).
 - Phase 4 batch 1: level-bias fixes tested (none adopted by the rule) and the Step 10 referee weighting comparison (`scripts/uefa_phase4.py`, `_uefa/ANALYSIS_PHASE4.md`).
@@ -110,7 +111,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 4. Recheck the club block (model E) of the expected-cards model with more data.
 5. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
 6. Step 15: the roadmap's full model table by competition, season, band and stage, on the prospective games.
-7. The 18 backfilled games have no 1X2 odds yet, so odds coverage is 2,577 of 2,596.
+7. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
 
 ## Methodological decisions
 
