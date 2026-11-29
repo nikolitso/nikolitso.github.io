@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 29 Nov 2026
-- **Current phase:** Phase 3 (statistical research). Step 8 CAx model is built and validated (`_uefa/ANALYSIS_PHASE3.md`); publication deferred (D10: keep it off). Phase 2: Steps 6 and 7 are done; Step 13 extras are open.
+- **Current phase:** Phase 4 (predictive research), batch 1 done: level-bias fixes and the Step 10 referee weighting comparison (`_uefa/ANALYSIS_PHASE4.md`). Phases 1–3 research is done (CAx built, not published: D10). Next: CR-08 prospective scoring after 8 Dec.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -61,9 +61,11 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
   - Red-card stability: split-half correlation of red-card rates, 0.28 for 54 referees with 16+ games.
   - Rolling chronological validation shows the referee adds about 1% of explained variance at most.
   - Open: season-to-season correlations of raw, adjusted and CAx averages at several game thresholds.
-- [ ] **10. Statistical shrinkage.** Partly done:
-  - Referee and team factors are shrunk toward 1 by k games (k_ref 20, k_team 40), with k tuned on earlier games only (CR-07 rounds 1–2).
-  - Open: comparing this with empirical Bayes, current-season-only and decay weighting for the referee alone.
+- [x] **10. Statistical shrinkage:**
+  - The Phase 4 comparison on top of model D covers no referee, raw, fixed k, empirical Bayes, current season and recency decay (`_uefa/ANALYSIS_PHASE4.md`).
+  - The raw average hurts (log score −0.16). All shrunk methods give about +0.005 to +0.007 (RMSE −0.013).
+  - By the fixed rule the referee does not add value: the best method, fixed k = 20, reached 1.75 se. The recency-weighted versions pass 2 se in both windows. CR-08 should decide between them.
+  - Empirical Bayes puts the true spread between referees at about ±9% (τ² 0.0086).
 - [x] **11. Data transparency and quality assurance:**
   - A Data coverage block on the Method section is recounted every build.
   - `scripts/uefa_integrity.py` runs after every build and writes `_uefa/integrity.json`: 12 checks, all clean after the backfill.
@@ -80,6 +82,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Collector paging bug fixed (PR #100).** The feed was read one page of 400 games per competition-season, so 18 UECL qualifying first legs (2024–25 and 2025–26) were missing. The backfill run on 29 Nov collected 818 games, and the site now has 2,596 games.
 - Card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels and Data coverage (PR #100).
 - Second-source card cross-check: after two fixes (cards after the final whistle, and bench bookings of players who came on), the sources agree on 98.5% of team-sides (`_uefa/CROSSCHECK.md`).
+- Phase 4 batch 1: level-bias fixes tested (none adopted by the rule) and the Step 10 referee weighting comparison (`scripts/uefa_phase4.py`, `_uefa/ANALYSIS_PHASE4.md`).
 - Phase 3 batch 1: Step 8 CAx reference model, chronological and with a fixed selection rule (`scripts/uefa_cax.py`, `_uefa/ANALYSIS_PHASE3.md`, `_uefa/cax.json`).
 - Phase 2 batch 1: Step 6 tie analysis and Step 7 foul profiles (`scripts/uefa_phase2.py`, `_uefa/ANALYSIS_PHASE2.md`).
 - PR #101 (band names, D9), PR #102 (Referee Card Index, D8) and PR #103 (these documents and `.claude/CLAUDE.md`), merged.
@@ -127,6 +130,8 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 | Split-half reliability, 16+ games (54 referees) | cards r 0.51, benchmark gap 0.46, fouls 0.31, cards per 100 fouls 0.31, home share −0.11, reds 0.25 |
 | CAx model D v competition-season average, 2026–27 | log score +0.0267 (se 0.0095), RMSE 2.195 to 2.142, bias +0.29 |
 | CAx v competition-season gap, 92 referees with 10+ games | r 0.98 |
+| Referee weighting on model D, 2026–27 | raw −0.175; fixed k=20 +0.0064 (1.4 se); decay 365d +0.0059 (2.2 se); rule verdict: no added value |
+| Level-bias fixes, 2026–27 | bias +0.29 down to +0.01–0.06, log score unchanged: not adopted |
 | Season to season, 8+ games each | benchmark gap r −0.02 [−0.38, +0.36] over 21 referee-seasons: not measurable yet |
 
 ## Known limitations
@@ -141,5 +146,6 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 
 ## Next recommended actions
 
-1. Phase 4: a trend/recency term for the expected-cards model, then the referee shrinkage comparison (Step 10) on top of model D.
-2. After 8 Dec: CR-08 prospective scoring.
+1. After 8 Dec: CR-08 prospective scoring. Compare flat (k 20) and recency-weighted referee factors, and the level-bias fixes, on unseen games and against card-market lines.
+2. Step 13: season-by-season referee table on profiles (descriptive).
+3. Step 14: full rewrite of the Method section once the measures are settled.
