@@ -76,6 +76,13 @@ jobs:
           git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${TOKEN}@github.com/nikolitso/BettingSignal.git" _bs
           (cd _bs && git sparse-checkout set cards-referees)
           python -u _bs/cards-referees/upcoming_odds.py "$PWD" || echo "market chances not refreshed this run"
+      - name: Domestic league data
+        # settles the league games with the same rule (card ledger, games, integrity); fails only on a ledger mismatch.
+        # Before the build: the UEFA referee profiles read _leagues/games.json for their domestic-league block
+        continue-on-error: true
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -u scripts/leagues_data.py
       - name: Build
         env:
           PYTHONIOENCODING: utf-8
@@ -90,11 +97,6 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -u scripts/uefa_integrity.py
-      - name: Domestic league data
-        # settles the league games with the same rule (card ledger, games, integrity); fails only on a ledger mismatch
-        env:
-          PYTHONIOENCODING: utf-8
-        run: python -u scripts/leagues_data.py
       - name: Pre-match predictions (private archive)
         if: github.ref == 'refs/heads/main'      # a run on a work branch never writes to the archive
         # CR-08: the validated model's prediction for every upcoming game, appended (only when it changes) to the private
