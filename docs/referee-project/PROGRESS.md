@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 29 Nov 2026
-- **Current phase:** Phase 2 (enhanced descriptive analytics), batch 1 done: Step 6 research and the Step 7 foul profile (`_uefa/ANALYSIS_PHASE2.md`).
+- **Current phase:** Phase 3 (statistical research). Step 8 CAx model is built and validated (`_uefa/ANALYSIS_PHASE3.md`); publication deferred (D10: keep it off). Phase 2: Steps 6 and 7 are done; Step 13 extras are open.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -52,8 +52,12 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - [x] **7. Officiating profiles from fouls:**
   - Profiles show fouls per game (home and away), card units and yellows per 100 fouls (totals over totals, with the number of games behind them) and the all-referee figure.
   - Persistence: split-half r 0.3–0.5 for cards, fouls and cards per foul; about 0 for home share and reds. Season to season is not measurable yet (17–21 referee-seasons, intervals ±0.4).
-- [ ] **8. Cards Above Expected (CAx).** Not started as a published measure. The CR-07 models (M0 to M3) already give rolling, earlier-dates-only expected cards, with and without the referee. That is the basis for the reference model.
-- [ ] **9. Persistence research.** Partly done (split-half at 10/16/20 games and season-to-season for cards, benchmark gap, fouls and ratios, in Phase 2):
+- [ ] **8. Cards Above Expected (CAx).** Built and validated, not published:
+  - The model (`scripts/uefa_cax.py`) is refitted monthly on earlier games only; blocks were kept by a fixed rule (gain over 2 se on the tuning window). Chosen: competition-season + market chances + tie state (model D).
+  - On 2026–27: log score +0.0267 over the competition-season average (2.8 se), RMSE 2.195 down to 2.142. Stage adds nothing. Clubs are just short of the rule (1.5 se).
+  - Open: every model over-predicts by 0.2–0.3 cards (falling card levels), so a trend term is next.
+  - Referee CAx correlates 0.98 with the competition-season gap behind the Card Index, so it stays off the site (D10, user, 29 Nov).
+- [ ] **9. Persistence research.** Partly done (split-half at 10/16/20 games and season-to-season for cards, benchmark gap, fouls and ratios, in Phase 2; CAx split-half r 0.41 / 0.47 / 0.38 at 10 / 16 / 20 games, in Phase 3):
   - Red-card stability: split-half correlation of red-card rates, 0.28 for 54 referees with 16+ games.
   - Rolling chronological validation shows the referee adds about 1% of explained variance at most.
   - Open: season-to-season correlations of raw, adjusted and CAx averages at several game thresholds.
@@ -76,16 +80,18 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Collector paging bug fixed (PR #100).** The feed was read one page of 400 games per competition-season, so 18 UECL qualifying first legs (2024–25 and 2025–26) were missing. The backfill run on 29 Nov collected 818 games, and the site now has 2,596 games.
 - Card ledger, match context, settlement tests, integrity checks, Student-t ranges, sample labels and Data coverage (PR #100).
 - Second-source card cross-check: after two fixes (cards after the final whistle, and bench bookings of players who came on), the sources agree on 98.5% of team-sides (`_uefa/CROSSCHECK.md`).
+- Phase 3 batch 1: Step 8 CAx reference model, chronological and with a fixed selection rule (`scripts/uefa_cax.py`, `_uefa/ANALYSIS_PHASE3.md`, `_uefa/cax.json`).
 - Phase 2 batch 1: Step 6 tie analysis and Step 7 foul profiles (`scripts/uefa_phase2.py`, `_uefa/ANALYSIS_PHASE2.md`).
 - PR #101 (band names, D9), PR #102 (Referee Card Index, D8) and PR #103 (these documents and `.claude/CLAUDE.md`), merged.
 - CR-06 competition pages, CR-09 SEO and accessibility pass, CR-07 round 3 (home/away and yellow/red variants tested, none adopted).
 
 ## Outstanding tasks
 
-1. Step 9: complete the persistence work (CAx-based, and again when 2026–27 ends); season-to-season samples are too small now.
-2. Step 8: a CAx reference model without the referee, chronologically validated, published only if it beats the competition-season benchmark. Include the live-tie effect from Step 6 as a candidate feature.
+1. Step 8 follow-up: add a season-trend or recency term to the expected-cards model (bias +0.2–0.3, +0.4 in qualifying), then recheck the club block (E).
+2. Step 9: season-to-season persistence when 2026–27 ends (too few referee-seasons now).
 3. CR-08: score the archived pre-match predictions after the 8 Dec matchday, and join card prices to results.
-4. The 18 backfilled games have no 1X2 odds yet (the market file was matched before they existed), so odds coverage is 2,577 of 2,596.
+4. The 18 backfilled games have no 1X2 odds yet, so odds coverage is 2,577 of 2,596.
+5. Step 13: season-by-season referee table on profiles (descriptive).
 
 ## Methodological decisions
 
@@ -101,6 +107,7 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - **Intervals:** Student t on game-level card units.
 - **Model changes** are adopted only by a rule fixed before the run: better log score in both windows, and a report gain over 2 standard errors.
 - **Never named on the site:** the data source, Flashscore, any bookmaker. No rule-change dates in page text.
+- **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.
 - **Workflow:** one PR per request, and the user merges.
 
 ## Backtesting and validation results
@@ -118,6 +125,8 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 | Second legs v first legs | 4.82 v 4.17 card units (773 each); band gaps +0.28 [+0.13, +0.42] v −0.38 [−0.52, −0.25] |
 | Live ties (hosts level, or trailing by 1–2) | +0.45 to +0.69 over the competition × band average, all intervals above 0 |
 | Split-half reliability, 16+ games (54 referees) | cards r 0.51, benchmark gap 0.46, fouls 0.31, cards per 100 fouls 0.31, home share −0.11, reds 0.25 |
+| CAx model D v competition-season average, 2026–27 | log score +0.0267 (se 0.0095), RMSE 2.195 to 2.142, bias +0.29 |
+| CAx v competition-season gap, 92 referees with 10+ games | r 0.98 |
 | Season to season, 8+ games each | benchmark gap r −0.02 [−0.38, +0.36] over 21 referee-seasons: not measurable yet |
 
 ## Known limitations
@@ -127,10 +136,10 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - Overround, book count and odds timestamps were not kept for past 1X2 odds; only fair chances are stored, so that no book is named.
 - The Card Index adjusts for competition and season only, not for teams or match balance. It describes the games a referee had, not how strict the referee is.
 - Red cards and the home/away card split show no persistence at this sample size.
+- Expected-cards models run 0.2–0.3 cards high on 2026–27, because card levels fall each season.
 - Season-to-season persistence cannot be measured yet (17–21 referee-seasons with 8+ games in both).
 
 ## Next recommended actions
 
-1. Phase 3: Step 8 CAx reference model (competition-season, stage, market chances, tie state, team tendencies; earlier games only), then Step 9 persistence of CAx.
+1. Phase 4: a trend/recency term for the expected-cards model, then the referee shrinkage comparison (Step 10) on top of model D.
 2. After 8 Dec: CR-08 prospective scoring.
-3. Step 13: season-by-season referee table on profiles (descriptive).
