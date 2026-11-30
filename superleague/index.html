@@ -224,9 +224,9 @@ th{font-size:14px}
 </main>
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
-<script src="data.js?v=80dbab4d"></script>
+<script src="data.js?v=52db09db"></script>
 <script src="referees.js?v=892a57cc"></script>
-<script src="referee-games.js?v=25b3baf7" onerror="window.SLREFGAMES=null"></script>
+<script src="referee-games.js?v=04721f4e" onerror="window.SLREFGAMES=null"></script>
 <script>
 const D = window.SL, $ = id => document.getElementById(id);
 // xG and possession have no odds: Teams only, as actual averages
@@ -1094,7 +1094,7 @@ function renderResearch(){
 }
 function render(){
   $('tip').style.display = 'none';
-  $('out').innerHTML = {projections: renderProjections, picks: renderValue, teams: renderTeams, refs: renderRefs, experts: renderExperts, research: renderResearch, method: renderMethod}[view]();
+  $('out').innerHTML = {projections: renderProjections, picks: renderValue, teams: renderTeams, refs: renderRefs, experts: renderExperts, research: renderResearch, method: () => MODEL_BOX + renderMethod()}[view]();
   if (view === 'refs') bindRefs();
   if (view === 'picks') document.querySelectorAll('table.sortable').forEach(makeSortable);   // sortable pick tables (user, 27 Nov 2026)
   document.querySelectorAll('#pjmode button').forEach(b => b.onclick = () => { pjMode = b.dataset.m; render(); });
@@ -1103,6 +1103,7 @@ function render(){
   document.querySelectorAll('#stmk .chip').forEach(b => b.onclick = () => { stMkt = b.dataset.s; try { localStorage.setItem('sl-stmkt', stMkt); } catch (e) {} render(); });
   document.querySelectorAll('th.sort').forEach(t => t.onclick = () => { const k = t.dataset.k; tmSort = [k, tmSort[0] === k ? -tmSort[1] : (k === 'team' ? 1 : -1)]; render(); });
 }
+const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> match statistics for every Super League game since 2019-20. Each team has an attack and a defence rating for each stat (goals, shots, corners, cards and more). Recent games count more, earlier seasons less, and only games under the current coach count for most stats. Cards also take the referee and derbies into account.</li><li><b>How it projects:</b> league average × own attack × opponent's defence, with home and away averages kept apart. Chances over a line come from a Poisson or negative-binomial distribution.</li><li><b>When it picks:</b> only unders, only the main line, and only when the expected return is at least 10% against the market's price with its margin removed. Goals and match result are never picked, because the market proved sharper there.</li><li><b>How it is checked:</b> every stat is tested game by game on games the model had not seen, against a simple baseline. Picks are compared with the closing price.</li></ul></div>";   // How the model works box (30 Nov 2026, user)
 function setView(v){
   if (['value', 'open', 'settled'].includes(v)) v = 'picks';   // old links
   view = ['projections','picks','teams','refs','experts','research','method'].includes(v) ? v : 'projections';
