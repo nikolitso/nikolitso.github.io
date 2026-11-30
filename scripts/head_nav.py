@@ -41,7 +41,7 @@ NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek C
          "/football/cards-and-referees/": "Cards and Referees",
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
-         "/volleyball/": "European Volleyball", "/handball/": "Handball"}
+         "/volleyball/": "Volleyball", "/handball/": "Handball"}
 # pills that keep their own name whatever the section's title says (user, 22 Nov 2026: PAOK Hub's pages say PAOK FC)
 FIXED = {"/paok-hub/": "PAOK FC"}
 _names = {}
