@@ -26,7 +26,7 @@ MENU = ["/superleague/", "/football/greek-cup/", "/basketball/", "/basketball/ov
         "/volleyball/", "/handball/", "/paok-hub/", "/paok-basketball/"]
 # EuroCup and FIBA Europe Cup left the menu on 22 Nov 2026; their own (paused) pages keep the menu they were built with
 HIDDEN = ("eurocup/", "fibaeuropecup/")
-NO_CURRENT = ("track-record/",)   # site-wide pages: no project is current
+NO_CURRENT = ("track-record/", "learn/")   # site-wide pages: no project is current
 MENU_HIDDEN = ["/superleague/", "/football/greek-cup/", "/basketball/", "/basketball/overs/", "/basketball/women/",
                "/eurocup/", "/fibaeuropecup/", "/paok-hub/", "/paok-basketball/", "/volleyball/", "/handball/"]
 SKIP_PREFIXES = ("scripts/", "paok-basketball/data/")
