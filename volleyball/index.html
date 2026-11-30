@@ -268,7 +268,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p>
 </section>
 </main>
-<script src="data.js?v=7984fce0"></script>
+<script src="data.js?v=a5ad7ff4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -281,7 +281,7 @@ const pct = x => Math.round(x*100) + '%';
 // handicap pick shown corrected: the market's no-vig chance + HREAL x (model - market); HREAL from the backtest picks (0.65,
 // walk-forward 2020-23 -> 2023-26 matched the cover rate in every band). Picks are still chosen on the model's raw edge.
 const HREAL = () => (DATA.hcap && DATA.hcap.backtest && DATA.hcap.backtest.real) || 0.65;
-const hP = p => { const mk = (1 / p.px) / (1 / p.px + 1 / p.other_px); return mk + HREAL() * (p.p - mk); };
+const hP = p => p.p;   // the model's own chance, as the rule uses it (user, 30 Nov 2026: no shrunk chance shown)
 const hE = p => hP(p) * p.px - 1;
 const hxOpen = () => (view === 'home' || lg === 'all') ? (((DATA.hcapx || {}).picks) || []).filter(p => !('won' in p)) : [];   // handicap-only leagues' open picks sit at the top too (user, 24 Nov 2026)
 const hOpen = () => ((DATA.hcap || {}).picks || []).filter(p => !('won' in p) && (view === 'home' || inLg(p))).concat(hxOpen()).sort((a, b) => a.dt.localeCompare(b.dt));
@@ -295,7 +295,7 @@ const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 // edge = 80% of the model's. Picks are still chosen on the model's own figures (user, 7 Nov 2026). 60% until 14 Nov 2026:
 // refit on the 688 backtest bets, actual - price = 0.82 x (model - price), 90% range 0.57-1.10, close and open alike
 const noVigP = (over, under) => under ? (1 / over) / (1 / over + 1 / under) : 1 / over;
-const REAL = 0.8, realP = (p, over, under) => { const market = noVigP(over, under); return market + REAL * (p - market); };
+const realP = (p, over, under) => p;   // the model's own over chance, as the rule uses it (user, 30 Nov 2026: no shrunk chance shown)
 const realEdge = (p, over, under) => realP(p, over, under) * over - 1;
 let view = 'home', lg = 'all', market = 'totals', hside = null;   // hside: the handicap bet kind, 'fav' or 'dog' (user, 25 Nov 2026); null = both
 const sideOk = p => !hside || (hside === 'fav' ? p.line < 0 : p.line > 0);
@@ -346,7 +346,7 @@ setSub();
 
 function renderProjections(){
   // columns (user, 29 Nov 2026): total then handicap, each as model, market, edge; the set chances left out
-  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Total points</b>: the <b>model</b>'s line, where over and under are even, the <b>market</b>'s once posted, and the <b>over edge</b>: model chance × the average over price − 1. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it. Edges are shown corrected, keeping ${REAL * 100}% (over) and ${Math.round(HREAL() * 100)}% (handicap) of the model's advantage over the market's chance with the margin taken out, and only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: overs on lines ${DATA.min_line}.5 to ${DATA.low - 0.5}, where model chance is at least ${DATA.min_chance*100}% and edge is at least ${DATA.edge*100}%, and handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. A corrected edge can show less than the rule's edge. Set chances and each team's points are on every game's own page.</p>`;
+  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Total points</b>: the <b>model</b>'s line, where over and under are even, the <b>market</b>'s once posted, and the <b>over edge</b>: model chance × the average over price − 1. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it. Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: overs on lines ${DATA.min_line}.5 to ${DATA.low - 0.5}, where model chance is at least ${DATA.min_chance*100}% and edge is at least ${DATA.edge*100}%, and handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. A corrected edge can show less than the rule's edge. Set chances and each team's points are on every game's own page.</p>`;
   const foot = note + '<p class="note"><a href="/volleyball/games/">Every game, one page each →</a></p>';   // below the matches (user, 14 Nov 2026)
   let h = '';   // the record tiles moved to Live test (user, 29 Nov 2026)
   const fx = DATA.fixtures.filter(inLg);
@@ -354,12 +354,12 @@ function renderProjections(){
   const byDay = {};
   fx.forEach(g => (byDay[g.dt.slice(0,10)] ||= []).push(g));
   const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
-  // the handicap edge, corrected as the handicap picks are: the market's no-margin chance + HREAL x (model - market)
+  // the handicap edge: model chance x price - 1, as the rule uses it
   const hEdge = g => {
     const a = g.ah; if (!a || !a.home || !a.away || a.p == null) return null;
     const side = a.side || (a.p >= 0.5 ? 'home' : 'away'), mp = side === 'home' ? a.p : 1 - a.p;
     const px = a[side], other = a[side === 'home' ? 'away' : 'home'], mk = (1 / px) / (1 / px + 1 / other);
-    return {e: (mk + HREAL() * (mp - mk)) * px - 1, raw: mp * px - 1, team: g[side]};
+    return {e: mp * px - 1, raw: mp * px - 1, team: g[side]};   // the model's own edge (user, 30 Nov 2026)
   };
   const nL = lg === 'all' ? 3 : 2;   // grouped (user, 29 Nov 2026): total then handicap (user), each model, market, edge
   const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="3">Total points</th><th class="grp" colspan="3">Handicap (home side)</th></tr>`
@@ -496,7 +496,7 @@ function hOpenTop(){
 
 function renderPicks(){
   const open = DATA.picks.filter(inLg).filter(p => !('won' in p)).sort((a, b) => a.dt.localeCompare(b.dt));
-  const note = `<p class="note">Picks logged before the first serve: an over on a line from ${DATA.min_line}.5 to ${DATA.low - 0.5}, when model chance is at least ${DATA.min_chance*100}% and model chance × the average price is at least ${DATA.edge*100}% above 1. Leagues: ${liveNames()}, plus ${Object.keys(TLG).length} more women's leagues without a backtest (see How it works). Playoffs, play-outs and placement games are excluded. Equal stakes. Until the start a pick follows the latest line. Once played it moves to Settled picks, at the price logged before the first serve. ROI = profit ÷ total staked (lines end in .5, so there are no pushes). The page judges itself at <b>100 settled picks</b>; before that, the record is mostly noise. Over chance and Edge are corrected: they keep ${REAL * 100}% of the model's advantage over the no-vig market chance, as the model runs too confident, so a pick can show an edge under ${DATA.edge*100}%.</p>`;
+  const note = `<p class="note">Picks logged before the first serve: an over on a line from ${DATA.min_line}.5 to ${DATA.low - 0.5}, when model chance is at least ${DATA.min_chance*100}% and model chance × the average price is at least ${DATA.edge*100}% above 1. Leagues: ${liveNames()}, plus ${Object.keys(TLG).length} more women's leagues without a backtest (see How it works). Playoffs, play-outs and placement games are excluded. Equal stakes. Until the start a pick follows the latest line. Once played it moves to Settled picks, at the price logged before the first serve. ROI = profit ÷ total staked (lines end in .5, so there are no pushes). The page judges itself at <b>100 settled picks</b>; before that, the record is mostly noise. Over chance and Edge are the model's own, the numbers the rule uses.</p>`;
   let h = pickTiles();                            // the note goes below the picks (user, 14 Nov 2026)
   if (market === 'all') return settled() + note;   // all bets: tiles and open picks dropped, the combined tables at the top list them (user, 28 Nov 2026)
   const wt = '';   // the test leagues' picks are in the tables above since 25 Nov 2026
@@ -1158,7 +1158,7 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
     }
     h += '</tbody></table></div>';
   }
-  return h + `<p class="note">Part of the Live test record. The model plays out every set rally by rally, so it knows each match's points margin as well as its total; its handicap is the margin line where each side covers about half the time. A pick backs the side whose model chance × the average price is at least ${((DATA.hcap || {}).edge || .2) * 100}% above 1 for a favourite and ${((DATA.hcap || {}).dog_edge || .15) * 100}% for an underdog (smaller edges barely broke even in the backtest, see By edge), when the market handicap is big enough for the league (favourites in not competitive leagues, underdogs in competitive women's leagues, any size; see How it works), in the same games as the totals rule. Until the start a pick follows the latest line; once played it is settled on the points margin. Model chance and Edge are shown corrected: the model runs too confident on the handicap, so they keep ${Math.round(HREAL() * 100)}% of its advantage over the market's no-vig chance, the share the backtest picks actually achieved (see Calibration); a pick can therefore show less than that. Equal stakes; lines end in .5, so there are no pushes.</p>`;
+  return h + `<p class="note">Part of the Live test record. The model plays out every set rally by rally, so it knows each match's points margin as well as its total; its handicap is the margin line where each side covers about half the time. A pick backs the side whose model chance × the average price is at least ${((DATA.hcap || {}).edge || .2) * 100}% above 1 for a favourite and ${((DATA.hcap || {}).dog_edge || .15) * 100}% for an underdog (smaller edges barely broke even in the backtest, see By edge), when the market handicap is big enough for the league (favourites in not competitive leagues, underdogs in competitive women's leagues, any size; see How it works), in the same games as the totals rule. Until the start a pick follows the latest line; once played it is settled on the points margin. Model chance and Edge are the model's own, the numbers the rule uses; the model runs somewhat too confident on the handicap, so picks win less often than the chance shown (see Calibration). Equal stakes; lines end in .5, so there are no pushes.</p>`;
 }
 
 // Women Leagues test, Points handicap pill: the live handicap rule in the test leagues, no backtest (22 Nov 2026)
@@ -1360,37 +1360,41 @@ function renderAccuracy(){
   const tile = (l, v, sm, c) => `<div class="metric"><div class="lbl">${l}</div><div class="big ${c || ''}">${v}</div><div class="sm">${sm}</div></div>`;
   const rel = x => sgn(-x.diff_model_minus_market_ll / x.market.logloss * 100, 1) + '%';
   let h = `<h2>How accurate is the model?</h2><div class="metrics">`
-    + tile('Who wins: model v market', rel(W), `log loss ${f4(W.model.logloss)} v ${f4(W.market.logloss)} · ${W.n.toLocaleString('en-US')} games`, better(W.diff_model_minus_market_ll))
-    + tile('Over/under: model v market', rel(O), `log loss ${f4(O.model.logloss)} v ${f4(O.market.logloss)} · ${O.n.toLocaleString('en-US')} games`, better(O.diff_model_minus_market_ll))
-    + tile('Total points, average miss', f2(T['model median'].mae), `market line ${f2(T['market line (close)'].mae)} · ${T['model median'].n.toLocaleString('en-US')} games`)
-    + tile('80% range holds the total', pct(T.coverage_80), 'should be 80%')
+    + tile('Who wins: model v market', rel(W), `error score ${f4(W.model.logloss)} v market ${f4(W.market.logloss)} · lower is better`, better(W.diff_model_minus_market_ll))
+    + tile('Over/under: model v market', rel(O), `error score ${f4(O.model.logloss)} v market ${f4(O.market.logloss)} · lower is better`, better(O.diff_model_minus_market_ll))
+    + tile('Total points, average miss', f2(T['model median'].mae) + ' pts', `market's line misses by ${f2(T['market line (close)'].mae)}`)
+    + tile("Total inside the model's 80% range", pct(T.coverage_80), 'should be about 80%')
     + `</div>`;
-  h += `<p class="note">Every match in finished seasons (${A.historical.toLocaleString('en-US')} in ${A.leagues} leagues), each predicted from earlier matches only, against the market's opening price with its margin taken out. Log loss: lower is better; the first two tiles show how much better (green) or worse (red) the model's is than the market's. The current season is kept apart until it ends.</p>`;
+  const sayW = W.diff_model_minus_market_ll < 0 ? 'the model is more accurate than the market. This is where the favourite, underdog and match winner picks come from' : 'the market is more accurate than the model';
+  const sayO = O.diff_model_minus_market_ll > 0 ? 'the market is a little more accurate than the model. The model gets too sure of itself when it disagrees strongly with the line, which is why over picks need a large edge and only low lines are bet' : 'the model is more accurate than the market';
+  h += `<p class="note"><b>How this was tested.</b> We took every match in finished seasons (${A.historical.toLocaleString('en-US')} matches in ${A.leagues} leagues) and asked the model for its prediction using only the matches played before it, exactly as it would have worked live. Then we compared each prediction with what happened, and with the market's opening price (with the bookmaker's margin taken out). The current season is kept apart until it ends.</p>`
+    + `<p class="note"><b>The error score</b> (called log loss) is a penalty for every prediction: small when the model was confident and right, large when it was confident and wrong. Lower is better. Saying 50–50 every time scores 0.693. The first two boxes show how much lower (green: model better) or higher (red: market better) the model's score is than the market's.</p>`
+    + `<p class="note"><b>In short:</b> on <b>who wins</b>, ${sayW}. On <b>total points</b>, ${sayO}. The model's range for the total is honest: the real total lands inside its 80% range about 80% of the time.</p>`;
   const row = (l, v) => `<tr><td>${l}</td>${v.map(x => `<td class="n">${x}</td>`).join('')}</tr>`;
-  h += `<h2>Model, market and a blend of the two</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Model</th><th class="n">Market</th><th class="n">Difference (90% range)</th><th class="n">Blend</th></tr></thead><tbody>`
+  h += `<h2>Model, market and a blend of the two</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Model</th><th class="n">Market</th><th class="n">Model minus market (likely range)</th><th class="n">Blend</th></tr></thead><tbody>`
     + [['Who wins, opening price', A.winner_open], ['Who wins, closing price', A.winner_close], ['Over at the opening line', A.over_open], ['Over at the closing line', A.over_close]].map(([l, x]) =>
         row(l, [x.n.toLocaleString('en-US'), f4(x.model.logloss), f4(x.market.logloss), `<span class="${better(x.diff_model_minus_market_ll)}">${sgn(x.diff_model_minus_market_ll, 4)}</span> (${sgn(x.diff_ci90[0], 4)} to ${sgn(x.diff_ci90[1], 4)})`, f4(x.hybrid.logloss)])).join('')
-    + `</tbody></table></div><p class="note">Log loss of each chance against what happened. The 90% range comes from re-drawing whole match days, so model and market are compared on the same games. The blend mixes the two, with the mix for each season set on the seasons before it.</p>`;
+    + `</tbody></table></div><p class="note">Each number is the error score explained above: lower is better, and a negative difference means the model is better. The likely range: with this many games, the true difference almost surely lies inside it (90% confidence). If the whole range is below zero, the model is better for certain, not by luck. The blend mixes the model's chance and the market's; the mix for each season is chosen using earlier seasons only. When the blend beats both, each one knows something the other does not.</p>`;
   const band = b => b.split('-').map(x => Math.round(parseFloat(x) * 100) + '%').join('–');
   const cal = (rows, name) => `<div class="scroll"><table style="max-width:700px"><thead><tr><th>${name}: model's chance</th><th class="n">Games</th><th class="n">Average chance</th><th class="n">Happened</th></tr></thead><tbody>`
     + rows.map(r => row(band(r.band), [r.n.toLocaleString('en-US'), pct(r.pred), pct(r.obs)])).join('') + '</tbody></table></div>';
-  h += `<h2>Calibration</h2><p class="note">When the model gives a chance, how often it happens (closing price). A well-calibrated model sits close to its own chance in every row.</p>`
+  h += `<h2>Calibration</h2><p class="note">Do the chances mean what they say? Matches are grouped by the chance the model gave. If it said 70%, about 70 in 100 of those should have happened. Compare the last two columns in each row: close together means the chances are honest.</p>`
     + cal(A.winner_close.calibration_model, 'Home team wins') + cal(A.over_close.calibration_model, 'Over at the market line');
-  h += `<p class="note">The win chances are close to what happens. The over chances are not: when the model is far from the market's line it is too sure of itself, which is why the over chance shown is pulled towards the market's and picks need a large edge.</p>`;
+  h += `<p class="note">The win chances are honest: when the model says 75%, it happens about 75% of the time. The over chances are not: when the model strongly disagrees with the market's line it is too sure of itself (at 80–90% it happens only about half the time), which is why over picks need a large edge.</p>`;
   h += `<h2>Total points</h2><div class="scroll"><table style="max-width:800px"><thead><tr><th></th><th class="n">Games</th><th class="n">Average miss</th><th class="n">Typical miss</th><th class="n">Bias</th></tr></thead><tbody>`
     + [['Model line (median)', T['model median']], ['Model average (reference)', T['model mean']], ['Market line, opening', T['market line (open)']], ['Market line, closing', T['market line (close)']]].map(([l, x]) =>
         row(l, [x.n.toLocaleString('en-US'), f2(x.mae), f2(x.rmse), sgn(x.signed, 2)])).join('')
-    + `</tbody></table></div><p class="note">Points between the estimate and the real total. Typical miss is the root mean square; bias is estimate minus actual (positive: too high). The median is the line the total is as likely to finish above as below; the average is shown for reference only.</p>`;
-  h += `<h2>Sets</h2><p>Set score log loss ${f4(S.logloss)}, ranked probability score ${f4(S.rps)}. Five-set matches: the uncorrected model expects ${pct(S.pred_5_sets)}, and ${pct(S.obs_5_sets)} happen, which is why the set chances shown on the site carry a correction.</p>`;
+    + `</tbody></table></div><p class="note">How many points each estimate was away from the real final total. Average miss: the plain average. Typical miss: like the average, but big misses count more. Bias: whether estimates tend to be too high (+) or too low (−). Model line: the total the model thinks is equally likely to finish over or under, the number used everywhere on this site; the model's average is shown for reference only.</p>`;
+  h += `<h2>Sets</h2><p>How well the model predicts the set score (3–0, 3–1, 3–2 either way). Error score ${f4(S.logloss)}; with six possible results a blind guess scores 1.79, and lower is better. A second score that gives part credit when the guess is close (a 3–1 for a 3–0) comes to ${f4(S.rps)}. The raw model expects too many five-set matches, ${pct(S.pred_5_sets)} against the ${pct(S.obs_5_sets)} that happen, which is why the set chances shown on the site carry a correction.</p>`;
   const ALL = [...DATA.leagues, ...((DATA.test || {}).leagues || []), ...((DATA.hcapx || {}).leagues || [])];
   const lgOf = k => ALL.find(l => l.key === k), k_w = l => /women/.test(l.key);
   const name = (key, v) => key === 'league' ? (l => `${l.name.startsWith(l.country) ? "" : l.country + " "}<span class="muted">${l.name}${l.women || k_w(l) ? ' (W)' : ' (M)'}</span>`)(lgOf(v)) : key === 'sex' ? (v === 'W' ? 'Women' : 'Men') : key === 'group' ? v[0].toUpperCase() + v.slice(1) : String(v).replace('-', '–');
   const seg = (key, title) => { const rows = (((A.segments || {})[key]) || []).filter(r => r.n_ml && (key !== 'league' || lgOf(r.league))).sort((a, b) => key === 'season' ? String(b[key]).localeCompare(String(a[key])) : b.n - a.n);
-    return `<h2>${title}</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Total miss</th><th class="n">Who wins: model</th><th class="n">market</th><th class="n">Over: model</th><th class="n">market</th></tr></thead><tbody>`
+    return `<h2>${title}</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Games</th><th class="n">Total points miss</th><th class="n">Who wins: model</th><th class="n">market</th><th class="n">Over: model</th><th class="n">market</th></tr></thead><tbody>`
       + rows.map(r => row(name(key, r[key]), [r.n.toLocaleString('en-US'), f2(r.mae_med), `<span class="${r.ll_ml_model < r.ll_ml_market ? 'pos' : ''}">${f4(r.ll_ml_model)}</span>`, f4(r.ll_ml_market),
           `<span class="${r.ll_ou_model < r.ll_ou_market ? 'pos' : ''}">${f4(r.ll_ou_model)}</span>`, f4(r.ll_ou_market)])).join('')
       + '</tbody></table></div>'; };
-  h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + seg('league', 'By league') + '<p class="note">Log loss at the closing price; green where the model beats the market. By league lists the leagues on this page; the model was checked on others too.</p>';
+  h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + seg('league', 'By league') + '<p class="note">Total points miss: the average points away from the real total. The other columns are the error score at the closing price (lower is better); green where the model beats the market. By league lists the leagues on this page; the model was checked on others too.</p>';
   return h;
 }
 const RENDER = {home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, backtest: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy};
