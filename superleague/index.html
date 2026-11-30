@@ -925,7 +925,7 @@ function renderRefs(){
   if (!R) return '<p class="empty">Referee data is not available.</p>';
   const all = refGameList(), T = all ? refTables(all) : R;
   const sec = [['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
-  let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); ratings and comments are from diaititis.gr's referee reports. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown, so a sending-off for a second yellow is 3 cards (both yellows and the red), as the bookmaker settles them; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
+  let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); comments are from diaititis.gr's referee reports; diaititis.gr gives no number, so the ratings are set from what each report says. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown, so a sending-off for a second yellow is 3 cards (both yellows and the red), as the bookmaker settles them; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
     <div class="jump">${sec.map(([id, t]) => `<button class="chip" data-jump="${id}">${t}</button>`).join('')}</div>`;
 
   h += `<h2 id="rf-cards">Cards per game by referee</h2><div class="scroll"><table class="mk sortable" style="max-width:620px"><thead><tr><th>Referee</th><th class="n">Games</th><th class="n">Cards</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody>`;
@@ -965,7 +965,7 @@ function renderRefs(){
   T.small.forEach(r => h += sm(r, r[1] < 5 ? 'few' : '')); h += sm(T.small_avg, 'sum');
   h += `</tbody></table></div><p class="muted" style="font-size:15.5px;margin:6px 0 0">${T.live ? 'Referees with fewer than 5 games are in grey: too few to read much into.' : `The average row covers all ${T.small_avg[1]} games, including the referees with fewer than 5 games, who aren't in the snapshot.`}</p>`;
 
-  h += `<h2 id="rf-report">Referee reports 2026–27</h2><p class="note">Each game's referee, rated out of 10 by diaititis.gr, with a short summary. <b>Favoured</b> names the team that the key mistakes went for, where there was one.</p>
+  h += `<h2 id="rf-report">Referee reports 2026–27</h2><p class="note">Each game's referee, rated out of 10 from diaititis.gr's review of the game (the review itself gives no number), with a short summary. Where diaititis.gr has no review yet, the rating draws on other referee analysts' comments. <b>Favoured</b> names the team that the key mistakes went for, where there was one.</p>
     <div class="scroll"><table class="mk rp sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th class="n">Score</th><th>Referee</th><th class="n">Rating</th><th>Favoured</th><th data-nosort>Comment</th></tr></thead><tbody>`;
   for (const r of R.report) h += `<tr><td class="muted">${ddmm(r[0])}</td><td>${r[1].replace(' - ', ' – ')}</td><td class="n">${r[2].replace('-', '–')}</td><td>${refLink(r[3])}</td><td class="n">${rate(r[4])}</td><td>${r[5] ?? '<span class="muted">–</span>'}</td><td class="cm">${r[6]}</td></tr>`;
   h += '</tbody></table></div>';
@@ -985,7 +985,7 @@ function renderRefs(){
     for (const r of rt) t += `<tr><td>${refLink(r.ref)}</td><td class="n">${r.n}</td><td class="n">${rate(r.avg)}</td><td class="n">${r.best.toFixed(1)}</td><td class="n">${r.worst.toFixed(1)}</td></tr>`;
     return t + '</tbody></table></div>';
   };
-  h += rtab('Greek referee ratings 2026–27', 'rf-rating', 'Average diaititis.gr rating per Greek referee this season, worked out from the reports above. The top row averages every game a Greek referee rated.', false);
+  h += rtab('Greek referee ratings 2026–27', 'rf-rating', 'Average rating per Greek referee this season, worked out from the reports above. The top row averages every game a Greek referee rated.', false);
   h += rtab('Foreign referee ratings 2026–27', 'rf-rating-f', 'The same for referees brought in from abroad, kept apart from the Greek ones. The top row averages every game a foreign referee rated.', true);
   return h;
 }
