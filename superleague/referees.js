@@ -90,9 +90,16 @@ window.SLREF = {
   ],
   "small_avg": ["Average", 245, 2.86, 3.36, 6.22, 45.9, 54.1],
   // referees from abroad: shown in the report, left out of the rating table
-  "foreign": ["Hernández", "Colombo", "Zwayer", "Jablonski", "Martínez"],
+  "foreign": ["Hernández", "Colombo", "Zwayer", "Jablonski", "Martínez", "Peljto"],
   // 2026-27 match reports, newest first: [date, match, score, referee, rating (null: no report), favoured, comment]
   "report": [
+    ["2026-11-29", "AEK - PAOK", "3-2", "Peljto", 8.4, null, "No serious error in a big game, by the account of former referee Eleni Lampadariou: rightly no penalty for Giannoulis's minimal contact on Koita, rightly nothing on Banza, backed by VAR. One wrong foul call on Koita, which was replayed on the stadium screens."],
+    ["2026-11-29", "Aris - Olympiakos", "0-2", "Tsakalidis (UEFA B)", 8.6, null, "Went unnoticed in Thessaloniki, and the Italian VAR team had nothing to do."],
+    ["2026-11-29", "Atromitos - Panathinaikos", "0-4", "Tsetsilas", 7.9, null, "Set right by VAR (Polychronis), who had him take back a penalty he had given for a hold; a later handball penalty stood. Some, Lampadariou among them, felt the hold was not a clear error for VAR to step in."],
+    ["2026-11-29", "OFI - Levadiakos", "1-0", "Vergetis (UEFA B)", 8.5, null, "Handed out his cards and did his job well in Crete."],
+    ["2026-11-28", "Iraklis - Panaitolikos", "3-0", "Katikos", 8.5, null, "Picked up points and left the referees' committee pleased with his game at the Kaftanzoglio."],
+    ["2026-11-28", "Volos - Asteras", "0-0", "Zampalas", 8.5, null, "Like Katikos, a performance that pleased the referees' committee."],
+    ["2026-11-28", "Kifisia - Kalamata", "2-2", "Gioumatzidis", 8.0, null, "Missed a penalty, which VAR corrected; the rest of his game went well."],
     ["2026-11-23", "Asteras - Aris", "0-1", "Tsetsilas", 8.5, null, "Steady and convincing in Tripoli; his form has no ups and downs, and he has earned the confidence to get the games he handles well. Assistants Mousiadis and Oikonomou, VAR Matsoukas."],
     ["2026-11-22", "Olympiakos - Iraklis", "6-2", "Tsimenteridis", 7.8, null, "Saved by VAR (Vergetis): a penalty he gave was taken back after review, and VAR also stepped in on a handball penalty and on a penalty that had to be retaken."],
     ["2026-11-22", "PAOK - Kifisia", "4-0", "Tzilos", 7.8, null, "Missed a red card and the penalty for a hold on Zivkovic; VAR (Polychronis) had to give both."],
