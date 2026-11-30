@@ -79,6 +79,29 @@ def build_rows(matches, market):
     return rows
 
 
+STOP_MIN = 50   # a league's current season needs this many played games before its referees can be marked as stopped
+STOPPED = {}    # referee id -> date of the last league game
+STOP_CSS = ('<style>.stop{border:1px solid var(--an-rule);border-radius:999px;color:var(--an-muted);font:500 12px var(--an-mono);'
+            'padding:1px 7px;margin-left:.35em;white-space:nowrap;vertical-align:1px}</style>')
+
+
+def find_stopped(matches, rows):
+    """Referees with no league game in the current season (user, 30 Nov 2026: "If any refs have stopped, please mention
+    it"). Rule fixed before the data was read: no game in the current season in any of the four leagues, no appointment
+    on record, and every league the referee worked in has STOP_MIN+ played games this season, so a new season's first
+    weeks mark nobody."""
+    cur = max(r["season"] for r in rows)
+    played = Counter(r["lg"] for r in rows if r["season"] == cur)
+    booked = {b.main_ref(m)["id"] for m in matches if m.get("status") in ("Fixture", "Playing") and b.main_ref(m)}
+    by_ref = defaultdict(list)
+    for r in rows:
+        by_ref[r["ref_id"]].append(r)
+    for rid, rs in by_ref.items():
+        if rid in booked or any(r["season"] == cur for r in rs) or any(played[r["lg"]] < STOP_MIN for r in rs):
+            continue
+        STOPPED[rid] = max(r["date"] for r in rs)
+
+
 REF_SLUG, TEAM_SLUG, MATCH_SLUG = {}, {}, {}
 
 
@@ -132,6 +155,8 @@ def data_js(rows):
         "months": MONTHS, "seasonMonths": SEASON_MONTHS, "url": URL,
         "refs": [n for _, n in refs], "teams": [n for _, (n, _) in tl],
         "refSlugs": [REF_SLUG.get(i, "") for i, _ in refs], "teamSlugs": [TEAM_SLUG.get(i, "") for i, _ in tl],
+        # referees with no league game this season: [referee, date of the last game]
+        "stopped": [[ri[i], STOPPED[i]] for i, _ in refs if i in STOPPED],
         # league, season, referee, home cards, away cards, 1st half, 2nd half, yellows, reds, fouls (both, or null),
         # quarter-hours, band, home side favourite (1/0/null), month, home club, away club, date, score,
         # cards by reason, home yellows, away yellows, home reds, away reds, home fouls, away fouls, match page slug
@@ -192,6 +217,9 @@ const pick = () => D.m.filter(r => (lg === 'all' || r[0] === +lg) && (season ===
 const base = {}; { const a = {}; D.m.forEach(r => { const k = r[0] + r[1]; (a[k] = a[k] || [0, 0]); a[k][0] += r[3] + r[4]; a[k][1]++; }); for (const k in a) base[k] = a[k][0] / a[k][1]; }
 const rl = i => D.refSlugs[i] ? `<a href="${D.url}referees/${D.refSlugs[i]}/">${esc(D.refs[i])}</a>` : esc(D.refs[i]);
 const tl = i => D.teamSlugs[i] ? `<a href="${D.url}teams/${D.teamSlugs[i]}/">${esc(D.teams[i])}</a>` : esc(D.teams[i]);
+const STOP = new Map((D.stopped || []).map(([i, d]) => [i, d]));
+const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+const stopTag = i => STOP.has(i) ? ` <span class="stop" title="No league game this season. Last league game: ${day(STOP.get(i))}">Stopped</span>` : '';
 const sel = () => `${lg === 'all' ? 'all four leagues' : D.leagues[+lg]} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')}`;
 function agg(rs) {
   const n = rs.length; if (!n) return null;
@@ -241,9 +269,11 @@ function rankings(rs) {
     return {i: +i, lgs: Object.keys(c).sort((p, q) => c[q] - c[p]).map(k => D.leagues[k]).join(', '), ...agg(xs)}; })
     .filter(x => x.n >= minN && (!qq || fold(D.refs[x.i]).includes(qq)));
   list.sort((x, y) => sortKey === 'name' ? sortDir * D.refs[x.i].localeCompare(D.refs[y.i]) : sortDir * ((x[sortKey] ?? -1) - (y[sortKey] ?? -1)));
-  $('#rank tbody').innerHTML = list.map(x => `<tr><td>${rl(x.i)} <span class="ctry">${x.lgs}</span></td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${pc(x.o45)}</td></tr>`).join('') ||
+  $('#rank tbody').innerHTML = list.map(x => `<tr><td>${rl(x.i)}${stopTag(x.i)} <span class="ctry">${x.lgs}</span></td><td class="n">${x.n}</td><td class="n">${f1(x.avg)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f2(x.rc)}</td><td class="n">${f1(x.hp)}</td><td class="n">${f1(x.ap)}</td><td class="n">${f1(x.p1)}</td><td class="n">${f1(x.p2)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${pc(x.o45)}</td></tr>`).join('') ||
     `<tr><td colspan="11" class="muted">${qq ? 'No referee matches that search in this selection.' : 'No referee has that many games in this selection.'}</td></tr>`;
-  $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${sel()}`;
+  const ns = list.filter(x => STOP.has(x.i)).length;
+  $('#rank-note').textContent = `${list.length} referee${list.length === 1 ? '' : 's'} with ${minN}+ game${minN === 1 ? '' : 's'} · ${sel()}` +
+    (ns ? ` · ${ns} marked Stopped: no league game this season` : '');
   document.querySelectorAll('#rank th.sort').forEach(th => th.dataset.k === sortKey ? th.setAttribute('aria-sort', sortDir < 0 ? 'descending' : 'ascending') : th.removeAttribute('aria-sort'));
 }
 
@@ -383,7 +413,7 @@ def overview(matches, rows, seasons, updated):
 <div class="panel" style="margin-top:14px"><h3>Season by season</h3><div class="scroll"><table id="trend"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th></tr></thead><tbody></tbody></table></div></div></section>
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
-<h3>Which games</h3><p>Every league game of the Premier League, LaLiga, Serie A and Bundesliga since {first}: the regular season only, without play-offs or cup games. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards. Games not played out are left out. The domestic leagues are kept apart from the UEFA games: no average on these pages mixes the two.</p>
+<h3>Which games</h3><p>Every league game of the Premier League, LaLiga, Serie A and Bundesliga since {first}: the regular season only, without play-offs or cup games. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards. Games not played out are left out. A referee is marked <b>Stopped</b> when they have no game in any of the four leagues this season and no appointment, once each league they worked in has played at least {STOP_MIN} games this season; their past games still count everywhere. The domestic leagues are kept apart from the UEFA games: no average on these pages mixes the two.</p>
 <h3>How cards are counted</h3><p>Exactly as for the UEFA games: a yellow card counts 1 and a red card 2, a second yellow only as its red, so one player adds at most 3. Only players on the pitch count, not managers or staff, not substitutes who never come on and not players already substituted off. Only the 90 minutes and stoppage time count, plus the half-time break; cards after the full-time whistle do not. The same automatic tests and the same card-by-card record apply. <a href="{b.URL}#method">The full counting rules →</a></p>
 <details><summary>Technical detail: a second count</summary><p>A second, independent source of each game's yellow and red cards agrees with the match data's own card events on 96% of team-sides. The differences go both ways and are mostly a single yellow card.</p></details>
 <h3>Comparing</h3><p>Leagues differ in how many cards their referees show, and each league changes from season to season, so v average compares a group of games with the average game of the same league and season. Each referee page sets the referee's cards per game against the average game of the same leagues and seasons, weighted by the referee's games there; the <b>Referee Card Index</b> is 100 × the referee's cards per game ÷ that average, read as on the UEFA profiles, with the same 90% range and sample labels. It allows for league and season only, not for the teams or how evenly matched the games were. A referee who also works in Europe has an In Europe block with the UEFA figures against the UEFA average, and the UEFA profile a domestic-league block: the two are never added together.</p>
@@ -403,7 +433,7 @@ def rankings(rows, seasons, updated):
 <p class="lede">Every referee's card and foul record in the Premier League, LaLiga, Serie A and Bundesliga, for any league and season.</p></section>
 {pills(seasons)}
 <section class="section" id="rankings"><div class="section-head"><h2>All referees</h2><div class="controls" style="margin:0"><input id="q" type="search" placeholder="Search a referee" aria-label="Search referees"><label class="small muted">Min. games <input id="minn" type="number" min="1" value="10" style="width:76px"></label></div></div>
-<p class="desc">Cards per game count a yellow as 1 and a red as 2. Click a heading to sort. One referee's average is noisy: two referees a few tenths of a card apart are not meaningfully different. Next to each name: the league or leagues the referee worked in.</p>
+<p class="desc">Cards per game count a yellow as 1 and a red as 2. Click a heading to sort. One referee's average is noisy: two referees a few tenths of a card apart are not meaningfully different. Next to each name: the league or leagues the referee worked in. <span class="stop">Stopped</span> marks a referee with no league game this season.</p>{STOP_CSS}
 <div class="scroll"><table id="rank"><thead><tr><th class="sort" data-k="name">Referee</th><th class="n sort" data-k="n">Games</th><th class="n sort" data-k="avg">Cards/g</th><th class="n sort" data-k="yc">YC/g</th><th class="n sort" data-k="rc">RC/g</th><th class="n sort" data-k="hp" title="Home side's cards per game">Home</th><th class="n sort" data-k="ap" title="Away side's cards per game">Away</th><th class="n sort" data-k="p1" title="Cards per game in the first half">1st half</th><th class="n sort" data-k="p2" title="Cards per game in the second half">2nd half</th><th class="n sort" data-k="fouls">Fouls/g</th><th class="n sort" data-k="o45">Over 4.5</th></tr></thead><tbody></tbody></table></div>
 <p class="note" id="rank-note"></p></section>"""
     return page("rankings", "rankings", "Referees Rankings – Premier League, LaLiga, Serie A, Bundesliga", "Referees Rankings",
@@ -635,9 +665,14 @@ def ref_profiles(rows, matches, base, updated, eu):
         med_first = first[len(first) // 2] if first else None
         hist = "".join(game_row(r) for r in sorted(rs, key=lambda r: r["date"], reverse=True))
         rng = f" A 90% range for the true average: {b.f1(lo)}–{b.f1(hi)} cards." if se else ""
+        stop_html = ""
+        if rid in STOPPED:
+            last = datetime.strptime(STOPPED[rid], "%Y-%m-%d").strftime("%d %b %Y").lstrip("0")
+            stop_html = (f'{STOP_CSS}<div class="panel" style="margin-top:18px"><p class="eyebrow">Status</p><h3>Stopped</h3>'
+                         f'<p class="muted" style="margin:0">No league game this season. Last league game: {last}.</p></div>')
         body = f"""<section class="intro"><p class="eyebrow">Referee profile · Domestic leagues · Updated {updated}</p><h2>{esc(name)}</h2>
 <p class="lede">{esc(name)}'s card and foul record in the {lg_names} since {since.replace("-", "–")}: {s["n"]} game{"s" if s["n"] != 1 else ""}.</p></section>
-{nxt_html}
+{nxt_html}{stop_html}
 <section class="section"><div class="metric-grid m5">
 <div class="metric"><span class="eyebrow">Cards per game</span><strong>{b.f1(s["avg"])}</strong><small>league average {b.f1(s["exp"])}</small></div>
 <div class="metric"><span class="eyebrow">Referee Card Index</span><strong>{"–" if idx is None else idx}</strong><small>100 = league average{f" · 90% range {idx_rng}" if idx_rng else ""}</small></div>
@@ -833,6 +868,7 @@ def main():
     seasons = sorted({r["season"] for r in rows})
     updated = datetime.now(timezone.utc).strftime("%d %b %Y").lstrip("0")
     assign_slugs(matches, rows)
+    find_stopped(matches, rows)
     data_js(rows)
     base = baselines(rows)
     eu = europe_data()
