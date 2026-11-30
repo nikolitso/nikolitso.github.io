@@ -339,8 +339,10 @@ function contextHtml(g){
   if (!rows.length) return '';
   return `<div class="ctx"><h4>Context</h4>${rows.join('')}</div>`;
 }
+// Started, or Postponed when the fixture list marks the game postponed or cancelled (30 Nov 2026)
+const badge = g => g.postponed ? ' <span class="live" style="background:var(--muted)">Postponed</span>' : g.started ? ' <span class="live">Started</span>' : '';
 function matchCard(g){
-  const r = g.result, t = g.kickoff.slice(11) + (g.started ? ' <span class="live">Started</span>' : '');
+  const r = g.result, t = g.kickoff.slice(11) + badge(g);
   const rows = ORDER.map(s => {
     const x = g.stats[s];
     return `<tr><td>${L[s]}</td><td class="n">${f(x.home, s)}</td><td class="n">${f(x.away, s)}</td>`+
@@ -407,7 +409,7 @@ function renderProjections(){
   for (const g of fixtures){
     const x = g.stats[s];
     const rf = (s === 'cards' || s === 'fouls') && g.ref && !g.ref.pending ? ` <span class="muted" style="font-size:14px">· ${g.ref.name}${g.ref.games ? ' ' + mult(g.ref[s]) : ''}</span>` : '';
-    h += `<tr><td class="muted">${dayName(g.kickoff)} ${g.kickoff.slice(11)}${g.started ? ' <span class="live">Started</span>' : ''}</td><td>${g.home} – ${g.away}${rf}${tenureLine(g)}</td><td class="n">${f(x.home,s)}</td><td class="n">${f(x.away,s)}</td><td class="n tot">${f(x.total,s)}</td><td class="ln">${linesHtml(x.lines)}</td></tr>`;
+    h += `<tr><td class="muted">${dayName(g.kickoff)} ${g.kickoff.slice(11)}${badge(g)}</td><td>${g.home} – ${g.away}${rf}${tenureLine(g)}</td><td class="n">${f(x.home,s)}</td><td class="n">${f(x.away,s)}</td><td class="n tot">${f(x.total,s)}</td><td class="ln">${linesHtml(x.lines)}</td></tr>`;
   }
   return h + '</tbody></table></div>';
 }
