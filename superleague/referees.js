@@ -93,7 +93,7 @@ window.SLREF = {
   "foreign": ["Hernández", "Colombo", "Zwayer", "Jablonski", "Martínez", "Peljto"],
   // 2026-27 match reports, newest first: [date, match, score, referee, rating (null: no report), favoured, comment]
   "report": [
-    ["2026-11-29", "AEK - PAOK", "3-2", "Peljto", 8.4, null, "No serious error in a big game, by the account of former referee Eleni Lampadariou: rightly no penalty for Giannoulis's minimal contact on Koita, rightly nothing on Banza, backed by VAR. One wrong foul call on Koita, which was replayed on the stadium screens."],
+    ["2026-11-29", "AEK - PAOK", "3-2", "Peljto", 8.6, null, "Very good refereeing by diaititis.gr's account. PAOK complained about a foul on Zafeiri before the 1-0, and AEK face a disciplinary hearing for replaying the Koita-Zafeiri incident on the stadium screens, which is not allowed."],
     ["2026-11-29", "Aris - Olympiakos", "0-2", "Tsakalidis (UEFA B)", 8.6, null, "Went unnoticed in Thessaloniki, and the Italian VAR team had nothing to do."],
     ["2026-11-29", "Atromitos - Panathinaikos", "0-4", "Tsetsilas", 7.9, null, "Set right by VAR (Polychronis), who had him take back a penalty he had given for a hold; a later handball penalty stood. Some, Lampadariou among them, felt the hold was not a clear error for VAR to step in."],
     ["2026-11-29", "OFI - Levadiakos", "1-0", "Vergetis (UEFA B)", 8.5, null, "Handed out his cards and did his job well in Crete."],
