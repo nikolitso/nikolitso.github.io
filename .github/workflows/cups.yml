@@ -1,8 +1,8 @@
-name: Site · Italian Cup
+name: Site · Cups
 
-# /football/italian-cup/: Coppa Italia goals and cards, last two seasons plus the current one. Each finished game
-# is read once from its match summary, then the page data is rebuilt. Scripts and data in
-# nikolitso/BettingSignal (italian-cup/). Twice a day; a run with no new game publishes nothing.
+# /football/cups/: Coppa Italia, DFB-Pokal and Copa del Rey goals and cards, last two seasons plus the current one.
+# Each finished game is read once from its match summary, then the page data is rebuilt. Scripts and data in
+# nikolitso/BettingSignal (cups/). Twice a day; a run with no new game publishes nothing.
 on:
   schedule:
     - cron: "15 8 * * *"    # 10:15 Athens in winter (11:15 in summer)
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: italian-cup
+  group: cups
   cancel-in-progress: false
 
 jobs:
@@ -23,10 +23,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/pipeline
         with:
-          dir: italian-cup
-          requirements: -r _bs/italian-cup/requirements.txt
+          dir: cups
+          requirements: -r _bs/cups/requirements.txt
           browser: "true"
           run: python -u update.py --no-push
-          pages: football/italian-cup
-          label: Italian Cup
+          pages: football/cups
+          label: Cups
           token: ${{ secrets.SITES_TOKEN }}
