@@ -1,0 +1,32 @@
+name: Site · Italian Cup
+
+# /football/italian-cup/: Coppa Italia goals and cards, last two seasons plus the current one. Each finished game
+# is read once from its match summary, then the page data is rebuilt. Scripts and data in
+# nikolitso/BettingSignal (italian-cup/). Twice a day; a run with no new game publishes nothing.
+on:
+  schedule:
+    - cron: "15 8 * * *"    # 10:15 Athens in winter (11:15 in summer)
+    - cron: "0 22 * * *"    # 00:00 Athens in winter (01:00 in summer)
+  workflow_dispatch:         # Run workflow button: Actions tab, or the GitHub mobile app
+
+permissions:
+  contents: write
+
+concurrency:
+  group: italian-cup
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/pipeline
+        with:
+          dir: italian-cup
+          requirements: -r _bs/italian-cup/requirements.txt
+          browser: "true"
+          run: python -u update.py --no-push
+          pages: football/italian-cup
+          label: Italian Cup
+          token: ${{ secrets.SITES_TOKEN }}
