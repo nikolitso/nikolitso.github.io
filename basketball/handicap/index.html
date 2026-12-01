@@ -249,7 +249,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 </section>
 </main>
 
-<script src="live.js?v=202612012316"></script>
+<script src="live.js?v=202612012343"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -314,7 +314,7 @@ function renderMethod(){
   const E = LIVE.example, P = LIVE.params, sdG = LIVE.sd['greece-basket-league'], sdC = LIVE.sd['cyprus-division-a'];
   return `<div class="doc">
 <h3><span class="num">1</span>A projected margin for every game</h3>
-<p>Each team gets one number, its <b>strength</b>: how many points better or worse than its league's average team it is. It comes from this season's games only, because rosters change from year to year, with recent games counting more (half-life ${P.half_life} days) and pulled toward 0 while a team has few games. Each league also has a <b>home edge</b>: the average home margin, this season and earlier ones. Overtime counts, as the market settles the handicap. The Teams tab lists every team's strength.</p>
+<p>Each team gets one number, its <b>strength</b>: how many points better or worse than its league's average team it is. It comes from this season's games, with recent games counting more (half-life ${P.half_life} days). While a team has few games, its number is pulled toward ${Math.round(P.prior_rho * 100)}% of its strength at the end of last season, since rosters change but good teams tend to stay good; a team new to the league starts ${Math.abs(P.prior_new)} points below average. The pull fades as this season's games come in. Tested on earlier seasons, this start cut the early-season miss by about a point a game and left later games unchanged. Each league also has a <b>home edge</b>: the average home margin, this season and earlier ones. Overtime counts, as the market settles the handicap. The Teams tab lists every team's strength.</p>
 <div class="calc">projected home margin = home edge + home strength − away strength</div>
 ${E ? `<p>Example: ${esc(E.home)} v ${esc(E.away)} (${dayName(E.date)}): the model had the home side by ${sgn(E.mu)}, a handicap of ${hc(E.mu)}; the market opened at ${hc(E.open)} and closed at ${hc(E.line)}. Final score ${E.hp}–${E.ap}.</p>` : ''}
 <h3><span class="num">2</span>The market's view, absences and fatigue</h3>
@@ -332,7 +332,7 @@ ${E ? `<p>Example: ${esc(E.home)} v ${esc(E.away)} (${dayName(E.date)}): the mod
 <h3><span class="num">7</span>Match by match</h3>
 <p>Click any match for its full calculation: the home edge, each team's games behind its strength, the projected margin, the line and the chance. The page shows estimates only: no picks and no betting record. <b>Played this season</b> keeps every game's estimate as it stood before tip-off, worked out from the games before that day, with the result and whether the model's side covered at the opening and the closing handicap. The model sees news through the absences step only (missed last game, or club news added by hand); anything else counts once it shows up in results or the lines.</p>
 <h3><span class="num">8</span>Data</h3>
-<p>Results and handicaps for the two leagues of the <a class="gm" href="/basketball/">basketball projections</a>, the Greek Basket League and Cyprus Division A. The model's settings were fitted once on 2021–22 results of 43 leagues, since two leagues alone give too few games to set them. The page refreshes every hour or so.</p>
+<p>Results and handicaps for the two leagues of the <a class="gm" href="/basketball/">basketball projections</a>, the Greek Basket League and Cyprus Division A. The model's settings were fitted once on 2021–22 results of 43 leagues, since two leagues alone give too few games to set them; the pull toward last season's strength was chosen on the Greek and Cypriot seasons before each season it was tested on. The page refreshes every hour or so.</p>
 </div>`;
 }
 
