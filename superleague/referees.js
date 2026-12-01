@@ -178,6 +178,12 @@ window.SLREF = {
   ],
   // referees' committee rulings shown to the referees at the 9-10 Nov 2026 seminar (clips by Paolo Valeri, committee chief Lannoy), newest game first:
   // [date, match, score, referee, ruling, team the error went for or null, comment]
+  // games where a mistake changed the points: [date, match, score, score without it, helped, hurt, points gained, points lost, how]
+  "swing": [
+    ["2026-11-08", "AEK - Levadiakos", "2-1", "1-1", "AEK", "Levadiakos", 2, 1, "The wrong handball penalty gave AEK the 1-1 (Jovic); without it Varga's goal only levels the game."],
+    ["2026-10-18", "Kifisia - Aris", "1-2", "1-1", "Aris", "Kifisia", 2, 1, "Brouma's penalty was saved, then retaken on VAR's wrong call and scored for the 0-1."],
+    ["2026-09-20", "Volos - AEK", "1-2", "2-2", "AEK", "Volos", 2, 1, "The penalty Volos should have had for the foul on Lambrou, counted as scored."]
+  ],
   "committee": [
     ["2026-11-08", "AEK - Levadiakos", "2-1", "Moschou (UEFA B)", "The penalty for AEK, given after a VAR review (Koumparakis), was wrong: no handball offence by the Levadiakos player.", "AEK", "Lannoy was told of the errors at the AEK stadium, and the committee chose this game for clips at the seminar. Moschou needed three on-field reviews; the Levadiakos player touched the ball with the arms he was propping himself up on, just after a foul by Marin, who was later sent off via VAR."],
     ["2026-11-08", "Iraklis - Panathinaikos", "1-2", "Evangelou", "Antino (Panathinaikos) should have had a second yellow card, and been sent off, in the 73rd minute.", "Panathinaikos", "Iraklis wanted a red, saying Antino caught one of their players in the head. Panathinaikos took him off soon after, but the change had been planned (he had played 85 minutes in Europe on Thursday), not made to protect him. No TV angle clearly shows the contact. Panathinaikos' late penalty, for an Iraklis handball Evangelou could not see from his position, was rightly given via VAR."],
