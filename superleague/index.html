@@ -225,7 +225,7 @@ th{font-size:14px}
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
 <script src="data.js?v=bb322b10"></script>
-<script src="referees.js?v=18eaa946"></script>
+<script src="referees.js?v=e6726a35"></script>
 <script src="referee-games.js?v=b668bbe4" onerror="window.SLREFGAMES=null"></script>
 <script>
 const D = window.SL, $ = id => document.getElementById(id);
@@ -924,7 +924,7 @@ function renderRefs(){
   const R = window.SLREF;
   if (!R) return '<p class="empty">Referee data is not available.</p>';
   const all = refGameList(), T = all ? refTables(all) : R;
-  const sec = [['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
+  const sec = [['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-pts', 'Points from mistakes'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
   let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); comments are from diaititis.gr's referee reports; diaititis.gr gives no number, so the ratings are set from what each report says. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown, so a sending-off for a second yellow is 3 cards (both yellows and the red), as the bookmaker settles them; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
     <div class="jump">${sec.map(([id, t]) => `<button class="chip" data-jump="${id}">${t}</button>`).join('')}</div>`;
 
@@ -974,6 +974,28 @@ function renderRefs(){
     h += `<h2 id="rf-ked">Referees' committee rulings 2026–27</h2><p class="note">Calls the referees' committee (chief Stéphane Lannoy) later ruled wrong, shown to the referees by its VAR expert Paolo Valeri at their 9–10 November seminar. <b>Went for</b> names the team the error helped; the comments add what came out around each case.</p>
     <div class="scroll"><table class="mk rp kd sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th class="n">Score</th><th>Referee</th><th>Went for</th><th data-nosort>Ruling</th><th data-nosort>Comment</th></tr></thead><tbody>`;
     for (const r of R.committee) h += `<tr><td class="muted">${ddmm(r[0])}</td><td>${r[1].replace(' - ', ' – ')}</td><td class="n">${r[2].replace('-', '–')}</td><td>${refLink(r[3])}</td><td>${r[5] ?? '<span class="muted">–</span>'}</td><td class="cm">${r[4]}</td><td class="cm">${r[6] ?? ''}</td></tr>`;
+    h += '</tbody></table></div>';
+  }
+
+  if (R.swing) {
+    // every game with a favoured side counts once, from the reports and the committee rulings
+    const seen = new Set(), tm = {}, row = t => tm[t] ||= {t, f: 0, a: 0, g: 0, l: 0};
+    for (const r of [...R.report, ...(R.committee || [])]) {
+      const k = r[0] + r[1];
+      if (!r[5] || seen.has(k)) continue;
+      seen.add(k);
+      const [hm, aw] = r[1].split(' - '), other = r[5] === hm ? aw : hm;
+      row(r[5]).f++; row(other).a++;
+    }
+    for (const s of R.swing) { row(s[4]).g += s[6]; row(s[5]).l += s[7]; }
+    const list = Object.values(tm).sort((x, y) => (y.g - y.l) - (x.g - x.l) || y.f - x.f || x.a - y.a || x.t.localeCompare(y.t));
+    const sg = v => v > 0 ? `<span class="w">+${v}</span>` : v < 0 ? `<span class="l">−${-v}</span>` : '<span class="muted">0</span>';
+    h += `<h2 id="rf-pts">Points won and lost from referee mistakes</h2><p class="note">Every game where the referee reports or the referees' committee name a team that the mistakes went for, counted once per game. <b>Mistakes for</b> and <b>against</b> count those games. Points change only when a mistake decided a goal (a penalty or a goal wrongly given, or a penalty wrongly refused, counted as scored) and the result would have been different without it. Wrong cards count as mistakes but not as points, since their effect on the score can't be measured.</p>
+    <div class="scroll"><table class="mk sortable" style="max-width:620px"><thead><tr><th>Team</th><th class="n">Mistakes for</th><th class="n">Mistakes against</th><th class="n">Points won</th><th class="n">Points lost</th><th class="n">Net</th></tr></thead><tbody>`;
+    for (const r of list) h += `<tr><td>${r.t}</td><td class="n">${r.f}</td><td class="n">${r.a}</td><td class="n">${r.g ? `<span class="w">+${r.g}</span>` : '<span class="muted">0</span>'}</td><td class="n">${r.l ? `<span class="l">−${r.l}</span>` : '<span class="muted">0</span>'}</td><td class="n tot">${sg(r.g - r.l)}</td></tr>`;
+    h += `</tbody></table></div><p class="note" style="margin-top:14px"><b>Games where a mistake changed the result</b></p>
+    <div class="scroll"><table class="mk rp"><thead><tr><th>Date</th><th>Match</th><th class="n">Score</th><th class="n">Without it</th><th>Helped</th><th data-nosort>How</th></tr></thead><tbody>`;
+    for (const s of R.swing) h += `<tr><td class="muted">${ddmm(s[0])}</td><td>${s[1].replace(' - ', ' – ')}</td><td class="n">${s[2].replace('-', '–')}</td><td class="n">${s[3].replace('-', '–')}</td><td>${s[4]} <span class="muted">(+${s[6]}, ${s[5]} −${s[7]})</span></td><td class="cm">${s[8].replace(/(\d)-(\d)/g, '$1–$2')}</td></tr>`;
     h += '</tbody></table></div>';
   }
 
