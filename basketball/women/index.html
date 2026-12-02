@@ -270,6 +270,8 @@ const lgFull = l => !l ? '' : l.country === 'Europe' ? l.name : `${l.country} <s
 const H1XL = DATA.h1x || [];   // first-half-only leagues (22 Nov 2026, user: the strong four from the 1H league scan): on the 1H tabs only
 H1XL.forEach(l => { if (!LG[l.key]) LG[l.key] = l; });
 const isH1X = k => H1XL.some(l => l.key === k);
+const NMAIN = () => `${LIVE.leagues.length} main leagues`, NALL = () => `All ${LIVE.leagues.length + H1XL.length} leagues`;   // row labels from the data (2 Dec 2026: were hardcoded 6 / 4 / 10)
+const MAINNOTE = () => `<b>Main leagues</b>: ${LIVE.leagues.map(k => lgShort(k)).join(', ')}, the leagues also on the full-game tabs. <b>Added leagues</b>: ${H1XL.map(l => l.short).join(', ')}, first halves only.`;
 const H1LGS = () => H1XL.length ? ` and the ${H1XL.length} added leagues (${H1XL.map(l => l.short).join(', ')})` : '';
 const lgShort = k => (LG[k] || OLDLG[k] || {short: k}).short;
 const wl = b => b.ret > 0 ? 'w' : b.ret < 0 ? 'l' : '';   // settled winners green, losers red
@@ -465,15 +467,15 @@ function h1Books(mode){
   const cells = x => { const t = norm(x); return t ? `<td class="n">${t.n.toLocaleString('en')}</td><td class="n">${f1(t.hl)}</td><td class="n">${f1(t.h1)}</td><td class="n ${cls(t.h1 - t.hl)}">${sgn(t.h1 - t.hl, 1)}</td><td class="n">${t.ho == null ? '–' : pct(t.ho, 1)}</td><td class="n">${pct(t.lr, 1)}</td><td class="n"><b>${pct(t.ar, 1)}</b></td>` : '<td class="n muted">–</td>'.repeat(7); };
   const HEAD = '<th class="n">Games</th><th class="n">1H line</th><th class="n">1H pts</th><th class="n">Pts − line</th><th class="n">1H overs</th><th class="n">Market 1H share</th><th class="n">Actual 1H share</th>';
   const T = (first, body) => `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>${first}</th>${HEAD}</tr></thead><tbody>${body}</tbody></table></div>`;
-  const base = `Closing first-half and full-game lines, the same games, regular season, in the 6 main leagues (not the 4 added ones, so this season compares with the same leagues' past). <b>Market 1H share</b>: the first-half line ÷ the full-game line; <b>Actual 1H share</b>: first-half points ÷ full-game points (the full game settled as its line is). <b>1H overs</b>: how often the first-half over won.`;
+  const base = `Closing first-half and full-game lines, the same games, regular season, in the ${NMAIN()} (not the ${H1XL.length} added ones, so this season compares with the same leagues' past). <b>Market 1H share</b>: the first-half line ÷ the full-game line; <b>Actual 1H share</b>: first-half points ÷ full-game points (the full game settled as its line is). <b>1H overs</b>: how often the first-half over won.`;
   const ks = [...new Set([...(P.leagues || []).map(r => r.lg), ...Object.keys((C || {}).lg || {})])].filter(k => LG[k]).sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);
   if (mode === 'bt') {
     let h = `<h2 id="h1books">Market v actual</h2><p class="note">Whether the market prices first halves right: in every season the market put about half the total in the first half, but first halves scored more, so first-half lines sat low. ${base} The 1H live test tab checks this season against these figures every hour.</p>`;
     h += T('Season', P.seasons.map(r => `<tr><td>${sy(r.sy)}</td>${cells(r)}</tr>`).join('') + `<tr class="sub"><td><b>2021–22 to 2025–26</b></td>${cells(P.all)}</tr>`);
     h += `<h2>Market v actual by league</h2>` + T('League', ks.map(k => { const on = open === 'bk:' + k, R = (P.lgs || {})[k] || [];   // click a league for its seasons (22 Nov 2026, user)
         return `<tr class="srow${on ? ' on' : ''}" data-open="bk:${k}"><td><span class="caret">${on ? '▾' : '▸'}</span> ${lgShort(k)}${isH1X(k) ? '' : ''}</td>${cells((P.leagues || []).find(r => r.lg === k))}</tr>` + (on ? R.map(x => `<tr class="sub"><td style="padding-left:28px">${sy(x.sy)}</td>${cells(x)}</tr>`).join('') : ''); }).join('')
-      + `<tr class="sub tot"><td><b>6 main leagues</b></td>${cells(P.all)}</tr>` + (P.allx ? `<tr class="sub tot"><td><b>All leagues</b></td>${cells(P.allx)}</tr>` : ''))   // the first-half-only leagues too (23 Nov 2026, user)
-      + '<p class="note">Every league on the 1H tabs; the season table above is the 6 main leagues only. Click a league for its seasons. Earlier seasons have fewer games because fewer first-half lines were kept.</p>';
+      + `<tr class="sub tot"><td><b>${NMAIN()}</b></td>${cells(P.all)}</tr>` + (P.allx ? `<tr class="sub tot"><td><b>${NALL()}</b></td>${cells(P.allx)}</tr>` : ''))   // the first-half-only leagues too (23 Nov 2026, user)
+      + `<p class="note">Every league on the 1H tabs; the season table above is the ${NMAIN()} only. ${MAINNOTE()} Click a league for its seasons. Earlier seasons have fewer games because fewer first-half lines were kept.</p>`;
     return h;
   }
   const now = norm(C && C.all), past = P.all;
@@ -481,9 +483,9 @@ function h1Books(mode){
   // the first-half-only leagues too (23 Nov 2026, user), A to Z with the full-game leagues; the past-season comparison stays on the full-game leagues (C.all)
   const X1 = k => isH1X(k) ? '' : '';
   const kx = Object.keys((C && C.lg) || {}).filter(k => isH1X(k)), every = [...new Set([...ks, ...kx])].sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);
-  const baseL = base.replace(`in the 6 main leagues (not the 4 added ones, so this season compares with the same leagues' past)`, `in all 10 leagues; the sentence below and the 6 main leagues row are the 6 main leagues only, so this season compares with the same leagues' past`);
+  const baseL = base.replace(`in the ${NMAIN()} (not the ${H1XL.length} added ones, so this season compares with the same leagues' past)`, `in every league on the 1H tabs; the sentence below and the ${NMAIN()} row cover the main leagues only, so this season compares with the same leagues' past. ${MAINNOTE()}`);
   return `<h2 id="h1books">Market v actual, 2026–27</h2><p class="note">A check that the market has not caught up with first halves. ${baseL} Updates every hour (${LIVE.updated}, Athens). ${say}</p>`
-    + T('League', every.map(k => `<tr><td>${lgShort(k)}${X1(k)}</td>${cells(C && C.lg && C.lg[k])}</tr>`).join('') + `<tr class="sub tot"><td><b>6 main leagues</b></td>${cells(C && C.all)}</tr>` + (C && C.allx && kx.length ? `<tr class="sub tot"><td><b>All leagues</b></td>${cells(C.allx)}</tr>` : ''))
+    + T('League', every.map(k => `<tr><td>${lgShort(k)}${X1(k)}</td>${cells(C && C.lg && C.lg[k])}</tr>`).join('') + `<tr class="sub tot"><td><b>${NMAIN()}</b></td>${cells(C && C.all)}</tr>` + (C && C.allx && kx.length ? `<tr class="sub tot"><td><b>${NALL()}</b></td>${cells(C.allx)}</tr>` : ''))
     + h1BooksMonths(C, cells, T, P.allx || past);   // all leagues, as the months
 }
 
@@ -492,7 +494,7 @@ function h1BooksMonths(C, cells, T, past){
   const M = (C && C.mo) || {}, ks = Object.keys(M).sort();
   if (!ks.length) return '';
   const name = k => new Date(k + '-15T12:00:00Z').toLocaleString('en-GB', {month: 'long', year: 'numeric', timeZone: 'UTC'});
-  return `<h2>Market v actual by month, 2026–27</h2><p class="note">The table above, month by month, all 10 leagues. Watch <b>Market 1H share</b>: in the backtest seasons, in the same leagues, it stayed at about ${pct(past.lr, 1)} while first halves scored about ${pct(past.ar, 1)}. If it climbs toward the actual share, the books are pricing first halves right and first-half lines will stop sitting low. A month of a few dozen games can move by a few tenths of a percent by chance.</p>`
+  return `<h2>Market v actual by month, 2026–27</h2><p class="note">The table above, month by month, every league on the 1H tabs. Watch <b>Market 1H share</b>: in the backtest seasons, in the same leagues, it stayed at about ${pct(past.lr, 1)} while first halves scored about ${pct(past.ar, 1)}. If it climbs toward the actual share, the books are pricing first halves right and first-half lines will stop sitting low. A month of a few dozen games can move by a few tenths of a percent by chance.</p>`
     + T('Month', ks.map(k => `<tr><td>${name(k)}</td>${cells(M[k])}</tr>`).join(''))
     + (() => { const S = (LIVE.h1 || {}).stop; if (!S) return '';   // edge-fade stop (29 Nov 2026, owner)
         return `<p class="note"><b>Edge-fade stop: ${S.on ? 'on, Model 1H is paused' : 'off'}.</b> Model 1H pauses if, in two completed calendar months one after the other, each with 40+ games, Market 1H share is at or above Actual 1H share <i>and</i> the picks of those two months lost (20+ picks). It starts again after a completed month in which Actual 1H share is above Market 1H share again. The month in progress does not count until it ends.</p>`; })();
@@ -511,23 +513,23 @@ function h1Halves(mode){
   const T = (first, body, w = 900) => `<div class="scroll"><table style="max-width:${w}px"><thead><tr><th>${first}</th>${HEAD}</tr></thead><tbody>${body}</tbody></table></div>`;
   const past = P.all, ksAll = Object.keys(P.lg).sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1), ks = ksAll.filter(k => !isH1X(k));   // P.lg has the first-half-only leagues too (23 Nov 2026, user)
   const X1 = k => isH1X(k) ? '' : '';
-  const base = `Points per game, both teams, regulation quarters, regular season, in the 6 main leagues (not the 4 added ones).`;
+  const base = `Points per game, both teams, regulation quarters, regular season, in the ${NMAIN()} (not the ${H1XL.length} added ones). ${MAINNOTE()}`;
   if (mode === 'bt') {
     let h = `<h2 id="h1halves">First half v second half</h2><p class="note">Why first-half overs are tested: first halves scored more than second halves in every season, 2021–22 to 2025–26. ${base} The 1H live test tab checks this season against these figures every hour.</p>`;
     h += T('Season', P.seasons.map(r => `<tr><td>${sy(r.sy)}</td>${cells(r)}</tr>`).join('') + `<tr class="sub"><td><b>2021–22 to 2025–26</b></td>${cells(past)}</tr>`);
     h += `<h2>First half v second half by league</h2><p class="note">Every league on the 1H tabs.</p>` + T('League', ksAll.map(k => { const on = open === k, R = (P.lgs || {})[k] || [];   // click a league for its seasons (22 Nov 2026, user)
         return `<tr class="srow${on ? ' on' : ''}" data-open="${k}"><td><span class="caret">${on ? '▾' : '▸'}</span> ${lgShort(k)}${X1(k)}</td>${cells(P.lg[k])}</tr>` + (on ? R.map(x => `<tr class="sub"><td style="padding-left:28px">${sy(x.sy)}</td>${cells(x)}</tr>`).join('') : ''); }).join('')
-      + `<tr class="sub tot"><td><b>6 main leagues</b></td>${cells(past)}</tr>` + (P.allx && ksAll.length > ks.length ? `<tr class="sub tot"><td><b>All leagues</b></td>${cells(P.allx)}</tr>` : '')) + '<p class="note">Click a league for its seasons.</p>';
+      + `<tr class="sub tot"><td><b>${NMAIN()}</b></td>${cells(past)}</tr>` + (P.allx && ksAll.length > ks.length ? `<tr class="sub tot"><td><b>${NALL()}</b></td>${cells(P.allx)}</tr>` : '')) + '<p class="note">Click a league for its seasons.</p>';
     return h;
   }
   const sum = L => { const t = {n: 0, s1: 0, s2: 0}; L.forEach(k => { const x = C && C.lg && C.lg[k]; if (x) { t.n += x.n; t.s1 += x.s1; t.s2 += x.s2; } }); return t.n ? t : null; };
   const kx = Object.keys((C && C.lg) || {}).filter(k => isH1X(k)).sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);   // first-half-only leagues too (23 Nov 2026, user: all leagues we test)
   const now = sum(ks), allT = sum([...ks, ...kx]);   // the comparison with past seasons stays on the full-game leagues, the same leagues as the backtest figures
   const say = now ? `This season, first halves score <b>${f1((now.s1 - now.s2) / now.n)}</b> points more than second halves (${pct(now.s1 / (now.s1 + now.s2), 1)} of the points) over ${now.n} games, against ${f1((past.s1 - past.s2) / past.n)} (${pct(past.s1 / (past.s1 + past.s2), 1)}) in 2021–22 to 2025–26, on the 1H backtest tab${now.s1 > now.s2 ? ': first halves still score more.' : ': <b>first halves no longer score more</b>, the reason for the 1H test is gone for now.'}` : 'No games this season yet.';
-  let h = `<h2 id="h1halves">First half v second half, 2026–27</h2><p class="note">A check that the market has not changed: first halves scored more than second halves in every backtest season, which is why first-half overs are tested. Points per game, both teams, regulation quarters, regular season, in every league on the 1H tabs. The comparison with 2021–22 to 2025–26 uses the 6 main leagues, the same leagues as the backtest figures. Updates every hour (${LIVE.updated}, Athens). ${say}</p>`;
+  let h = `<h2 id="h1halves">First half v second half, 2026–27</h2><p class="note">A check that the market has not changed: first halves scored more than second halves in every backtest season, which is why first-half overs are tested. Points per game, both teams, regulation quarters, regular season, in every league on the 1H tabs. The comparison with 2021–22 to 2025–26 uses the ${NMAIN()}, the same leagues as the backtest figures. Updates every hour (${LIVE.updated}, Athens). ${say}</p>`;
   const every = [...ks, ...kx].sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);   // one list, A to Z (23 Nov 2026, user)
   h += T('League', every.map(k => `<tr><td>${lgShort(k)}${isH1X(k) ? '' : ''}</td>${cells(C && C.lg && C.lg[k])}</tr>`).join('')
-    + `<tr class="sub tot"><td><b>6 main leagues</b></td>${cells(now)}</tr>` + (kx.length ? `<tr class="sub tot"><td><b>All leagues</b></td>${cells(allT)}</tr>` : ''));
+    + `<tr class="sub tot"><td><b>${NMAIN()}</b></td>${cells(now)}</tr>` + (kx.length ? `<tr class="sub tot"><td><b>${NALL()}</b></td>${cells(allT)}</tr>` : ''));
   return h;
 }
 
