@@ -252,7 +252,7 @@ a.tile:hover{border-color:var(--gold)}
 <script src="data.js?v=w133"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r11"></script>
-<script src="analysis.js?v=a6"></script>
+<script src="analysis.js?v=a7"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1013,6 +1013,14 @@ function renderData(){
     + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>First-half line</th><th class="n">Games</th><th class="n">1H market</th><th class="n">1H points</th><th class="n">1H miss</th><th class="n">2H market</th><th class="n">2H points</th><th class="n">2H miss</th><th class="n">1H − 2H market</th><th class="n">1H − 2H points</th><th class="n">1H overs</th></tr></thead><tbody>`
     + [...A.bands, {...A.all, tot: 1}].map(b => `<tr${b.tot ? ' class="sub tot"' : ''}><td>${b.tot ? `<b>${ALLA}</b>` : bl(b)}</td><td class="n">${n(b.n)}</td><td class="n">${f1(b.hl)}</td><td class="n">${f1(b.h1)}</td><td class="n ${cls(b.d1)}">${sgn(b.d1, 2)}</td><td class="n">${f1(b.e2)}</td><td class="n">${f1(b.a2)}</td><td class="n ${cls(b.d2)}">${sgn(b.d2, 2)}</td><td class="n">${sgn(b.dm, 2)}</td><td class="n"><b>${sgn(b.da, 2)}</b></td><td class="n">${pct(b.ho, 1)}</td></tr>`).join('')
     + `</tbody></table></div>`;
+  // first half v second half line by line (3 Dec 2026, owner: "add 1H vs 2H by line for the 16 leagues")
+  if (A.lines) {
+    const ll = b => b.first ? `${b.top} or lower` : b.last ? `${b.lo} or higher` : `${b.lo}`;
+    h += `<h2>First half v second half by first-half line</h2><p class="note">Every closing first-half line with ${A.minl} or more games on its own row, the thinner lines at each end grouped. <b>Market</b>: the first-half line, and for the second half the full-game line minus the first-half line. <b>1H − 2H</b>: first half minus second half; a minus sign means the second half was given or scored more.</p>`
+      + `<div class="scroll"><table style="max-width:1100px"><thead><tr><th>First-half line</th><th class="n">Games</th><th class="n">1H market</th><th class="n">2H market</th><th class="n">1H − 2H market</th><th class="n">1H points</th><th class="n">2H points</th><th class="n">1H − 2H points</th><th class="n">1H miss</th><th class="n">2H miss</th></tr></thead><tbody>`
+      + [...A.lines, {...A.all, tot: 1}].map(b => `<tr${b.tot ? ' class="sub tot"' : ''}><td>${b.tot ? `<b>${ALLA}</b>` : ll(b)}</td><td class="n">${n(b.n)}</td><td class="n">${f1(b.hl)}</td><td class="n">${f1(b.e2)}</td><td class="n">${sgn(b.dm, 2)}</td><td class="n">${f1(b.h1)}</td><td class="n">${f1(b.a2)}</td><td class="n"><b>${sgn(b.da, 2)}</b></td><td class="n ${cls(b.d1)}">${sgn(b.d1, 2)}</td><td class="n ${cls(b.d2)}">${sgn(b.d2, 2)}</td></tr>`).join('')
+      + `</tbody></table></div>`;
+  }
   // second half by first-half points, point by point (2 Dec 2026, owner: "70 pts on avg in 1H mean how much in 2H, 71, 72 etc", "from 50 to 100 point by point")
   const X = A.h1h2;
   if (X) {
