@@ -307,7 +307,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h3 class="sub">By model chance</h3>
   <div class="tbl"><table id="btCalP"></table></div>
   <h3>By league</h3>
-  <p class="small muted">Leagues chosen with these seasons known. Click a league to see it alone.</p>
+  <p class="small muted">Leagues chosen with these seasons known. A league that bets either way shows its overs and its unders on separate rows. Click a league to see it alone.</p>
   <div class="tbl"><table id="btLg"></table></div>
   <h3>By season</h3>
   <div class="tbl"><table id="btSs"></table></div>
@@ -367,7 +367,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=29d2fb0a"></script>
+<script src="/handball/data.js?v=4ed50af5"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -575,7 +575,8 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
           T('Longest losing run',st(`${dd.lr} picks`),'')].join('')};
     $('#arSum').innerHTML=['over','under'].map(sd=>[sd,rows.filter(a=>a.side===sd)]).filter(([,R])=>R.length).map(([sd,R])=>`<h3 class="sub">${sd==='over'?'Overs':'Unders'} <span class="small muted">${and(LS.filter(l=>onS(l.side,sd)).map(l=>l.name.split(' · ')[0]))}</span></h3><div class="tiles lt">${tiles(R)}</div>`).join('');
     tbl('#btGap','Gap',[2,3,4].map(g=>[`${g}+ goals`,rows.filter(a=>gapOf(a)>=g)]));
-    $('#btLg').innerHTML=HEAD('League')+`<tbody>${LS.map(l=>[l,rows.filter(a=>a.league===l.key)]).filter(([,R])=>R.length).map(([l,R])=>`<tr><td class="l"><a href="${arHref(l.key)}"><b>${l.name.split(' · ')[0]}</b></a> <span class="muted">${side(l.side)}</span></td>${cells(R)}</tr>`).join('')}</tbody>`;
+    // a league that bets either way gets one row per side, both sides on both pages, so each side can be judged on its own (2 Dec 2026, on request)
+    $('#btLg').innerHTML=HEAD('League')+`<tbody>${LS.flatMap(l=>l.side==='both'?['over','under'].map(z=>[l,z,AR.filter(a=>a.league===l.key&&a.side===z)]):[[l,l.side,rows.filter(a=>a.league===l.key)]]).filter(([,,R])=>R.length).map(([l,z,R])=>`<tr><td class="l"><a href="${arHref(l.key)}"><b>${l.name.split(' · ')[0]}</b></a> <span class="muted">${side(z)}</span></td>${cells(R)}</tr>`).join('')}</tbody>`;
     tbl('#btLn','Line band',[['Under 55',0,55],['55–59.5',55,60],['60 or more',60,999]].map(([k,lo,hi])=>[k,rows.filter(a=>a.line>=lo&&a.line<hi)]));
     tbl('#btSs','Season',[...new Set(rows.map(ssn))].sort().map(z=>[z,rows.filter(a=>ssn(a)===z)]));
     tbl('#btMo','Month',MO.map(m=>[m,rows.filter(a=>moOf(a)===m)]));
