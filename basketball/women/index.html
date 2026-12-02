@@ -252,7 +252,7 @@ a.tile:hover{border-color:var(--gold)}
 <script src="data.js?v=w132"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r10"></script>
-<script src="analysis.js?v=a2"></script>
+<script src="analysis.js?v=a3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1005,9 +1005,9 @@ function renderData(){
     + mvT('First-half line from', `<tr><td>One book</td>${mvCells(A.depth.one)}</tr><tr><td>Two or more books</td>${mvCells(A.depth.two)}</tr>`);
   const f1 = v => v.toFixed(1), bl = b => b.first ? `${b.top} or lower` : b.last ? `${b.lo} or higher` : b.lo === b.top ? `${b.lo}` : `${b.lo}–${b.top}`;
   const bn = A.bands.map(b => b.n), mn = Math.min(...bn), mx = Math.max(...bn);
-  h += `<h2>Points per half by first-half line</h2><p class="note">The same games in ${A.bands.length} bands of the closing first-half line, each with about the same number of games (${n(mn)} to ${n(mx)}): a line is never split, and most lines from 67.5 to 74.5 hold 500 to 700 games on their own. <b>1H market</b>: the first-half line. <b>2H market</b>: what the market left for the second half, the full-game line minus the first-half line. <b>2H points</b>: full-game points minus first-half points, overtime in when the full-game line includes it. <b>Miss</b>: points minus the market.</p>`
-    + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>First-half line</th><th class="n">Games</th><th class="n">1H market</th><th class="n">1H points</th><th class="n">1H miss</th><th class="n">2H market</th><th class="n">2H points</th><th class="n">2H miss</th><th class="n">1H overs</th></tr></thead><tbody>`
-    + [...A.bands, {...A.all, tot: 1}].map(b => `<tr${b.tot ? ' class="sub tot"' : ''}><td>${b.tot ? `<b>${ALLA}</b>` : bl(b)}</td><td class="n">${n(b.n)}</td><td class="n">${f1(b.hl)}</td><td class="n">${f1(b.h1)}</td><td class="n ${cls(b.d1)}">${sgn(b.d1, 2)}</td><td class="n">${f1(b.e2)}</td><td class="n">${f1(b.a2)}</td><td class="n ${cls(b.d2)}">${sgn(b.d2, 2)}</td><td class="n">${pct(b.ho, 1)}</td></tr>`).join('')
+  h += `<h2>Points per half by first-half line</h2><p class="note">The same games in ${A.bands.length} bands of the closing first-half line, each with about the same number of games (${n(mn)} to ${n(mx)}): a line is never split, and most lines from 67.5 to 74.5 hold 500 to 700 games on their own. <b>1H market</b>: the first-half line. <b>2H market</b>: what the market left for the second half, the full-game line minus the first-half line. <b>2H points</b>: full-game points minus first-half points, overtime in when the full-game line includes it. <b>Miss</b>: points minus the market. <b>1H − 2H</b>: first half minus second half, as the market priced it and as the points came; a minus sign means the second half was given or scored more.</p>`
+    + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>First-half line</th><th class="n">Games</th><th class="n">1H market</th><th class="n">1H points</th><th class="n">1H miss</th><th class="n">2H market</th><th class="n">2H points</th><th class="n">2H miss</th><th class="n">1H − 2H market</th><th class="n">1H − 2H points</th><th class="n">1H overs</th></tr></thead><tbody>`
+    + [...A.bands, {...A.all, tot: 1}].map(b => `<tr${b.tot ? ' class="sub tot"' : ''}><td>${b.tot ? `<b>${ALLA}</b>` : bl(b)}</td><td class="n">${n(b.n)}</td><td class="n">${f1(b.hl)}</td><td class="n">${f1(b.h1)}</td><td class="n ${cls(b.d1)}">${sgn(b.d1, 2)}</td><td class="n">${f1(b.e2)}</td><td class="n">${f1(b.a2)}</td><td class="n ${cls(b.d2)}">${sgn(b.d2, 2)}</td><td class="n">${sgn(b.dm, 2)}</td><td class="n"><b>${sgn(b.da, 2)}</b></td><td class="n">${pct(b.ho, 1)}</td></tr>`).join('')
     + `</tbody></table></div>`;
   return h;
 }
