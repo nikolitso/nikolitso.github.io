@@ -118,7 +118,7 @@ a.rs-card:hover{border-color:var(--an-accent)}
 .rs-fact b{display:block;font:400 26px/1.1 var(--an-display);margin-bottom:3px}
 .rs-go{color:var(--an-accent);font-size:14px}
 table.xv td{vertical-align:top}table.xv td.xvc{white-space:normal;font-size:15px;line-height:1.5;max-width:720px}
-.xvl{max-width:72ch;line-height:1.6}@media(max-width:600px){table.xv:not(.xn) th:first-child,table.xv:not(.xn) td:first-child{display:none}table.xv td,table.xv th{padding:6px 5px}}
+.xvl{max-width:72ch;line-height:1.6}@media(max-width:600px){table.xv th:first-child,table.xv td:first-child{display:none}table.xv td,table.xv th{padding:6px 5px}}
 .abbr{display:none}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px;margin:6px 0 10px}
 .chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px;min-width:0}
@@ -225,9 +225,9 @@ th{font-size:14px}
 </main>
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
-<script src="data.js?v=31b894d9"></script>
+<script src="data.js?v=b9273922"></script>
 <script src="referees.js?v=e9fadab3"></script>
-<script src="referee-games.js?v=4b2b3bd3" onerror="window.SLREFGAMES=null"></script>
+<script src="referee-games.js?v=c2019516" onerror="window.SLREFGAMES=null"></script>
 <script>
 const D = window.SL, $ = id => document.getElementById(id);
 // xG and possession have no odds: Teams only, as actual averages
@@ -1070,12 +1070,6 @@ const XV = {updated: '1 Dec 2026', rounds: 12, last: {date: '30 Nov 2026', title
   ['Atromitos', 3.5, 'down', 'Short of goals and anxious for most of the season, with a few draws (Kalamata, Iraklis) and late defeats. Recently recovering: the 0–0 at OFI was a very good point. Round 11: a 1–1 draw at Levadiakos. Round 12: beaten 0–4 at home by Panathinaikos; absent in the second half, with three key players missing.'],
   ['Volos', 3.5, 'down', 'Took a point off Olympiakos and pushed AEK hard, but otherwise ineffective, with long dull spells (0–0 v Levadiakos) and leads lost (Kalamata, Kifisia). Gonzalez is the one player who stands out. Round 11: much the better side at Panetolikos, hit the post twice and missed an open goal, then lost 0–1 to an 88th-minute goal. The three-point deduction makes every game harder. Round 12: a dull 0–0 v Asteras. Afraid to lose, which is understandable with the deduction leaving it on one point.'],
   ['Panetolikos', 3, 'down', 'Top of the table after three rounds with cynical, efficient football (Opoku; three goals from four shots on day one), then seven straight league defeats: cannot score, lost 0–5 at AEK and 0–3 at Aris. Anastasiou was sacked after round 10. Round 11: ended its losing run with a late 1–0 over Volos, who were the better side, and moved to 12 points. Round 12: lost 0–3 at Iraklis, easily.']
-], news: [
-  // newest first: [date, team, type, text]
-  ['2026-11-21', 'AEK', 'Injury', 'Arriaga dislocated his shoulder at Kalamata; out for about two months.'],
-  ['2026-11-22', 'Panathinaikos', 'Injury', 'Andino went off injured in the first half v OFI.'],
-  ['2026-11-21', 'Olympiakos', 'Injury', 'Three midfielders out: Puerta (knee ligament, 6–7 weeks), Chiquinho (broken metatarsal, at least 10 weeks) and Hezze.'],
-  ['2026-11-09', 'Panetolikos', 'Coach', 'Giannis Anastasiou sacked after seven straight league defeats.']
 ], themes: [
   'Round 12 was a key round: Panathinaikos keeps winning the games it is expected to win, AEK and Olympiakos stay in the chase, and PAOK’s title hopes are much smaller after losing at AEK.',
   'Injuries are piling up with the heavy autumn schedule: Olympiakos lost three midfielders in ten days, AEK lost Arriaga, PAOK and Panathinaikos have long absences too.',
@@ -1093,9 +1087,6 @@ function renderExperts(){
   <div class="scroll"><table class="xv"><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rating</th><th>Season trend</th><th>Expert view</th></tr></thead><tbody>`;
   XV.rows.forEach(([t, r, c, txt], i) => h += `<tr><td class="n muted">${i + 1}</td><td><b>${t}</b></td><td class="n tot">${r}</td><td>${ch(c)}</td><td class="xvc">${txt}</td></tr>`);
   h += `</tbody></table></div>`;
-  // only the last week's news is shown (user, 23 Nov 2026)
-  const news = XV.news.filter(([d]) => Date.now() - Date.parse(d) <= 7 * 864e5).sort((a, b) => b[0].localeCompare(a[0]));
-  if (news.length) h += `<h2>Team news</h2><p class="note">Injuries, suspensions and coach changes from the last seven days, checked daily. Not used by the model.</p><div class="scroll"><table class="xv xn"><thead><tr><th>Date</th><th>Team</th><th>News</th></tr></thead><tbody>${news.map(([d, t, k, x]) => `<tr><td class="muted">${dayName(d)}</td><td><b>${t}</b></td><td class="xvc"><span class="muted">${k}:</span> ${x}</td></tr>`).join('')}</tbody></table></div>`;
   h += `<h2>What stands out</h2><ul class="xvl">${XV.themes.map(t => `<li>${t}</li>`).join('')}</ul>`;
   return h;
 }
