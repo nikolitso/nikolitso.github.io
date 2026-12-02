@@ -252,7 +252,7 @@ a.tile:hover{border-color:var(--gold)}
 <script src="data.js?v=w132"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r10"></script>
-<script src="analysis.js?v=a3"></script>
+<script src="analysis.js?v=a4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1009,6 +1009,16 @@ function renderData(){
     + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>First-half line</th><th class="n">Games</th><th class="n">1H market</th><th class="n">1H points</th><th class="n">1H miss</th><th class="n">2H market</th><th class="n">2H points</th><th class="n">2H miss</th><th class="n">1H − 2H market</th><th class="n">1H − 2H points</th><th class="n">1H overs</th></tr></thead><tbody>`
     + [...A.bands, {...A.all, tot: 1}].map(b => `<tr${b.tot ? ' class="sub tot"' : ''}><td>${b.tot ? `<b>${ALLA}</b>` : bl(b)}</td><td class="n">${n(b.n)}</td><td class="n">${f1(b.hl)}</td><td class="n">${f1(b.h1)}</td><td class="n ${cls(b.d1)}">${sgn(b.d1, 2)}</td><td class="n">${f1(b.e2)}</td><td class="n">${f1(b.a2)}</td><td class="n ${cls(b.d2)}">${sgn(b.d2, 2)}</td><td class="n">${sgn(b.dm, 2)}</td><td class="n"><b>${sgn(b.da, 2)}</b></td><td class="n">${pct(b.ho, 1)}</td></tr>`).join('')
     + `</tbody></table></div>`;
+  // second half by first-half points, point by point (2 Dec 2026, owner: "70 pts on avg in 1H mean how much in 2H, 71, 72 etc", "from 50 to 100 point by point")
+  const X = A.h1h2;
+  if (X) {
+    const lab = r => r.lo == null ? `${r.hi} or fewer` : r.hi == null ? `${r.lo} or more` : `${r.lo}`;
+    h += `<h2>Second half by first-half points</h2><p class="note">For each first-half total, the second half that followed. Both teams' points, regulation quarters, every regular-season game with quarter scores in the ${NA} leagues (${n(X.all.n)} games), with or without a line: no market and no model. Each extra first-half point comes with about ${X.slope.toFixed(2)} more in the second half (second half ≈ ${X.icpt.toFixed(1)} + ${X.slope.toFixed(2)} × first half), so the halves break even at about ${X.even.toFixed(0)} first-half points: below it the second half usually scores more, above it less. Over all games, first halves average ${X.all.h1.toFixed(1)} and second halves ${X.all.h2.toFixed(1)}.</p>`
+      + `<div class="scroll"><table style="max-width:760px"><thead><tr><th>1H points</th><th class="n">Games</th><th class="n">2H points</th><th class="n">1H − 2H</th><th class="n">2H scored more</th><th class="n">1H scored more</th></tr></thead><tbody>`
+      + X.rows.map(r => `<tr><td>${lab(r)}</td><td class="n">${n(r.n)}</td><td class="n"><b>${r.h2.toFixed(1)}</b></td><td class="n ${cls(r.h1 - r.h2)}">${sgn(r.h1 - r.h2, 1)}</td><td class="n">${pct(r.more2, 1)}</td><td class="n">${pct(r.more1, 1)}</td></tr>`).join('')
+      + `<tr class="sub tot"><td><b>All games</b></td><td class="n">${n(X.all.n)}</td><td class="n"><b>${X.all.h2.toFixed(1)}</b></td><td class="n ${cls(X.all.h1 - X.all.h2)}">${sgn(X.all.h1 - X.all.h2, 1)}</td><td class="n">${pct(X.all.more2, 1)}</td><td class="n">${pct(X.all.more1, 1)}</td></tr></tbody></table></div>`
+      + `<p class="note">The two shares do not add to 100%: the rest are games with equal halves. The rows at the ends (${X.rows[0].hi} or fewer, ${X.rows[X.rows.length - 1].lo} or more) hold the first-half totals outside 50 to 100.</p>`;
+  }
   return h;
 }
 
