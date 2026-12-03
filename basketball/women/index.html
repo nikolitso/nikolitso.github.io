@@ -249,7 +249,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w143"></script>
+<script src="data.js?v=w144"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a11"></script>
@@ -437,9 +437,8 @@ function renderH1Bt(){
   const P = D.picks, sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
   let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues in which 80% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
-      ...[gb(sk('skipped_gap'), 3, D.gap)].filter(r => r.length).map(r => [`${Math.min(...r.map(b => b.g0)).toFixed(1)} to ${Math.max(...r.map(b => b.g0)).toFixed(1)}${SKIPPED}`, r]),
-      ...eqBands(P, x => x.g0, 4).map(x => [x.hi === Infinity ? `${x.rows.length ? Math.min(...x.rows.map(r => r.g0)).toFixed(1) : ''} or more` : `${Math.min(...x.rows.map(r => r.g0)).toFixed(1)} to ${Math.max(...x.rows.map(r => r.g0)).toFixed(1)}`, x.rows])],   // 3 points up in 5 bands of about equal size, the first the skipped 3 to the gap (3 Dec 2026, owner: "remove these and build equal 5 bands from 3.00+")
-    `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. Every first half 3 points or more over the line, in five bands of about the same size: the first, marked skipped, is those under ${D.gap} points, which met every other rule; the other four are the picks.`);
+      ...[[3.5, 4], [4, 4.5], [4.5, 5]].map(([lo, hi]) => [`${lo} to ${hi}`, gb(P, lo, hi)]), ['5 or more', gb(P, 5, 99)]],   // 4 fixed bands (3 Dec 2026, owner: "3.5 to 4, 4 to 4.5, 4.5 to 5 and 5+")
+    `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The picks in four bands by points over the line.`);
   const EDG = b => b.p != null && b.px ? b.p * b.px - 1 : null, PE = P.filter(b => EDG(b) != null), pe = v => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(1)}%`;
   h += `<h2>By edge</h2>` + h1Table('Edge', eqBands(PE, EDG, 6).map(x => [x.hi === Infinity ? `${pe(Math.min(...x.rows.map(EDG)))} or more` : x.lo === -Infinity ? `Under ${pe(x.hi)}` : `${pe(Math.min(...x.rows.map(EDG)))} to ${pe(Math.max(...x.rows.map(EDG)))}`, x.rows]),
     `Edge: the model's chance of the over times the opening price, minus 1. The picks in six bands of about the same size${PE.length < P.length ? `; ${P.length - PE.length} picks with no chance (no earlier season to correct it on) are left out` : ''}. The rule picks by the model v market difference, not by edge.`);   // 3 Dec 2026, owner
