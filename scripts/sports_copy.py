@@ -153,12 +153,12 @@ def fix(text, path):
         return text
     nav = head_nav.WHOLE_NAV.search(text)
     project = head_nav.NAV_CURRENT.search(nav[0]) if nav else None
+    if nav and "an-project-menu" in nav[0]:      # every page with the new menu needs the stylesheet that lays it out
+        text = text.replace('/assets/an.css?v=5"', '/assets/an.css?v=6"', 1)
     if page != "/" and (not project or project[1] not in head_nav.NAMES):
         return text
-    if project:
-        if GUIDE not in text:
-            text = READING_KEY.sub(lambda m: GUIDE + m[1] + "</details>", text, count=1)
-        text = text.replace('/assets/an.css?v=5"', '/assets/an.css?v=6"', 1)
+    if project and GUIDE not in text:
+        text = READING_KEY.sub(lambda m: GUIDE + m[1] + "</details>", text, count=1)
     if page in INTRO:
         marker = '<span class="an-project-context__label">Scope</span><span>'
         text = re.sub(re.escape(marker) + r'.*?(?=</span></div>)',
