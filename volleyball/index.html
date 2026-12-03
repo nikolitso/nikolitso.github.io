@@ -248,7 +248,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
     <a href="#view=picks" data-view="picks">Live test</a>
     <a href="#view=projections" data-view="projections">Upcoming matches</a>
     <a href="#view=season" data-view="season">Team ratings</a>
-    <a href="#view=history" data-view="history">Historical results</a>
+    <a href="#view=history&m=all" data-view="history">Historical results</a>
     <a href="#view=accuracy" data-view="accuracy">Model accuracy</a>
     <a href="#view=analysis" data-view="analysis" style="display:none">League data</a>
     <a href="#view=method" data-view="method">How it works</a>
@@ -273,7 +273,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=9aff638c"></script>
+<script src="data.js?v=519e66f6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -365,7 +365,9 @@ const one = () => lg === 'all' ? DATA.leagues[0].key : lg;      // tabs that sho
 
 const setSub = () => {   // each Backtest tab counts its own leagues and says whose they are (user, 26 Nov 2026)
   const H = ((DATA.hcap || {}).backtest || {}).by_side || {};
-  const keys = view !== 'history' ? Object.keys(PJLG)   // every tab counts all the site's leagues (user, 3 Dec 2026)
+  const keys = view !== 'history' ? Object.keys(PJLG)
+    : market === 'all' ? [...new Set([...Object.keys(BLG).filter(hasPast), ...Object.keys((H.fav || {}).by_league || {}), ...Object.keys((H.dog || {}).by_league || {}),
+        ...(((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)), ...((((DATA.set1 || {}).backtest || {}).open || {leagues: []}).leagues.map(c => c.lg))])]   // every tab counts all the site's leagues (user, 3 Dec 2026)
     : market === 'ml' ? ((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)
     : market === 's1' ? ((((DATA.set1 || {}).backtest || {}).open) || {leagues: []}).leagues.map(c => c.lg)
     : market === 'hcap' && hside ? Object.keys((H[hside] || {}).by_league || {})
@@ -1629,14 +1631,46 @@ function allSettled(){
     + '</tbody></table></div><p class="note">All bet types together, latest first. Each type has its own record and table below.</p>';
 }
 
-const _picks = RENDER.picks, _bt = RENDER.backtest;
+const _picks = RENDER.picks, _bt = RENDER.history;
 RENDER.picks = () => market === 'all' ? [homeTiles(), allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), '<div style="margin-top:40px"></div>' + set1Live(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog') + trialSection(['over', 'fav', 'dog']) + trialSection(['over', 'fav', 'dog'], true)].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
   : market === 'hcap' ? renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? mlShadow() + wtestML() : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
 const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
 const _lgs = RENDER.leagues;
 RENDER.leagues = _lgs;   // team ratings moved to Season Rating (user, 22 Nov 2026): Leagues = games and picks only
-RENDER.backtest = () => market === 'hcap' && DATA.hcap && DATA.hcap.backtest ? hcapBacktest() : market === 'ml' ? mlBacktest() : market === 's1' ? set1Backtest() : _bt();
+RENDER.history = () => market === 'all' ? allBacktest() : market === 'hcap' && DATA.hcap && DATA.hcap.backtest ? hcapBacktest() : market === 'ml' ? mlBacktest() : market === 's1' ? set1Backtest() : _bt();
+// Historical results, All picks pill (user, 4 Dec 2026): every bet type's backtest in one record, opening and closing price
+function allBacktest(){
+  const Hs = (((DATA.hcap || {}).backtest || {}).by_side) || {}, M = DATA.mlbt || {}, S1 = ((DATA.set1 || {}).backtest) || {};
+  const tuned = new Set(DATA.backtest.seasons.filter(s => s.tuned).map(s => s.lg + '|' + s.season));
+  const ob = DATA.backtest.bets.filter(b => BLG[b.lg] && !tuned.has(b.lg + '|' + b.season));
+  const sumOf = g => ({n: g.length, w: g.filter(b => b.won).length, pl: g.reduce((a, b) => a + b.ret, 0)});
+  const types = [['Over, low totals', '#view=history&m=totals', {open: sumOf(ob), close: null}, null],
+    ['Favourite', '#view=history&m=hcap&s=fav', Hs.fav, 'all'], ['Underdog', '#view=history&m=hcap&s=dog', Hs.dog, 'all'],
+    ['Match winner', '#view=history&m=ml', M, 'all'], ['First set', '#view=history&m=s1', S1, 'all']]
+    .map(([t, href, X, k]) => ({t, href, o: X && X.open ? (k ? X.open[k] : X.open) : null, c: X && X.close ? X.close[k] : null}));
+  const add = (rs) => rs.filter(Boolean).reduce((a, r) => ({n: a.n + (r.n || 0), w: a.w + (r.w || 0), pl: a.pl + (r.pl || 0)}), {n: 0, w: 0, pl: 0});
+  const O = add(types.map(x => x.o)), C = add(types.map(x => x.c));
+  const roi = r => r && r.n ? r.pl / r.n : null;
+  const roiC = r => r && r.n ? `<span class="${cls(r.pl)}">${sgn(r.pl / r.n * 100, 1)}%</span>` : '–';
+  const tiles = [['ROI, opening price', roiC(O), units1(O.pl)], ['ROI, closing price', roiC(C), units1(C.pl)],
+                 ['Record', `${O.w}–${O.n - O.w}`, `${O.n ? pct(O.w / O.n) : '–'} won`], ['Bets', O.n.toLocaleString('en-US'), `${DATA.backtest.first.slice(0, 4)}–26, past seasons`]];
+  const cells = r => r && r.n ? `<td class="n">${r.n.toLocaleString('en-US')}</td><td class="n">${pct(r.w / r.n)}</td><td class="n ${cls(r.pl)}">${sgn(r.pl, 1)}</td><td class="n ${cls(r.pl)}">${sgn(r.pl / r.n * 100, 1)}%</td>`
+                                     : '<td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>';
+  const head = first => `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>${first}</th><th class="n">Bets</th><th class="n">Hit</th><th class="n">Profit</th><th class="n">ROI, opening</th><th class="n">Bets</th><th class="n">Hit</th><th class="n">Profit</th><th class="n">ROI, closing</th></tr></thead><tbody>`;
+  let h = `<h2>All picks: the backtest</h2><div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;
+  h += '<h2>By bet type</h2>' + head('Bet type')
+    + types.map(x => `<tr><td><a href="${x.href}">${x.t}</a></td>${cells(x.o)}${cells(x.c)}</tr>`).join('')
+    + `<tr style="font-weight:600"><td>All picks</td>${cells(O)}${cells(C)}</tr></tbody></table></div>`;
+  // by season: each type's own season rows added up
+  const lab = sn => sn.length === 9 ? sn.slice(0, 5).replace('-', '–') + sn.slice(7) : sn;   // 2022-2023 -> 2022–23
+  const seas = {};
+  const put = (label, side, r) => { if (!r || !r.n) return; const z = seas[label] = seas[label] || {o: {n: 0, w: 0, pl: 0}, c: {n: 0, w: 0, pl: 0}}; z[side].n += r.n; z[side].w += r.w; z[side].pl += r.pl; };
+  for (const b of ob) put(lab(b.season), 'o', {n: 1, w: b.won ? 1 : 0, pl: b.ret});
+  for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).seasons || []) put(r.label, side === 'open' ? 'o' : 'c', r);
+  h += '<h2>By season</h2>' + head('Season') + Object.keys(seas).sort().map(k => `<tr><td>${k}</td>${cells(seas[k].o)}${cells(seas[k].c.n ? seas[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
+  return h + `<p class="note">Every bet the five rules would have made in past seasons, each bet type under its live rule, 1 unit a bet; click a bet type for its own tables. A first-set bet is placed on the same game as a Favourite bet and counts as a bet of its own. The overs backtest is settled at the opening line only, so the closing columns count the other four bet types.</p>`;
+}
 // the handicap backtest on its own: the two backtest pills, then the tables (leagues are compared in By league)
 const sideEdge = () => { const H = DATA.hcap || {}; return hside === 'dog' ? (H.dog_edge || H.edge) : H.edge; };   // underdogs 25% (user, 2 Dec 2026), favourites 20%
 const HCAP_COMP = 10.5;   // competitive leagues: handicap picks only from 10.5 points (26 Nov 2026)
@@ -1702,11 +1736,11 @@ function hcapBacktest(){
   return `<h2>${name}: the backtest</h2><div class="metrics">${tl.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>` + (lg === 'all' && hside !== 'dog' ? sexTable(B.open.sex) : '') + renderHcap('bt');   // underdogs: women only, no women/men table
 }
 function render(){
-  document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' ? '' : '&lg=' + lg}`; });
+  document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${a.dataset.view === 'history' && lg === 'all' ? '&m=all' : ''}${lg === 'all' ? '' : '&lg=' + lg}`; });   // Historical results opens on All picks (user, 4 Dec 2026)
   const hb = (view === 'history' && DATA.hcap && DATA.hcap.backtest) || view === 'picks' || view === 'wtest';   // the pills: Backtest, Live test, Women Leagues test
-  const chips = view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'history' && (market === 'ml' || market === 's1')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'history' && market === 'hcap' ? hLeagues() : view === 'history' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
-  const sw = hb ? ([['totals', 'Over, low totals'], ['hcap:fav', 'Favourite'], ['hcap:dog', 'Underdog'], ...(view === 'picks' || view === 'history' ? [['ml', 'Match winner'], ['s1', 'First set']] : [])]).map(([k, t]) =>
-      `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' || k === 's1' ? '&m=' + k : view === 'picks' ? '&m=totals' : ''}${lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'history') && (view === 'history' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || market === 'all' || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
+  const chips = view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'history' && (market === 'ml' || market === 's1' || market === 'all')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'history' && market === 'hcap' ? hLeagues() : view === 'history' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
+  const sw = hb ? ([...(view === 'history' ? [['all', 'All picks']] : []), ['totals', 'Over, low totals'], ['hcap:fav', 'Favourite'], ['hcap:dog', 'Underdog'], ...(view === 'picks' || view === 'history' ? [['ml', 'Match winner'], ['s1', 'First set']] : [])]).map(([k, t]) =>
+      `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' || k === 's1' || k === 'all' ? '&m=' + k : view === 'picks' ? '&m=totals' : ''}${k !== 'all' && lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'history') && (view === 'history' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || (market === 'all' && view !== 'history') || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
       + (chips.length ? '<span style="flex-basis:100%;height:2px"></span>' : '') : '';
   $('chips').innerHTML = sw + chips.map(([k, t]) => `<a href="#view=${view}${(view === 'picks' || view === 'leagues' || view === 'history') && market === 'hcap' ? '&m=hcap' + (hside ? '&s=' + hside : '') : ''}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   setSub();
@@ -1716,8 +1750,8 @@ function fromHash(){
   const m = location.hash.match(/view=(\w+)/), l = location.hash.match(/lg=([\w-]+)/);
   view = m && m[1] === 'backtest' ? 'history' : m && m[1] === 'wtest' ? 'picks' : m && m[1] === 'leagues' ? 'season' : m && m[1] === 'results' ? 'picks' : m && m[1] === 'hcap' ? 'picks' : m && RENDER[m[1]] ? m[1] : 'home';   // Handicap test merged into Live test (22 Nov 2026)   // Results merged into Picks (8 Nov 2026)
   const TLK = new Set([...((DATA.test || {}).leagues || []), ...((DATA.hcapx || {}).leagues || [])].map(x => x.key));   // test and handicap-only leagues: Leagues tab only
-  const nlg = l && (LG[l[1]] || (/view=season/.test(location.hash) && TLK.has(l[1])) || (/view=(picks|wtest)/.test(location.hash) && PLG[l[1]]) || (/view=projections/.test(location.hash) && PJLG[l[1]]) || (/view=(backtest|leagues)/.test(location.hash) && (BLG[l[1]] || (/m=hcap/.test(location.hash) && PLG[l[1]])))) ? l[1] : 'all';
-  market = /[&#]m=hcap/.test(location.hash) || (m && m[1] === 'hcap') ? 'hcap' : /[&#]m=ml/.test(location.hash) ? 'ml' : /[&#]m=s1/.test(location.hash) ? 's1' : /[&#]m=totals/.test(location.hash) || view !== 'picks' ? 'totals' : 'all';   // Live test: all four kinds by default (user, 26 Nov 2026)
+  const nlg = l && (LG[l[1]] || (/view=season/.test(location.hash) && TLK.has(l[1])) || (/view=(picks|wtest)/.test(location.hash) && PLG[l[1]]) || (/view=projections/.test(location.hash) && PJLG[l[1]]) || (/view=(backtest|history|leagues)/.test(location.hash) && (BLG[l[1]] || (/m=hcap/.test(location.hash) && PLG[l[1]])))) ? l[1] : 'all';
+  market = /[&#]m=all/.test(location.hash) ? 'all' : /[&#]m=hcap/.test(location.hash) || (m && m[1] === 'hcap') ? 'hcap' : /[&#]m=ml/.test(location.hash) ? 'ml' : /[&#]m=s1/.test(location.hash) ? 's1' : /[&#]m=totals/.test(location.hash) || view !== 'picks' ? 'totals' : 'all';   // Live test: all four kinds by default (user, 26 Nov 2026)
   hside = market === 'hcap' ? (/[&#]s=fav/.test(location.hash) ? 'fav' : /[&#]s=dog/.test(location.hash) ? 'dog' : null) : null;
   const moved = nlg !== lg;
   if (moved) btSeason = null;
