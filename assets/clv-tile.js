@@ -12,6 +12,8 @@
   ];
   var NOTE = "CLV compares the price taken with the market's final price before the start, with its margin removed. " +
              "Positive means the pick was taken at a better price than the market closed at.";
+  var HANDBALL_NOTE = "Closing odds are the market's last odds before the match. The comparison removes the market's margin. " +
+                      "These figures come from a separate closing-odds record, so the pick count can differ from the live results.";
   var mine = PAGES.filter(function (p) { return p.path.test(location.pathname); });
   if (!mine.length) return;
   var data = null;
@@ -32,22 +34,27 @@
       var c = document.createElement(t.tagName === "A" ? "div" : t.tagName);
       c.className = t.className;
       c.dataset.clv = p.key;
-      c.title = NOTE;
+      var isHandballRecord = p.key === "handball";
+      var note = isHandballRecord ? HANDBALL_NOTE : NOTE;
+      var label = isHandballRecord ? "Value vs closing odds" : "Beat the close";
+      var detail = isHandballRecord ? d.n + " picks in this snapshot · " + d.beat + " had better odds" :
+                   "average CLV · " + d.n + " picks · " + d.beat + " beat the closing price";
+      c.title = note;
       [].forEach.call(t.children, function (ch, i) {
         var e = document.createElement(ch.tagName);
         e.className = ch.className;
-        if (i === 0) e.textContent = "Beat the close";
+        if (i === 0) e.textContent = label;
         else if (i === 1) {
           e.textContent = (d.avg > 0 ? "+" : d.avg < 0 ? "−" : "") + Math.abs(d.avg * 100).toFixed(1) + "%";
           e.style.color = d.avg > 0 ? "var(--an-positive)" : d.avg < 0 ? "var(--an-negative)" : "";
-        } else if (i === 2) e.textContent = "average CLV · " + d.n + " picks · " + d.beat + " beat the closing price";
+        } else if (i === 2) e.textContent = detail;
         else return;
         c.appendChild(e);
       });
       if (c.children.length < 3) {
         var s = document.createElement("span");
         s.className = "an-clvsub";
-        s.textContent = "average CLV · " + d.n + " picks · " + d.beat + " beat the closing price";
+        s.textContent = detail;
         c.appendChild(s);
       }
       t.parentNode.insertBefore(c, next);
@@ -55,7 +62,7 @@
       if (!(box.nextElementSibling && box.nextElementSibling.classList.contains("an-clvnote"))) {
         var n = document.createElement("p");
         n.className = "note an-clvnote";
-        n.textContent = NOTE;
+        n.textContent = note;
         box.parentNode.insertBefore(n, box.nextSibling);
       }
     });

@@ -3,7 +3,7 @@
    All, then one per league (or per stat, from a row's data-g) with its count. Tables are found by their heading, so pages
    need no other change; pages that redraw a table are followed with a MutationObserver. */
 (function () {
-  var HEAD = /^\s*open\b[^]*\bpicks\b/i;
+  var HEAD = /^\s*(?:open|upcoming)\b[^]*\bpicks\b/i;
   var LEAGUE = /league/i, DATE = /^(date|tip-off|kick-off)$/i, PICK = /^(pick|call)$/i;
 
   function cols(table) {
@@ -125,6 +125,14 @@
 
   var queued = false;
   function soon() { if (!queued) { queued = true; requestAnimationFrame(function () { queued = false; scan(); }); } }
-  function start() { scan(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); }
+  function start() {
+    scan();
+    new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+    // The handball generator loads this shared asset on every refresh.
+    var handball = document.querySelector('html[data-site="handball"] main[data-base="/handball/"]');
+    if (handball) import("./handball.js").then(function (module) {
+      module.enhanceHandball(handball);
+    }).catch(function (error) { console.error("Could not load the handball layout", error); });
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
