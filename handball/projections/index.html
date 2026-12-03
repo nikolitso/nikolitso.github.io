@@ -377,7 +377,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=40da83b9"></script>
+<script src="/handball/data.js?v=aca1f781"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -574,7 +574,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
       const atOpen=a=>{const o=a.open,pr=a.side==='under'?o.under:o.over;if(a.act===o.line)return 0;return ((a.act>o.line)===(a.side==='over'))?pr-1:-1};
       const roiOf=(L,g)=>{const d=L.filter(a=>g(a)!==0);return d.length?L.reduce((x,a)=>x+g(a),0)/d.length*100:null};
       const rO=roiOf(O,atOpen),rC=roiOf(O,a=>a.profit),mvG=a=>(a.line-a.open.line)*(a.side==='under'?-1:1),up=O.filter(a=>mvG(a)>0),dn=O.filter(a=>mvG(a)<0),no=O.filter(a=>mvG(a)===0);
-      const wr=G=>{const w=G.filter(a=>a.status==='won').length,l=G.filter(a=>a.status==='lost').length;return [w+l?w/(w+l)*100:null,w,l]},[wU,aU,bU]=wr(up),[wD,aD,bD]=wr(dn),[wN,aN,bN]=wr(no),rN=roiOf(no,a=>a.profit);
+      const wr=G=>{const w=G.filter(a=>a.status==='won').length,l=G.filter(a=>a.status==='lost').length;return [w+l?w/(w+l)*100:null,w,l]},[wU,aU,bU]=wr(up),[wD,aD,bD]=wr(dn),[wN,aN,bN]=wr(no),rN=roiOf(no,atOpen);
       const pc=(n,d)=>d?Math.round(n/d*100)+'%':'–',dd=ddOf(R),b=av(R,a=>a.beat);
       const st=v=>`<span class="sp">&nbsp;</span><span class="stat">${v}</span>`,two=(x,xv,y,yv,c1='h-a',c2='h-b')=>`<div class="dual"><div class="${c1}"><i>${x}</i><b>${xv}</b></div><div class="${c2}"><i>${y}</i><b>${yv}</b></div></div>`,ro=v=>v==null?'–':sg(v,1)+'%';
       const T=(k,v,n)=>`<div class="tile"><span class="klabel">${k}</span>${v}${n?`<span class="small muted">${n}</span>`:''}</div>`, rr=v=>v==null?'–':`<span class="${cls(v)}">${sg(v,1)}%</span>`;
@@ -585,9 +585,9 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
         T('Line moved',two('Toward pick',pc(up.length,O.length),'Against',pc(dn.length,O.length),'h-up','h-dn'),`opening → closing · ${O.length} picks`),
         T('Avg move toward pick',st(up.length?sg(avg(up.map(mvG)),1)+' goals':'–'),`avg of ${up.length} picks`),
         T('Avg move against pick',st(dn.length?sg(avg(dn.map(mvG)),1)+' goals':'–'),`avg of ${dn.length} picks`),
-        T('Won · moved toward',st(wU==null?'–':f(wU,1)+'%'),`${aU}–${bU} win – loss · ROI ${rr(roiOf(up,atOpen))} opening · ${rr(roiOf(up,a=>a.profit))} closing`),
-        T('Won · moved against',st(wD==null?'–':f(wD,1)+'%'),`${aD}–${bD} win – loss · ROI ${rr(roiOf(dn,atOpen))} opening · ${rr(roiOf(dn,a=>a.profit))} closing`),
-        T('Won · no move',st(wN==null?'–':f(wN,1)+'%'),`${pc(no.length,O.length)} of picks · ROI ${rN==null?'–':`<span class="${cls(rN)}">${sg(rN,1)}%</span>`}`),
+        T('Won · moved toward',st(wU==null?'–':f(wU,1)+'%'),`${aU}–${bU} win – loss · ROI ${rr(roiOf(up,atOpen))} at the opening line`),
+        T('Won · moved against',st(wD==null?'–':f(wD,1)+'%'),`${aD}–${bD} win – loss · ROI ${rr(roiOf(dn,atOpen))} at the opening line`),
+        T('Won · no move',st(wN==null?'–':f(wN,1)+'%'),`${pc(no.length,O.length)} of picks · ROI ${rr(rN)} at the opening line`),
         T('Beat line by',st(`<span class="${cls(b)}">${sg(b,1)} goals</span>`),"closing line, in the pick's direction"),
           T('Longest losing run',st(`${dd.lr} picks`),'')].join('')};
     $('#arSum').innerHTML=['over','under'].map(sd=>[sd,rows.filter(a=>a.side===sd)]).filter(([,R])=>R.length).map(([sd,R])=>`<h3 class="sub">${sd==='over'?'Overs':'Unders'} <span class="small muted">${and(LS.filter(l=>onS(l.side,sd)).map(l=>l.name.split(' · ')[0]))}</span></h3><div class="tiles lt">${tiles(R)}</div>`).join('');
