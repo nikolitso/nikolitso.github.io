@@ -370,7 +370,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=9a1ee173"></script>
+<script src="/handball/data.js?v=43b2ec20"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -397,7 +397,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   const res=x=>x&&x.n?`${x.n} flagged, <b class="${cls(x.roi)}">${pct(x.roi)}</b>`:'–';
   const SM=G.summary||{};
   const PER=[['2020-2021','2020-21'],['2021-2022','2021-22'],['2022-2023','2022-23'],['2023-2024','2023-24'],['2024-2025','2024-25'],['2025-2026','2025-26'],['backtest','2020-26 backtest'],['live','2026-27 live test']];
-  const perOf=(k,p)=>{if(p!=='live')return (SM[k]||{})[p];const S=G.signals.filter(x=>x.league===k&&x.status!=='open'),n=S.length;if(!n)return null;const won=S.filter(x=>x.status==='won').length,lost=S.filter(x=>x.status==='lost').length,av=g=>S.reduce((t,x)=>t+g(x),0)/n;return {bets:n,won,lost,winPct:100*won/n,avgLine:av(x=>x.line),avgOurs:av(x=>x.ours),avgActual:av(x=>x.total),avgBeat:av(x=>x.side==='over'?x.total-x.line:x.line-x.total),roi:won+lost?100*S.reduce((t,x)=>t+(x.profit||0),0)/(won+lost):null}};
+  const perOf=(k,p)=>{if(p!=='live')return (SM[k]||{})[p];const S=G.signals.filter(x=>x.league===k&&x.status!=='open'),n=S.length;if(!n)return null;const won=S.filter(x=>x.status==='won').length,lost=S.filter(x=>x.status==='lost').length,av=g=>S.reduce((t,x)=>t+g(x),0)/n;return {bets:n,won,lost,winPct:won+lost?100*won/(won+lost):null,avgLine:av(x=>x.line),avgOurs:av(x=>x.ours),avgActual:av(x=>x.total),avgBeat:av(x=>x.side==='over'?x.total-x.line:x.line-x.total),roi:won+lost?100*S.reduce((t,x)=>t+(x.profit||0),0)/(won+lost):null}};
   const beatCell=v=>{const w=Math.max(0,Math.min(100,(v||0)/6*100));return `<div class="beat ${cls(v)}"><span class="bar"><i style="width:${w}%"></i></span><b>${sg(v,1)}</b></div>`};
   $('#sgBeat').innerHTML=`<thead><tr><th class="l">Season</th><th>Matches</th><th>Win – loss</th><th>Avg line</th><th>Model avg</th><th>Real avg</th><th class="l">Beat the line by (goals)</th><th>ROI</th></tr></thead>`+L.flatMap(l=>sides(l).map(sd=>({...l,side:sd,key:skey(l,sd)}))).map(l=>{
     const rows=PER.map(([p,lab])=>{const x=perOf(l.key,p);if(!x||!x.bets)return '';return `<tr class="${p==='live'?'hot testrow':p==='backtest'?'tot':''}"><td class="l">${lab}</td><td>${x.bets}</td><td>${x.won} – ${x.lost} <span class="muted">(${f(x.winPct,0)}%)</span></td><td>${f(x.avgLine,1)}</td><td>${f(x.avgOurs,1)}</td><td><b>${f(x.avgActual,1)}</b></td><td class="l">${beatCell(x.avgBeat)}</td><td class="${cls(x.roi)}"><b>${pct(x.roi)}</b></td></tr>`}).join('');
@@ -548,7 +548,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     const ssn=a=>{const y=+a.date.slice(0,4),m=+a.date.slice(5,7),y0=m>=7?y:y-1;return `${y0}–${String(y0+1).slice(2)}`};
     const gapOf=a=>a.side==='over'?a.ours-a.line:a.line-a.ours;
     const av=(R,g)=>R.length?R.reduce((t,a)=>t+g(a),0)/R.length:null;
-    const stat=R=>{const w=R.filter(a=>a.status==='won').length,lo=R.filter(a=>a.status==='lost').length,pr=R.reduce((t,a)=>t+a.profit,0);return {n:R.length,w,lo,pr,hit:R.length?w/R.length*100:null,roi:w+lo?pr/(w+lo)*100:null}};
+    const stat=R=>{const w=R.filter(a=>a.status==='won').length,lo=R.filter(a=>a.status==='lost').length,pr=R.reduce((t,a)=>t+a.profit,0);return {n:R.length,w,lo,pr,hit:w+lo?w/(w+lo)*100:null,roi:w+lo?pr/(w+lo)*100:null}};
     const HEAD=lab=>`<thead><tr><th class="l">${lab}</th><th>Picks</th><th>Hit</th><th>Avg price</th><th>ROI</th><th>Market line</th><th>Model line</th><th>Actual total</th><th>Beat line by</th></tr></thead>`;
     const cells=R=>{const t=stat(R),b=av(R,a=>a.beat);return `<td>${t.n}</td><td>${f(t.hit,1)}%</td><td>${f(av(R,a=>a.odds))}</td><td class="${cls(t.roi)}"><b>${t.roi==null?'–':sg(t.roi,1)+'%'}</b></td><td>${f(av(R,a=>a.line),1)}</td><td>${f(av(R,a=>a.ours),1)}</td><td>${f(av(R,a=>a.act),1)}</td><td class="${cls(b)}">${sg(b,1)}</td>`};
     const tbl=(id,lab,groups)=>{const G=groups.filter(([,R])=>R.length);$(id).innerHTML=G.length?HEAD(lab)+`<tbody>${G.map(([k,R])=>`<tr><td class="l">${k}</td>${cells(R)}</tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged.</td></tr></tbody>'};
