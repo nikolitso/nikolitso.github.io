@@ -249,10 +249,10 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w150"></script>
+<script src="data.js?v=w151"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
-<script src="analysis.js?v=a14"></script>
+<script src="analysis.js?v=a15"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -438,7 +438,7 @@ function renderH1Bt(){
   if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
   const P = D.picks, sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
-  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues in which 80% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
+  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the first divisions in which 90% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
       ...[[3.5, 4], [4, 4.5]].map(([lo, hi]) => [`${lo} to ${hi}`, gb(P, lo, hi)]), ['4.5 or more', gb(P, 4.5, 99)]],   // 3 fixed bands (3 Dec 2026, owner: "3.5 to 4, 4 to 4.5, 4.5 or more")
     `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks: ${RULEW()}, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The picks in three bands by points over the line.`);
   // By edge removed (3 Dec 2026, owner): the rule does not use edge, and the bands did not sort the picks
@@ -821,7 +821,7 @@ const wfText = () => { const W = (window.RESEARCH || {}).wf, p = x => sgn(x * 10
 // The rules in the order they are applied, league selection first (2 Dec 2026, owner: "league selection is very important, start by these rules")
 const RULES_BOX = () => { const lg = [...DATA.leagues, ...H1XL].map(l => l.short).sort().join(', '), GN = (DATA.h1bt || {}).gone || [], other = GN.map(l => l.short).sort().join(', '), g0 = H1GP()[0];
   return `<div class="doc"><h3>The rules, in order</h3><ol>
-<li><b>Leagues first.</b> The ${BTN()} base leagues: those in which 80% or more of the regular-season games, 2023–24 to 2025–26, have both a first-half and a full-game closing line (the Data Analysis tab). Leagues in now: ${lg}.${other ? ` Out: ${other}.` : ''}</li>
+<li><b>Leagues first.</b> The ${BTN()} base leagues: first divisions in which 90% or more of the regular-season games, 2023–24 to 2025–26, have both a first-half and a full-game closing line (the Data Analysis tab). Leagues in now: ${lg}.${other ? ` Out: ${other}.` : ''}</li>
 <li><b>Which games.</b> Regular season and play-offs, every month, a .5 first-half line (no whole numbers), both teams ${g0}+ games into the season.</li>
 <li><b>The pick.</b> The over, the first time the game meets the rule: ${RULEW()}. Overs only. The 1H live record counts only picks that meet these rules, as the backtest. The line and price are fixed when the pick is logged and never change after.</li>
 <li><b>Settlement.</b> On first-half points (regulation, no overtime), at the price logged. The backtest uses the opening first-half line and price.</li>
@@ -1000,7 +1000,7 @@ function renderData(){
   if (!A) return '<p class="empty">No data analysis yet.</p>';
   const K = A.checks, n = x => x.toLocaleString('en'), SP = mvSpan(A), S0 = A.seasons[0].sy;
   const ys = A.seasons.map(r => r.sy), up = A.seasons.filter(r => r.ar > r.lr), byName = (a, b) => lgShort(a) < lgShort(b) ? -1 : 1, NA = A.nleagues || NLG(), ALLA = `All ${NA} leagues`;
-  let h = `<h2>Raw data</h2><p class="note">${A.keep ? `The ${NA} leagues, of the ${A.nall} with stored data, in which ${pct(A.mincov, 0)} or more of the regular-season games from ${mvSy(K.first)} have both closing lines: the leagues that hold most of the data. The other leagues are left out completely. Not only the page's leagues.` : `Every league with stored data (${NA}), not only the page's.`} Everything on this tab is counted straight from the stored raw files: the final and quarter scores of every game, each book's first-half quotes and the full-game quotes. No model and no picks. The steps take the stored results down to the games with both closing lines, the base for Market v actual.</p>`;
+  let h = `<h2>Raw data</h2><p class="note">${A.keep ? `The ${NA} leagues, of the ${A.nall} with stored data, in which ${pct(A.mincov, 0)} or more of the regular-season games from ${mvSy(K.first)} have both closing lines${(A.second_div || []).length ? ', first divisions only' : ''}: the leagues that hold most of the data. The other leagues are left out completely. Not only the page's leagues.` : `Every league with stored data (${NA}), not only the page's.`} Everything on this tab is counted straight from the stored raw files: the final and quarter scores of every game, each book's first-half quotes and the full-game quotes. No model and no picks. The steps take the stored results down to the games with both closing lines, the base for Market v actual.</p>`;
   const step = (t, v, note, b) => `<tr${b ? ' class="sub tot"' : ''}><td>${b ? `<b>${t}</b>` : t}</td><td class="n">${v < 0 ? '−' + n(-v) : b ? `<b>${n(v)}</b>` : n(v)}</td><td class="wr">${note || ''}</td></tr>`;
   h += `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>Step</th><th class="n">Games</th><th>Check</th></tr></thead><tbody>`
     + step(`Stored results, ${NA} leagues, ${mvSy(2020)} to ${mvSy(ys[ys.length - 1])}`, K.rows, K.duplicate ? `${n(K.duplicate)} stored twice.` : 'No game stored twice.')
