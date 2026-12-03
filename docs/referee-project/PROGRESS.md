@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 29 Nov 2026
+- **Last updated:** 3 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -112,6 +112,18 @@ A ticked box means implemented and validated. "Partly" lists exactly what exists
 - Phase 2 batch 1: Step 6 tie analysis and Step 7 foul profiles (`scripts/uefa_phase2.py`, `_uefa/ANALYSIS_PHASE2.md`).
 - PR #101 (band names, D9), PR #102 (Referee Card Index, D8) and PR #103 (these documents and `.claude/CLAUDE.md`), merged.
 - CR-06 competition pages, CR-09 SEO and accessibility pass, CR-07 round 3 (home/away and yellow/red variants tested, none adopted).
+
+## Presentation change (3 Dec 2026, outside the 15 steps)
+
+The sports website redesign (shared menu with a phone version, new wording on the landing pages) is in the same
+pull request as this note. For this section it changes presentation only:
+
+- every page gets the new shared menu (`scripts/head_nav.py`), written again at each build by `scripts/seo_meta.py`;
+- on the UEFA landing page, `scripts/sports_copy.py` rewords the first heading, the intro and two labels
+  ("What is linked to more cards?", "Referee rankings");
+- no data, settlement rule, model or page address changes. Settlement tests: 17 of 17 pass.
+
+Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no text under 14px.
 
 ## Outstanding tasks
 

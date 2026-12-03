@@ -31,6 +31,7 @@ NAME = "Antonis Nikolitsopoulos"
 HANDLE = "@nikolitso"
 
 import head_nav   # noqa: E402  (scripts/head_nav.py, next to this file)
+import sports_copy   # noqa: E402
 
 
 def image_size(path):
@@ -292,6 +293,7 @@ def main(args):
         except (OSError, UnicodeDecodeError):
             continue
         new = head_nav.fix(sync_home_cards(with_owner(fix_outline(fix(text)))), p)   # the two ways home, see head_nav.py
+        new = sports_copy.fix(new, p)
         if new != text:
             p.write_text(new, encoding="utf-8")
             changed += 1

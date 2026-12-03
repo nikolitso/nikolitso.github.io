@@ -7,11 +7,11 @@
     { path: /^\/basketball\/women\/?$/, key: "women", label: /^Settled picks$/ },
     { path: /^\/handball\/?$/, key: "handball", label: /^Record$/, within: "#sgTiles" },
     { path: /^\/handball\/?$/, key: "handball_tracking", label: /^Record$/, within: "#tsTiles" },
-    { path: /^\/volleyball\/?$/, key: "volleyball", label: /^Record$/, view: /^(home|picks)?$/ },
+    { path: /^\/volleyball\/?$/, key: "volleyball", label: /^Record$/, within: "[data-clv-summary]", view: /^(home)?$/ },
     { path: /^\/superleague\/?$/, key: "superleague", label: /^Settled so far$/ }
   ];
-  var NOTE = "CLV compares the price taken with the market's final price before the start, with its margin removed. " +
-             "Positive means the pick was taken at a better price than the market closed at.";
+  var NOTE = "Closing odds are the market's last odds before play starts. " +
+             "A positive average means the odds taken offered better value than those final odds, after removing the market's margin.";
   var HANDBALL_NOTE = "Closing odds are the market's last odds before the match. The comparison removes the market's margin. " +
                       "These figures come from a separate closing-odds record, so the pick count can differ from the live results.";
   var mine = PAGES.filter(function (p) { return p.path.test(location.pathname); });
@@ -36,9 +36,8 @@
       c.dataset.clv = p.key;
       var isHandballRecord = p.key === "handball";
       var note = isHandballRecord ? HANDBALL_NOTE : NOTE;
-      var label = isHandballRecord ? "Value vs closing odds" : "Beat the close";
-      var detail = isHandballRecord ? d.n + " picks in this snapshot · " + d.beat + " had better odds" :
-                   "average CLV · " + d.n + " picks · " + d.beat + " beat the closing price";
+      var label = "Value vs closing odds";
+      var detail = d.n + (d.n === 1 ? " pick" : " picks") + " with closing odds · " + d.beat + " at better odds";
       c.title = note;
       [].forEach.call(t.children, function (ch, i) {
         var e = document.createElement(ch.tagName);
