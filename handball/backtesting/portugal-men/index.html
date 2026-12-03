@@ -212,7 +212,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 <noscript><p style="max-width:60ch;margin:2rem auto;padding:0 1rem;font-family:sans-serif">This page builds its tables in the browser. Please turn on JavaScript to see the handball projections.</p></noscript>
 <header class="an-head"><div><a class="an-home" href="/handball/"><h1>Handball</h1></a>
   <a class="an-brand" href="/handball/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#handball"/></svg><span><small class="an-kicker">Projections</small></span></a>
-  <nav class="tabs an-tabs" aria-label="Pages"><a data-id="home" href="/handball/">Home</a><a data-id="lt-overs" href="/handball/live-test/overs/">Live test overs</a><a data-id="lt-unders" href="/handball/live-test/unders/">Live test unders</a><a data-id="games" href="/handball/projections/">Projections</a><a data-id="bt-overs" href="/handball/backtesting/overs/">Backtest overs</a><a data-id="bt-unders" href="/handball/backtesting/unders/">Backtest unders</a><a data-id="done-by-the-break" href="/handball/done-by-the-break/">Done by the Break</a><a data-id="how" href="/handball/how-it-works/">How it works</a></nav>
+  <nav class="tabs an-tabs" aria-label="Pages"><a data-id="home" href="/handball/">Home</a><a data-id="lt-overs" href="/handball/live-test/overs/">Live test overs</a><a data-id="lt-unders" href="/handball/live-test/unders/">Live test unders</a><a data-id="games" href="/handball/projections/">Projections</a><a data-id="bt-overs" href="/handball/backtesting/overs/">Backtest overs</a><a data-id="bt-unders" href="/handball/backtesting/unders/">Backtest unders</a><a data-id="done-by-the-break" href="/handball/done-by-the-break/">Done by the Break</a><a data-id="data" href="/handball/data-analysis/">Data Analysis</a><a data-id="how" href="/handball/how-it-works/">How it works</a></nav>
 </div></header>
 <main class="wrap" data-page="bt-portugal-men" data-base="/handball/">
 <div class="an-top">
@@ -243,6 +243,8 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h3>Explore</h3>
   <div class="tiles" id="hmPages"></div>
 </section>
+
+<section id="data"><div id="daOut"></div></section>
 
 <section id="how">
   <div><h2>How it works</h2></div>
@@ -370,7 +372,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=e56e07a4"></script>
+<script src="/handball/data.js?v=467755c3"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -699,11 +701,68 @@ window.__gm=()=>{if(window.__gmDone)return;window.__gmDone=1;
   $('#gmPlayed').innerHTML=P.length?`<thead><tr><th class="l">Date</th><th class="l">League</th><th class="l">Match</th><th>Model total</th><th>Market line</th><th>Model − line</th><th>Score</th><th>Total</th><th class="l">Pick</th></tr></thead><tbody>${P.map(x=>`<tr><td class="l">${day(x.date)}</td><td class="l">${lgCell(x)}</td><td class="l m">${ml(x)}</td><td><b>${f(x.ours,1)}</b></td><td>${x.line!=null?f(x.line,1):'–'}</td>${gc(x)}<td>${x.score||'–'}</td><td><b>${x.total}</b></td><td class="l">${pick(x)}${res(x)}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">No games played yet.</td></tr></tbody>';
 };
 
+/* ---------- Data Analysis page: the market's full-time lines against the goals, 38 leagues (3 Dec 2026, on request) ----------
+   D.analysis comes from ../v2/data_analysis.py (stored raw files only, never edited by hand) */
+const daOpen=new Set();
+function daRender(){
+  const A=D.analysis, el=$('#daOut'); if(!el)return;
+  if(!A){el.innerHTML='<p class="small muted">No data analysis yet.</p>';return}
+  const K=A.checks, n=x=>x==null?'–':x.toLocaleString('en'), ss=s=>s.slice(0,5)+s.slice(7), pc=(x,d=1)=>x==null?'–':(100*x).toFixed(d)+'%', NM=k=>A.names[k]||k, NL=Object.keys(A.names).length, ALL=`All ${NL} leagues`, SP=ss(A.seasons[0].s)+' to '+ss(A.seasons[A.seasons.length-1].s);
+  const tb=(head,body,w)=>`<div class="tbl"><table${w?` style="max-width:${w}px"`:''}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  let h=`<h2>Data Analysis</h2><p class="small muted">Every game in the ${NL} leagues with the most over/under lines, not only the site's leagues: men's and women's, first and second divisions. Full-time goals, both teams. Past seasons, ${SP}; this season is not in yet, as its lines are kept only for the site's leagues.</p>`;
+  // raw data, step by step
+  const step=(t,v,note,b)=>`<tr${b?' class="tot"':''}><td class="l" style="white-space:normal;min-width:260px">${b?`<b>${t}</b>`:t}</td><td>${v<0?'−'+n(-v):b?`<b>${n(v)}</b>`:n(v)}</td><td class="l small" style="white-space:normal;min-width:320px">${note||''}</td></tr>`;
+  h+=`<h3>Raw data</h3><p class="small muted">From the stored results to the games used on this page, with the check made at each step.</p>`+tb('<th class="l">Step</th><th>Games</th><th class="l">Check</th>',
+     step(`Stored results, ${NL} leagues, ${SP}`,K.rows,'')
+    +step('Stored twice',-K.duplicate,'The same game kept from two sources: counted once.')
+    +(K.unplayed?step('Not played',-K.unplayed,''):'')
+    +step('Forfeits',-K.forfeit,'Awarded 10–0, 20–0 or 5–0 without a game.')
+    +step('Games played',K.games,'Play-offs stay in: they cannot be told apart in every league, as some leagues keep no round numbers.',1)
+    +step('No closing over/under line',-K.noline,'The books did not price the game, or no price was kept.')
+    +(K.margin?step('Closing prices out of order',-K.margin,"The books' margin on the line is under 0% or over 15%: a price is wrong, so the game is left out."):'')
+    +step('With a closing line: the base',K.base,`The closing line is the main over/under line just before throw-off, its prices averaged over the books. Lines run from ${K.lo} to ${K.hi} goals; ${pc(K.one_book,0)} of them rest on one book. ${n(K.whole)} are whole numbers, where a push is possible. ${K.far} games finished more than 25 goals from the line: real results, kept in.`,1),1100);
+  // the base by league and season
+  const ys=A.seasons.map(r=>r.s), cov=A.coverage, kk=Object.keys(cov).sort((a,b)=>(A.cover[b]||0)-(A.cover[a]||0)||NM(a).localeCompare(NM(b)));
+  const cv=(k,y)=>{const r=(cov[k]||[]).find(x=>x.s===y);return r?`<td>${r.lined?n(r.lined):'<span class="muted">0</span>'}<span class="muted"> / ${n(r.games)}</span></td>`:'<td class="muted">–</td>'};
+  const tot=y=>kk.reduce((a,k)=>{const r=(cov[k]||[]).find(x=>x.s===y)||{};return [a[0]+(r.lined||0),a[1]+(r.games||0)]},[0,0]), TT=ys.map(tot).reduce((a,b)=>[a[0]+b[0],a[1]+b[1]],[0,0]);
+  h+=`<h3>The base by league</h3><p class="small muted">Games with a closing line / games played, the highest share first. Most leagues start in 2022–23; the 2020–21 and 2021–22 seasons were kept for the site's earliest leagues only.</p>`
+    +tb(`<th class="l">League</th>${ys.map(y=>`<th>${ss(y)}</th>`).join('')}<th>With a line</th>`,
+      kk.map(k=>`<tr><td class="l">${NM(k)}</td>${ys.map(y=>cv(k,y)).join('')}<td><b>${pc(A.cover[k],0)}</b></td></tr>`).join('')
+      +`<tr class="tot"><td class="l"><b>${ALL}</b></td>${ys.map(y=>{const t=tot(y);return `<td><b>${n(t[0])}</b><span class="muted"> / ${n(t[1])}</span></td>`}).join('')}<td><b>${pc(TT[0]/TT[1],0)}</b></td></tr>`);
+  // market v actual
+  const mvH='<th>Games</th><th>Market line</th><th>Goals</th><th>Goals − line</th><th>Went over</th><th>Average miss</th>';
+  const mvC=r=>`<td>${n(r.n)}</td><td>${f(r.line,1)}</td><td>${f(r.goals,1)}</td><td><b>${sg(r.diff,2)}</b></td><td>${pc(r.over)}</td><td>${f(r.miss,1)}</td>`;
+  const up=A.seasons.filter(r=>r.diff>0).length;
+  h+=`<h3>Market v actual</h3><p class="small muted">Does the market's full-time line match the goals? Over all ${n(A.all.n)} games the line was ${f(A.all.line,2)} and the games produced ${f(A.all.goals,2)} goals: ${sg(A.all.diff,2)} a game, more goals than the line in ${up} of ${A.seasons.length} seasons. <b>Market line</b>: the average closing line. <b>Goals</b>: the average full-time goals. <b>Went over</b>: the share of games that finished above the line, games landing on it left out. <b>Average miss</b>: how far the goals were from the line, either way.</p>`
+    +tb('<th class="l">Season</th>'+mvH,A.seasons.map(r=>`<tr><td class="l">${ss(r.s)}</td>${mvC(r)}</tr>`).join('')+`<tr class="tot"><td class="l"><b>${SP}</b></td>${mvC(A.all)}</tr>`,1000);
+  const lk=A.leagues.slice().sort((a,b)=>NM(a.lg).localeCompare(NM(b.lg)));
+  h+=`<h3>Market v actual by league</h3><p class="small muted">Click a league for its seasons.</p>`
+    +tb('<th class="l">League</th>'+mvH,lk.map(r=>{const on=daOpen.has(r.lg);return `<tr class="daRow" data-lg="${r.lg}" style="cursor:pointer"><td class="l">${on?'▾':'▸'} ${NM(r.lg)}</td>${mvC(r)}</tr>`+(on?(A.lgs[r.lg]||[]).map(x=>`<tr class="muted"><td class="l" style="padding-left:28px">${ss(x.s)}</td>${mvC(x)}</tr>`).join(''):'')}).join('')+`<tr class="tot"><td class="l"><b>${ALL}</b></td>${mvC(A.all)}</tr>`,1000);
+  // goals by line
+  const bl=b=>b.first?`${b.top} or lower`:b.last?`${b.lo} or higher`:b.lo===b.top?`${b.lo}`:`${b.lo} to ${b.top}`, bn=A.bands.map(b=>b.n);
+  h+=`<h3>Goals by market line</h3><p class="small muted">The same games in ${A.bands.length} bands of the closing line, each with about the same number of games (${n(Math.min(...bn))} to ${n(Math.max(...bn))}); a line is never split between two bands.</p>`
+    +tb('<th class="l">Market line</th>'+mvH,A.bands.map(b=>`<tr><td class="l">${bl(b)}</td>${mvC(b)}</tr>`).join('')+`<tr class="tot"><td class="l"><b>${ALL}</b></td>${mvC(A.all)}</tr>`,1000);
+  // opening v closing
+  const O=A.opening, o=O&&O.all;
+  if(o){
+    const ocH='<th>Games</th><th>Opening line</th><th>Closing line</th><th>Goals</th><th>Move</th><th>Moved up</th><th>Moved down</th><th>Miss from opening</th><th>Miss from closing</th>';
+    const ocC=r=>`<td>${n(r.n)}</td><td>${f(r.open,1)}</td><td>${f(r.close,1)}</td><td>${f(r.goals,1)}</td><td>${sg(r.move,2)}</td><td>${pc(r.up)}</td><td>${pc(r.down)}</td><td>${f(r.mo,2)}</td><td>${f(r.mc,2)}</td>`;
+    h+=`<h3>Opening v closing line</h3><p class="small muted">The ${n(o.n)} games that also have an opening line, the first line offered by two or more books. <b>Move</b>: closing minus opening line, on average. <b>Moved up / down</b>: the share of games whose line rose or fell by kick-off; the rest did not move. <b>Miss</b>: how far the goals were from each line, either way: the smaller, the closer the line came.</p>`
+      +tb('<th class="l">Season</th>'+ocH,O.seasons.map(r=>`<tr><td class="l">${ss(r.s)}</td>${ocC(r)}</tr>`).join('')+`<tr class="tot"><td class="l"><b>${SP}</b></td>${ocC(o)}</tr>`,1100)
+      +`<h3 class="sub">When the line moved</h3><p class="small muted">How often the games went over each line, games landing on the line left out.</p>`
+      +tb('<th class="l">Line</th><th>Games</th><th>Went over the opening line</th><th>Went over the closing line</th>',
+        `<tr><td class="l">Moved up</td><td>${n(Math.round(o.up*o.n))}</td><td>${pc(o.oup)}</td><td>${pc(o.cup)}</td></tr><tr><td class="l">Moved down</td><td>${n(Math.round(o.down*o.n))}</td><td>${pc(o.odn)}</td><td>${pc(o.cdn)}</td></tr>`,760);
+  }
+  el.innerHTML=h;
+  el.querySelectorAll('.daRow').forEach(tr=>tr.addEventListener('click',()=>{const k=tr.dataset.lg;daOpen.has(k)?daOpen.delete(k):daOpen.add(k);daRender()}));
+}
+window.__da=daRender;
+
 /* ---------- pages: one section per page (site: real pages; artifact: #hash) ---------- */
 (function(){
-  const main=['home','games','projections','backtesting','testing','done-by-the-break','how'], LG=window.__LG, slugs=Object.keys(LG), names={home:'Home',projections:'Live test overs','lt-overs':'Live test overs','lt-unders':'Live test unders',games:'Projections','bt-overs':'Backtest overs','bt-unders':'Backtest unders',testing:'Testing leagues','done-by-the-break':'Done by the Break',how:'How it works'};
+  const main=['home','games','projections','backtesting','testing','done-by-the-break','data','how'], LG=window.__LG, slugs=Object.keys(LG), names={home:'Home',projections:'Live test overs','lt-overs':'Live test overs','lt-unders':'Live test unders',games:'Projections','bt-overs':'Backtest overs','bt-unders':'Backtest unders',testing:'Testing leagues','done-by-the-break':'Done by the Break',data:'Data Analysis',how:'How it works'};
   const ids=main.concat(['bt-overs','bt-unders','lt-overs','lt-unders'], slugs, slugs.map(x=>'bt-'+x)), btSd=c=>c==='bt-unders'?'under':c==='bt-overs'||c==='backtesting'?'over':((window.__LGSIDE||{})[LG[c.slice(3)]]||'over');
-  const path=id=>id==='home'?'':id.startsWith('bt-')?'backtesting/'+id.slice(3)+'/':id.startsWith('lt-')?'live-test/'+id.slice(3)+'/':LG[id]?'live-test/'+id+'/':id==='backtesting'?'backtesting/overs/':id==='projections'?'live-test/overs/':id==='games'?'projections/':id==='how'?'how-it-works/':id+'/';
+  const path=id=>id==='home'?'':id.startsWith('bt-')?'backtesting/'+id.slice(3)+'/':id.startsWith('lt-')?'live-test/'+id.slice(3)+'/':LG[id]?'live-test/'+id+'/':id==='backtesting'?'backtesting/overs/':id==='projections'?'live-test/overs/':id==='games'?'projections/':id==='how'?'how-it-works/':id==='data'?'data-analysis/':id+'/';
   const wrap=document.querySelector('.wrap'), fixed=wrap.dataset.page, base=wrap.dataset.base;
   if(!base){const hm=document.querySelector('a.home');if(hm)hm.href='#home'}
   if(base) document.querySelectorAll('.tabs a').forEach(a=>{a.href=base+path(a.dataset.id)});
@@ -713,7 +772,8 @@ window.__gm=()=>{if(window.__gmDone)return;window.__gmDone=1;
   function show(){const c0=cur(), c=c0==='backtesting'?'bt-overs':c0==='projections'?'lt-overs':c0, bt=c.startsWith('bt-'), lt=c.startsWith('lt-'), lg=LG[c], tab=lg?'lt-'+(((window.__LGSIDE||{})[lg])==='under'?'unders':'overs'):bt?'bt-'+(btSd(c)==='over'?'overs':'unders'):c, sec=lg?'league':bt?'backtesting':lt?'projections':c;
     if(lt&&window.__lt) window.__lt(c==='lt-unders'?'under':'over');
     if(c==='games'&&window.__gm) window.__gm();
-    ['home','games','projections','backtesting','testing','done-by-the-break','how','league'].forEach(i=>{document.getElementById(i).style.display=i===sec?'':'none'});
+    if(c==='data'&&window.__da) window.__da();
+    ['home','games','projections','backtesting','testing','done-by-the-break','data','how','league'].forEach(i=>{document.getElementById(i).style.display=i===sec?'':'none'});
     if(lg&&window.__lg) window.__lg(lg);
     if(window.__ar&&bt) window.__ar(LG[c.slice(3)]||'all',btSd(c));
     document.querySelectorAll('.tabs a').forEach(a=>{const on=a.dataset.id===tab;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
