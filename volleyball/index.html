@@ -248,6 +248,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
     <a href="#view=season" data-view="season">Season Ratings</a>
     <a href="#view=backtest" data-view="backtest">Backtest</a>
     <a href="#view=accuracy" data-view="accuracy">Model accuracy</a>
+    <a href="#view=analysis" data-view="analysis" hidden>Data Analysis</a>
     <a href="#view=method" data-view="method">How it works</a>
   </nav>
 </div></header>
@@ -266,11 +267,11 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>Projections for women's and men's volleyball league matches: the chance each ends in three, four or five sets, its total points and its points margin, from one rating per team. Four kinds of pick are logged before the first serve and kept on Live test: the over on a low total, the handicap favourite, the handicap underdog and the match winner; How it works has the rules.</p>
-<p>Projections shows the next 7 days, Season Ratings every league's teams and Backtest the past seasons since 2020. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<p>Projections shows the next 7 days, Season Ratings every league's teams and Backtest the past seasons since 2020, and Data Analysis the market's total points lines against the real totals in every league with stored lines. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=8f375a88"></script>
+<script src="data.js?v=5c3e0c1f"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1423,7 +1424,117 @@ function renderAccuracy(){
   h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + seg('league', 'By league') + '<p class="note">Total points miss: the average points away from the real total. The other columns are the error score at the closing price (lower is better); green where the model beats the market. By league lists the leagues on this page; the model was checked on others too.</p>';
   return h;
 }
-const RENDER = {home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, backtest: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy};
+// Data Analysis (user, 3 Dec 2026: as on handball and women's basketball): the market's total points line against the
+// real totals in every league with stored lines; raw data, no model. analysis.js (data_analysis.py) loads when the tab opens
+let anaLg = null, anaSort = null, anaOpen = new Set(), anaLoading = false;
+// the tab shows once the site has analysis.js
+fetch('analysis.js', {method: 'HEAD'}).then(r => { if (r.ok) document.querySelector('#tabs a[data-view="analysis"]').hidden = false; }).catch(() => {});
+function loadAnalysis(){
+  if (window.ANALYSIS || anaLoading) return;
+  anaLoading = true;
+  const s = document.createElement('script');
+  s.src = 'analysis.js?v=' + encodeURIComponent(DATA.updated);
+  s.onload = () => { if (view === 'analysis') render(); };
+  s.onerror = () => { anaLoading = false; if (view === 'analysis') $('out').innerHTML = '<p class="empty">The data analysis could not be loaded right now.</p>'; };
+  document.head.appendChild(s);
+}
+function renderAnalysis(){
+  const A = window.ANALYSIS;
+  if (!A) { loadAnalysis(); return '<p class="empty">Loading the data analysis…</p>'; }
+  const n0 = x => x.toLocaleString('en-US'), f1 = x => x == null ? '–' : x.toFixed(1), d2 = x => x == null ? '–' : (x === 0 ? '0.00' : sgn(x, 2));
+  const pc = x => x == null ? '–' : (x * 100).toFixed(1) + '%';
+  const step = k => A.steps.find(s => s.step === k).n;
+  const range = `${A.first} to ${A.last}`;
+  const head = first => `<thead><tr><th>${first}</th><th class="n">Games</th><th class="n">Market line</th><th class="n">Points</th><th class="n">Points − line</th><th class="n">Went over</th><th class="n">Average miss</th></tr></thead>`;
+  const cells = r => `<td class="n">${n0(r.n)}</td><td class="n">${f1(r.line)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.diff)}</td><td class="n">${pc(r.over)}</td><td class="n">${r.miss.toFixed(1)}</td>`;
+  const tot = (r, l) => `<tr style="font-weight:600;border-top:2px solid var(--line)"><td>${l}</td>${cells(r)}</tr>`;
+  const table = (first, rows, lab, total, w) => `<div class="scroll"><table style="max-width:${w || 900}px">${head(first)}<tbody>`
+    + rows.map(r => `<tr><td>${lab(r)}</td>${cells(r)}</tr>`).join('') + (total ? tot(total, total._l) : '') + '</tbody></table></div>';
+  const last = arr => Object.assign({}, arr[arr.length - 1]);
+  const allRow = (arr, l) => Object.assign(last(arr), {_l: l || `All ${A.n_lg} leagues`});
+  const S = last(A.season);
+  let h = `<h2>Data Analysis</h2><p class="note">Every game in the ${A.n_lg} leagues (of ${A.n_stored_lg} with stored lines) in which ${Math.round(A.cover * 100)}% or more of the games have a closing over/under line on total points, not only the site's leagues: women's and men's, first and second divisions. Left out completely, with fewer lines: ${A.left_out.map(l => `${l.name} ${(l.share * 100).toFixed(1)}%`).join(', ')}. Total points of the match, both teams, every set. Past seasons, ${range}; this season is not in yet, as its lines are kept only for the site's leagues.</p>`;
+  // raw data
+  const b = A.base;
+  const rows = [
+    [`Stored results, ${A.n_lg} leagues, ${range}`, n0(step('stored')), ''],
+    ['Stored twice', step('dup') ? '−' + n0(-step('dup')) : '0', 'The same game kept twice (league, day and teams): counted once.'],
+    ['Walk-overs and incomplete scores', '−' + n0(-step('walkover')), 'A set won 25–0, under 75 points in the match, or set scores missing: no real game to compare.'],
+    ['Games played', n0(step('played')), 'Play-offs and placing games stay in; they have their own table below.'],
+    ['No closing over/under line', '−' + n0(-step('noline')), 'The books did not price the game, or no price was kept.'],
+    ['Closing prices out of order', '−' + n0(-step('margin')), "The books' margin on the line is under 0% or over 15%: a price is wrong, so the game is left out."],
+    ['With a closing line: the base', n0(step('base')), `The closing line is the main over/under line on total points just before the first serve, its prices averaged over the books. Lines run from ${b.lo} to ${b.hi} points; ${(b.one_book * 100).toFixed(0)}% of them rest on one book. ${b.whole ? n0(b.whole) + ' are whole numbers, where a push is possible.' : 'None is a whole number, so no game lands on the line.'} ${n0(b.far)} games finished more than 60 points from the line, most of them five-set games: real results, kept in.`]];
+  h += `<h2>Raw data</h2><p class="note">From the stored results to the games used on this page, with the check made at each step.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Step</th><th class="n">Games</th><th>Check</th></tr></thead><tbody>`
+    + rows.map((r, i) => `<tr${i === 3 || i === 6 ? ' style="font-weight:600"' : ''}><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join('') + '</tbody></table></div>';
+  // base by league
+  const yrs = A.seasons, cov = A.leagues.map(l => l.cover);
+  const sumY = y => cov.reduce((a, c) => [a[0] + (c[y.slice(0, 4)] || [0, 0])[0], a[1] + (c[y.slice(0, 4)] || [0, 0])[1]], [0, 0]);
+  h += `<h2>The base by league</h2><p class="note">Games with a closing line / games played, the highest share first. A league is on this page only if ${Math.round(A.cover * 100)}% or more of its games have a line.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>League</th>${yrs.map(y => `<th class="n">${y}</th>`).join('')}<th class="n">With a line</th></tr></thead><tbody>`
+    + A.leagues.map(l => `<tr><td>${l.name}</td>${yrs.map(y => { const c = l.cover[y.slice(0, 4)] || [0, 0]; return `<td class="n">${c[1] ? n0(c[0]) + ' / ' + n0(c[1]) : '–'}</td>`; }).join('')}<td class="n">${Math.round(l.share * 100)}%</td></tr>`).join('')
+    + (t => `<tr style="font-weight:600;border-top:2px solid var(--line)"><td>All ${A.n_lg} leagues</td>${yrs.map(y => { const c = sumY(y); return `<td class="n">${n0(c[0])} / ${n0(c[1])}</td>`; }).join('')}<td class="n">${Math.round(S.n / step('played') * 100)}%</td></tr>`)()
+    + '</tbody></table></div>';
+  // market v actual
+  const nOver = A.season.slice(0, -1).filter(r => r.diff > 0).length;
+  h += `<h2>Market v actual</h2><p class="note">Does the market's line on total points match the points? Over all ${n0(S.n)} games the line was ${S.line.toFixed(2)} and the games produced ${S.pts.toFixed(2)} points: ${d2(S.diff)} a game, ${S.diff < 0 ? 'fewer' : 'more'} points than the line, ${S.diff < 0 ? 'fewer' : 'more'} in ${S.diff < 0 ? A.season.length - 1 - nOver : nOver} of ${A.season.length - 1} seasons. Market line: the average closing line. Points: the average total points. Went over: the share of games that finished above the line, games landing on it left out. Average miss: how far the points were from the line, either way.</p>`
+    + table('Season', A.season.slice(0, -1), r => r.season, allRow(A.season, range));
+  // sets: the thing that drives a volleyball total
+  const st = A.sets;
+  h += `<h2>Market v actual by number of sets</h2><p class="note">A volleyball total is decided mostly by how many sets are played: four-set games average ${Math.round(st[1].pts - st[0].pts)} points more than three-set ones, five-set games ${Math.round(st[2].pts - st[1].pts)} more again. The line sits between the three-set and the four-set totals, so the number of sets settles most bets before the points inside the sets do.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Match</th><th class="n">Games</th><th class="n">Share</th><th class="n">Market line</th><th class="n">Points</th><th class="n">Points − line</th><th class="n">Went over</th><th class="n">Average miss</th></tr></thead><tbody>`
+    + st.map((r, i) => `<tr${i === st.length - 1 ? ' style="font-weight:600;border-top:2px solid var(--line)"' : ''}><td>${i === st.length - 1 ? 'All games' : r.label}</td><td class="n">${n0(r.n)}</td><td class="n">${pc(r.share)}</td><td class="n">${f1(r.line)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.diff)}</td><td class="n">${pc(r.over)}</td><td class="n">${r.miss.toFixed(1)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<h2>Women and men</h2>` + table('', A.sex.slice(0, -1), r => r.label, allRow(A.sex), 900)
+    + `<h2>Regular season and play-offs</h2><p class="note">Play-offs, play-outs and placing games, as the leagues name them.</p>` + table('', A.stage.slice(0, -1), r => r.label, allRow(A.stage), 900);
+  // by league, sortable, each opens to its seasons
+  const keyOf = {Games: r => r.all.n, 'Market line': r => r.all.line, Points: r => r.all.pts, 'Points − line': r => r.all.diff, 'Went over': r => r.all.over, 'Average miss': r => r.all.miss};
+  let L = A.leagues.slice().sort((a, b) => a.name.localeCompare(b.name));
+  if (anaSort && keyOf[anaSort.k]) L.sort((a, b) => (keyOf[anaSort.k](a) - keyOf[anaSort.k](b)) * anaSort.d);
+  const sortTh = k => `<th class="n"><a href="#" data-asort="${k}" style="color:inherit;text-decoration:none">${k}${anaSort && anaSort.k === k ? (anaSort.d > 0 ? ' ▴' : ' ▾') : ''}</a></th>`;
+  h += `<h2>Market v actual by league</h2><p class="note">Click a league for its seasons, a column heading to sort.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th><a href="#" data-asort="League" style="color:inherit;text-decoration:none">League</a></th>${Object.keys(keyOf).map(sortTh).join('')}</tr></thead><tbody>`
+    + L.map(l => `<tr data-alg="${l.key}" style="cursor:pointer"><td>${anaOpen.has(l.key) ? '▾' : '▸'} ${l.name}</td>${cells(l.all)}</tr>`
+      + (anaOpen.has(l.key) ? l.seasons.map(r => `<tr class="muted"><td style="padding-left:28px">${r.season}</td>${cells(r)}</tr>`).join('') : '')).join('')
+    + tot(S, `All ${A.n_lg} leagues`) + '</tbody></table></div>';
+  // month, all leagues
+  h += `<h2>Market v actual by month</h2><p class="note">Every season together, in season order. Months with few games, at the start and end of seasons, move more by chance.</p>`
+    + table('Month', A.month.slice(0, -1), r => r.month, allRow(A.month));
+  // per league pickers
+  if (!anaLg || !A.leagues.find(l => l.key === anaLg)) anaLg = A.leagues.slice().sort((a, b) => b.all.n - a.all.n)[0].key;
+  const LG1 = A.leagues.find(l => l.key === anaLg);
+  const pick = id => ` <label class="small">League <select data-alg-pick="${id}" style="font:inherit;padding:2px 6px">${A.leagues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => `<option value="${l.key}"${l.key === anaLg ? ' selected' : ''}>${l.name}</option>`).join('')}</select></label>`;
+  const lgTot = Object.assign({}, LG1.all, {_l: LG1.name});
+  h += `<h2>Market v actual by month, per league</h2><p class="note">One league's games by month, every season together, in season order. A month with few games moves a lot by chance.${pick('m')}</p>`
+    + table('Month', LG1.months, r => r.month, lgTot);
+  const gpl = r => r.lo === 'all' ? '' : r.hi == null ? `${r.lo}+ games` : r.lo === r.hi ? `${r.lo} game${r.lo === 1 ? '' : 's'}` : `${r.lo} to ${r.hi} games`;
+  h += `<h2>Market v actual by games played</h2><p class="note">How many games the team with fewer games had played this season before the match. Every season starts again from zero.</p>`
+    + table('Games played', A.gp.slice(0, -1), gpl, allRow(A.gp));
+  h += `<h2>Market v actual by games played, per league</h2><p class="note">One league's games by how many games the team with fewer games had played this season before the match, every season starting from zero; wider bands than above, as one league has fewer games.${pick('g')}</p>`
+    + table('Games played', LG1.gp, gpl, lgTot);
+  const lnl = r => r.lo == null ? `${r.hi} or lower` : r.hi == null ? `${r.lo} or higher` : r.lo === r.hi ? String(r.lo) : `${r.lo} to ${r.hi}`;
+  h += `<h2>Points by market line</h2><p class="note">The same games in ${A.lines.length - 1} bands of the closing line, each with about the same number of games (${n0(A.lines_n[0])} to ${n0(A.lines_n[1])}); a line is never split between two bands.</p>`
+    + table('Line band', A.lines.slice(0, -1), lnl, allRow(A.lines));
+  h += `<h2>Market v actual by line, per league</h2><p class="note">One league's games in five bands of its closing line, each with about the same number of games; a line is never split between two bands.${pick('l')}</p>`
+    + (LG1.lines.length ? table('Line band', LG1.lines, lnl, lgTot) : '<p class="empty">Too few games in this league for five bands.</p>');
+  // opening v closing
+  const OC = A.open_close, OA = OC[OC.length - 1];
+  h += `<h2>Opening v closing line</h2><p class="note">The ${n0(OA.n)} games that also have an opening line, the first line on record. Move: closing minus opening line, on average. Moved up / down: the share of games whose line rose or fell by the first serve; the rest did not move. Miss: how far the points were from each line, either way: the smaller, the closer the line came.</p><div class="scroll"><table style="max-width:1100px"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Opening line</th><th class="n">Closing line</th><th class="n">Points</th><th class="n">Move</th><th class="n">Moved up</th><th class="n">Moved down</th><th class="n">Miss from opening</th><th class="n">Miss from closing</th></tr></thead><tbody>`
+    + OC.map((r, i) => `<tr${i === OC.length - 1 ? ' style="font-weight:600;border-top:2px solid var(--line)"' : ''}><td>${r.season === 'all' ? range : r.season}</td><td class="n">${n0(r.n)}</td><td class="n">${f1(r.open)}</td><td class="n">${f1(r.close)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.move)}</td><td class="n">${pc(r.up)}</td><td class="n">${pc(r.down)}</td><td class="n">${r.miss_open.toFixed(2)}</td><td class="n">${r.miss_close.toFixed(2)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<h2>When the line moved</h2><p class="note">How often the games went over each line, games landing on the line left out.</p><div class="scroll"><table style="max-width:800px"><thead><tr><th>Line</th><th class="n">Games</th><th class="n">Went over the opening line</th><th class="n">Went over the closing line</th></tr></thead><tbody>`
+    + A.moved.map(r => `<tr><td>${r.label}</td><td class="n">${n0(r.n)}</td><td class="n">${pc(r.over_open)}</td><td class="n">${pc(r.over_close)}</td></tr>`).join('') + '</tbody></table></div>';
+  return h;
+}
+document.addEventListener('click', e => {
+  if (view !== 'analysis') return;
+  const s = e.target.closest('a[data-asort]');
+  if (s) { e.preventDefault(); const k = s.dataset.asort; anaSort = k === 'League' ? null : {k, d: anaSort && anaSort.k === k ? -anaSort.d : -1}; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const r = e.target.closest('tr[data-alg]');
+  if (r) { const k = r.dataset.alg; anaOpen.has(k) ? anaOpen.delete(k) : anaOpen.add(k); const y = window.scrollY; render(); window.scrollTo(0, y); }
+});
+document.addEventListener('change', e => {
+  const s = e.target.closest('select[data-alg-pick]');
+  if (!s || view !== 'analysis') return;
+  anaLg = s.value; const id = s.dataset.algPick, y = window.scrollY; render(); window.scrollTo(0, y);
+  const again = document.querySelector(`select[data-alg-pick="${id}"]`); if (again) again.focus();
+});
+
+const RENDER = {home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, backtest: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy, analysis: renderAnalysis};
 const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> set-by-set points from every game this season. Each team gets a rating for how often it wins a rally, plus a home advantage fitted per league on past seasons.</li><li><b>How it projects:</b> from the chance of winning a rally, it works out the exact chance of every set and match score (sets to 25, deciding set to 15, win by 2), rally by rally with the serve in it, with no simulation noise. While the teams have played few games, the chances are kept less sure.</li><li><b>When it picks:</b> overs on lines from 121.5 to 145.5 when the edge is 15% or more and the chance is 65% or more. Handicaps need an edge of 20% or more for a favourite and 25% or more for an underdog. Both teams need 5 or more games, and playoffs are excluded.</li><li><b>How it is checked:</b> game-by-game backtests on unseen games, plus closing prices on every pick.</li></ul></div>";
 RENDER["method"] = (f => () => MODEL_BOX + f())(RENDER["method"]);   // How the model works box (30 Nov 2026, user)
 // Live test and Backtest each carry the totals first, then the points handicap, with separate records (user, 22 Nov 2026)
@@ -1587,7 +1698,7 @@ function hcapBacktest(){
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' ? '' : '&lg=' + lg}`; });
   const hb = (view === 'backtest' && DATA.hcap && DATA.hcap.backtest) || view === 'picks' || view === 'wtest';   // the pills: Backtest, Live test, Women Leagues test
-  const chips = view === 'method' || view === 'accuracy' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'backtest' && (market === 'ml' || market === 's1')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'backtest' && market === 'hcap' ? hLeagues() : view === 'backtest' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
+  const chips = view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'backtest' && (market === 'ml' || market === 's1')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'backtest' && market === 'hcap' ? hLeagues() : view === 'backtest' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
   const sw = hb ? ([['totals', 'Over, low totals'], ['hcap:fav', 'Favourite'], ['hcap:dog', 'Underdog'], ...(view === 'picks' || view === 'backtest' ? [['ml', 'Match winner'], ['s1', 'First set']] : [])]).map(([k, t]) =>
       `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' || k === 's1' ? '&m=' + k : view === 'picks' ? '&m=totals' : ''}${lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'backtest') && (view === 'backtest' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || market === 'all' || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
       + (chips.length ? '<span style="flex-basis:100%;height:2px"></span>' : '') : '';
