@@ -34,7 +34,7 @@ SPORTS = [
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
     ("Handball", [("/handball/", "Handball")]),
-    ("PAOK", [("/paok-hub/", "Hub"), ("/paok-basketball/", "Basketball")]),   # its own project, last (user, 22 Nov 2026)
+    ("PAOK", [("/paok-hub/", "Football Hub"), ("/paok-basketball/", "Basketball")]),
 ]
 # the header pill's name for each project: the title on the project's own home page, so a renamed project renames
 # its pills on every page (user, 22 Nov 2026); these are only the fallback
@@ -68,18 +68,23 @@ CURRENT_ATTR = ' aria-current="page"'
 
 
 def menu(current):
-    """The whole projects menu with `current` (a project's href) marked: one row with every project, grouped by sport
-    (user, 22 Nov 2026): each sport is a button like the homepage filter, followed by its pages; PAOK comes last."""
+    """Keep the same project links visible on wide screens and in a disclosure on narrow screens."""
     parts = []
+    groups = []
     for sport, pages in SPORTS:
+        links = [f'<a href="{h}"{CURRENT_ATTR if h == current else ""}>{label}</a>' for h, label in pages]
         if len(pages) == 1:     # a sport with one page is a button itself
-            h, l = pages[0]
-            parts.append(f'<a class="an-navchip" href="{h}"{CURRENT_ATTR if h == current else ""}>{l}</a>')
+            parts.append(links[0].replace("<a ", '<a class="an-navchip" ', 1))
+            groups.append(f"<li>{links[0]}</li>")
         else:                   # a sport button, then its pages
             parts.append(f'<span class="an-navgroup">{sport}</span>')
-            parts += [f'<a href="{h}"{CURRENT_ATTR if h == current else ""}>{l}</a>' for h, l in pages]
+            parts.extend(links)
+            items = "".join(f"<li>{link}</li>" for link in links)
+            groups.append(f'<li><span>{sport}</span><ul>{items}</ul></li>')
+    more = ('<details class="an-project-menu"><summary>Sports projects</summary>'
+            '<ul class="an-project-menu__list">' + "".join(groups) + '</ul></details>')
     return ('<nav class="an-project-nav" aria-label="Sports analytics projects"><div>' + NAVHOME + "\n"
-            + "\n".join(parts) + "</div></nav>")
+            + "\n".join(parts) + "\n" + more + "</div></nav>")
 
 
 def fix_menu(text):
