@@ -249,10 +249,10 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w137"></script>
+<script src="data.js?v=w138"></script>
 <script src="live.js"></script>
-<script src="research.js?v=r14"></script>
-<script src="analysis.js?v=a10"></script>
+<script src="research.js?v=r15"></script>
+<script src="analysis.js?v=a11"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -335,7 +335,7 @@ const BT_FT = () => DATA.h1bt ? ftRow(DATA.h1bt.picks, '', '', DATA.h1bt.picks.s
 
 // the 1H live test: open 1H picks, the note, settled 1H picks (14 Nov 2026, as the men's page)
 const H1GP = () => (DATA.h1bt && DATA.h1bt.gp) || [5, 999];   // 1H picks: both teams 5+ games in (5 to 24 from 22 Nov 2026, no cap from 26 Nov 2026, user)
-const H1NOTE = H => `<p class="note" id="h1"><b>Model 1H</b>: built only from this season's earlier first halves: the league's first-half average and each team's first halves against it (every season starts from zero), plus ${sgn(H.bias, 1)} (first halves came in that much above this projection over 2021–22 to 2025–26, more in every season). Its chance of the over comes from the points between the projection and the line, against how widely first halves spread in each league (about 10.7 points), corrected on earlier seasons because the plain spread made it too confident. It never sees the full-game line. <b>The pick</b>: the over, the first time Model 1H is at least ${H.gap ?? 3} points above the first-half line (overs only), on a .5 line, regular season, both teams ${H1GP()[0]}+ games in, in the ${NLG()} leagues. Settled on first-half points (no overtime). <b>Backtest</b>: at the opening first-half lines and prices, ${BTS()}, in the ${BTN()} base leagues, the rule gave ${DATA.h1bt ? DATA.h1bt.picks.length : '–'} picks; the 1H backtest tab has the details.</p>`;
+const H1NOTE = H => `<p class="note" id="h1"><b>Model 1H</b>: built only from this season's earlier first halves: the league's first-half average and each team's first halves against it (every season starts from zero). Its chance of the over comes from the points between the projection and the line, against how widely first halves spread in each league (about 10.7 points), corrected on earlier seasons because the plain spread made it too confident. It never sees the full-game line. <b>The pick</b>: the over, the first time Model 1H is at least ${H.gap ?? 3} points above the first-half line (overs only), on a .5 line, regular season, both teams ${H1GP()[0]}+ games in, in the ${NLG()} leagues. Settled on first-half points (no overtime). <b>Backtest</b>: at the opening first-half lines and prices, ${BTS()}, in the ${BTN()} base leagues, the rule gave ${DATA.h1bt ? DATA.h1bt.picks.length : '–'} picks; the 1H backtest tab has the details.</p>`;
 function renderH1Live(){
   const H = LIVE.h1;
   if (!H) return '<p class="empty">No first-half data yet.</p>';
@@ -440,6 +440,9 @@ function renderH1Bt(){
       [`Under 2${SKIPPED}`, gb(sk('skipped_gap'), -99, 2)], [`2 to 3${SKIPPED}`, gb(sk('skipped_gap'), 2, 3)],
       ...eqBands(P, x => x.g0, 6).map(x => [x.hi === Infinity ? `${x.rows.length ? Math.min(...x.rows.map(r => r.g0)).toFixed(1) : ''} or more` : `${Math.min(...x.rows.map(r => r.g0)).toFixed(1)} to ${Math.max(...x.rows.map(r => r.g0)).toFixed(1)}`, x.rows])],   // the picks in 6 bands of about equal size (3 Dec 2026, owner)
     `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The rows marked skipped are the first halves that met every other rule but sat closer to the line; the picks are in six bands of about the same size.`);
+  const EDG = b => b.p != null && b.px ? b.p * b.px - 1 : null, PE = P.filter(b => EDG(b) != null), pe = v => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(1)}%`;
+  h += `<h2>By edge</h2>` + h1Table('Edge', eqBands(PE, EDG, 6).map(x => [x.hi === Infinity ? `${pe(Math.min(...x.rows.map(EDG)))} or more` : x.lo === -Infinity ? `Under ${pe(x.hi)}` : `${pe(Math.min(...x.rows.map(EDG)))} to ${pe(Math.max(...x.rows.map(EDG)))}`, x.rows]),
+    `Edge: the model's chance of the over times the opening price, minus 1. The picks in six bands of about the same size${PE.length < P.length ? `; ${P.length - PE.length} picks with no chance (no earlier season to correct it on) are left out` : ''}. The rule picks by points over the line, not by edge.`);   // 3 Dec 2026, owner
   const GPN = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], GA = [...P, ...sk('skipped_gp')];   // both teams N+ games (3 Dec 2026, owner)
   h += `<h2>By games played</h2>` + h1Table('Both teams', GPN.map(n => [`${n}+ games${n < g0 ? ' (incl. skipped)' : n === g0 ? ' (the rule)' : ''}`, GA.filter(b => b.gp >= n)]), `Every first half with Model 1H ${D.gap}+ points over the line, by the fewer games either team had played that season. Each row includes the rows below it. Under ${g0} games the rule skips the game.`);
   h += `<h2>By line</h2>` + h1Table('Opening line', H1LB.map(([label, lo, hi]) => [label, P.filter(x => x.line >= lo && x.line < hi)]), 'The opening first-half line in 5-point bands.');
@@ -610,7 +613,7 @@ function h1Proj(){
   const H = LIVE.h1;
   if (!H) return '';
   let h = '<h2 id="h1proj">Next 7 days</h2>';
-  const note = `<p class="note">Games in the next 7 days with <b>Model 1H</b>, the first-half projection built only from earlier first halves (the league's first-half average and each team's first halves this season, plus ${sgn(H.bias, 1)}), next to the market's first-half line. It never sees the full-game line. Over chance from the points between the projection and the line, against how widely first halves spread in each league, corrected on earlier seasons. Gap: Model 1H minus the first-half line; the 1H picks are the overs with a gap of ${H.gap ?? 3} points or more. Highlighted games have a 1H test pick, listed under Open 1H picks above, at the line and price shown when it was taken, on a .5 line. Regular season only. Greyed: no pick possible (whole-number line, or a team under ${H1GP()[0]} games). Last seen: no first-half line on offer now; the last line and prices the feed showed, and no pick is taken from them. Each match page shows the projection part by part.</p>`;
+  const note = `<p class="note">Games in the next 7 days with <b>Model 1H</b>, the first-half projection built only from earlier first halves (the league's first-half average and each team's first halves this season, ), next to the market's first-half line. It never sees the full-game line. Over chance from the points between the projection and the line, against how widely first halves spread in each league, corrected on earlier seasons. Gap: Model 1H minus the first-half line; the 1H picks are the overs with a gap of ${H.gap ?? 3} points or more. Highlighted games have a 1H test pick, listed under Open 1H picks above, at the line and price shown when it was taken, on a .5 line. Regular season only. Greyed: no pick possible (whole-number line, or a team under ${H1GP()[0]} games). Last seen: no first-half line on offer now; the last line and prices the feed showed, and no pick is taken from them. Each match page shows the projection part by part.</p>`;
   const fx = H.rows.filter(inLg);
   if (!fx.length) return h + '<p class="empty">No games in the next 7 days.</p>' + note;
   const byDay = {};
