@@ -249,14 +249,14 @@ a.tile:hover{border-color:var(--gold)}
   <div id="out"></div>
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
-<p>This page projects first-half totals in women's domestic basketball leagues. Model 1H is built only from earlier first halves: the league's first-half average and each team's first halves this season against it. A pick is the over only, when Model 1H is at least 3.5 points above the first-half line (4 in the tier B leagues) at an over price of 1.80 or more, in the regular season and play-offs, on half-point lines, with both teams 6+ games in. It is settled on first-half points.</p>
+<p>This page projects first-half totals in women's domestic basketball leagues. Model 1H is built only from earlier first halves: the league's first-half average and each team's first halves this season against it. A pick is the over only, when Model 1H is at least 3.5 points above the first-half line, in the regular season and play-offs, on half-point lines, with both teams 6+ games in. It is settled on first-half points.</p>
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w152"></script>
+<script src="data.js?v=w153"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
-<script src="analysis.js?v=a16"></script>
+<script src="analysis.js?v=a17"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -460,7 +460,7 @@ function everyTable(){
   const E = (DATA.h1bt || {}).every; if (!E) return '';
   const c = x => !x || !x.n ? '<td class="n">0</td><td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>' : `<td class="n">${x.n}</td><td class="n ${cls(x.roi || 0)}">${x.roi == null ? '–' : roi(x.roi)}</td><td class="n">${x.sp}/${x.ss}</td><td class="n">${sgn(x.beat, 1)}</td>`;
   const rows = E.slice().sort((a, b) => (b.followed - a.followed) || (b.open.n - a.open.n)).map(e => `<tr><td>${lgShort(e.lg)}${star(e.lg)}${e.followed ? ' <span class="pill">Followed</span>' : ''}</td>${c(e.open)}${c(e.close)}</tr>`).join('');
-  return `<h2>Every league</h2><p class="note">Every league with stored data under today's rule: Model 1H past the first-half line by the league's tier gap (${TIERS() ? `${TIERS().gap.A} in tier A, ${TIERS().gap.B} in tier B, ${(DATA.h1bt || {}).gap ?? 3.5} in a league not followed` : ''}), an over price of 1.80 or more, .5 lines, both teams ${H1GP()[0]}+ games in, equal stakes, ${BTS()}. Graded twice: at the opening line and price, and with the rule applied again to the closing line and price. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average first-half points over that line. The leagues followed come first, marked "Followed"; the others are out for their share of priced games, as second divisions, or on their results. Model 1H's settings were fitted on these seasons, so they are not an independent test.${STARNOTE}</p>`
+  return `<h2>Every league</h2><p class="note">Every league with stored data under today's rule: Model 1H ${(DATA.h1bt || {}).gap ?? 3.5}+ points over the first-half line, .5 lines, both teams ${H1GP()[0]}+ games in, equal stakes, ${BTS()}. Graded twice: at the opening line and price, and with the rule applied again to the closing line and price. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average first-half points over that line. The leagues followed come first, marked "Followed"; the others are out under the side rule: a first-half line on under 80% of their games, or short of its ROI and seasons-in-profit bars. Model 1H's settings were fitted on these seasons, so they are not an independent test.${STARNOTE}</p>`
     + `<div class="scroll"><table style="max-width:1040px"><thead><tr><th rowspan="2">League</th><th class="n" colspan="4">Opening</th><th class="n" colspan="4">Closing</th></tr><tr><th class="n">Picks</th><th class="n">ROI</th><th class="n">Seasons in profit</th><th class="n">Beat line by</th><th class="n">Picks</th><th class="n">ROI</th><th class="n">Seasons in profit</th><th class="n">Beat line by</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 // By league (22 Nov 2026, user): on the Backtest and 1H backtest tabs, after By season
@@ -468,8 +468,8 @@ function everyTable(){
 const ALL10 = [...DATA.leagues.map(l => l.key), ...H1XL.map(l => l.key)];
 const X1M = k => isH1X(k) ? '' : '';
 const lgKeys = L => [...new Set([...ALL10, ...L.map(b => b.lg)])].sort((x, y) => lgShort(x) < lgShort(y) ? -1 : 1);
-const STAR = {'italy-serie-a1-women': 1}, star = k => STAR[k] ? '*' : '';   // owner's reminder (3 Dec 2026): in Italy the model does not improve on the league's overs
-const STARNOTE = ' * Italy: the model does not improve on the league’s own overs. Its games go over about as often at every gap between Model 1H and the line (55–58%), and in its picks the first half came in well under Model 1H.';
+const STAR = {}, star = k => STAR[k] ? '*' : '';   // owner's reminder (3 Dec 2026): in Italy the model does not improve on the league's overs
+const STARNOTE = '';   // Italy Serie A1 out under the side rule (3 Dec 2026); its reminder: the model did not improve on the league's own overs
 const lgRows = L => lgKeys(L).map(k => [lgShort(k) + star(k) + X1M(k), L.filter(b => b.lg === k)]);
 const LGNOTE = 'Leagues with few picks say little on their own.' + STARNOTE;
 // With or without a pick on the other market in the same game (22 Nov 2026, user: as on the 1H live test), on both backtest tabs
@@ -480,7 +480,7 @@ function renderH1Bt(){
   if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
   const P = BTP(), sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
-  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the first divisions in which 90% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + (lg === 'all' ? everyTable() : '') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
+  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues that pass the side rule: a first-half line on 80% or more of the regular-season games, 2023–24 to 2025–26, and under the pick rule +15% ROI or better at the opening line, +10% or better at the closing line, and a profit in more than half of the seasons at both (a game with no opening line graded at its closing line) (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + (lg === 'all' ? everyTable() : '') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
       ...[[3.5, 4], [4, 4.5]].map(([lo, hi]) => [`${lo} to ${hi}`, gb(P, lo, hi)]), ['4.5 or more', gb(P, 4.5, 99)]],   // 3 fixed bands (3 Dec 2026, owner: "3.5 to 4, 4 to 4.5, 4.5 or more")
     `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks: ${RULEW()}, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The picks in three bands by points over the line.`);
   // By edge removed (3 Dec 2026, owner): the rule does not use edge, and the bands did not sort the picks
@@ -863,7 +863,7 @@ const wfText = () => { const W = (window.RESEARCH || {}).wf, p = x => sgn(x * 10
 // The rules in the order they are applied, league selection first (2 Dec 2026, owner: "league selection is very important, start by these rules")
 const RULES_BOX = () => { const lg = [...DATA.leagues, ...H1XL].map(l => l.short).sort().join(', '), GN = (DATA.h1bt || {}).gone || [], other = GN.map(l => l.short).sort().join(', '), g0 = H1GP()[0];
   return `<div class="doc"><h3>The rules, in order</h3><ol>
-<li><b>Leagues first.</b> The ${BTN()} base leagues: first divisions in which 90% or more of the regular-season games, 2023–24 to 2025–26, have both a first-half and a full-game closing line (the Data Analysis tab). Leagues in now: ${lg}.${other ? ` Out: ${other}.` : ''}</li>
+<li><b>Leagues first.</b> The ${BTN()} base leagues: those that pass the side rule, a first-half line on 80% or more of the regular-season games, 2023–24 to 2025–26, and under the pick rule +15% ROI or better at the opening line, +10% or better at the closing line, and a profit in more than half of the seasons at both (a game with no opening line graded at its closing line) (the Data Analysis tab). Leagues in now: ${lg}.${other ? ` Out: ${other}.` : ''}</li>
 <li><b>Which games.</b> Regular season and play-offs, every month, a .5 first-half line (no whole numbers), both teams ${g0}+ games into the season.</li>
 <li><b>The pick.</b> The over, the first time the game meets the rule: ${RULEW()}. Overs only. The 1H live record counts only picks that meet these rules, as the backtest. The line and price are fixed when the pick is logged and never change after.</li>
 <li><b>Settlement.</b> On first-half points (regulation, no overtime), at the price logged. The backtest uses the opening first-half line and price.</li>
@@ -1050,7 +1050,7 @@ function renderData(){
   if (!A) return '<p class="empty">No data analysis yet.</p>';
   const K = A.checks, n = x => x.toLocaleString('en'), SP = mvSpan(A), S0 = A.seasons[0].sy;
   const ys = A.seasons.map(r => r.sy), up = A.seasons.filter(r => r.ar > r.lr), byName = (a, b) => lgShort(a) < lgShort(b) ? -1 : 1, NA = A.nleagues || NLG(), ALLA = `All ${NA} leagues`;
-  let h = linedTable(A) + `<h2>Raw data</h2><p class="note">${A.keep ? `The ${NA} leagues, of the ${A.nall} with stored data, in which ${pct(A.mincov, 0)} or more of the regular-season games from ${mvSy(K.first)} have both closing lines${(A.second_div || []).length ? ', first divisions only' : ''}: the leagues that hold most of the data. The other leagues are left out completely. Not only the page's leagues.` : `Every league with stored data (${NA}), not only the page's.`} Everything on this tab is counted straight from the stored raw files: the final and quarter scores of every game, each book's first-half quotes and the full-game quotes. No model and no picks. The steps take the stored results down to the games with both closing lines, the base for Market v actual.</p>`;
+  let h = linedTable(A) + `<h2>Raw data</h2><p class="note">${A.keep ? `The ${NA} leagues, of the ${A.nall} with stored data, in which ${pct(A.mincov, 0)} or more of the regular-season games from ${mvSy(K.first)} have a first-half line and that pass the side rule on results: the leagues followed. The other leagues are left out completely. Not only the page's leagues.` : `Every league with stored data (${NA}), not only the page's.`} Everything on this tab is counted straight from the stored raw files: the final and quarter scores of every game, each book's first-half quotes and the full-game quotes. No model and no picks. The steps take the stored results down to the games with both closing lines, the base for Market v actual.</p>`;
   const step = (t, v, note, b) => `<tr${b ? ' class="sub tot"' : ''}><td>${b ? `<b>${t}</b>` : t}</td><td class="n">${v < 0 ? '−' + n(-v) : b ? `<b>${n(v)}</b>` : n(v)}</td><td class="wr">${note || ''}</td></tr>`;
   h += `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>Step</th><th class="n">Games</th><th>Check</th></tr></thead><tbody>`
     + step(`Stored results, ${NA} leagues, ${mvSy(2020)} to ${mvSy(ys[ys.length - 1])}`, K.rows, K.duplicate ? `${n(K.duplicate)} stored twice.` : 'No game stored twice.')
