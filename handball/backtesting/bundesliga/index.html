@@ -372,7 +372,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=f90a1b61"></script>
+<script src="/handball/data.js?v=196f203f"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -703,7 +703,7 @@ window.__gm=()=>{if(window.__gmDone)return;window.__gmDone=1;
 
 /* ---------- Data Analysis page: the market's full-time lines against the goals, 38 leagues (3 Dec 2026, on request) ----------
    D.analysis comes from ../v2/data_analysis.py (stored raw files only, never edited by hand) */
-const daOpen=new Set(), daSort={k:'lg',dir:1}; let daLine='t_de', daMon='t_de';
+const daOpen=new Set(), daSort={k:'lg',dir:1}; let daLine='t_de', daMon='t_de', daGp='t_de';
 function daRender(){
   const A=D.analysis, el=$('#daOut'); if(!el)return;
   if(!A){el.innerHTML='<p class="small muted">No data analysis yet.</p>';return}
@@ -755,6 +755,12 @@ function daRender(){
   if(A.games_played){const gl=r=>r.hi>=99?`${r.lo}+ games`:r.lo===r.hi?`${r.lo} game${r.lo===1?'':'s'}`:`${r.lo} to ${r.hi} games`;
     h+=`<h3>Market v actual by games played</h3><p class="small muted">How many games the team with fewer games had played this season before the match. Every season starts again from zero.</p>`
       +tb('<th class="l">Games played</th>'+mvH,A.games_played.map(r=>`<tr><td class="l">${gl(r)}</td>${mvC(r)}</tr>`).join('')+`<tr class="tot"><td class="l"><b>${ALL}</b></td>${mvC(A.all)}</tr>`,1000);}
+  // by games played, one league at a time (3 Dec 2026, on request)
+  if(A.lg_gp){const gl=r=>r.hi>=99?`${r.lo}+ games`:r.lo===r.hi?`${r.lo} game${r.lo===1?'':'s'}`:`${r.lo} to ${r.hi} games`;
+    const ks=Object.keys(A.lg_gp).filter(k=>A.lg_gp[k].length).sort((a,b)=>NM(a).localeCompare(NM(b)));if(!A.lg_gp[daGp])daGp=ks[0];
+    const tot=A.leagues.find(r=>r.lg===daGp);
+    h+=`<h3>Market v actual by games played, per league</h3><p class="small muted">One league's games by how many games the team with fewer games had played this season before the match, every season starting from zero; wider bands than above, as one league has fewer games. <label>League <select id="daGp">${ks.map(k=>`<option value="${k}"${k===daGp?' selected':''}>${NM(k)}</option>`).join('')}</select></label></p>`
+      +tb('<th class="l">Games played</th>'+mvH,A.lg_gp[daGp].map(r=>`<tr><td class="l">${gl(r)}</td>${mvC(r)}</tr>`).join('')+(tot?`<tr class="tot"><td class="l"><b>${NM(daGp)}</b></td>${mvC(tot)}</tr>`:''),1000);}
   // goals by line
   const bl=b=>b.first?`${b.top} or lower`:b.last?`${b.lo} or higher`:b.lo===b.top?`${b.lo}`:`${b.lo} to ${b.top}`, bn=A.bands.map(b=>b.n);
   h+=`<h3>Goals by market line</h3><p class="small muted">The same games in ${A.bands.length} bands of the closing line, each with about the same number of games (${n(Math.min(...bn))} to ${n(Math.max(...bn))}); a line is never split between two bands.</p>`
@@ -776,6 +782,7 @@ function daRender(){
         `<tr><td class="l">Moved up</td><td>${n(Math.round(o.up*o.n))}</td><td>${pc(o.oup)}</td><td>${pc(o.cup)}</td></tr><tr><td class="l">Moved down</td><td>${n(Math.round(o.down*o.n))}</td><td>${pc(o.odn)}</td><td>${pc(o.cdn)}</td></tr>`,760);
   }
   el.innerHTML=h;
+  {const sg2=el.querySelector('#daGp');if(sg2)sg2.addEventListener('change',()=>{daGp=sg2.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sm=el.querySelector('#daMon');if(sm)sm.addEventListener('change',()=>{daMon=sm.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sl=el.querySelector('#daLine');if(sl)sl.addEventListener('change',()=>{daLine=sl.value;const y=scrollY;daRender();scrollTo(0,y)})}
   el.querySelectorAll('th[data-sk]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.sk;daSort.dir=daSort.k===k?-daSort.dir:(k==='lg'?1:-1);daSort.k=k;daRender()}));
