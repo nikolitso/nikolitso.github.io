@@ -2,7 +2,7 @@ name: Site · PAOK Hub
 
 # PAOK Hub (/paok-hub/): every finished Super League match is read once from Flashscore (the same Opta
 # statistics as Scoresway, plus xG, big chances, referee, attendance) into the season file, then the league-wide
-# pages are rebuilt: Teams Stats, Opponents Stats, The Expected Table, PAOK vs Big-3, PAOK vs Rest.
+# pages are rebuilt: Teams Stats, Opponents Stats, The Expected Table, PAOK vs Big-3, PAOK vs Rest, Lisci vs Lucescu.
 # Scripts and the season file live in nikolitso/BettingSignal (paok-hub/); the pages are in paok-hub/ here.
 # A run with no new match publishes nothing.
 # PAOK's player pages, vs-opponents, refs and match reports are still updated by hand (see the paok-hub-update skill).
@@ -33,6 +33,7 @@ jobs:
             export SITE_REPO="$GITHUB_WORKSPACE/paok-hub"
             python -X utf8 -u fs_match.py new --write
             python -X utf8 -u build_league_pages.py auto
-          pages: paok-hub/teams-stats.html paok-hub/opponents-stats.html paok-hub/league-standings.html paok-hub/paok-vs-big3.html paok-hub/paok-vs-rest.html
+            python -X utf8 -u build_coach_compare.py
+          pages: paok-hub/teams-stats.html paok-hub/opponents-stats.html paok-hub/league-standings.html paok-hub/paok-vs-big3.html paok-hub/paok-vs-rest.html paok-hub/lisci-vs-lucescu.html
           label: PAOK Hub
           token: ${{ secrets.SITES_TOKEN }}
