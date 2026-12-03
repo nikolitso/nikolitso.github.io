@@ -546,7 +546,7 @@ function h1BooksMonths(C, cells, T, past){
 // Points per game, both teams, regulation quarters, regular season: past seasons in the full-game leagues; 2026-27 in every league on the 1H tabs (23 Nov 2026).
 // the pick games of the 1H backtest as halves: first half = first-half points, second half = regulation total minus it
 function pickHalves(){
-  const L = ((DATA.h1bt || {}).picks || []).filter(b => b.ft != null), add = (t, b) => { t.n++; t.s1 += b.total; t.s2 += b.ft - b.total; return t; }, z = () => ({n: 0, s1: 0, s2: 0});
+  const L = BTP().filter(b => b.ft != null), add = (t, b) => { t.n++; t.s1 += b.total; t.s2 += b.ft - b.total; return t; }, z = () => ({n: 0, s1: 0, s2: 0});
   if (!L.length) return null;
   const lg = {}, lgs = {}, by = {};
   L.forEach(b => { add(lg[b.lg] ||= z(), b); add(by[b.sy] ||= z(), b); const r = (lgs[b.lg] ||= {}); add(r[b.sy] ||= {sy: b.sy, ...z()}, b); });
@@ -932,7 +932,7 @@ function csvFile(kind){
   let head, rows;
   if (kind === 'bt') {
     head = ['date', 'season', 'league', 'home', 'away', 'pick', 'opening_line', 'opening_price', 'closing_line', 'closing_price', 'model_1h', 'gap', 'games_played', 'h1_points', 'full_game_points', 'units'];
-    rows = DATA.h1bt.picks.map(b => [b.dt, SYL(b.sy), lgName(b.lg), b.home, b.away, 'over', b.line, b.px, b.close, b.cpx, b.mu, b.g0, b.gp, b.total, b.ft, b.ret]);
+    rows = BTP().map(b => [b.dt, SYL(b.sy), lgName(b.lg), b.home, b.away, 'over', b.line, b.px, b.close, b.cpx, b.mu, b.g0, b.gp, b.total, b.ft, b.ret]);
   } else {
     head = ['date', 'league', 'home', 'away', 'pick', 'line', 'price', 'model_1h', 'edge', 'hours_before_tipoff', 'games_played', 'closing_line', 'closing_price', 'h1_points', 'units', 'settled', 'provider_opening_line', 'first_line_seen', 'qualified_utc', 'model_version', 'one_book_price', 'units_one_book', 'current_rule'];
     rows = ((LIVE.h1 || {}).picks || []).map(b => [b.dt, lgName(b.lg), b.home, b.away, b.side, b.line, b.px, b.m1, b.edge, b.hours, b.gp, b.close, b.cpx, b.res, b.ret, b.done ? 'yes' : 'no', b.po, b.f0, b.seen, b.v, b.bk, b.ret_bk, b.cur == null ? '' : b.cur ? 'yes' : 'no']);
