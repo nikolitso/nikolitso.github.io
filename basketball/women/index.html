@@ -452,7 +452,7 @@ function renderH1Bt(){
   const mrows = [...new Set(P.map(b => +b.dt.slice(5, 7)))].sort((x, y) => ((x + 4) % 12) - ((y + 4) % 12)).map(m => [MON[m - 1], P.filter(b => +b.dt.slice(5, 7) === m)]);   // every month with picks, season order from August (3 Dec 2026, owner)   // every month since 23 Nov 2026 (user: April back; October left out 21-22 Nov, April 22-23 Nov)
   h += `<h2>By league</h2>` + h1Table('League', lgRows(P), LGNOTE);
   h += `<h2>By month</h2>` + h1Table('Month', mrows, 'Every month counts.');
-  h += h1Halves('bt') + `<p class="note">Market v actual for past seasons, built from the raw data, is on the <a href="#view=data">Data Analysis</a> tab.</p>`;   // moved to Data Analysis (2 Dec 2026, owner)                                          // past seasons' first half v second half (22 Nov 2026, user)
+  h += h1Halves('bt');   // moved to Data Analysis (2 Dec 2026, owner)                                          // past seasons' first half v second half (22 Nov 2026, user)
   h += calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread, corrected on the seasons before each pick’s own (fitted on all 30 leagues).');   // Calibration last (3 Dec 2026, owner)
   return h + h1BtPicks();
 }
@@ -504,8 +504,16 @@ function h1BooksMonths(C, cells, T, past){
 // First half v second half (22 Nov 2026, user). Past seasons on the 1H backtest tab (mode 'bt', leagues open to their seasons);
 // this season on the 1H live test tab (mode 'live', from live.js every hour), with the check against the past seasons in the note.
 // Points per game, both teams, regulation quarters, regular season: past seasons in the full-game leagues; 2026-27 in every league on the 1H tabs (23 Nov 2026).
+// the pick games of the 1H backtest as halves: first half = first-half points, second half = regulation total minus it
+function pickHalves(){
+  const L = ((DATA.h1bt || {}).picks || []).filter(b => b.ft != null), add = (t, b) => { t.n++; t.s1 += b.total; t.s2 += b.ft - b.total; return t; }, z = () => ({n: 0, s1: 0, s2: 0});
+  if (!L.length) return null;
+  const lg = {}, lgs = {}, by = {};
+  L.forEach(b => { add(lg[b.lg] ||= z(), b); add(by[b.sy] ||= z(), b); const r = (lgs[b.lg] ||= {}); add(r[b.sy] ||= {sy: b.sy, ...z()}, b); });
+  return {seasons: Object.keys(by).sort().map(y => ({sy: +y, ...by[y]})), all: L.reduce(add, z()), lg, lgs: Object.fromEntries(Object.entries(lgs).map(([k, v]) => [k, Object.values(v).sort((a, b) => a.sy - b.sy)])), n: L.length};
+}
 function h1Halves(mode){
-  const P = DATA.halves, C = (LIVE.h1 || {}).halves;
+  const P = mode === 'bt' ? pickHalves() : DATA.halves, C = (LIVE.h1 || {}).halves;   // bt: the pick games only (3 Dec 2026, owner)
   if (!P) return '';
   const f1 = v => v.toFixed(1), sy = s => `${s}–${String(s + 1).slice(2)}`;
   const cells = t => t && t.n ? `<td class="n">${t.n.toLocaleString('en')}</td><td class="n">${f1(t.s1 / t.n)}</td><td class="n">${f1(t.s2 / t.n)}</td><td class="n ${cls(t.s1 - t.s2)}"><b>${sgn((t.s1 - t.s2) / t.n, 1)}</b></td><td class="n">${pct(t.s1 / (t.s1 + t.s2), 1)}</td>`
@@ -516,9 +524,9 @@ function h1Halves(mode){
   const X1 = k => isH1X(k) ? '' : '';
   const base = `Points per game, both teams, regulation quarters, regular season, in the ${NB} base leagues.`;
   if (mode === 'bt') {
-    let h = `<h2 id="h1halves">First half v second half</h2><p class="note">Why first-half overs are tested: first halves scored more than second halves in every season, ${YS}. ${base} The 1H live test tab checks this season against these figures every hour.</p>`;
+    let h = `<h2 id="h1halves">First half v second half</h2><p class="note">The ${P.n.toLocaleString('en')} pick games: points per game, both teams, first half against second half (regulation quarters). Every game, not only the picks, is on the <a href="#view=data">Data Analysis</a> tab, and the 1H live test tab checks this season every hour.</p>`;
     h += T('Season', P.seasons.map(r => `<tr><td>${sy(r.sy)}</td>${cells(r)}</tr>`).join('') + `<tr class="sub"><td><b>${YS}</b></td>${cells(past)}</tr>`);
-    h += `<h2>First half v second half by league</h2><p class="note">Every base league.</p>` + T('League', ksAll.map(k => { const on = open === k, R = (P.lgs || {})[k] || [];   // click a league for its seasons (22 Nov 2026, user)
+    h += `<h2>First half v second half by league</h2><p class="note">The pick games, by league.</p>` + T('League', ksAll.map(k => { const on = open === k, R = (P.lgs || {})[k] || [];   // click a league for its seasons (22 Nov 2026, user)
         return `<tr class="srow${on ? ' on' : ''}" data-open="${k}"><td><span class="caret">${on ? '▾' : '▸'}</span> ${lgShort(k)}${X1(k)}</td>${cells(P.lg[k])}</tr>` + (on ? R.map(x => `<tr class="sub"><td style="padding-left:28px">${sy(x.sy)}</td>${cells(x)}</tr>`).join('') : ''); }).join('')
       + `<tr class="sub tot"><td><b>All ${NB} leagues</b></td>${cells(past)}</tr>`) + '<p class="note">Click a league for its seasons.</p>';
     return h;
