@@ -300,6 +300,9 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h3>Model vs market</h3>
   <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. The picks are split into five bands with the same number of picks in each.</p>
   <div class="tbl"><table id="btGap"></table></div>
+  <h3>By games played</h3>
+  <p class="small muted">How many games the team with fewer games had played this season before the match. Every season starts again from zero. A match can be picked once both teams have played 6 games. The picks are split into five bands with the same number of picks in each.</p>
+  <div class="tbl"><table id="btGp"></table></div>
   <h3>Calibration</h3>
   <p class="small muted">Is the model's chance right? The same picks, comparing the chance the model gave with how often the pick actually won. The chance comes from the gap, measured in units of that league's usual spread, passed through a chance step fitted on every match with a closing line in these same seasons (see How it works). Because the step is fitted on the seasons shown here, this table is not an independent test of it; the live calibration is. Actual − model is in percentage points: near zero means the chance can be trusted, negative means the model was too confident. Price implies is 1 ÷ the average price. Each band holds the same number of picks.</p>
   <h3 class="sub">By model vs market</h3>
@@ -367,7 +370,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=1103bbad"></script>
+<script src="/handball/data.js?v=9a1ee173"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -576,8 +579,11 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     $('#arSum').innerHTML=['over','under'].map(sd=>[sd,rows.filter(a=>a.side===sd)]).filter(([,R])=>R.length).map(([sd,R])=>`<h3 class="sub">${sd==='over'?'Overs':'Unders'} <span class="small muted">${and(LS.filter(l=>onS(l.side,sd)).map(l=>l.name.split(' · ')[0]))}</span></h3><div class="tiles lt">${tiles(R)}</div>`).join('');
     // five bands with an equal number of picks each, edges from the picks shown (3 Dec 2026, on request)
     const q5=(R,val,lab)=>{const S=R.filter(a=>val(a)!=null).slice().sort((a,b)=>val(a)-val(b)),k=Math.min(5,S.length),out=[];for(let i=0;i<k;i++){const G=S.slice(Math.round(i*S.length/k),Math.round((i+1)*S.length/k));if(G.length)out.push([lab(val(G[0]),val(G[G.length-1])),G])}return out};
+    // whole numbers (games played): a band never splits one value, so bands are as equal as the counts allow
+    const q5i=(R,val,lab)=>{const S=R.filter(a=>val(a)!=null).slice().sort((a,b)=>val(a)-val(b)),n=S.length,cut=[0];for(let i=1;i<5;i++){let j=Math.max(Math.round(i*n/5),cut[cut.length-1]);while(j<n&&j>0&&val(S[j])===val(S[j-1]))j++;if(j>cut[cut.length-1]&&j<n)cut.push(j)}cut.push(n);const out=[];for(let i=0;i+1<cut.length;i++){const G=S.slice(cut[i],cut[i+1]);if(G.length)out.push([lab(val(G[0]),val(G[G.length-1])),G])}return out};
     const gLab=(a,b)=>`${f(a,1)} to ${f(b,1)} goals`, lLab=(a,b)=>`${f(a,1)} to ${f(b,1)}`, pLab=(a,b)=>`${Math.round(a*100)}% to ${Math.round(b*100)}%`;
     tbl('#btGap','Model vs market',q5(rows,gapOf,gLab));
+    tbl('#btGp','Games played',q5i(rows,a=>a.gp,(a,b)=>a===b?`${a} games`:`${a} to ${b} games`));   // games played this season, from zero each season (3 Dec 2026, on request)
     // a league that bets either way gets one row per side, both sides on both pages, so each side can be judged on its own (2 Dec 2026, on request)
     $('#btLg').innerHTML=HEAD('League')+`<tbody>${LS.flatMap(l=>l.side==='both'?['over','under'].map(z=>[l,z,AR.filter(a=>a.league===l.key&&a.side===z)]):[[l,l.side,rows.filter(a=>a.league===l.key)]]).filter(([,,R])=>R.length).map(([l,z,R])=>`<tr><td class="l"><a href="${arHref(l.key)}"><b>${l.name.split(' · ')[0]}</b></a> <span class="muted">${side(z)}</span></td>${cells(R)}</tr>`).join('')}</tbody>`;
     tbl('#btLn','Market line',q5(rows,a=>a.line,lLab));
