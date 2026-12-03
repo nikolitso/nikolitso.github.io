@@ -34,7 +34,9 @@ SPORTS = [
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
     ("Handball", [("/handball/", "Handball")]),
-    ("PAOK", [("/paok-hub/", "Football Hub"), ("/paok-basketball/", "Basketball")]),
+    ("PAOK", [("/paok-hub/", "Football Hub"),
+              ("/paok-hub/lisci-vs-lucescu.html", "Lisci vs Lucescu"),   # user, 3 Dec 2026
+              ("/paok-basketball/", "Basketball")]),
 ]
 # the header pill's name for each project: the title on the project's own home page, so a renamed project renames
 # its pills on every page (user, 22 Nov 2026); these are only the fallback
