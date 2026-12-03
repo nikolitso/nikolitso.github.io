@@ -102,6 +102,8 @@ th.sort{cursor:pointer;user-select:none} th.sort:hover,th.sort.on{color:var(--go
 .calc i{font-style:normal;color:var(--muted);font-size:14px}
 .calc b{color:var(--gold);font-weight:500}
 table.mini{margin:0 0 16px}
+.tile span.mini{font-size:.55em;text-transform:uppercase;letter-spacing:.06em;opacity:.65;font-weight:500;margin:0 2px 0 6px}
+.tile span.mini:first-child{margin-left:0}
 .abbr{display:none}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px;margin:6px 0 10px}
 .chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px;min-width:0}
@@ -250,7 +252,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w151"></script>
+<script src="data.js?v=w152"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a15"></script>
@@ -423,7 +425,43 @@ function h1Shadow(H, mlink, e){
 // Picks at the opening first-half line (opening lines re-pulled 22 Nov 2026); ROI at the opening price, and at the closing line and price in the tiles.
 const H1BHEAD = '<th class="n">Opening line</th><th class="n">Model 1H</th><th class="n">Actual 1H</th>';
 const h1Table = (first, rows, note='') => `${note ? `<p class="note">${note}</p>` : ''}<div class="scroll"><table style="max-width:1040px">${GHEAD(first, H1BHEAD)}<tbody>${rows.filter(r => r[1].length).map(([label, r]) => grp(label, stat(r), '', btCells(r))).join('')}</tbody></table></div>`;
-const h1BtTiles = () => (DATA.h1bt && DATA.h1bt.picks.length) ? btTiles(DATA.h1bt.picks) : '';
+// the 1H backtest's picks, one league when a league chip is on (3 Dec 2026, owner: laid out as the handball backtest)
+const BTP = () => ((DATA.h1bt || {}).picks || []).filter(b => lg === 'all' || b.lg === lg);
+const BTKEYS = () => [...new Set(((DATA.h1bt || {}).picks || []).map(b => b.lg))].sort((x, y) => lgShort(x) < lgShort(y) ? -1 : 1);
+function hbTiles(P){
+  if (!P.length) return '';
+  const S = P.filter(b => b.ret !== 0), won = S.filter(b => b.ret > 0).length, n = P.length;
+  const rc = b => b.close == null || b.cpx == null ? null : b.total > b.close ? b.cpx - 1 : b.total < b.close ? -1 : 0;
+  const C = P.filter(b => rc(b) != null && rc(b) !== 0), uo = S.reduce((a, b) => a + b.ret, 0), ucl = C.reduce((a, b) => a + rc(b), 0);
+  const av = (L, f) => L.length ? L.reduce((a, b) => a + f(b), 0) / L.length : null, f1 = v => v == null ? '–' : v.toFixed(1);
+  const M = P.filter(b => b.close != null), up = M.filter(b => b.close > b.line), dn = M.filter(b => b.close < b.line), eq = M.filter(b => b.close === b.line);
+  const grpT = L => { const w = L.filter(b => b.ret > 0).length, l = L.filter(b => b.ret < 0).length, d = L.filter(b => b.ret !== 0); return {w, l, hit: w + l ? w / (w + l) : null, roi: d.length ? av(d, b => b.ret) : null}; };
+  const T = [up, dn, eq].map(grpT), sh = x => M.length ? pct(x.length / M.length, 0) : '–';
+  const wl2 = t => `${t.w}–${t.l} win – loss · ROI <span class="${cls(t.roi || 0)}">${t.roi == null ? '–' : roi(t.roi)}</span> at the opening line`;
+  const t = [
+    ['Settled picks', `${won}–${S.length - won}`, `${pct(won / S.length, 1)} hit rate · ${n} picks`],
+    ['ROI', `<span class="mini">Opening</span> <span class="${cls(uo)}">${roi(uo / S.length)}</span> <span class="mini">Closing</span> <span class="${cls(ucl)}">${C.length ? roi(ucl / C.length) : '–'}</span>`, `${sgn(uo, 2)} units at the opening line · ${n} picks`],
+    ['Average line', `<span class="mini">Opening</span> ${f1(av(P, b => b.line))} <span class="mini">Closing</span> ${f1(av(M, b => b.close))}`, `first-half line · ${n} picks`],
+    ['Average 1H points', `<span class="mini">Model</span> ${f1(av(P, b => b.mu))} <span class="mini">Actual</span> ${f1(av(P, b => b.total))}`, `Model 1H and first-half points · ${n} picks`],
+    ['Line moved', `<span class="mini">Toward pick</span> ${sh(up)} <span class="mini">Against</span> ${sh(dn)}`, `opening → closing · ${M.length} picks`],
+    ['Avg move toward pick', up.length ? `+${av(up, b => b.close - b.line).toFixed(1)} pts` : '–', `avg of ${up.length} picks`],
+    ['Avg move against pick', dn.length ? `${av(dn, b => b.close - b.line).toFixed(1)} pts` : '–', `avg of ${dn.length} picks`],
+    ['Won · moved toward', T[0].hit == null ? '–' : pct(T[0].hit, 1), wl2(T[0])],
+    ['Won · moved against', T[1].hit == null ? '–' : pct(T[1].hit, 1), wl2(T[1])],
+    ['Won · no move', T[2].hit == null ? '–' : pct(T[2].hit, 1), `${sh(eq)} of picks · ROI <span class="${cls(T[2].roi || 0)}">${T[2].roi == null ? '–' : roi(T[2].roi)}</span> at the opening line`],
+    ['Beat line by', M.length ? `${sgn(av(M, b => b.total - b.close), 1)} pts` : '–', 'closing line, first-half points over it'],
+    ['Longest losing run', `${runs(P).worst} picks`, 'in date order']];
+  return `<div class="tiles vb">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
+}
+const h1BtTiles = () => hbTiles(BTP());
+// Every league (3 Dec 2026, owner: as the handball backtest): today's rule in every league with stored data, at the opening and at the closing line
+function everyTable(){
+  const E = (DATA.h1bt || {}).every; if (!E) return '';
+  const c = x => !x || !x.n ? '<td class="n">0</td><td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>' : `<td class="n">${x.n}</td><td class="n ${cls(x.roi || 0)}">${x.roi == null ? '–' : roi(x.roi)}</td><td class="n">${x.sp}/${x.ss}</td><td class="n">${sgn(x.beat, 1)}</td>`;
+  const rows = E.slice().sort((a, b) => (b.followed - a.followed) || (b.open.n - a.open.n)).map(e => `<tr><td>${lgShort(e.lg)}${star(e.lg)}${e.followed ? ' <span class="pill">Followed</span>' : ''}</td>${c(e.open)}${c(e.close)}</tr>`).join('');
+  return `<h2>Every league</h2><p class="note">Every league with stored data under today's rule: Model 1H past the first-half line by the league's tier gap (${TIERS() ? `${TIERS().gap.A} in tier A, ${TIERS().gap.B} in tier B, ${(DATA.h1bt || {}).gap ?? 3.5} in a league not followed` : ''}), an over price of 1.80 or more, .5 lines, both teams ${H1GP()[0]}+ games in, equal stakes, ${BTS()}. Graded twice: at the opening line and price, and with the rule applied again to the closing line and price. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average first-half points over that line. The leagues followed come first, marked "Followed"; the others are out for their share of priced games, as second divisions, or on their results. Model 1H's settings were fitted on these seasons, so they are not an independent test.${STARNOTE}</p>`
+    + `<div class="scroll"><table style="max-width:1040px"><thead><tr><th rowspan="2">League</th><th class="n" colspan="4">Opening</th><th class="n" colspan="4">Closing</th></tr><tr><th class="n">Picks</th><th class="n">ROI</th><th class="n">Seasons in profit</th><th class="n">Beat line by</th><th class="n">Picks</th><th class="n">ROI</th><th class="n">Seasons in profit</th><th class="n">Beat line by</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 // By league (22 Nov 2026, user): on the Backtest and 1H backtest tabs, after By season
 // all 10 leagues in every league table, the first-half-only ones marked (25 Nov 2026, user)
 const ALL10 = [...DATA.leagues.map(l => l.key), ...H1XL.map(l => l.key)];
@@ -439,9 +477,9 @@ const BOTHNOTE = 'If both win and lose together, a game with both picks is close
 function renderH1Bt(){
   const D = DATA.h1bt;
   if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
-  const P = D.picks, sk = k => D[k] || [], [g0] = H1GP();
+  const P = BTP(), sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
-  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the first divisions in which 90% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
+  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the first divisions in which 90% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + (lg === 'all' ? everyTable() : '') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
       ...[[3.5, 4], [4, 4.5]].map(([lo, hi]) => [`${lo} to ${hi}`, gb(P, lo, hi)]), ['4.5 or more', gb(P, 4.5, 99)]],   // 3 fixed bands (3 Dec 2026, owner: "3.5 to 4, 4 to 4.5, 4.5 or more")
     `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks: ${RULEW()}, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The picks in three bands by points over the line.`);
   // By edge removed (3 Dec 2026, owner): the rule does not use edge, and the bands did not sort the picks
@@ -463,7 +501,7 @@ function renderH1Bt(){
 function h1BtPicks(){
   const D = DATA.h1bt;
   if (!D || !D.picks.length) return '';
-  const P = D.picks;
+  const P = BTP();
   const rows = P.slice().reverse().slice(0, 400).map(b => `<tr><td data-s="${b.dt}">${short(b.dt)} ${b.dt.slice(0, 4)}</td><td>${lgShort(b.lg)}</td><td class="wr">${b.home} – ${b.away}</td><td class="n ${wl(b)}">Over</td><td class="n">${b.line}</td><td class="n">${b.close ?? '–'}</td><td class="n">${b.px.toFixed(2)}</td><td class="n">${b.mu.toFixed(1)}</td><td class="n">${sgn(b.g0, 1)}</td><td class="n ${wl(b)}">${b.total}</td><td class="n">${b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>'}</td></tr>`).join('');
   return `<h2>Every pick, latest first</h2><p class="note"><button class="chip" data-csv="bt">Download all ${P.length} (CSV)</button> ${P.length} backtest picks${P.length > 400 ? ', the latest 400 shown' : ''}. Opening: the opening first-half line, the one taken, with its price; Closing: the first-half line at tip-off.</p><div class="scroll"><table><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Opening</th><th class="n">Closing</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Gap</th><th class="n">1H pts</th><th class="n">Result</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -1064,17 +1102,19 @@ function renderData(){
 
 const renderProj = () => LIVE.h1 ? h1Proj() + H1NOTE(LIVE.h1) : '<p class="empty">No first-half data yet.</p>';   // Projections tab back, first halves (29 Nov 2026, user)
 const RENDER = {home: renderFindings, h1: renderH1Live, projections: renderProj, h1bt: renderH1Bt, data: renderData, checks: renderChecks, method: renderMethod};   // Model checks tab: research checks (h1lab, site_export.py)   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
-const CHIPS = {projections: 1};
+const CHIPS = {projections: 1, h1bt: 1};   // league chips on the 1H backtest (3 Dec 2026, owner: as the handball backtest)
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' || !CHIPS[a.dataset.view] ? '' : '&lg=' + lg}`; });
   let keys = ALLG.map(l => l.key);
-  if (view === 'h1' || view === 'projections') keys = ALL10.filter(k => ((LIVE.h1 || {}).rows || []).some(g => g.lg === k));
+  if (view === 'h1bt') keys = BTKEYS();
+  else if (view === 'h1' || view === 'projections') keys = ALL10.filter(k => ((LIVE.h1 || {}).rows || []).some(g => g.lg === k));
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'h1bt' || view === 'checks' || view === 'data' ? 'none' : '';
   $('top').innerHTML = TOP_H1;
   $('ftop').innerHTML = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
-  $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() + BT_FT() : '';
+  (view === 'h1bt' ? $('btop') : $('out')).before($('chips'));   // league chips above the 1H backtest's tiles (3 Dec 2026, owner: as the handball backtest)
+  $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() + (lg === 'all' ? BT_FT() : '') : '';
   $('out').innerHTML = RENDER[view]();
 }
 function fromHash(){
