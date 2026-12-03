@@ -249,7 +249,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w139"></script>
+<script src="data.js?v=w140"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a11"></script>
@@ -436,7 +436,7 @@ function renderH1Bt(){
   if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
   const P = D.picks, sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
-  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues in which 80% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread, corrected on the seasons before each pick’s own (fitted on all 30 leagues).') + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
+  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues in which 80% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
       [`Under 2${SKIPPED}`, gb(sk('skipped_gap'), -99, 2)], [`2 to 3${SKIPPED}`, gb(sk('skipped_gap'), 2, 3)],
       ...eqBands(P, x => x.g0, 6).map(x => [x.hi === Infinity ? `${x.rows.length ? Math.min(...x.rows.map(r => r.g0)).toFixed(1) : ''} or more` : `${Math.min(...x.rows.map(r => r.g0)).toFixed(1)} to ${Math.max(...x.rows.map(r => r.g0)).toFixed(1)}`, x.rows])],   // the picks in 6 bands of about equal size (3 Dec 2026, owner)
     `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The rows marked skipped are the first halves that met every other rule but sat closer to the line; the picks are in six bands of about the same size.`);
@@ -454,6 +454,7 @@ function renderH1Bt(){
   h += `<h2>By league</h2>` + h1Table('League', lgRows(P), LGNOTE);
   h += `<h2>By month</h2>` + h1Table('Month', mrows, 'Every month counts.');
   h += h1Halves('bt') + `<p class="note">Market v actual for past seasons, built from the raw data, is on the <a href="#view=data">Data Analysis</a> tab.</p>`;   // moved to Data Analysis (2 Dec 2026, owner)                                          // past seasons' first half v second half (22 Nov 2026, user)
+  h += calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread, corrected on the seasons before each pick’s own (fitted on all 30 leagues).');   // Calibration last (3 Dec 2026, owner)
   return h + h1BtPicks();
 }
 
