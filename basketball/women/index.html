@@ -102,6 +102,9 @@ th.sort{cursor:pointer;user-select:none} th.sort:hover,th.sort.on{color:var(--go
 .calc i{font-style:normal;color:var(--muted);font-size:14px}
 .calc b{color:var(--gold);font-weight:500}
 table.mini{margin:0 0 16px}
+tr.fol td{background:color-mix(in srgb,var(--gold) 9%,var(--an-soft))}
+tr.fol td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.folb{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:var(--gold);color:var(--an-on-accent);font-size:max(12px,.74rem);font-weight:600;vertical-align:1px}
 .tile span.mini{font-size:.55em;text-transform:uppercase;letter-spacing:.06em;opacity:.65;font-weight:500;margin:0 2px 0 6px}
 .tile span.mini:first-child{margin-left:0}
 .abbr{display:none}
@@ -227,7 +230,7 @@ a.tile:hover{border-color:var(--gold)}
     <a href="#view=home" data-view="home" class="on">Home</a>
     <a href="#view=h1" data-view="h1">1H live test</a>
     <a href="#view=projections" data-view="projections">Projections</a>
-    <a href="#view=h1bt" data-view="h1bt">1H backtest</a>
+    <a href="#view=h1bt" data-view="h1bt">Historical results</a>
     <a href="#view=data" data-view="data">Data Analysis</a>
     <a href="#view=checks" data-view="checks">Model checks</a>
     <a href="#view=method" data-view="method">How it works</a>
@@ -250,10 +253,10 @@ a.tile:hover{border-color:var(--gold)}
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>This page projects first-half totals in women's domestic basketball leagues. Model 1H is built only from earlier first halves: the league's first-half average and each team's first halves this season against it. A pick is the over only, when Model 1H is at least 3.5 points above the first-half line, in the regular season and play-offs, on half-point lines, with both teams 6+ games in. It is settled on first-half points.</p>
-<p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
+<p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; Historical results covers 2023–24 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w153"></script>
+<script src="data.js?v=w154"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a17"></script>
@@ -298,7 +301,7 @@ const RL = k => !LIVE.leagues || LIVE.leagues.includes(k);
 const LIVE = window.LIVE || {updated: DATA.updated, fixtures: DATA.fixtures, picks: [], tracked: 0, start: '8 Nov 2026', taken: {n: 0}, over: {n: 0}, under: {n: 0}, rule: {n: 0}};
 if (LIVE.leagues) LIVE.leagues = LIVE.leagues.filter(k => LG[k]);
 
-$('sub').textContent = `${DATA.leagues.length + H1XL.length} leagues · first halves only · 1H backtest ${BTS()}, ${BTN()} base leagues · 2026–27 1H live record · updated ${LIVE.updated} (Athens)`;
+$('sub').textContent = `${DATA.leagues.length + H1XL.length} leagues · first halves only · historical results ${BTS()}, ${BTN()} base leagues · 2026–27 1H live record · updated ${LIVE.updated} (Athens)`;
 
 // the record tiles, laid out as on the Volleyball page (25 Nov 2026, user): Open picks, Record, ROI, Market line, Model line, Actual total;
 // one number each; no closing-price ROI in the tiles since 25 Nov 2026 (user). o: {open, openLabel, href, toOpen, toSet, mu, tot}
@@ -459,7 +462,7 @@ const h1BtTiles = () => hbTiles(BTP());
 function everyTable(){
   const E = (DATA.h1bt || {}).every; if (!E) return '';
   const c = x => !x || !x.n ? '<td class="n">0</td><td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>' : `<td class="n">${x.n}</td><td class="n ${cls(x.roi || 0)}">${x.roi == null ? '–' : roi(x.roi)}</td><td class="n">${x.sp}/${x.ss}</td><td class="n">${sgn(x.beat, 1)}</td>`;
-  const rows = E.slice().sort((a, b) => (b.followed - a.followed) || (b.open.n - a.open.n)).map(e => `<tr><td>${lgShort(e.lg)}${star(e.lg)}${e.followed ? ' <span class="pill">Followed</span>' : ''}</td>${c(e.open)}${c(e.close)}</tr>`).join('');
+  const rows = E.slice().sort((a, b) => (b.followed - a.followed) || (b.open.n - a.open.n)).map(e => `<tr${e.followed ? ' class="fol"' : ''}><td>${lgShort(e.lg)}${star(e.lg)}${e.followed ? ' <span class="folb">Followed</span>' : ''}</td>${c(e.open)}${c(e.close)}</tr>`).join('');
   return `<h2>Every league</h2><p class="note">Every league with stored data under today's rule: Model 1H ${(DATA.h1bt || {}).gap ?? 3.5}+ points over the first-half line, .5 lines, both teams ${H1GP()[0]}+ games in, equal stakes, ${BTS()}. Graded twice: at the opening line and price, and with the rule applied again to the closing line and price. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average first-half points over that line. The leagues followed come first, marked "Followed"; the others are out under the side rule: a first-half line on under 80% of their games, or short of its ROI and seasons-in-profit bars. Model 1H's settings were fitted on these seasons, so they are not an independent test.${STARNOTE}</p>`
     + `<div class="scroll"><table style="max-width:1040px"><thead><tr><th rowspan="2">League</th><th class="n" colspan="4">Opening</th><th class="n" colspan="4">Closing</th></tr><tr><th class="n">Picks</th><th class="n">ROI</th><th class="n">Seasons in profit</th><th class="n">Beat line by</th><th class="n">Picks</th><th class="n">ROI</th><th class="n">Seasons in profit</th><th class="n">Beat line by</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -477,7 +480,7 @@ const gkey = b => `${b.dt.slice(0, 10)}|${b.lg}|${b.home}|${b.away}`;
 const BOTHNOTE = 'If both win and lose together, a game with both picks is close to one bet staked twice.';
 function renderH1Bt(){
   const D = DATA.h1bt;
-  if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
+  if (!D || !D.picks.length) return '<p class="empty">No historical results yet.</p>';
   const P = BTP(), sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
   let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues that pass the side rule: a first-half line on 80% or more of the regular-season games, 2023–24 to 2025–26, and under the pick rule +15% ROI or better at the opening line, +10% or better at the closing line, and a profit in more than half of the seasons at both (a game with no opening line graded at its closing line) (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + (lg === 'all' ? everyTable() : '') + `<h2>Model v market difference</h2>` + h1Table('Model 1H − line', [
