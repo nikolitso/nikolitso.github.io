@@ -249,10 +249,10 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w135"></script>
+<script src="data.js?v=w136"></script>
 <script src="live.js"></script>
-<script src="research.js?v=r12"></script>
-<script src="analysis.js?v=a8"></script>
+<script src="research.js?v=r13"></script>
+<script src="analysis.js?v=a9"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -262,6 +262,9 @@ const pct = (x, d=0) => x == null ? '–' : (x*100).toFixed(d) + '%';
 const sgn = (x, d=1) => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
 const roi = x => x == null ? '–' : sgn(x*100, 1) + '%';
 const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
+const eqBands = (L, val, k) => { const v = L.map(val).filter(x => x != null).sort((a, b) => a - b), n = v.length, cuts = [];
+  for (let i = 1; i < k; i++) { const c = v[Math.floor(i * n / k)]; if (c > (cuts[cuts.length - 1] ?? -Infinity) && c > v[0]) cuts.push(c); }
+  const e = [-Infinity, ...cuts, Infinity]; return e.slice(1).map((hi, i) => ({lo: e[i], hi, rows: L.filter(b => val(b) != null && val(b) >= e[i] && val(b) < hi)})); };
 const BTY = () => (DATA.h1bt && DATA.h1bt.seasons) || [2022, 2023, 2024, 2025];   // the backtest's seasons
 const BTS = () => { const y = BTY(), f = v => `${v}–${String(v + 1).slice(2)}`; return `${f(y[0])} to ${f(y[y.length - 1])}`; };
 const BTN = () => ((DATA.h1bt && DATA.h1bt.base) || []).length || NLG();   // the backtest's leagues: the base leagues
@@ -433,15 +436,18 @@ function renderH1Bt(){
   if (!D || !D.picks.length) return '<p class="empty">No 1H backtest yet.</p>';
   const P = D.picks, sk = k => D[k] || [], [g0] = H1GP();
   const gb = (L, lo, hi) => L.filter(x => x.g0 >= lo && x.g0 < hi);
-  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues in which 80% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). Today's rule until the rules are set; the 1H live test still runs on the page's ${NLG()} leagues.</p>` + calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread, corrected on the seasons before each pick’s own (fitted on all 30 leagues).') + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>By points over the line</h2>` + h1Table('Model 1H − line', [
-      [`Under 2${SKIPPED}`, gb(sk('skipped_gap'), -99, 2)], [`2 to 3${SKIPPED}`, gb(sk('skipped_gap'), 2, 3)], ['3 to 4', gb(P, 3, 4)], ['4 to 5', gb(P, 4, 5)], ['5 or more', gb(P, 5, 999)]],
-    `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The rows marked skipped are the first halves that met every other rule but sat closer to the line.`);
+  let h = `<p class="note">The backtest runs on the ${BTN()} base leagues, ${BTS()}: the leagues in which 80% or more of the regular-season games have both a first-half and a full-game closing line (the Data Analysis tab). The 1H live test runs on the same leagues.</p>` + calTable(P, 'The chance: Model 1H against the opening first-half line, with each league’s first-half spread, corrected on the seasons before each pick’s own (fitted on all 30 leagues).') + unitsChart(P, 'Backtest units, pick by pick', 'Every 1H backtest pick in date order, level stakes at the opening price. The backtest only: the live record has its own chart on the 1H live test tab.') + `<h2>By points over the line</h2>` + h1Table('Model 1H − line', [
+      [`Under 2${SKIPPED}`, gb(sk('skipped_gap'), -99, 2)], [`2 to 3${SKIPPED}`, gb(sk('skipped_gap'), 2, 3)],
+      ...eqBands(P, x => x.g0, 6).map(x => [x.hi === Infinity ? `${x.rows.length ? Math.min(...x.rows.map(r => r.g0)).toFixed(1) : ''} or more` : `${Math.min(...x.rows.map(r => r.g0)).toFixed(1)} to ${Math.max(...x.rows.map(r => r.g0)).toFixed(1)}`, x.rows])],   // the picks in 6 bands of about equal size (3 Dec 2026, owner)
+    `The rule: Model 1H, rebuilt before each game from earlier first halves only, minus the opening first-half line. Picks need ${D.gap} points or more, on .5 lines, regular season and play-offs, both teams ${g0}+ games in, in the ${BTN()} base leagues, ${BTS()}. Settled on first-half points. The rows marked skipped are the first halves that met every other rule but sat closer to the line; the picks are in six bands of about the same size.`);
+  const GPN = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], GA = [...P, ...sk('skipped_gp')];   // both teams N+ games (3 Dec 2026, owner)
+  h += `<h2>By games played</h2>` + h1Table('Both teams', GPN.map(n => [`${n}+ games${n < g0 ? ' (incl. skipped)' : n === g0 ? ' (the rule)' : ''}`, GA.filter(b => b.gp >= n)]), `Every first half with Model 1H ${D.gap}+ points over the line, by the fewer games either team had played that season. Each row includes the rows below it. Under ${g0} games the rule skips the game.`);
   h += `<h2>By line</h2>` + h1Table('Opening line', H1LB.map(([label, lo, hi]) => [label, P.filter(x => x.line >= lo && x.line < hi)]), 'The opening first-half line in 5-point bands.');
-  h += `<h2>By stage</h2>` + h1Table('Stage', [['Regular season', P], [`Play-offs${SKIPPED}`, sk('skipped_po')]],
-    'The second row is the play-off games the rule skips: every other rule met.');
+  h += `<h2>By stage</h2>` + h1Table('Stage', D.playoffs ? [['Regular season', P.filter(b => !b.po)], ['Play-offs', P.filter(b => b.po)]] : [['Regular season', P], [`Play-offs${SKIPPED}`, sk('skipped_po')]],
+    D.playoffs ? 'Play-off games are picks too.' : 'The second row is the play-off games the rule skips: every other rule met.');
   const sy = s => `${s}–${String(s + 1).slice(2)}`;
   h += `<h2>By season</h2>` + h1Table('Season', BTY().map(s => [sy(s), P.filter(b => b.sy === s)]));
-  const mrows = [9, 10, 11, 12, 1, 2, 3, 4, 5].map(m => [MON[m - 1], P.filter(b => +b.dt.slice(5, 7) === m)]);   // every month since 23 Nov 2026 (user: April back; October left out 21-22 Nov, April 22-23 Nov)
+  const mrows = [...new Set(P.map(b => +b.dt.slice(5, 7)))].sort((x, y) => ((x + 4) % 12) - ((y + 4) % 12)).map(m => [MON[m - 1], P.filter(b => +b.dt.slice(5, 7) === m)]);   // every month with picks, season order from August (3 Dec 2026, owner)   // every month since 23 Nov 2026 (user: April back; October left out 21-22 Nov, April 22-23 Nov)
   h += `<h2>By league</h2>` + h1Table('League', lgRows(P), LGNOTE);
   h += `<h2>By month</h2>` + h1Table('Month', mrows, 'Every month counts.');
   h += h1Halves('bt') + `<p class="note">Market v actual for past seasons, built from the raw data, is on the <a href="#view=data">Data Analysis</a> tab.</p>`;   // moved to Data Analysis (2 Dec 2026, owner)                                          // past seasons' first half v second half (22 Nov 2026, user)
@@ -755,8 +761,8 @@ function calTable(list, note){
   const row = (label, g, cls = '') => { if (!g.length) return '';
     const c = g.reduce((a, b) => a + pv(b), 0) / g.length, w = g.filter(b => b.ret > 0).length / g.length, r = g.reduce((a, b) => a + b.ret, 0) / g.length;
     return `<tr${cls ? ` class="${cls}"` : ''}><td>${label}</td><td class="n">${g.length}</td><td class="n">${pct(c)}</td><td class="n">${pct(w)}</td>${sg(w - c, ' pts')}${sg(r, '%')}</tr>`; };
-  const B = [['Under 55%', 0, .55], ['55–60%', .55, .6], ['60–65%', .6, .65], ['65–70%', .65, .7], ['70% or more', .7, 2]];
-  const rows = B.map(([l, lo, hi]) => row(l, S.filter(b => pv(b) >= lo && pv(b) < hi))).join('') + row('All picks', S, 'sub tot');
+  const EB = eqBands(S, pv, S.length >= 100 ? 5 : 2), lab = x => (x.rows.length ? `${pct(Math.min(...x.rows.map(pv)))}–${pct(Math.max(...x.rows.map(pv)))}` : '');   // 5 bands of about equal size (3 Dec 2026, owner)
+  const rows = EB.map(x => row(lab(x), x.rows)).join('') + row('All picks', S, 'sub tot');
   return `<h2>Calibration</h2><p class="note">The model's chance of the over for each pick, against how often those picks won. A well-calibrated model's 60% picks win about 60% of the time. ${note || ''} The picks are chosen by the points gap, not by the chance; this table checks the chance itself.</p><div class="scroll"><table style="max-width:900px"><thead><tr><th>Model chance</th><th class="n">Picks</th><th class="n">Model said</th><th class="n">Won</th><th class="n">Won − model</th><th class="n">ROI</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -794,10 +800,10 @@ const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);b
 const wfText = () => { const W = (window.RESEARCH || {}).wf, p = x => sgn(x * 100, 1) + '%'; if (!W) return '';
   return `The same rule in all 30 leagues made <b>${p(W.all.roi)}</b> (${p(W.all.roi_close)} at the closing line) over ${W.all.n.toLocaleString('en')} picks, every month counted as in the rule; dropping, each season, the leagues that had lost before made ${p(W.drop.roi)} (${p(W.drop.roi_close)}); choosing the gap and the games minimum each season from the seasons before it made ${p(W.past[0])} to ${p(W.past[1])}; the ${RLG().page} page leagues made ${p(W.ten.roi)} (${p(W.ten.roi_close)}), and the ${RLG().other} left out ${p(W.other.roi)}. The leagues chosen with hindsight add about ${Math.round((W.ten.roi - W.all.roi) * 100)} points,`; };
 // The rules in the order they are applied, league selection first (2 Dec 2026, owner: "league selection is very important, start by these rules")
-const RULES_BOX = () => { const lg = [...DATA.leagues, ...H1XL].map(l => l.short).sort().join(', '), GN = (DATA.h1bt || {}).gone || [], gone = GN.filter(l => !l.why).map(l => l.short).join(', '), other = GN.filter(l => l.why).map(l => `${l.short} (${l.why})`).join(', '), g0 = H1GP()[0];
+const RULES_BOX = () => { const lg = [...DATA.leagues, ...H1XL].map(l => l.short).sort().join(', '), GN = (DATA.h1bt || {}).gone || [], other = GN.map(l => l.short).sort().join(', '), g0 = H1GP()[0];
   return `<div class="doc"><h3>The rules, in order</h3><ol>
-<li><b>Leagues first.</b> Two conditions, both needed. (a) The first halves of the league's picks scored <b>51% or more</b> of their regulation points. (b) That share is <b>not below</b> the first-half share of every regular-season game in the league (the difference is 0 or more, to the exact value). Both start from the backtest (2022–23 to 2025–26) and are checked again every hour with this season's games and settled 1H picks added. A league that fails takes no new 1H picks; picks already logged stay. Leagues in now: ${lg}.${gone ? ` Out: ${gone}, which failed the check on the backtest; their picks are not in the backtest or on the record (still logged in the background).` : ''}${other ? ` Also out: ${other}; ${GN.filter(l => l.why).length > 1 ? 'their' : 'its'} picks are not in the backtest or on the record either.` : ''} This rule was set by choice: a test that judged each season only on the seasons before it found that leagues failing it did as well as the rest. Both 1H tabs show it as their first table.</li>
-<li><b>Which games.</b> Regular season only (no play-offs), every month, a .5 first-half line (no whole numbers), both teams ${g0}+ games into the season.</li>
+<li><b>Leagues first.</b> The ${BTN()} base leagues: those in which 80% or more of the regular-season games, 2023–24 to 2025–26, have both a first-half and a full-game closing line (the Data Analysis tab). Leagues in now: ${lg}.${other ? ` Out: ${other}.` : ''}</li>
+<li><b>Which games.</b> Regular season and play-offs, every month, a .5 first-half line (no whole numbers), both teams ${g0}+ games into the season.</li>
 <li><b>The pick.</b> The over, the first time Model 1H is at least ${(LIVE.h1 || {}).gap ?? 3} points above the first-half line. Overs only. The line and price are fixed when the pick is logged and never change after.</li>
 <li><b>Settlement.</b> On first-half points (regulation, no overtime), at the price logged. The backtest uses the opening first-half line and price.</li>
 <li><b>Stops.</b> The edge-fade stop pauses new picks after two calendar months in a row in which the books gave first halves at least their real share of the points and the picks lost (section 11).</li>
