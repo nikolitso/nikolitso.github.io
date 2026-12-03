@@ -428,8 +428,10 @@ const h1BtTiles = () => (DATA.h1bt && DATA.h1bt.picks.length) ? btTiles(DATA.h1b
 const ALL10 = [...DATA.leagues.map(l => l.key), ...H1XL.map(l => l.key)];
 const X1M = k => isH1X(k) ? '' : '';
 const lgKeys = L => [...new Set([...ALL10, ...L.map(b => b.lg)])].sort((x, y) => lgShort(x) < lgShort(y) ? -1 : 1);
-const lgRows = L => lgKeys(L).map(k => [lgShort(k) + X1M(k), L.filter(b => b.lg === k)]);
-const LGNOTE = 'Leagues with few picks say little on their own.';
+const STAR = {'italy-serie-a1-women': 1}, star = k => STAR[k] ? '*' : '';   // owner's reminder (3 Dec 2026): in Italy the model does not improve on the league's overs
+const STARNOTE = ' * Italy: the model does not improve on the league’s own overs. Its games go over about as often at every gap between Model 1H and the line (55–58%), and in its picks the first half came in well under Model 1H.';
+const lgRows = L => lgKeys(L).map(k => [lgShort(k) + star(k) + X1M(k), L.filter(b => b.lg === k)]);
+const LGNOTE = 'Leagues with few picks say little on their own.' + STARNOTE;
 // With or without a pick on the other market in the same game (22 Nov 2026, user: as on the 1H live test), on both backtest tabs
 const gkey = b => `${b.dt.slice(0, 10)}|${b.lg}|${b.home}|${b.away}`;
 const BOTHNOTE = 'If both win and lose together, a game with both picks is close to one bet staked twice.';
@@ -546,8 +548,8 @@ function tierTable(){
   const T = TIERS(); if (!T) return '';
   const R = ((LIVE.h1 || {}).tiers || {}).review || {}, every = 50;
   const rows = Object.entries(T.tier).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : lgShort(a[0]) < lgShort(b[0]) ? -1 : 1).map(([k, t]) => { const x = R[k] || {n: 0, u: 0};
-    return `<tr><td>${lgShort(k)}</td><td>${t}</td><td class="n">${T.gap[t]}+</td><td class="n">${x.n}</td><td class="n ${x.n ? cls(x.u) : 'muted'}">${x.n ? sgn(x.u, 2) : '–'}</td><td class="n">${x.next || every}</td></tr>`; }).join('');
-  return `<h2>League tiers</h2><p class="note">Tier A leagues need Model 1H ${T.gap.A}+ points over the first-half line, tier B ${T.gap.B}+, both at an over price of ${T.min_px.toFixed(2)} or more. The tiers are fixed; each league is reviewed when its settled live picks reach the next multiple of ${every}.</p>
+    return `<tr><td>${lgShort(k)}${star(k)}</td><td>${t}</td><td class="n">${T.gap[t]}+</td><td class="n">${x.n}</td><td class="n ${x.n ? cls(x.u) : 'muted'}">${x.n ? sgn(x.u, 2) : '–'}</td><td class="n">${x.next || every}</td></tr>`; }).join('');
+  return `<h2>League tiers</h2><p class="note">Tier A leagues need Model 1H ${T.gap.A}+ points over the first-half line, tier B ${T.gap.B}+, both at an over price of ${T.min_px.toFixed(2)} or more. The tiers are fixed; each league is reviewed when its settled live picks reach the next multiple of ${every}.${STARNOTE}</p>
 <div class="scroll"><table style="max-width:760px"><thead><tr><th>League</th><th>Tier</th><th class="n">Gap needed</th><th class="n">Live picks</th><th class="n">Units</th><th class="n">Review at</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
