@@ -300,7 +300,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div id="arSum"></div>
   <p class="small muted" id="arRule"></p>
   <h3>Model vs market</h3>
-  <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. The picks are split into five bands with the same number of picks in each.</p>
+  <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. Only picks 2.2 goals or more past the line, split into five bands with the same number of picks in each.</p>
   <div class="tbl"><table id="btGap"></table></div>
   <h3>By games played</h3>
   <p class="small muted">How many games the team with fewer games had played this season before the match. Every season starts again from zero. A match can be picked once both teams have played 6 games. Each row holds every pick from that number of games on, so 10+ shows what the record would be if each season started at 10 games.</p>
@@ -372,7 +372,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=196f203f"></script>
+<script src="/handball/data.js?v=dd64aec9"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -582,7 +582,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     // five bands with an equal number of picks each, edges from the picks shown (3 Dec 2026, on request)
     const q5=(R,val,lab)=>{const S=R.filter(a=>val(a)!=null).slice().sort((a,b)=>val(a)-val(b)),k=Math.min(5,S.length),out=[];for(let i=0;i<k;i++){const G=S.slice(Math.round(i*S.length/k),Math.round((i+1)*S.length/k));if(G.length)out.push([lab(val(G[0]),val(G[G.length-1])),G])}return out};
     const gLab=(a,b)=>`${f(a,1)} to ${f(b,1)} goals`, lLab=(a,b)=>`${f(a,1)} to ${f(b,1)}`, pLab=(a,b)=>`${Math.round(a*100)}% to ${Math.round(b*100)}%`;
-    tbl('#btGap','Model vs market',q5(rows,gapOf,gLab));
+    tbl('#btGap','Model vs market',q5(rows.filter(a=>gapOf(a)>=2.2-1e-9),gapOf,gLab));   // from 2.2 goals (3 Dec 2026, owner: "2.2 is the starting point")
     tbl('#btGp','Games played',[6,7,8,10,12,15].map(g=>[`${g}+ games`,rows.filter(a=>a.gp!=null&&a.gp>=g)]));   // games played this season, from zero each season; each row = every pick from that game on (3 Dec 2026, on request)
     // a league that bets either way gets one row per side, both sides on both pages, so each side can be judged on its own (2 Dec 2026, on request)
     $('#btLg').innerHTML=HEAD('League')+`<tbody>${LS.flatMap(l=>l.side==='both'?['over','under'].map(z=>[l,z,AR.filter(a=>a.league===l.key&&a.side===z)]):[[l,l.side,rows.filter(a=>a.league===l.key)]]).filter(([,,R])=>R.length).map(([l,z,R])=>`<tr><td class="l"><a href="${arHref(l.key)}"><b>${l.name.split(' · ')[0]}</b></a> <span class="muted">${side(z)}</span></td>${cells(R)}</tr>`).join('')}</tbody>`;
