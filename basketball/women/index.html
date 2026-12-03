@@ -249,7 +249,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; 1H backtest covers 2022–23 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w142"></script>
+<script src="data.js?v=w143"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a11"></script>
@@ -443,8 +443,8 @@ function renderH1Bt(){
   const EDG = b => b.p != null && b.px ? b.p * b.px - 1 : null, PE = P.filter(b => EDG(b) != null), pe = v => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(1)}%`;
   h += `<h2>By edge</h2>` + h1Table('Edge', eqBands(PE, EDG, 6).map(x => [x.hi === Infinity ? `${pe(Math.min(...x.rows.map(EDG)))} or more` : x.lo === -Infinity ? `Under ${pe(x.hi)}` : `${pe(Math.min(...x.rows.map(EDG)))} to ${pe(Math.max(...x.rows.map(EDG)))}`, x.rows]),
     `Edge: the model's chance of the over times the opening price, minus 1. The picks in six bands of about the same size${PE.length < P.length ? `; ${P.length - PE.length} picks with no chance (no earlier season to correct it on) are left out` : ''}. The rule picks by the model v market difference, not by edge.`);   // 3 Dec 2026, owner
-  const GPN = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15], GA = [...P, ...sk('skipped_gp')];   // both teams N+ games (3 Dec 2026, owner)
-  h += `<h2>By games played</h2>` + h1Table('Both teams', GPN.map(n => [`${n}+ games${n < g0 ? ' (incl. skipped)' : n === g0 ? ' (the rule)' : ''}`, GA.filter(b => b.gp >= n)]), `Every first half with Model 1H ${D.gap}+ points over the line, by the fewer games either team had played that season. Each row includes the rows below it. Under ${g0} games the rule skips the game.`);
+  const GPN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15].filter(n => n >= g0);   // both teams N+ games, from the rule up (3 Dec 2026, owner: rows under the rule removed)
+  h += `<h2>By games played</h2>` + h1Table('Both teams', GPN.map(n => [`${n}+ games${n === g0 ? ' (the rule)' : ''}`, P.filter(b => b.gp >= n)]), `The picks by the fewer games either team had played that season, from the rule's ${g0}+ up. Each row includes the rows below it.`);
   h += `<h2>By line</h2>` + h1Table('Opening line', H1LB.map(([label, lo, hi]) => [label, P.filter(x => x.line >= lo && x.line < hi)]), 'The opening first-half line in 5-point bands.');
   h += `<h2>By stage</h2>` + h1Table('Stage', D.playoffs ? [['Regular season', P.filter(b => !b.po)], ['Play-offs', P.filter(b => b.po)]] : [['Regular season', P], [`Play-offs${SKIPPED}`, sk('skipped_po')]],
     D.playoffs ? 'Play-off games are picks too.' : 'The second row is the play-off games the rule skips: every other rule met.');
