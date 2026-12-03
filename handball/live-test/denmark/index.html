@@ -215,7 +215,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 <noscript><p style="max-width:60ch;margin:2rem auto;padding:0 1rem;font-family:sans-serif">This page builds its tables in the browser. Please turn on JavaScript to see the handball projections.</p></noscript>
 <header class="an-head"><div><a class="an-home" href="/handball/"><h1>Handball</h1></a>
   <a class="an-brand" href="/handball/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#handball"/></svg><span><small class="an-kicker">Projections</small></span></a>
-  <nav class="tabs an-tabs" aria-label="Pages"><a data-id="home" href="/handball/">Home</a><a data-id="lt-overs" href="/handball/live-test/overs/">Live test overs</a><a data-id="lt-unders" href="/handball/live-test/unders/">Live test unders</a><a data-id="games" href="/handball/projections/">Projections</a><a data-id="bt-overs" href="/handball/backtesting/overs/">Backtest overs</a><a data-id="bt-unders" href="/handball/backtesting/unders/">Backtest unders</a><a data-id="done-by-the-break" href="/handball/done-by-the-break/">Done by the Break</a><a data-id="data" href="/handball/data-analysis/">Data Analysis</a><a data-id="how" href="/handball/how-it-works/">How it works</a></nav>
+  <nav class="tabs an-tabs" aria-label="Pages"><a data-id="home" href="/handball/">Home</a><a data-id="lt-overs" href="/handball/live-test/overs/">Live test overs</a><a data-id="lt-unders" href="/handball/live-test/unders/">Live test unders</a><a data-id="games" href="/handball/projections/">Projections</a><a data-id="bt-overs" href="/handball/historical/results/">Backtest overs</a><a data-id="bt-unders" href="/handball/historical/results/unders/">Backtest unders</a><a data-id="done-by-the-break" href="/handball/done-by-the-break/">Done by the Break</a><a data-id="data" href="/handball/data-analysis/">Data Analysis</a><a data-id="how" href="/handball/how-it-works/">How it works</a></nav>
 </div></header>
 <main class="wrap" data-page="denmark" data-base="/handball/">
 <div class="an-top">
@@ -380,7 +380,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=18a93d48"></script>
+<script src="/handball/data.js?v=9fc3ff96"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -461,7 +461,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   $('#sgLM').innerHTML=lmHTML(S);
   // Calibration on Home (20 Nov 2026): a live table once the main record has 50 settled picks, same bands as the backtest; until then a pointer to it
   {const CAL_MIN=50, Dn=S.filter(x=>x.status==='won'||x.status==='lost'||x.status==='push'), Pp=Dn.filter(x=>x.p!=null), ARm=(G.archive||[]).length,
-     btL=sd=>{const B=document.querySelector('.wrap').dataset.base;return B?`${B}backtesting/${sd}/`:`#bt-${sd}`}, avg=(R,fn)=>R.length?R.reduce((t,x)=>t+fn(x),0)/R.length:null;
+     btL=sd=>{const B=document.querySelector('.wrap').dataset.base;return B?`${B}historical/results/${sd==='overs'?'':sd+'/'}`:`#bt-${sd}`}, avg=(R,fn)=>R.length?R.reduce((t,x)=>t+fn(x),0)/R.length:null;
    if(Pp.length<CAL_MIN){$('#hmCalNote').innerHTML=`Is the model's confidence right? Live calibration appears here once the main record has ${CAL_MIN} settled picks (${Dn.length} so far): with fewer, each band holds a handful of picks and swings with every result. Until then, see Calibration on the backtest pages, ${ARm} picks: <a href="${btL('overs')}">overs</a> · <a href="${btL('unders')}">unders</a>.`;$('#hmCalW').hidden=true}
    else{const gp=x=>x.side==='over'?x.ours-x.line:x.line-x.ours, head=lab=>`<thead><tr><th class="l">${lab}</th><th>Picks</th><th>Price implies</th><th>Model said</th><th>Actual</th><th>Actual − model</th><th>ROI</th></tr></thead>`,
      row=(k,R)=>{const said=avg(R,x=>x.p)*100,dec=R.filter(x=>x.status!=='push'),hit=dec.length?dec.filter(x=>x.status==='won').length/dec.length*100:null,pr=R.reduce((t,x)=>t+(x.profit||0),0);return `<tr><td class="l">${k}</td><td>${R.length}</td><td>${f(avg(R,x=>100/x.odds),1)}%</td><td>${f(said,1)}%</td><td>${f(hit,1)}%</td><td class="${cls(hit-said)}">${sg(hit-said,1)}</td><td class="${cls(pr)}">${dec.length?sg(100*pr/dec.length,1)+'%':'–'}</td></tr>`},
@@ -548,12 +548,12 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   };
   window.__LGSIDE=Object.fromEntries(L.map(l=>[l.key,l.side]));
   const AR=G.archive||[], arName=k=>(L.find(l=>l.key===k)||{name:k}).name.split(' · ')[0];
-  {const T=AR.filter(a=>a.status!=='open'),u=T.reduce((t,a)=>t+(a.profit||0),0),w=T.filter(a=>a.status==='won').length,l=T.filter(a=>a.status==='lost').length,href=p=>BASE?BASE+(p.startsWith('bt-')?'backtesting/'+p.slice(3):p.startsWith('lt-')?'live-test/'+p.slice(3):p)+'/':'#'+p;
+  {const T=AR.filter(a=>a.status!=='open'),u=T.reduce((t,a)=>t+(a.profit||0),0),w=T.filter(a=>a.status==='won').length,l=T.filter(a=>a.status==='lost').length,href=p=>BASE?BASE+(p.startsWith('bt-')?'historical/results'+(p==='bt-overs'?'':'/'+p.slice(3)):p.startsWith('lt-')?'live-test/'+p.slice(3):p)+'/':'#'+p;
     $('#hmLead').textContent=`A statistical model that projects total goals across ${L.length} handball leagues and measures each projection against the market's line. A match becomes a pick when the difference reaches 2.2 goals in that league's direction (unders up to 4.5).`;
     $('#hmPages').innerHTML=[['Live test',`${U.length} match${U.length===1?'':'es'} projected`,'Model total against the line for the next 5 days, league by league.','lt-overs'],...['over','under'].map(sd=>{const R=T.filter(a=>a.side===sd),u=R.reduce((t,a)=>t+(a.profit||0),0),w=R.filter(a=>a.status==='won').length,l=R.filter(a=>a.status==='lost').length;return [sd==='over'?'Backtest overs':'Backtest unders',`<span class="${cls(u)}">${w+l?sg(u/(w+l)*100,0)+'%':'–'}</span> ROI`,`${w}–${l} across 2022-23 to 2025-26, with every pick listed.`,sd==='over'?'bt-overs':'bt-unders']}),['Done by the Break','Magdeburg',"The first-half pattern as a heavy home favourite.",'done-by-the-break']].map(([k,v,n,p])=>`<a class="tile" href="${href(p)}"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small muted">${n}</span></a>`).join('')}
   const arDay=d=>{const [y,m,dd]=d.split('-');return new Date(+y,+m-1,+dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
   const arState={lg:'all',sd:'over'}, sdPage=sd=>sd==='over'?'overs':'unders';
-  const arHref=v=>{const sl=v==='all'?'':slugOf(v,arState.sd);return BASE?BASE+'backtesting/'+(sl||sdPage(arState.sd))+'/':'#bt-'+(sl||sdPage(arState.sd))};
+  const arHref=v=>{const sl=v==='all'?'':slugOf(v,arState.sd);return BASE?BASE+'historical/results/'+((x=>x==='overs'?'':x+'/')(sl||sdPage(arState.sd))):'#bt-'+(sl||sdPage(arState.sd))};
   function arRender(){
     const sd=arState.sd, one=arState.lg!=='all', rows=AR.filter(a=>a.side===sd&&(!one||a.league===arState.lg));
     const arLg=[['all',`All ${sd==='over'?'over':'under'} leagues`],...L.filter(l=>onS(l.side,sd)).map(l=>[l.key,l.name.split(' · ')[0]])];
@@ -824,11 +824,11 @@ window.__da=daRender;
 (function(){
   const main=['home','games','projections','backtesting','testing','done-by-the-break','data','how'], LG=window.__LG, slugs=Object.keys(LG), names={home:'Home',projections:'Live test overs','lt-overs':'Live test overs','lt-unders':'Live test unders',games:'Projections','bt-overs':'Backtest overs','bt-unders':'Backtest unders',testing:'Testing leagues','done-by-the-break':'Done by the Break',data:'Data Analysis',how:'How it works'};
   const ids=main.concat(['bt-overs','bt-unders','lt-overs','lt-unders'], slugs, slugs.map(x=>'bt-'+x)), btSd=c=>c==='bt-unders'?'under':c==='bt-overs'||c==='backtesting'?'over':((window.__LGS||{})[c.slice(3)]||'over');
-  const path=id=>id==='home'?'':id.startsWith('bt-')?'backtesting/'+id.slice(3)+'/':id.startsWith('lt-')?'live-test/'+id.slice(3)+'/':LG[id]?'live-test/'+id+'/':id==='backtesting'?'backtesting/overs/':id==='projections'?'live-test/overs/':id==='games'?'projections/':id==='how'?'how-it-works/':id==='data'?'data-analysis/':id+'/';
+  const path=id=>id==='home'?'':id.startsWith('bt-')?'historical/results/'+(id==='bt-overs'?'':id.slice(3)+'/'):id.startsWith('lt-')?'live-test/'+id.slice(3)+'/':LG[id]?'live-test/'+id+'/':id==='backtesting'?'historical/results/':id==='projections'?'live-test/overs/':id==='games'?'projections/':id==='how'?'how-it-works/':id==='data'?'data-analysis/':id+'/';
   const wrap=document.querySelector('.wrap'), fixed=wrap.dataset.page, base=wrap.dataset.base;
   if(!base){const hm=document.querySelector('a.home');if(hm)hm.href='#home'}
   if(base) document.querySelectorAll('.tabs a').forEach(a=>{a.href=base+path(a.dataset.id)});
-  {const h=location.hash.slice(1);if(base&&fixed&&h!==fixed&&ids.includes(h))location.replace(base+path(h));else if(base&&fixed==='backtesting')location.replace(base+'backtesting/overs/')}
+  {const h=location.hash.slice(1);if(base&&fixed&&h!==fixed&&ids.includes(h))location.replace(base+path(h));else if(base&&fixed==='backtesting')location.replace(base+'historical/results/')}
   const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
   const cur=()=>fixed||(ids.includes(location.hash.slice(1))?location.hash.slice(1):'home');
   function show(){const c0=cur(), c=c0==='backtesting'?'bt-overs':c0==='projections'?'lt-overs':c0, bt=c.startsWith('bt-'), lt=c.startsWith('lt-'), lg=LG[c], tab=lg?'lt-'+((window.__LGS||{})[c]==='under'?'unders':'overs'):bt?'bt-'+(btSd(c)==='over'?'overs':'unders'):c, sec=lg?'league':bt?'backtesting':lt?'projections':c;
