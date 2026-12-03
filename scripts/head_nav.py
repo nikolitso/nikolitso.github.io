@@ -67,8 +67,14 @@ def name_of(href):
 CURRENT_ATTR = ' aria-current="page"'
 
 
-def menu(current):
-    """Keep the same project links visible on wide screens and in a disclosure on narrow screens."""
+# The two European cups are outside the menu. Their own pages keep the two cup links after the shared menu, so a
+# reader can still move between them (3 Dec 2026).
+CUPS = [("/eurocup/", "EuroCup"), ("/fibaeuropecup/", "FIBA Europe Cup")]
+
+
+def menu(current, extra=()):
+    """Keep the same project links visible on wide screens and in a disclosure on narrow screens.
+    extra: (href, label) links shown after the projects, as buttons of their own."""
     parts = []
     groups = []
     for sport, pages in SPORTS:
@@ -81,6 +87,10 @@ def menu(current):
             parts.extend(links)
             items = "".join(f"<li>{link}</li>" for link in links)
             groups.append(f'<li><span>{sport}</span><ul>{items}</ul></li>')
+    for h, label in extra:
+        link = f'<a href="{h}"{CURRENT_ATTR if h == current else ""}>{label}</a>'
+        parts.append(link.replace("<a ", '<a class="an-navchip" ', 1))
+        groups.append(f"<li>{link}</li>")
     more = ('<details class="an-project-menu"><summary>Sports projects</summary>'
             '<ul class="an-project-menu__list">' + "".join(groups) + '</ul></details>')
     return ('<nav class="an-project-nav" aria-label="Sports analytics projects"><div>' + NAVHOME + "\n"
@@ -88,15 +98,24 @@ def menu(current):
 
 
 def fix_menu(text):
-    """Rewrite the menu by sport; pages of a project outside the menu (the hidden cups) keep theirs."""
+    """Rewrite the menu by sport. A page that marks no project (Track record, Learn, the cups' game pages) gets the
+    same menu with nothing marked; a cup's own page gets it with the two cup links after it. A menu that marks any
+    other address is left alone."""
     nav = WHOLE_NAV.search(text)
-    cur = nav and NAV_CURRENT.search(nav.group(0))
-    if not cur or cur.group(1) not in NAMES:
+    if not nav:
         return text
-    new = menu(cur.group(1))
+    cur = NAV_CURRENT.search(nav.group(0))
+    href = cur.group(1) if cur else None
+    if href is None or href in NAMES:
+        new = menu(href)
+    elif href in dict(CUPS):
+        new = menu(href, extra=CUPS)
+    else:
+        return text
     if new != nav.group(0):
         text = text[:nav.start()] + new + text[nav.end():]
-    href = cur.group(1)
+    if href not in NAMES:
+        return text
     head = text.find('<header class="an-head">')
     pill = re.compile(r'<a class="an-home" href="' + re.escape(href) + r'">([^<]*)</a>').search(text, head) if head >= 0 else None
     name = name_of(href)
