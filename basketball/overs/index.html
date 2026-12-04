@@ -249,7 +249,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <p>Projections shows the next 7 days, and Live test records each pick at the line and price when it was logged. Historical results covers 2022–23 to 2025–26, with a page for each league. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=rs21"></script>
+<script src="data.js?v=rs22"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
 <script>
 const $ = id => document.getElementById(id);
@@ -382,8 +382,7 @@ const btCells = (list, pl = false) => { const c = list.filter(b => b.close != nu
 // league tiers (15 Nov 2026, the user's grouping by market depth)
 const TIERS = [
   ['Tier 1 · Elite European', ['spain-acb', 'germany-bbl', 'france-lnb']],
-  ['Tier 2 · Top European', ['poland-basket-liga', 'turkey-super-lig', 'italy-lega-a', 'greece-basket-league']],
-  ['Tier 3 · Mid European', ['czechia-nbl', 'lithuania-lkl', 'austria-superliga']],
+  ['Tier 2 · Top European', ['turkey-super-lig', 'italy-lega-a', 'greece-basket-league']],
 ];
 const tierOf = k => { const t = TIERS.find(([, L]) => L.includes(k)); return t ? t[0] : LG[k] && LG[k].tier === 'second' ? 'Second divisions (2)' : 'Tier 4 · Low European'; };
 const TIER_NAMES = [...TIERS.map(t => t[0]), 'Tier 4 · Low European', 'Second divisions (2)'];
@@ -454,7 +453,7 @@ function analysis(k, notes = true){
     const body = TIER_NAMES.map(t => {
       const g = BT.filter(b => tierOf(b.lg) === t), lgs = [...new Set(g.map(b => b.lg))].sort((x, y) => g.filter(b => b.lg === y).length - g.filter(b => b.lg === x).length);
       return g.length ? row(`<b>${t}</b>`, g) + lgs.map(L_ => row(`<a class="lglink" style="padding-left:18px" href="#view=league&lg=${L_}"><span class="caret">▸</span>${lgShort(L_)}</a>`, g.filter(b => b.lg === L_))).join('') : ''; }).join('');
-    h += `<h2>By tier</h2>${nt(`The leagues in four tiers by how deep their betting market is. Tier 1: the deepest markets (Spain, Germany, France). Tier 2: Poland, Turkey, Italy, Greece. Tier 3: Czechia, Lithuania, Austria. Tier 4: the other European leagues. Then the second divisions from the Tier 1–3 countries (2). Each tier's leagues are listed under it, most picks first: click one for its own page. ROI at the closing line: the same picks taken at the closing line and price.`)}`
+    h += `<h2>By tier</h2>${nt(`The leagues in tiers by how deep their betting market is. Tier 1: the deepest markets (Spain, Germany, France). Tier 2: Turkey, Italy, Greece. Tier 4: the other European top divisions. Tier 3 (Poland, Czechia, Lithuania, Austria) is out of the record: it was weak at the closing line, and those leagues are followed in the background. Then the second divisions (2). Each tier's leagues are listed under it, most picks first: click one for its own page. ROI at the closing line: the same picks taken at the closing line and price.`)}`
        + `<div class="scroll"><table style="max-width:1040px"><thead><tr><th>Tier and league</th><th class="n">Picks</th><th class="n">Hit</th><th class="n">Avg price</th><th class="n">ROI at<br>opening line</th><th class="n">Profit<br>(units)</th><th class="n">ROI at<br>closing line</th><th class="n">Opening<br>line</th><th class="n">Closing<br>line</th><th class="n">Model<br>line</th><th class="n">Actual<br>total</th></tr></thead><tbody>${body}</tbody></table></div>`;
     // Fast Moving Leagues: where the line moves toward the picks, so they are taken at once (20 Nov 2026)
     const fm = g => { const c = g.filter(b => b.close != null), n = c.length, mv = c.map(b => b.close - b.line);
@@ -821,7 +820,7 @@ function renderMethod(){
 // Edge now for a pick: orange above the bar, yellow at the bar or under, red below 0
 const edgeNow = v => v == null ? '<td class="n muted">–</td>' : `<td class="n ${v > LE() ? 'pos' : v > 0 ? 'elow' : 'eneg'}">${sgn(v*100, 0)}%</td>`;
 const RENDER = {home: renderFindings, livetest: renderPicks, league: renderLeague, backtest: renderBacktest, projections: renderProjections, 'how-it-works': renderMethod};
-const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 20 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 8% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
+const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 16 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 8% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
 RENDER["how-it-works"] = (f => () => MODEL_BOX + f())(RENDER["how-it-works"]);   // How the model works box (30 Nov 2026, user)
 const CHIPS = {projections: 1};
 // the scope line and the number key follow the tab: the 1H live test is about first halves only (20 Nov 2026)
