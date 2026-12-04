@@ -356,6 +356,7 @@ function tiles(list){
 
 // one table row from a {n, w, roi} group
 const grp = (label, g, extra='', more='') => g && g.n ? `<tr${extra}><td>${label}</td><td class="n">${g.n}</td><td class="n">${pct(g.w / g.n, 1)}</td><td class="n">${g.px ? g.px.toFixed(2) : '–'}</td><td class="n ${cls(g.roi)}">${roi(g.roi)}</td>${g.pd ? `<td class="n ${cls(g.roi)}">${sgn(g.roi * g.n, g.pd)}</td>` : ''}${more}</tr>` : '';   // g.pd: show profit in units with pd decimals (By line, 21 Nov 2026)
+const LBANDS = [['Under 161.5', 0, 161.5], ['161.5 to 167.5', 161.5, 168], ['168 or more', 168, 999]];   // three equal bands of the backtest picks (4 Dec 2026)
 const LHEAD = '<th class="n">Opening line</th><th class="n">Closing line</th>';
 const BHEAD = LHEAD + '<th class="n">Model line</th><th class="n">Actual total</th>';   // pace and 3-pt luck only on the match pages (12 Nov 2026)
 const GHEAD = (first, more='', pd=0) => `<thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit</th><th class="n">Avg price</th><th class="n">ROI</th>${pd ? '<th class="n">Profit (units)</th>' : ''}${more}</tr></thead>`;
@@ -442,8 +443,8 @@ function analysis(k, notes = true){
   const EP = Math.round(DATA.rule.edge * 100);
   h += T('By edge', 'Edge', [[0, EP / 2], [EP / 2, EP]].map(([lo, hi]) => bandRow(`${lo}% to ${hi}% <span class="muted">(skipped)</span>`, (DATA.skipped_edge || []).filter(f).filter(x => (lo === 0 || x.edge > lo / 100) && (hi === EP || x.edge <= hi / 100)), false, 1)).join('') + bandRow(`${EP}% to ${EP + 4}%`, BT.filter(x => x.edge < (EP + 4) / 100), false, 1) + bandRow(`${EP + 4}% or more`, BT.filter(x => x.edge >= (EP + 4) / 100), false, 1),   // every pick is above the bar; stored edges are rounded
     `Edge: the model's chance of the over × the price − 1, at the opening line. The first two rows are the games the rule skips: every other rule met, with an edge above 0 but not above ${EP}%. They are not in any other figure on this page. Profit: units won with one unit on every pick.`, 1);
-  h += T('By line', 'Line band', [['Under 170', 0, 170], ['170 to 179.5', 170, 180], ['180 or more', 180, 999]].map(([label, lo, hi]) => bandRow(label, BT.filter(x => x.line >= lo && x.line < hi), false, 1)).join(''),
-    `The opening line. There is no line cap: games at 180 or more made a profit in every season and at the closing line. Profit: units won with one unit on every pick.`, 1);
+  h += T('By line', 'Line band', LBANDS.map(([label, lo, hi]) => bandRow(label, BT.filter(x => x.line >= lo && x.line < hi), false, 1)).join(''),
+    `The opening line, in three bands with about a third of the picks each. There is no line cap. Profit: units won with one unit on every pick.`, 1);
   if (k === 'all') {                                   // By tier, with ROI at the closing line too (15 Nov 2026)
     const cRoi = g => { const c = g.filter(b => b.cpx != null && b.close != null && b.total !== b.close); if (!c.length) return '<td class="n muted">–</td>';
       const r = c.reduce((a, b) => a + (b.total > b.close ? b.cpx - 1 : -1), 0) / c.length; return `<td class="n ${cls(r)}">${roi(r)}</td>`; };
@@ -607,7 +608,7 @@ function liveTables(L){
   const LIVEHEAD = LHEAD + '<th class="n">Model line</th><th class="n">Actual total</th>';     // no pace or luck here: those are on the match pages
   const T = (title, first, body, note='', pd=0) => `<h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}<div class="scroll"><table style="max-width:1140px">${GHEAD(first, LIVEHEAD, pd)}<tbody>${body}</tbody></table></div>`;
   const band = (list, bands, key, pd = 0) => bands.map(([label, lo, hi]) => bandRow(label, list.filter(x => x[key] != null && x[key] >= lo && x[key] < hi), false, pd)).join('');
-  let h = T('By line', 'Line band', band(L, [['Under 170', 0, 170], ['170 to 179.5', 170, 180], ['180 or more', 180, 999]], 'line', 2),
+  let h = T('By line', 'Line band', band(L, LBANDS, 'line', 2),
     `Settled live picks, the same bands as the Historical results tab. With few picks these tables say little; they show whether the live picks behave like the backtest. Profit: units won with one unit on every pick.`, 2);
   h += T('By edge', "Model's edge", band(L, [['8% to 12%', 0.08, 0.12], ['12% to 16%', 0.12, 0.16], ['16% or more', 0.16, 99]], 'edge', 2), '', 2);
   h += T('By pace', 'Pace', band(L, [['Under +1', -99, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace', 2),
