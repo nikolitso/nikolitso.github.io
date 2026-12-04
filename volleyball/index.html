@@ -268,11 +268,11 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>The model rates each team and estimates set probabilities, total points and the points difference between the teams. The <a href="#view=picks">live test</a> records picks before play starts. See <a href="#view=method">how the model works</a> for the rules behind each pick.</p>
-<p>Projections shows the next 7 days, Season Ratings every league's teams and Historical results the past seasons from 2022-23, and League Data the market's total points lines against the real totals in every league with odds on 80% or more of its games. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Projections and Season Ratings) --><p>Upcoming matches covers the next seven days. Team ratings shows how the model rates each team. Historical results covers the past seasons from 2022-23, and League Data compares the market's total points lines with the real totals in every league with odds on 80% or more of its games. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=032c9f98"></script>
+<script src="data.js?v=38263002"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1717,7 +1717,20 @@ function allBacktest(){
   for (const r of oc) put(lab(r.season), 'c', r);
   for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).seasons || []) put(r.label, side === 'open' ? 'o' : 'c', r);
   h += '<h2>By season</h2>' + head('Season') + Object.keys(seas).sort().map(k => `<tr><td>${k}</td>${cells(seas[k].o)}${cells(seas[k].c.n ? seas[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
-  return h + `<p class="note">Every bet the five rules would have made in past seasons, each bet type under its live rule, 1 unit a bet; click a bet type for its own tables. A first-set bet is placed on the same game as a Favourite bet and counts as a bet of its own. </p>` + bySexBT(ob, oc, Hs, M, S1) + byVenueBT(Hs, M, S1);
+  // women's and men's leagues in two boxes, as on Live test (user, 4 Dec 2026): tiles and the bet types for each
+  const sx = (X, side, i) => { const r = ((((X || {})[side] || {}).sex) || [])[i]; return r && r.n ? r : null; };
+  const ov = (side, wom) => side === 'open' ? sumOf(ob.filter(b => isWomen(b.lg) === wom)) : ocSum(oc.filter(r => isWomen(r.lg) === wom));
+  const box = wom => {
+    const i = wom ? 1 : 2;
+    const T = [['Over, low totals', '#view=history&m=totals', ov('open', wom), ov('close', wom)]].concat([['Favourite', '#view=history&m=hcap&s=fav', Hs.fav], ['Underdog', '#view=history&m=hcap&s=dog', Hs.dog], ['Match winner', '#view=history&m=ml', M], ['First set', '#view=history&m=s1', S1]]
+      .map(([t, href, X]) => [t, href, sx(X, 'open', i), sx(X, 'close', i)]));
+    const o = add(T.map(x => x[2])), c = add(T.map(x => x[3]));
+    const tl = [['ROI, opening price', roiC(o), units1(o.pl)], ['ROI, closing price', roiC(c), units1(c.pl)], ['Record', `${o.w}–${o.n - o.w}`, `${o.n ? pct(o.w / o.n) : '–'} won`], ['Bets', o.n.toLocaleString('en-US'), 'at the opening price']];
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:4px 18px 10px;margin:28px 0"><h2 id="${wom ? 'btwomen' : 'btmen'}">${wom ? 'Women’s leagues' : 'Men’s leagues'}</h2><div class="metrics">${tl.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`
+      + head('Bet type') + T.map(([t, href, a, b]) => `<tr><td><a href="${href}">${t}</a></td>${cells(a)}${cells(b)}</tr>`).join('')
+      + `<tr style="font-weight:600"><td>All picks</td>${cells(o)}${cells(c)}</tr></tbody></table></div></div>`;
+  };
+  return h + `<p class="note">Every bet the five rules would have made in past seasons, each bet type under its live rule, 1 unit a bet; click a bet type for its own tables. A first-set bet is placed on the same game as a Favourite bet and counts as a bet of its own. </p>` + box(true) + box(false) + byVenueBT(Hs, M, S1);
 }
 // Historical results, All picks: the team bets by where the team backed played, home or away (user, 4 Dec 2026)
 function byVenueBT(Hs, M, S1){
