@@ -107,6 +107,7 @@ tr.fol td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 .folb{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:var(--gold);color:var(--an-on-accent);font-size:max(12px,.74rem);font-weight:600;vertical-align:1px}
 .tile span.mini{font-size:.55em;text-transform:uppercase;letter-spacing:.06em;opacity:.65;font-weight:500;margin:0 2px 0 6px}
 .tile span.mini:first-child{margin-left:0}
+.tiles.vb.q4{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media(max-width:760px){.tiles.vb.q4{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .abbr{display:none}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px;margin:6px 0 10px}
 .chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px;min-width:0}
@@ -256,7 +257,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; Historical results covers 2023–24 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w155"></script>
+<script src="data.js?v=w156"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a17"></script>
@@ -442,20 +443,25 @@ function hbTiles(P){
   const grpT = L => { const w = L.filter(b => b.ret > 0).length, l = L.filter(b => b.ret < 0).length, d = L.filter(b => b.ret !== 0); return {w, l, hit: w + l ? w / (w + l) : null, roi: d.length ? av(d, b => b.ret) : null}; };
   const T = [up, dn, eq].map(grpT), sh = x => M.length ? pct(x.length / M.length, 0) : '–';
   const wl2 = t => `${t.w}–${t.l} win – loss · ROI <span class="${cls(t.roi || 0)}">${t.roi == null ? '–' : roi(t.roi)}</span> at the opening line`;
-  const t = [
+  const ro = (u, k) => `<span class="${cls(u)}">${k ? roi(u / k) : '–'}</span>`;
+  const t = [   // one number per pill, four rows of four (4 Dec 2026, user: "cleaner pills")
     ['Settled picks', `${won}–${S.length - won}`, `${pct(won / S.length, 1)} hit rate · ${n} picks`],
-    ['ROI', `<span class="mini">Opening</span> <span class="${cls(uo)}">${roi(uo / S.length)}</span> <span class="mini">Closing</span> <span class="${cls(ucl)}">${C.length ? roi(ucl / C.length) : '–'}</span>`, `${sgn(uo, 2)} units at the opening line · ${n} picks`],
-    ['Average line', `<span class="mini">Opening</span> ${f1(av(P, b => b.line))} <span class="mini">Closing</span> ${f1(av(M, b => b.close))}`, `first-half line · ${n} picks`],
-    ['Average 1H points', `<span class="mini">Model</span> ${f1(av(P, b => b.mu))} <span class="mini">Actual</span> ${f1(av(P, b => b.total))}`, `Model 1H and first-half points · ${n} picks`],
-    ['Line moved', `<span class="mini">Toward pick</span> ${sh(up)} <span class="mini">Against</span> ${sh(dn)}`, `opening → closing · ${M.length} picks`],
+    ['ROI · opening line', ro(uo, S.length), `${sgn(uo, 2)} units · ${S.length} picks`],
+    ['ROI · closing line', ro(ucl, C.length), `${sgn(ucl, 2)} units · ${C.length} picks`],
+    ['Longest losing run', `${runs(P).worst} picks`, 'in date order'],
+    ['Opening line', f1(av(P, b => b.line)), `avg first-half line · ${n} picks`],
+    ['Closing line', f1(av(M, b => b.close)), `avg first-half line · ${M.length} picks`],
+    ['Model 1H', f1(av(P, b => b.mu)), `avg projection · ${n} picks`],
+    ['Actual 1H', f1(av(P, b => b.total)), `avg first-half points · ${n} picks`],
+    ['Line moved toward pick', sh(up), `${up.length} of ${M.length} picks, opening → closing`],
     ['Avg move toward pick', up.length ? `+${av(up, b => b.close - b.line).toFixed(1)} pts` : '–', `avg of ${up.length} picks`],
+    ['Line moved against pick', sh(dn), `${dn.length} of ${M.length} picks, opening → closing`],
     ['Avg move against pick', dn.length ? `${av(dn, b => b.close - b.line).toFixed(1)} pts` : '–', `avg of ${dn.length} picks`],
     ['Won · moved toward', T[0].hit == null ? '–' : pct(T[0].hit, 1), wl2(T[0])],
     ['Won · moved against', T[1].hit == null ? '–' : pct(T[1].hit, 1), wl2(T[1])],
     ['Won · no move', T[2].hit == null ? '–' : pct(T[2].hit, 1), `${sh(eq)} of picks · ROI <span class="${cls(T[2].roi || 0)}">${T[2].roi == null ? '–' : roi(T[2].roi)}</span> at the opening line`],
-    ['Beat line by', M.length ? `${sgn(av(M, b => b.total - b.close), 1)} pts` : '–', 'closing line, first-half points over it'],
-    ['Longest losing run', `${runs(P).worst} picks`, 'in date order']];
-  return `<div class="tiles vb">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
+    ['Beat line by', M.length ? `${sgn(av(M, b => b.total - b.close), 1)} pts` : '–', 'closing line, first-half points over it']];
+  return `<div class="tiles vb q4">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
 }
 const h1BtTiles = () => hbTiles(BTP());
 // Every league (3 Dec 2026, owner: as the handball backtest): today's rule in every league with stored data, at the opening and at the closing line
