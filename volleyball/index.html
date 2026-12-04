@@ -272,7 +272,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=df5746e8"></script>
+<script src="data.js?v=75cd9bea"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -444,6 +444,26 @@ function liveSexTable(){
   return wmTable('Women’s and men’s leagues', 'The settled picks of the Live test, women’s and men’s leagues counted apart, 1 unit a pick. All picks is the Live test record; the first-set bet keeps its own record.', rows, 'Picks');
 }
 
+// Home (user, 4 Dec 2026): the Live test record in two boxes, women's and men's leagues, as on Historical results
+function liveBoxes(){
+  const Hc = ((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || []), ML = DATA.mlshadow || [], S1 = ((DATA.set1 || {}).picks || []);
+  const kinds = [['Over, low totals', '#view=picks&m=totals', DATA.picks], ['Favourite', '#view=picks&m=hcap&s=fav', Hc.filter(p => p.line < 0)], ['Underdog', '#view=picks&m=hcap&s=dog', Hc.filter(p => p.line > 0)], ['Match winner', '#view=picks&m=ml', ML]];
+  const cell = r => r.n ? `<td class="n">${r.n}</td><td class="n">${r.w}–${r.n - r.w}</td><td class="n ${cls(r.pl)}">${sgn(r.pl, 2)}</td><td class="n ${cls(r.pl)}">${sgn(r.pl / r.n * 100, 1)}%</td>` : '<td class="n muted">–</td>'.repeat(4);
+  const tile = (l, v, x) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`;
+  const box = wom => {
+    const mine = P => P.filter(p => isWomen(p.lg) === wom), done = P => mine(P).filter(p => 'won' in p);
+    const rows = kinds.map(([l, href, P]) => [l, href, sumRec(done(P)), mine(P).filter(p => !('won' in p)).length]);
+    const a = addRec(...rows.map(r => r[2])), nOpen = rows.reduce((s, r) => s + r[3], 0), s1 = sumRec(done(S1));
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:4px 18px 10px;margin:28px 0"><h2>${wom ? 'Women’s leagues' : 'Men’s leagues'}</h2><div class="metrics">`
+      + tile('Open picks', nOpen, nOpen ? 'to play' : 'none right now') + tile('Settled record', a.n ? `${a.w}–${a.n - a.w}` : '–', a.n ? `${pct(a.w / a.n)} won` : 'no settled picks')
+      + tile('ROI', a.n ? `<span class="${cls(a.pl)}">${sgn(a.pl / a.n * 100, 1)}%</span>` : '–', a.n ? units1(a.pl) : '1 unit a pick') + '</div>'
+      + `<div class="scroll"><table style="max-width:900px"><thead><tr><th>Bet type</th><th class="n">Open</th><th class="n">Settled</th><th class="n">Won–lost</th><th class="n">Profit</th><th class="n">ROI</th></tr></thead><tbody>`
+      + rows.map(([l, href, r, o]) => `<tr><td><a href="${href}">${l}</a></td><td class="n">${o}</td>${cell(r)}</tr>`).join('')
+      + `<tr style="font-weight:600"><td>All picks</td><td class="n">${nOpen}</td>${cell(a)}</tr><tr><td><a href="#view=picks&m=s1">First set (own record)</a></td><td class="n">${mine(S1).filter(p => !('won' in p)).length}</td>${cell(s1)}</tr></tbody></table></div></div>`;
+  };
+  return box(true) + box(false);
+}
+
 // the live test's settled picks by where the team backed was playing (user, 4 Dec 2026): the same table as Historical results
 function liveVenueTable(){
   const done = P => P.filter(p => 'won' in p);
@@ -535,7 +555,7 @@ function renderHome(){
   // model version and coverage (roadmap Batch 6, 29 Nov 2026)
   const nlg = DATA.leagues.length + ((DATA.test || {}).leagues || []).length + ((DATA.hcapx || {}).leagues || []).length, AC = DATA.accuracy;
   const ver = `<p class="note" style="margin-top:14px">Model ${AC ? AC.model_version.replace('volleyball-prod-', '') : ''} · ${nlg} leagues with projections${AC ? ` · checked on ${AC.historical.toLocaleString('en-US')} past matches: <a href="#view=accuracy">Model accuracy</a>` : ''}</p>`;
-  return homeTiles() + liveSexTable() + ver + `<div class="doc">
+  return homeTiles() + liveBoxes() + ver + `<div class="doc">
   <h2>How the rules did in past seasons</h2>
   <p>From ${B.first.slice(0, 4)}–${B.first.slice(7, 9) || (+B.first.slice(2, 4) + 1)} to 2025–26 the over on a low total returned ${r(A)}, handicap favourites ${r(fav)} and handicap underdogs ${r(dog)}. The rules were chosen using these same seasons, so these returns may overstate how they will do in new matches. The ${DATA.season.replace('-', '–')} live record above tracks picks logged before each match.</p>
   <details class="an-reading-guide"><summary>Pick rules and historical results</summary><h3>Four kinds of pick</h3>
