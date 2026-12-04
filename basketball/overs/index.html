@@ -248,7 +248,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <p>Projections shows the next 7 days, and Live test records each pick at the line and price when it was logged. Historical results covers 2022–23 to 2025–26, with a page for each league. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=rs22"></script>
+<script src="data.js?v=rs23"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
 <script>
 const $ = id => document.getElementById(id);
@@ -275,6 +275,7 @@ const LK = () => LIVE.max_luck ?? 1.5;                       // rule 6: 3-point 
 const GPL = () => { const k = (LIVE.min_gp_by_tier || {}).latam; return k ? ` (${k}+ in some leagues)` : ''; };
 const LKs = () => '+' + LK();
 const LKm = () => LIVE.min_luck ?? -2;                       // and this or more (4 Dec 2026)
+const PCm = () => LIVE.min_pace ?? 0;                        // pace this or more (4 Dec 2026)
 const LKr = () => `from −${Math.abs(LKm())} up to ${LKs()}`;
 const luckCell = v => `<td class="n">${v != null ? sgn(v) : '–'}</td>`;
 const lgShort = k => !LG[k] ? k : LG[k].country === 'Europe' ? LG[k].name : LG[k].country + (LG[k].tier === 'second' ? ' (2)' : '');   // EuroLeague and EuroCup share a country
@@ -488,9 +489,9 @@ function analysis(k, notes = true){
   if (rr.length) h += T('By games played', 'Games played', rr.join(''), `How many games each team had played that season before the game: the fewer of the two teams. Every game of the season counts, a second phase carrying on from the first. Both teams need ${LIVE.min_gp ?? 3} games before a pick, so the first band starts at ${LIVE.min_gp ?? 3}.`, 1);
   // By pace, By 3-point luck, By rest days (22 Nov 2026, on request)
   const bnd = (bands, key) => bands.map(([label, lo, hi]) => bandRow(label, BT.filter(b => b[key] != null && b[key] >= lo && b[key] < hi), false, 1)).join('');
-  h += T('By pace', 'Pace', bnd([['Under 0', -99, 0], ['0 to +1', 0, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace'),
-    'Pace: possessions a game the two teams are expected to play above the league average, before the game.', 1);
-  h += T('By 3-point luck', '3-point luck', bandRow('Under −2 <span class="muted">(skipped)</span>', SK.filter(b => b.luck < -2), false, 1) + bnd([['−2 to −1', -2, -1], ['−1 to 0', -1, 0], ['0 to +1.5', 0, 1.5]], 'luck') + bandRow('+1.5 or more <span class="muted">(skipped)</span>', SK.filter(b => b.luck >= 1.5), false, 1),
+  h += T('By pace', 'Pace', bandRow('Under 0 <span class="muted">(skipped)</span>', SK.filter(b => b.pace < 0), false, 1) + bnd([['0 to +1', 0, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace'),
+    'Pace: possessions a game the two teams are expected to play above the league average, before the game. The rule skips games under 0: the skipped row shows how they did.', 1);
+  h += T('By 3-point luck', '3-point luck', bandRow('Under −2 <span class="muted">(skipped)</span>', SK.filter(b => b.luck < -2 && b.pace >= 0), false, 1) + bnd([['−2 to −1', -2, -1], ['−1 to 0', -1, 0], ['0 to +1.5', 0, 1.5]], 'luck') + bandRow('+1.5 or more <span class="muted">(skipped)</span>', SK.filter(b => b.luck >= 1.5 && b.pace >= 0), false, 1),
     '3-point luck: points a game the two teams have scored from threes above (+) or below (−) the 3-point rate of the league so far. Hot shooting rarely lasts. The rule skips games under −2 and at +1.5 or more: the skipped rows show how they did.', 1);
   if (BT.some(b => b.rest != null)) h += T('By rest days', 'Rest days', bnd([['1–2 days', 1, 3], ['3–4 days', 3, 5], ['5–6 days', 5, 7], ['7 days', 7, 8], ['8 or more', 8, 999]], 'rest'),
     'Days since the last league game: the fewer of the two teams. Only league games are counted, so a midweek European cup game is not seen.', 1);
@@ -692,7 +693,7 @@ function bets(){
 }
 
 function renderProjections(){
-  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, 3-point luck ${LKr()}) get an edge here; highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for those picks: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it has fallen to the bar or below, red when it is gone. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
+  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, pace ${PCm()} or more, 3-point luck ${LKr()}) get an edge here; highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for those picks: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it has fallen to the bar or below, red when it is gone. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
   h += '<p class="games-link"><a href="/basketball/overs/games/">Game by game: the projection, the line and the result →</a></p>';
   const fx = LIVE.fixtures.filter(inLg);
   if (!fx.length) return h + '<p class="empty">No games in the next 7 days.</p>';
@@ -744,7 +745,7 @@ function renderPicks(){
   // open picks first, then this season's record: October bets (same rules, worked out from results) + bets logged live
   const open = LIVE.picks.filter(b => !b.done).sort((a, b) => a.dt < b.dt ? -1 : 1);
   const fx = Object.fromEntries(LIVE.fixtures.map(g => [g.home + '|' + g.away, g]));
-  const rules = `<p class="note"><b>The pick.</b> The over, when the model's edge is above ${Math.round(LE()*100)}%: regular season, half-point lines only (.5), both teams ${LIVE.min_gp ?? 3}+ games in${GPL()}${LIVE.max_line && LIVE.max_line < 999 ? `, line under ${LIVE.max_line}` : ''}, and not after hot or very cold 3-point shooting (luck ${LKs()} or more, or under −${Math.abs(LKm())}).<br><b>When.</b> Every hour the model checks the next 7 days. A pick is logged the first time its edge clears the bar, at that line and the average price, and never changed. Take it early: the line usually moves toward it. <b>Line now</b> and <b>Price now</b> are what the market offers on the over now: the market can move toward a pick by cutting the price as well as by raising the line. <b>Edge now</b> is the edge at that line and price: yellow when it has fallen to the bar or below, red when it is gone.<br><b>Scoring.</b> Equal stakes. ROI is profit ÷ amount staked.</p>`;
+  const rules = `<p class="note"><b>The pick.</b> The over, when the model's edge is above ${Math.round(LE()*100)}%: regular season, half-point lines only (.5), both teams ${LIVE.min_gp ?? 3}+ games in${GPL()}${LIVE.max_line && LIVE.max_line < 999 ? `, line under ${LIVE.max_line}` : ''}, pace ${PCm()} or more (not slower than the league average), and not after hot or very cold 3-point shooting (luck ${LKs()} or more, or under −${Math.abs(LKm())}).<br><b>When.</b> Every hour the model checks the next 7 days. A pick is logged the first time its edge clears the bar, at that line and the average price, and never changed. Take it early: the line usually moves toward it. <b>Line now</b> and <b>Price now</b> are what the market offers on the over now: the market can move toward a pick by cutting the price as well as by raising the line. <b>Edge now</b> is the edge at that line and price: yellow when it has fallen to the bar or below, red when it is gone.<br><b>Scoring.</b> Equal stakes. ROI is profit ÷ amount staked.</p>`;
   let h = '';
   // Market column (22 Nov 2026): has the line moved toward the over picked, not at all, or against it
   const MK = (now, line) => now == null ? '<td class="muted">–</td>' : now > line ? '<td class="pos">Toward</td>' : now < line ? '<td class="neg">Against</td>' : '<td class="muted">No move</td>';
