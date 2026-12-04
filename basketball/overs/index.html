@@ -220,16 +220,15 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <a class="an-navchip" href="/handball/">Handball</a>
 <span class="an-navgroup">PAOK</span>
 <a href="/paok-hub/">Football Hub</a>
-<a href="/paok-hub/lisci-vs-lucescu.html">Lisci vs Lucescu</a>
 <a href="/paok-basketball/">Basketball</a>
-<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/">Cards and Referees</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/" aria-current="page">Men Basketball</a></li><li><a href="/basketball/women/">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-hub/lisci-vs-lucescu.html">Lisci vs Lucescu</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
+<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/">Cards and Referees</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/" aria-current="page">Men Basketball</a></li><li><a href="/basketball/women/">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
 <header class="an-head"><div><a class="an-home" href="/basketball/overs/"><h1>Men Basketball</h1></a>
   <a class="an-brand" href="/basketball/overs/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#basketball"/></svg><span><small class="an-kicker">Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
     <a href="#view=home" data-view="home" class="on">Home</a>
     <a href="#view=livetest" data-view="livetest">Live test</a>
-    <a href="#view=backtest" data-view="backtest">Backtest</a>
     <a href="#view=projections" data-view="projections">Projections</a>
+    <a href="#view=backtest" data-view="backtest">Historical results</a>
     <a href="#view=how-it-works" data-view="how-it-works">How it works</a>
   </nav>
 </div></header>
@@ -246,10 +245,10 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>This page projects totals in domestic basketball leagues: top divisions and a set of second divisions. Each team gets one number from this season's games: how many points above or below its league's average its games produce. With pace, 3-point luck and other signals, it gives the chance a game goes over the opening line. A pick is the over only, when the edge clears the page's bar, in the regular season and on half-point lines.</p>
-<p>Projections shows the next 7 days, and Live test records each pick at the line and price when it was logged. Backtest covers 2022–23 to 2025–26, with a page for each league. A game's line is the median of the main market lines.</p>
+<p>Projections shows the next 7 days, and Live test records each pick at the line and price when it was logged. Historical results covers 2022–23 to 2025–26, with a page for each league. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=rs20"></script>
+<script src="data.js?v=rs23"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
 <script>
 const $ = id => document.getElementById(id);
@@ -275,6 +274,9 @@ const fastTag = v => '';                                    // no Fast game tag 
 const LK = () => LIVE.max_luck ?? 1.5;                       // rule 6: 3-point luck under this
 const GPL = () => { const k = (LIVE.min_gp_by_tier || {}).latam; return k ? ` (${k}+ in some leagues)` : ''; };
 const LKs = () => '+' + LK();
+const LKm = () => LIVE.min_luck ?? -2;                       // and this or more (4 Dec 2026)
+const PCm = () => LIVE.min_pace ?? 0;                        // pace this or more (4 Dec 2026)
+const LKr = () => `from −${Math.abs(LKm())} up to ${LKs()}`;
 const luckCell = v => `<td class="n">${v != null ? sgn(v) : '–'}</td>`;
 const lgShort = k => !LG[k] ? k : LG[k].country === 'Europe' ? LG[k].name : LG[k].country + (LG[k].tier === 'second' ? ' (2)' : '');   // EuroLeague and EuroCup share a country
 const inLg = x => lg === 'all' || x.lg === lg;
@@ -355,6 +357,7 @@ function tiles(list){
 
 // one table row from a {n, w, roi} group
 const grp = (label, g, extra='', more='') => g && g.n ? `<tr${extra}><td>${label}</td><td class="n">${g.n}</td><td class="n">${pct(g.w / g.n, 1)}</td><td class="n">${g.px ? g.px.toFixed(2) : '–'}</td><td class="n ${cls(g.roi)}">${roi(g.roi)}</td>${g.pd ? `<td class="n ${cls(g.roi)}">${sgn(g.roi * g.n, g.pd)}</td>` : ''}${more}</tr>` : '';   // g.pd: show profit in units with pd decimals (By line, 21 Nov 2026)
+const LBANDS = [['Under 161.5', 0, 161.5], ['161.5 to 167.5', 161.5, 168], ['168 or more', 168, 999]];   // three equal bands of the backtest picks (4 Dec 2026)
 const LHEAD = '<th class="n">Opening line</th><th class="n">Closing line</th>';
 const BHEAD = LHEAD + '<th class="n">Model line</th><th class="n">Actual total</th>';   // pace and 3-pt luck only on the match pages (12 Nov 2026)
 const GHEAD = (first, more='', pd=0) => `<thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit</th><th class="n">Avg price</th><th class="n">ROI</th>${pd ? '<th class="n">Profit (units)</th>' : ''}${more}</tr></thead>`;
@@ -380,8 +383,7 @@ const btCells = (list, pl = false) => { const c = list.filter(b => b.close != nu
 // league tiers (15 Nov 2026, the user's grouping by market depth)
 const TIERS = [
   ['Tier 1 · Elite European', ['spain-acb', 'germany-bbl', 'france-lnb']],
-  ['Tier 2 · Top European', ['poland-basket-liga', 'turkey-super-lig', 'italy-lega-a', 'greece-basket-league']],
-  ['Tier 3 · Mid European', ['czechia-nbl', 'lithuania-lkl', 'austria-superliga']],
+  ['Tier 2 · Top European', ['turkey-super-lig', 'italy-lega-a', 'greece-basket-league']],
 ];
 const tierOf = k => { const t = TIERS.find(([, L]) => L.includes(k)); return t ? t[0] : LG[k] && LG[k].tier === 'second' ? 'Second divisions (2)' : 'Tier 4 · Low European'; };
 const TIER_NAMES = [...TIERS.map(t => t[0]), 'Tier 4 · Low European', 'Second divisions (2)'];
@@ -391,17 +393,17 @@ const bandRow = (label, g, pl = false, pd = 0) => { const n = g.length, sum = f 
 // one league's own page, #view=league&lg=<key>: Picks (default) or All games (20 Nov 2026)
 function renderLeague(){
   const k = lg, L_ = LG[k], games = sub === 'games';
-  let h = `<p class="note"><a href="#view=backtest">← Backtest</a></p><h2 style="margin-top:8px">${lgFull(L_)}</h2>`;
+  let h = `<p class="note"><a href="#view=backtest">← Historical results</a></p><h2 style="margin-top:8px">${lgFull(L_)}</h2>`;
   h += `<div class="chips"><a href="#view=league&lg=${k}" class="${games ? '' : 'on'}">Picks</a><a href="#view=league&lg=${k}&a=games" class="${games ? 'on' : ''}">All games</a></div>`;
   if (!games) {
     const A = analysis(k);
-    return h + (A ? `<p class="note">The model's picks in this league under the current rule, 2022–23 to 2025–26, by the same bands as the Backtest tab.</p>` + A : '<p class="empty">No picks in this league in the backtest.</p>');
+    return h + (A ? `<p class="note">The model's picks in this league under the current rule, 2022–23 to 2025–26, by the same bands as the Historical results tab.</p>` + A : '<p class="empty">No picks in this league in the backtest.</p>');
   }
   return h + lgGames(k);
 }
 function lgGames(k){
   const A = (DATA.lgan || {})[k];
-  let h = `<p class="note">Every game with odds, 2022–23 to 2025–26, not only the picks. <b>Over %</b>: how often the total went over the closing line. <b>Total − line</b>: the average final score minus the average closing line. <b>Blind over</b>: backing the over in every game, at the closing line and price, and at the opening line and price. The edge is as on the Backtest tab and needs ${LIVE.min_gp ?? 3}+ games per team, so the first games of each season are not in that table. All tables but By stage are regular season.</p>`;
+  let h = `<p class="note">Every game with odds, 2022–23 to 2025–26, not only the picks. <b>Over %</b>: how often the total went over the closing line. <b>Total − line</b>: the average final score minus the average closing line. <b>Blind over</b>: backing the over in every game, at the closing line and price, and at the opening line and price. The edge is as on the Historical results tab and needs ${LIVE.min_gp ?? 3}+ games per team, so the first games of each season are not in that table. All tables but By stage are regular season.</p>`;
   if (!A) return h + '<p class="empty">No games with odds in this league.</p>';
   const AH = `<th class="n">Games</th><th class="n">Over %</th><th class="n">Total</th><th class="n">Closing line</th><th class="n">Total − line</th><th class="n">Opening line</th><th class="n">Blind over, close</th><th class="n">Blind over, open</th>`;
   const ar = x => `<tr><td>${x.label}</td><td class="n">${x.n}</td><td class="n">${pct(x.over, 1)}</td><td class="n">${x.total.toFixed(1)}</td><td class="n">${x.line.toFixed(1)}</td><td class="n">${sgn(x.total - x.line)}</td><td class="n">${x.open != null ? x.open.toFixed(1) : '–'}</td><td class="n ${cls(x.bo)}">${roi(x.bo)}</td><td class="n ${cls(x.boo)}">${x.boo != null ? roi(x.boo) : '–'}</td></tr>`;
@@ -436,13 +438,14 @@ function analysis(k, notes = true){
   const B = DATA.backtest, S = k === 'all' ? B.all : B.leagues[k], f = x => k === 'all' || x.lg === k, nt = s => notes ? `<p class="note">${s}</p>` : '';
   const BT = DATA.bets.filter(f), SK = (DATA.skipped || []).filter(f);
   let h = btTiles(k);
-  if (k === 'all') h += calib(BT, `How often the picks won against the chance the model gave them, at the opening line. A well-calibrated model wins about as often as it says in every band.`);
+  if (k === 'all') h += calib(BT, `How often the picks won against the chance the model gave them, at the opening line. A well-calibrated model wins about as often as it says in every band.`)
+    + unitsChart(BT, 'Units, pick by pick', 'Every pick from 2022–23 to 2025–26 in date order, one unit on each at the opening line and price. The live record is on the Live test tab.');
   const T = (title, first, body, note='', pd=0) => `<h2>${title}</h2>${nt(note)}<div class="scroll"><table style="max-width:1140px">${GHEAD(first, BHEAD, pd)}<tbody>${body}</tbody></table></div>`;
   const EP = Math.round(DATA.rule.edge * 100);
   h += T('By edge', 'Edge', [[0, EP / 2], [EP / 2, EP]].map(([lo, hi]) => bandRow(`${lo}% to ${hi}% <span class="muted">(skipped)</span>`, (DATA.skipped_edge || []).filter(f).filter(x => (lo === 0 || x.edge > lo / 100) && (hi === EP || x.edge <= hi / 100)), false, 1)).join('') + bandRow(`${EP}% to ${EP + 4}%`, BT.filter(x => x.edge < (EP + 4) / 100), false, 1) + bandRow(`${EP + 4}% or more`, BT.filter(x => x.edge >= (EP + 4) / 100), false, 1),   // every pick is above the bar; stored edges are rounded
     `Edge: the model's chance of the over × the price − 1, at the opening line. The first two rows are the games the rule skips: every other rule met, with an edge above 0 but not above ${EP}%. They are not in any other figure on this page. Profit: units won with one unit on every pick.`, 1);
-  h += T('By line', 'Line band', [['Under 170', 0, 170], ['170 to 179.5', 170, 180], ['180 or more', 180, 999]].map(([label, lo, hi]) => bandRow(label, BT.filter(x => x.line >= lo && x.line < hi), false, 1)).join(''),
-    `The opening line. There is no line cap: games at 180 or more made a profit in every season and at the closing line. Profit: units won with one unit on every pick.`, 1);
+  h += T('By line', 'Line band', LBANDS.map(([label, lo, hi]) => bandRow(label, BT.filter(x => x.line >= lo && x.line < hi), false, 1)).join(''),
+    `The opening line, in three bands with about a third of the picks each. There is no line cap. Profit: units won with one unit on every pick.`, 1);
   if (k === 'all') {                                   // By tier, with ROI at the closing line too (15 Nov 2026)
     const cRoi = g => { const c = g.filter(b => b.cpx != null && b.close != null && b.total !== b.close); if (!c.length) return '<td class="n muted">–</td>';
       const r = c.reduce((a, b) => a + (b.total > b.close ? b.cpx - 1 : -1), 0) / c.length; return `<td class="n ${cls(r)}">${roi(r)}</td>`; };
@@ -451,7 +454,7 @@ function analysis(k, notes = true){
     const body = TIER_NAMES.map(t => {
       const g = BT.filter(b => tierOf(b.lg) === t), lgs = [...new Set(g.map(b => b.lg))].sort((x, y) => g.filter(b => b.lg === y).length - g.filter(b => b.lg === x).length);
       return g.length ? row(`<b>${t}</b>`, g) + lgs.map(L_ => row(`<a class="lglink" style="padding-left:18px" href="#view=league&lg=${L_}"><span class="caret">▸</span>${lgShort(L_)}</a>`, g.filter(b => b.lg === L_))).join('') : ''; }).join('');
-    h += `<h2>By tier</h2>${nt(`The leagues in four tiers by how deep their betting market is. Tier 1: the deepest markets (Spain, Germany, France). Tier 2: Poland, Turkey, Italy, Greece. Tier 3: Czechia, Lithuania, Austria. Tier 4: the other European leagues. Then the second divisions from the Tier 1–3 countries (2). Each tier's leagues are listed under it, most picks first: click one for its own page. ROI at the closing line: the same picks taken at the closing line and price.`)}`
+    h += `<h2>By tier</h2>${nt(`The leagues in tiers by how deep their betting market is. Tier 1: the deepest markets (Spain, Germany, France). Tier 2: Turkey, Italy, Greece. Tier 4: the other European top divisions. Tier 3 (Poland, Czechia, Lithuania, Austria) is out of the record: it was weak at the closing line, and those leagues are followed in the background. Then the second divisions (2). Each tier's leagues are listed under it, most picks first: click one for its own page. ROI at the closing line: the same picks taken at the closing line and price.`)}`
        + `<div class="scroll"><table style="max-width:1040px"><thead><tr><th>Tier and league</th><th class="n">Picks</th><th class="n">Hit</th><th class="n">Avg price</th><th class="n">ROI at<br>opening line</th><th class="n">Profit<br>(units)</th><th class="n">ROI at<br>closing line</th><th class="n">Opening<br>line</th><th class="n">Closing<br>line</th><th class="n">Model<br>line</th><th class="n">Actual<br>total</th></tr></thead><tbody>${body}</tbody></table></div>`;
     // Fast Moving Leagues: where the line moves toward the picks, so they are taken at once (20 Nov 2026)
     const fm = g => { const c = g.filter(b => b.close != null), n = c.length, mv = c.map(b => b.close - b.line);
@@ -486,10 +489,10 @@ function analysis(k, notes = true){
   if (rr.length) h += T('By games played', 'Games played', rr.join(''), `How many games each team had played that season before the game: the fewer of the two teams. Every game of the season counts, a second phase carrying on from the first. Both teams need ${LIVE.min_gp ?? 3} games before a pick, so the first band starts at ${LIVE.min_gp ?? 3}.`, 1);
   // By pace, By 3-point luck, By rest days (22 Nov 2026, on request)
   const bnd = (bands, key) => bands.map(([label, lo, hi]) => bandRow(label, BT.filter(b => b[key] != null && b[key] >= lo && b[key] < hi), false, 1)).join('');
-  h += T('By pace', 'Pace', bnd([['Under 0', -99, 0], ['0 to +1', 0, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace'),
-    'Pace: possessions a game the two teams are expected to play above the league average, before the game.', 1);
-  h += T('By 3-point luck', '3-point luck', bnd([['Under −2', -99, -2], ['−2 to −1', -2, -1], ['−1 to 0', -1, 0], ['0 to +1.5', 0, 1.5]], 'luck'),
-    '3-point luck: points a game the two teams have scored from threes above (+) or below (−) the 3-point rate of the league so far. Hot shooting rarely lasts. The rule skips games at +1.5 or more.', 1);
+  h += T('By pace', 'Pace', bandRow('Under 0 <span class="muted">(skipped)</span>', SK.filter(b => b.pace < 0), false, 1) + bnd([['0 to +1', 0, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace'),
+    'Pace: possessions a game the two teams are expected to play above the league average, before the game. The rule skips games under 0: the skipped row shows how they did.', 1);
+  h += T('By 3-point luck', '3-point luck', bandRow('Under −2 <span class="muted">(skipped)</span>', SK.filter(b => b.luck < -2 && b.pace >= 0), false, 1) + bnd([['−2 to −1', -2, -1], ['−1 to 0', -1, 0], ['0 to +1.5', 0, 1.5]], 'luck') + bandRow('+1.5 or more <span class="muted">(skipped)</span>', SK.filter(b => b.luck >= 1.5 && b.pace >= 0), false, 1),
+    '3-point luck: points a game the two teams have scored from threes above (+) or below (−) the 3-point rate of the league so far. Hot shooting rarely lasts. The rule skips games under −2 and at +1.5 or more: the skipped rows show how they did.', 1);
   if (BT.some(b => b.rest != null)) h += T('By rest days', 'Rest days', bnd([['1–2 days', 1, 3], ['3–4 days', 3, 5], ['5–6 days', 5, 7], ['7 days', 7, 8], ['8 or more', 8, 999]], 'rest'),
     'Days since the last league game: the fewer of the two teams. Only league games are counted, so a midweek European cup game is not seen.', 1);
   return h;
@@ -606,8 +609,8 @@ function liveTables(L){
   const LIVEHEAD = LHEAD + '<th class="n">Model line</th><th class="n">Actual total</th>';     // no pace or luck here: those are on the match pages
   const T = (title, first, body, note='', pd=0) => `<h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}<div class="scroll"><table style="max-width:1140px">${GHEAD(first, LIVEHEAD, pd)}<tbody>${body}</tbody></table></div>`;
   const band = (list, bands, key, pd = 0) => bands.map(([label, lo, hi]) => bandRow(label, list.filter(x => x[key] != null && x[key] >= lo && x[key] < hi), false, pd)).join('');
-  let h = T('By line', 'Line band', band(L, [['Under 170', 0, 170], ['170 to 179.5', 170, 180], ['180 or more', 180, 999]], 'line', 2),
-    `Settled live picks, the same bands as the Backtest tab. With few picks these tables say little; they show whether the live picks behave like the backtest. Profit: units won with one unit on every pick.`, 2);
+  let h = T('By line', 'Line band', band(L, LBANDS, 'line', 2),
+    `Settled live picks, the same bands as the Historical results tab. With few picks these tables say little; they show whether the live picks behave like the backtest. Profit: units won with one unit on every pick.`, 2);
   h += T('By edge', "Model's edge", band(L, [['8% to 12%', 0.08, 0.12], ['12% to 16%', 0.12, 0.16], ['16% or more', 0.16, 99]], 'edge', 2), '', 2);
   h += T('By pace', 'Pace', band(L, [['Under +1', -99, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace', 2),
     'Pace when the pick was logged: possessions a game the two teams are expected to play above the league average.', 2);
@@ -631,9 +634,50 @@ function liveTables(L){
   const RB = L.filter(b => b.gp != null), top = RB.length ? Math.max(...RB.map(b => b.gp)) : 0, rr = [];
   for (let lo = 1; lo <= Math.min(top, 28); lo += 4) { const g = RB.filter(b => b.gp >= lo && b.gp < lo + 4); if (g.length) rr.push(bandRow(`${Math.max(lo, Math.min(...g.map(b => b.gp)))}–${lo + 3} games`, g, false, 2)); }
   { const g = RB.filter(b => b.gp >= 29); if (g.length) rr.push(bandRow('29 or more games', g, false, 2)); }   // the last band (21 Nov 2026)
-  if (rr.length) h += T('By games played', 'Games played', rr.join(''), `How many games each team had played that season before the game: the fewer of the two teams, as on the Backtest tab.`, 2);
+  if (rr.length) h += T('By games played', 'Games played', rr.join(''), `How many games each team had played that season before the game: the fewer of the two teams, as on the Historical results tab.`, 2);
   return h;
 }
+
+// units pick by pick (4 Dec 2026, on request): the same chart as the Women page's Historical results
+const UCH = {};
+function unitsChart(L, title, cap){
+  L = L.filter(b => b.ret != null).slice().sort((a, b) => a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0);
+  if (L.length < 5) return '';
+  let c = 0, peak = 0, dd = 0;
+  const pts = L.map((b, i) => { c += b.ret; peak = Math.max(peak, c); dd = Math.min(dd, c - peak); return {i: i + 1, u: c, b}; });
+  const W = 640, H = 230, pl = 46, pr = 14, pt = 14, pb = 28;
+  const lo = Math.min(0, ...pts.map(p => p.u)), hi = Math.max(0, ...pts.map(p => p.u));
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(s => (hi - lo) / s <= 5) || 200;
+  const X = i => pl + (W - pl - pr) * (i - 1) / Math.max(1, pts.length - 1), Y = v => pt + (H - pt - pb) * (hi - v) / ((hi - lo) || 1);
+  let grid = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step)
+    grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="${v === 0 ? 1.5 : 1}"${v === 0 ? '' : ' stroke-dasharray="2 4"'}/><text x="${pl - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="var(--mono)">${sgn(v, 0) || '0'}</text>`;
+  const d = pts.map((p, k) => `${k ? 'L' : 'M'}${X(p.i).toFixed(1)},${Y(p.u).toFixed(1)}`).join('');
+  const id = 'u' + Object.keys(UCH).length; UCH[id] = {pts, X, Y, W, H, pt, pb};
+  const last = pts[pts.length - 1];
+  const xt = [1, Math.round(pts.length / 2), pts.length].map((i, j) => `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="${['start', 'middle', 'end'][j]}" font-size="12" fill="var(--muted)" font-family="var(--mono)">${i.toLocaleString('en')}</text>`).join('');
+  return `<div class="charts" style="margin-top:28px"><div class="chart uchart" data-id="${id}"><h3><span>${title}</span><span class="key">${sgn(last.u, 1)} units · ${pts.length.toLocaleString('en')} picks · deepest drop ${sgn(dd, 1)}</span></h3>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}: ${sgn(last.u, 1)} units after ${pts.length} picks, deepest drop ${sgn(dd, 1)} units">${grid}${xt}
+    <path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line class="ux" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/><circle class="ud" r="4.5" fill="var(--gold)" stroke="var(--panel)" stroke-width="2" visibility="hidden"/>
+    <rect class="hit" x="${pl}" y="0" width="${W - pl - pr}" height="${H}"/></svg><p class="cap">${cap} Units are profit at level one-unit stakes; the deepest drop is the largest fall from a high point.</p></div></div>`;
+}
+let utip;
+document.addEventListener('mousemove', e => {
+  const box = e.target.closest && e.target.closest('.uchart');
+  utip = utip || Object.assign(document.body.appendChild(document.createElement('div')), {className: 'tip'});
+  if (!box) { utip.style.display = 'none'; document.querySelectorAll('.uchart .ux,.uchart .ud').forEach(n => n.setAttribute('visibility', 'hidden')); return; }
+  const C = UCH[box.dataset.id], svg = box.querySelector('svg'), r = svg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * C.W / r.width;
+  let best = C.pts[0];
+  for (const p of C.pts) if (Math.abs(C.X(p.i) - x) < Math.abs(C.X(best.i) - x)) best = p;
+  const ux = box.querySelector('.ux'), ud = box.querySelector('.ud');
+  ux.setAttribute('x1', C.X(best.i)); ux.setAttribute('x2', C.X(best.i)); ux.setAttribute('visibility', 'visible');
+  ud.setAttribute('cx', C.X(best.i)); ud.setAttribute('cy', C.Y(best.u)); ud.setAttribute('visibility', 'visible');
+  const b = best.b;
+  utip.innerHTML = `Pick ${best.i.toLocaleString('en')} · ${short(b.dt)} ${b.dt.slice(0, 4)}<br>${lgShort(b.lg)}: ${b.home} – ${b.away}<br>Over ${b.line} at ${b.px.toFixed(2)}: ${b.ret > 0 ? 'won' : b.ret < 0 ? 'lost' : 'push'}<br>Running total <b>${sgn(best.u, 1)} units</b>`;
+  utip.style.display = 'block'; utip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + 'px'; utip.style.top = (e.clientY + 14) + 'px';
+});
 
 function renderBacktest(){
   return analysis('all') + bets();                                         // all leagues: no league buttons on this tab; By quarter removed 22 Nov 2026 (user)
@@ -649,7 +693,7 @@ function bets(){
 }
 
 function renderProjections(){
-  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, 3-point luck under ${LKs()}) get an edge here; highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for those picks: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it has fallen to the bar or below, red when it is gone. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
+  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, pace ${PCm()} or more, 3-point luck ${LKr()}) get an edge here; highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for those picks: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it has fallen to the bar or below, red when it is gone. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
   h += '<p class="games-link"><a href="/basketball/overs/games/">Game by game: the projection, the line and the result →</a></p>';
   const fx = LIVE.fixtures.filter(inLg);
   if (!fx.length) return h + '<p class="empty">No games in the next 7 days.</p>';
@@ -701,7 +745,7 @@ function renderPicks(){
   // open picks first, then this season's record: October bets (same rules, worked out from results) + bets logged live
   const open = LIVE.picks.filter(b => !b.done).sort((a, b) => a.dt < b.dt ? -1 : 1);
   const fx = Object.fromEntries(LIVE.fixtures.map(g => [g.home + '|' + g.away, g]));
-  const rules = `<p class="note"><b>The pick.</b> The over, when the model's edge is above ${Math.round(LE()*100)}%: regular season, half-point lines only (.5), both teams ${LIVE.min_gp ?? 3}+ games in${GPL()}${LIVE.max_line && LIVE.max_line < 999 ? `, line under ${LIVE.max_line}` : ''}, and not after hot 3-point shooting (luck ${LKs()} or more).<br><b>When.</b> Every hour the model checks the next 7 days. A pick is logged the first time its edge clears the bar, at that line and the average price, and never changed. Take it early: the line usually moves toward it. <b>Line now</b> and <b>Price now</b> are what the market offers on the over now: the market can move toward a pick by cutting the price as well as by raising the line. <b>Edge now</b> is the edge at that line and price: yellow when it has fallen to the bar or below, red when it is gone.<br><b>Scoring.</b> Equal stakes. ROI is profit ÷ amount staked.</p>`;
+  const rules = `<p class="note"><b>The pick.</b> The over, when the model's edge is above ${Math.round(LE()*100)}%: regular season, half-point lines only (.5), both teams ${LIVE.min_gp ?? 3}+ games in${GPL()}${LIVE.max_line && LIVE.max_line < 999 ? `, line under ${LIVE.max_line}` : ''}, pace ${PCm()} or more (not slower than the league average), and not after hot or very cold 3-point shooting (luck ${LKs()} or more, or under −${Math.abs(LKm())}).<br><b>When.</b> Every hour the model checks the next 7 days. A pick is logged the first time its edge clears the bar, at that line and the average price, and never changed. Take it early: the line usually moves toward it. <b>Line now</b> and <b>Price now</b> are what the market offers on the over now: the market can move toward a pick by cutting the price as well as by raising the line. <b>Edge now</b> is the edge at that line and price: yellow when it has fallen to the bar or below, red when it is gone.<br><b>Scoring.</b> Equal stakes. ROI is profit ÷ amount staked.</p>`;
   let h = '';
   // Market column (22 Nov 2026): has the line moved toward the over picked, not at all, or against it
   const MK = (now, line) => now == null ? '<td class="muted">–</td>' : now > line ? '<td class="pos">Toward</td>' : now < line ? '<td class="neg">Against</td>' : '<td class="muted">No move</td>';
@@ -734,7 +778,7 @@ function renderPicks(){
   h += `<h2>The ${sn(DATA.season)} record</h2>`;
   h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck, an edge above 8%, every top domestic division. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
   if (!set.length) return h + '<p class="empty">No settled picks yet.</p>';
-  h += calib(set.filter(b => !b.pre), `Settled live picks: how often they won against the chance the model gave them when they were logged. With few picks the bands say little; the backtest's are on the Backtest tab.`);
+  h += calib(set.filter(b => !b.pre), `Settled live picks: how often they won against the chance the model gave them when they were logged. With few picks the bands say little; the backtest's are on the Historical results tab.`);
   h += liveTables(set.filter(b => !b.pre));
   return h;
 }
@@ -768,16 +812,16 @@ function renderMethod(){
   const P = [
     ['Home', 'home', 'The answer in short: do the model’s overs make a profit? The backtest in a few numbers, then the main findings: every season, every league, out-of-sample weights, the line moving toward the picks, calibration and the worst run.'],
     ['Live test', 'livetest', `The full-game picks logged live with the current model. The tiles give the record, ROI at the opening and closing line and how the line moved. <b>Open picks</b> are the games still to play, with the line, price and edge when logged and now (Line now, Price now, Edge now: the main odds source’s line and price, or the market’s middle line when it has none). Then the rule, every settled pick, and the record broken down by line, edge, pace, league and month, with the picks against the blind over (the over in every game) by league.`],
-    ['Backtest', 'backtest', 'The same rule on every game from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Tiles, then Calibration (chance given v how often the picks won), By edge, By line, By tier, Fast Moving Leagues, By stage, By season, By month, By day of the week, By games played, By pace, By 3-point luck and By rest days. Every figure is shown at the opening line, where picks are taken, and at the closing line. Click a league in By tier for its own page: <b>Picks</b> (the default) breaks its picks down like this tab, <b>All games</b> describes every game in it.'],
     ['Projections', 'projections', 'Every game in the next 7 days: the model total next to the line and price on offer, and the edge of the over. Highlighted games are picks. The league buttons filter the list; each game links to its own match page, which shows how its total is built.'],
+    ['Historical results', 'backtest', 'The same rule on every game from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Tiles, then Calibration (chance given v how often the picks won), the units pick by pick, By edge, By line, By tier, Fast Moving Leagues, By stage, By season, By month, By day of the week, By games played, By pace, By 3-point luck and By rest days. Every figure is shown at the opening line, where picks are taken, and at the closing line. Click a league in By tier for its own page: <b>Picks</b> (the default) breaks its picks down like this tab, <b>All games</b> describes every game in it.'],
     ['How it works', 'how-it-works', 'This page: the pages, then how the model and the rules work.']];
-  return `<div class="doc"><h3>The pages</h3><ul>${P.map(([t, v, s]) => `<li><b><a href="#view=${v}">${t}</a></b>: ${s}</li>`).join('')}</ul>${DATA.method.replace(/#view=method/g, '#view=how-it-works')}</div>`;
+  return `<div class="doc"><h3>The pages</h3><ul>${P.map(([t, v, s]) => `<li><b><a href="#view=${v}">${t}</a></b>: ${s}</li>`).join('')}</ul>${DATA.method.replace(/#view=method/g, '#view=how-it-works').replace(/Backtest tab/g, 'Historical results tab')}</div>`;
 }
 
 // Edge now for a pick: orange above the bar, yellow at the bar or under, red below 0
 const edgeNow = v => v == null ? '<td class="n muted">–</td>' : `<td class="n ${v > LE() ? 'pos' : v > 0 ? 'elow' : 'eneg'}">${sgn(v*100, 0)}%</td>`;
 const RENDER = {home: renderFindings, livetest: renderPicks, league: renderLeague, backtest: renderBacktest, projections: renderProjections, 'how-it-works': renderMethod};
-const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 20 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 8% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
+const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 16 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 8% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
 RENDER["how-it-works"] = (f => () => MODEL_BOX + f())(RENDER["how-it-works"]);   // How the model works box (30 Nov 2026, user)
 const CHIPS = {projections: 1};
 // the scope line and the number key follow the tab: the 1H live test is about first halves only (20 Nov 2026)

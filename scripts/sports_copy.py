@@ -39,7 +39,8 @@ COPY = {
         ('data-view="projections">Projections</a>', 'data-view="projections">Upcoming matches</a>'),
         ('data-view="season">Season Ratings</a>', 'data-view="season">Team ratings</a>'),
         ('data-view="backtest">Backtest</a>', 'data-view="backtest">Past-season test</a>'),
-        ('style="display:none">Data Analysis</a>', 'style="display:none">League data</a>'),
+        ('style="display:none">Data Analysis</a>', 'style="display:none">League Data</a>'),   # user, 3 Dec 2026: one name on every site
+        ('style="display:none">League data</a>', 'style="display:none">League Data</a>'),
         ("</b> set chances and line on total points", "</b> set probabilities and model points line"),
         ("</b> totals line", "</b> total-points betting line"),
         ("</b> final match sets / points", "</b> sets played and points scored"),
@@ -72,7 +73,7 @@ COPY = {
         ('<p>Projections for women\'s and men\'s volleyball league matches: the chance each ends in three, four or five sets, its total points and its points margin, from one rating per team. Four kinds of pick are logged before the first serve and kept on Live test: the over on a low total, the handicap favourite, the handicap underdog and the match winner; How it works has the rules.</p>',
          '<p>The model rates each team and estimates set probabilities, total points and the points difference between the teams. The <a href="#view=picks">live test</a> records picks before play starts. See <a href="#view=method">how the model works</a> for the rules behind each pick.</p>'),
         ("Projections shows the next 7 days, Season Ratings every league's teams and Backtest the past seasons since 2020, and Data Analysis the market's total points lines against the real totals in every league with stored lines.",
-         "Upcoming matches covers the next seven days. Team ratings shows how the model rates each team. The past-season test goes back to 2020, and League data compares market lines with actual totals where lines are available."),
+         "Upcoming matches covers the next seven days. Team ratings shows how the model rates each team. The past-season test goes back to 2020, and League Data compares market lines with actual totals where lines are available."),
         ("A low line means the market expects a 3-0; the bet is that the match goes to a fourth set.",
          "A low line usually reflects a short match. An extra set makes it more likely the match goes over that line."),
         ("No open totals picks. New ones appear once the market posts lines for a match that qualifies.",
