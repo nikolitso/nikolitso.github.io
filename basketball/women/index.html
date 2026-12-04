@@ -256,7 +256,7 @@ a.tile:hover{border-color:var(--gold)}
 <p>1H live test records the picks, taken at the first line seen, with the next 7 days' first halves; Historical results covers 2023–24 to 2025–26. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=w154"></script>
+<script src="data.js?v=w155"></script>
 <script src="live.js"></script>
 <script src="research.js?v=r15"></script>
 <script src="analysis.js?v=a17"></script>
@@ -315,7 +315,7 @@ function vTiles(set, o){
   if (o.open != null) t.push([o.openLabel || 'Open picks', o.open, o.open ? `to play${arrow}` : 'none right now', o.toOpen]);
   t.push(['Record', n ? `${won}–${lost}` : '–', n ? `${pct(won / n, 1)} won${arrow}` : 'no settled picks', o.toSet],
     ['ROI', n ? `<span class="${cls(units)}">${roi(units / n)}</span>` : '–', n ? `${sgn(units, 2)} units` : 'no settled picks'],
-    ['Market line', av('line'), avgN('line')], ...(o.mu ? [['Model line', av(o.mu), avgN(o.mu)]] : []), [o.totLabel || 'Actual 1H', av(o.tot), avgN(o.tot)]);   // no Model line where none was saved (the backtest's full-game row)
+    ['Market line', av('line'), avgN('line')], ...(o.mu ? [[o.muLabel || 'Model line', av(o.mu), avgN(o.mu)]] : []), [o.totLabel || 'Actual 1H', av(o.tot), avgN(o.tot)]);   // no Model line where none was saved (the backtest's full-game row)
   return t.map(([k, v, sm, to]) => { const inner = `<span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span>`;
     return o.href ? `<a class="tile" href="${o.href}"${to ? ` data-to="${to}"` : ''}>${inner}</a>` : `<div class="tile">${inner}</div>`; }).join('');
 }
@@ -337,7 +337,7 @@ const ftRow = (L, extra = '', tip = '', mu = true) => {
   const cov = `${F.length} of ${A.length} games had an overtime-inclusive opening quote${reg ? `; ${reg} had only a regulation-only quote` : ''}${none ? `; ${none} had no full-game quote` : ''}${reg + none ? ' (unavailable, left out)' : ''}. `
     + `${push ? `${push} push${push > 1 ? 'es' : ''} returned the stake` : 'No pushes'}.${dc ? ` At the closing overtime-inclusive line and price: ${sgn(uc, 2)} units, ${roi(uc / dc)} over ${C.length}.` : ''}`;
   return `<p class="ftlabel"${tip ? ` title="${tip}"` : ''}>Full-game over, same games <span class="muted">· opening line and price with overtime included, settled on the final score${extra}; for comparison, not a pick</span></p>`   // one line (29 Nov 2026, user)
-    + (F.length ? `<div class="tiles vb">${vTiles(F, {mu: mu ? 'fmu' : null, tot: 'ftot', totLabel: 'Actual FT'})}</div>` : '') + `<p class="note" style="margin-top:6px">${cov}</p>`;
+    + (F.length ? `<div class="tiles vb">${vTiles(F, {mu: mu ? 'fmu' : null, muLabel: 'Model FT', tot: 'ftot', totLabel: 'Actual FT'})}</div>` : '') + `<p class="note" style="margin-top:6px">${cov}</p>`;
 };
 const TOP_FT = ftRow(((LIVE.h1 || {}).picks || []).filter(b => b.done));
 const BT_FT = () => DATA.h1bt ? ftRow(DATA.h1bt.picks, '', '', DATA.h1bt.picks.some(b => b.fg && b.fg.mu != null)) : '';   // no full-game model total for the base leagues (3 Dec 2026)   // Model line added 29 Nov 2026 (user)   // the backtest's row (29 Nov 2026, user)
