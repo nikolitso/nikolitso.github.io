@@ -273,7 +273,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=6feef65e"></script>
+<script src="data.js?v=bf65cb05"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -443,6 +443,16 @@ function liveSexTable(){
   const all = by([...T, ...Hc, ...ML]);
   rows.push(['All picks', '', all[0], all[1], true], ['First set (own record)', '#view=picks&m=s1', ...by(S1)]);
   return wmTable('Women’s and men’s leagues', 'The settled picks of the Live test, women’s and men’s leagues counted apart, 1 unit a pick. All picks is the Live test record; the first-set bet keeps its own record.', rows, 'Picks');
+}
+
+// the live test's settled picks by where the team backed was playing (user, 4 Dec 2026): the same table as Historical results
+function liveVenueTable(){
+  const done = P => P.filter(p => 'won' in p);
+  const Hc = done(((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])), ML = done(DATA.mlshadow || []), S1 = done(s1Of());
+  const by = P => [sumRec(P.filter(p => p.side === 'home')), sumRec(P.filter(p => p.side === 'away'))];
+  const rows = [['Favourite', '#view=picks&m=hcap&s=fav', ...by(Hc.filter(p => p.line < 0))], ['Underdog', '#view=picks&m=hcap&s=dog', ...by(Hc.filter(p => p.line > 0))], ['Match winner', '#view=picks&m=ml', ...by(ML)]];
+  rows.push(['All picks (no overs)', '', addRec(...rows.map(k => k[2])), addRec(...rows.map(k => k[3])), true], ['First set (own record)', '#view=picks&m=s1', ...by(S1)]);
+  return wmTable('Home and away', 'The settled picks of the Live test by where the team backed was playing, 1 unit a pick. The over backs the match total, not a team, so it is left out; the first-set bet keeps its own record.', rows, 'Picks', ['Home team backed', 'Away team backed']).replace('<h2 id="bysex">', '<h2>');
 }
 
 function homeTiles(){
@@ -1580,15 +1590,18 @@ RENDER["method"] = (f => () => MODEL_BOX + f())(RENDER["method"]);   // How the 
 // Live test and Backtest each carry the totals first, then the points handicap, with separate records (user, 22 Nov 2026)
 const SEC = (id, t) => `<h2 id="${id}" style="margin-top:56px;font-size:34px;border-top:1px solid var(--line);padding-top:28px">${t}</h2>`;
 // every open pick of all four kinds in one table, at the top of Live test (user, 27 Nov 2026)
-function allOpen(){
+// women's and men's leagues in two boxes (user, 4 Dec 2026)
+function allOpen(){ return allOpenOf(true) + allOpenOf(false); }
+function allOpenOf(wom){
+  const nm = wom ? 'Women’s leagues' : 'Men’s leagues', id = wom ? 'allopen' : 'allopenm';
   const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
   const rows = DATA.picks.filter(inLg).filter(p => !('won' in p)).map(p => ({p, k: 'Over, low totals', pick: `Over ${p.line}`, ch: realP(p.p, p.px, p.under_px), e: realEdge(p.p, p.px, p.under_px)}))
     .concat(hOpen().map(p => ({p, k: p.line < 0 ? 'Favourite' : 'Underdog', pick: `${p.team} ${hc(p.line)}`, ch: hP(p), e: hE(p)})))
     .concat((DATA.mlshadow || []).filter(inLg).filter(p => !('won' in p)).map(p => ({p, k: 'Match winner', pick: `${p.team} to win`, ch: p.p, e: p.edge})))
     .concat(s1Of().filter(p => !('won' in p)).map(p => ({p, k: 'First set', pick: `${p.team} ${hc(p.line)} in set 1`, ch: null, e: null})))   // own record (2 Dec 2026)
-    .sort((a, b) => a.p.dt.localeCompare(b.p.dt));
-  if (!rows.length) return '<h2 id="allopen">Open picks</h2><p class="empty">No open picks right now. New ones appear once the market posts prices for a match that qualifies.</p>';
-  return `<h2 id="allopen">Open picks <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Pick</th><th class="n">Price</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
+    .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => a.p.dt.localeCompare(b.p.dt));
+  if (!rows.length) return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm}</h2><p class="empty">No open picks right now. New ones appear once the market posts prices for a match that qualifies.</p>`;
+  return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm} <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Pick</th><th class="n">Price</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
     + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td class="n">${p.px.toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
     + '</tbody></table></div>' + (rows.some(r => r.k === 'First set') ? '<p class="note">First set: the favourite of a Favourite pick on the first-set handicap, with its own record. The model does not price a single set, so it has no chance or edge of its own.</p>' : '');
 }
@@ -1648,23 +1661,25 @@ function set1Backtest(){
 }
 
 // every settled pick of all kinds in one table, under Open picks (user, 28 Nov 2026); each bet type keeps its own table lower down
-function allSettled(){
+function allSettled(){ return allSettledOf(true) + allSettledOf(false); }
+function allSettledOf(wom){
+  const nm = wom ? 'Women’s leagues' : 'Men’s leagues', id = wom ? 'allsettled' : 'allsettledm';
   const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
   const hx = lg === 'all' ? (((DATA.hcapx || {}).picks) || []) : [];
   const rows = DATA.picks.filter(inLg).filter(p => 'won' in p).map(p => ({p, k: 'Over, low totals', pick: `Over ${p.line}`, res: `${p.total} pts`}))
     .concat(((DATA.hcap || {}).picks || []).filter(inLg).concat(hx).filter(p => 'won' in p).map(p => ({p, k: p.line < 0 ? 'Favourite' : 'Underdog', pick: `${p.team} ${hc(p.line)}`,
       res: `${p.home_pts}–${p.away_pts} (${hc((p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1))})`})))
     .concat((DATA.mlshadow || []).filter(inLg).filter(p => 'won' in p).map(p => ({p, k: 'Match winner', pick: `${p.team} to win`, res: `${p.sets.replace('-', '–')} sets`})))
-    .sort((a, b) => b.p.dt.localeCompare(a.p.dt));
-  if (!rows.length) return '';
+    .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => b.p.dt.localeCompare(a.p.dt));
+  if (!rows.length) return `<h2 id="${id}" style="margin-top:40px">Settled picks, ${nm}</h2><p class="empty">No settled picks yet.</p>`;
   const w = rows.filter(r => r.p.won).length, u = rows.reduce((s, r) => s + r.p.profit, 0);
-  return `<h2 id="allsettled" style="margin-top:40px">Settled picks <span class="muted" style="font-size:16px">${rows.length} · ${w}–${rows.length - w} · <span class="${cls(u)}">${sgn(u, 2)} units</span></span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Pick</th><th class="n">Price</th><th class="n">Result</th><th class="n">Profit</th></tr></thead><tbody>`
+  return `<h2 id="${id}" style="margin-top:40px">Settled picks, ${nm} <span class="muted" style="font-size:16px">${rows.length} · ${w}–${rows.length - w} · <span class="${cls(u)}">${sgn(u, 2)} units</span></span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Pick</th><th class="n">Price</th><th class="n">Result</th><th class="n">Profit</th></tr></thead><tbody>`
     + rows.map(({p, k, pick, res}) => `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td class="n">${p.px.toFixed(2)}</td><td class="n ${p.won ? 'w' : 'l'}">${res}</td><td class="n ${cls(p.profit)}">${sgn(p.profit, 2)}</td></tr>`).join('')
     + '</tbody></table></div><p class="note">All bet types together, latest first. Each type has its own record and table below.</p>';
 }
 
 const _picks = RENDER.picks, _bt = RENDER.history;
-RENDER.picks = () => market === 'all' ? [homeTiles(), liveSexTable(), allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), '<div style="margin-top:40px"></div>' + set1Live(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog') + trialSection(['over', 'fav', 'dog']) + trialSection(['over', 'fav', 'dog'], true)].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
+RENDER.picks = () => market === 'all' ? [homeTiles(), liveSexTable(), liveVenueTable(), allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), '<div style="margin-top:40px"></div>' + set1Live(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog') + trialSection(['over', 'fav', 'dog']) + trialSection(['over', 'fav', 'dog'], true)].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
   : market === 'hcap' ? renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? mlShadow() + wtestML() : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
 const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
