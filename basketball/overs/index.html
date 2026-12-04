@@ -135,6 +135,8 @@ th.rs{cursor:pointer;user-select:none} th.rs:hover,th.rs.on{color:var(--gold)}
 .jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.ln span{min-width:0;margin-left:8px}.card{padding:14px 10px 8px}td,th{padding:6px 4px}
   .card td{font-size:15.5px}.card td.n{font-size:14px}.full{display:none}.abbr{display:inline}.wdlt{flex-wrap:wrap;gap:2px 12px}}
+.tiles.vb.q4{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media(max-width:760px){.tiles.vb.q4{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.tiles.vb .tile .stat{font:500 24px var(--mono)!important;margin-top:4px;color:var(--gold)}.tiles.vb .tile .stat .pos{color:var(--up)}.tiles.vb .tile .stat .neg{color:var(--dn)}
 </style>
 <link rel="stylesheet" href="/assets/an.css?v=6">
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
@@ -418,19 +420,37 @@ const PACEB = [['Below −2', -99, -2], ['−2 to −1.1', -2, -1], ['−1 to �
 
 // the Backtest tiles for one league or all (14 Nov 2026): used on the Backtest tab and on each league's page
 function btTiles(k){
-  const B = DATA.backtest, S = k === 'all' ? B.all : B.leagues[k], BT = DATA.bets.filter(x => k === 'all' || x.lg === k);
-  if (!S || !S.rule || !S.rule.n || !BT.length) return '';
-  // the same tiles as the Live test tab (14 Nov 2026): the record, then the closing line, then the risk
-  const c = BT.filter(b => b.close != null), W = BT.filter(b => b.ret > 0).length, Lo = BT.filter(b => b.ret < 0).length, RK = riskTiles(BT);
-  const C = (v, k) => k ? `<b class="${k}" style="font-weight:inherit">${v}</b>` : v;
-  return TL([['Settled picks', `${W}–${Lo}`, `${pct(W / (W + Lo), 1)} hit rate · ${BT.length.toLocaleString('en')} settled`],
-              ...(() => { const cc = c.filter(b => b.cpx != null && b.total !== b.close), uo = BT.reduce((a, b) => a + b.ret, 0), ucl = cc.length ? cc.reduce((a, b) => a + (b.total > b.close ? b.cpx - 1 : -1), 0) : null;
-               return [['ROI', TWO('Opening', C(roi(S.rule.roi), cls(S.rule.roi)) + UN(uo), 'Closing', S.rule.roic != null ? C(roi(S.rule.roic), cls(S.rule.roic)) + UN(ucl) : '–'), '']]; })(),
-              ['Average line', TWO('Opening', lineAvg(c, 'line'), 'Closing', lineAvg(c, 'close')), ''],
-              ['Average total', TWO('Model', lineAvg(c, 'mu'), 'Actual', lineAvg(c, 'total')), ''],
-              ...(c.length ? mvTiles(c).slice(0, -1) : []),
-              ...(c.length ? mvTiles(c).slice(-1) : []),   // moved against last
-              ]);
+  // one number per tile, four rows of four, as the Women page's first-half backtest (4 Dec 2026, user)
+  const B = DATA.backtest, S0 = k === 'all' ? B.all : B.leagues[k], P = DATA.bets.filter(x => k === 'all' || x.lg === k);
+  if (!S0 || !S0.rule || !S0.rule.n || !P.length) return '';
+  const S = P.filter(b => b.ret !== 0), won = S.filter(b => b.ret > 0).length, n = P.length, N = x => x.toLocaleString('en');
+  const rc = b => b.close == null || b.cpx == null ? null : b.total > b.close ? b.cpx - 1 : b.total < b.close ? -1 : 0;
+  const C = P.filter(b => rc(b) != null && rc(b) !== 0), uo = S.reduce((a, b) => a + b.ret, 0), ucl = C.reduce((a, b) => a + rc(b), 0);
+  const av = (L, f) => L.length ? L.reduce((a, b) => a + f(b), 0) / L.length : null, f1 = v => v == null ? '–' : v.toFixed(1);
+  const M = P.filter(b => b.close != null), up = M.filter(b => b.close > b.line), dn = M.filter(b => b.close < b.line), eq = M.filter(b => b.close === b.line);
+  const grpT = L => { const w = L.filter(b => b.ret > 0).length, l = L.filter(b => b.ret < 0).length, d = L.filter(b => b.ret !== 0); return {w, l, hit: w + l ? w / (w + l) : null, roi: d.length ? av(d, b => b.ret) : null}; };
+  const T = [up, dn, eq].map(grpT), sh = x => M.length ? pct(x.length / M.length, 0) : '–';
+  const wl2 = t => `${t.w}–${t.l} win – loss · ROI <span class="${cls(t.roi || 0)}">${t.roi == null ? '–' : roi(t.roi)}</span> at the opening line`;
+  const ro = (u, k) => `<span class="${cls(u)}">${k ? roi(u / k) : '–'}</span>`;
+  const worst = (() => { let run = 0, w = 0; for (const b of [...P].sort((a, c) => a.dt < c.dt ? -1 : 1)){ if (b.ret < 0) w = Math.max(w, ++run); else if (b.ret > 0) run = 0; } return w; })();
+  const t = [
+    ['Settled picks', `${won}–${S.length - won}`, `${pct(won / S.length, 1)} hit rate · ${N(n)} picks`],
+    ['ROI · opening line', ro(uo, S.length), `${sgn(uo, 1)} units · ${N(S.length)} picks`],
+    ['ROI · closing line', ro(ucl, C.length), `${sgn(ucl, 1)} units · ${N(C.length)} picks`],
+    ['Longest losing run', `${worst} picks`, 'in date order'],
+    ['Opening line', f1(av(P, b => b.line)), `avg line · ${N(n)} picks`],
+    ['Closing line', f1(av(M, b => b.close)), `avg line · ${N(M.length)} picks`],
+    ['Model total', f1(av(P, b => b.mu)), `avg projection · ${N(n)} picks`],
+    ['Actual total', f1(av(P, b => b.total)), `avg points · ${N(n)} picks`],
+    ['Line moved toward pick', sh(up), `${N(up.length)} of ${N(M.length)} picks, opening → closing`],
+    ['Avg move toward pick', up.length ? `+${av(up, b => b.close - b.line).toFixed(1)} pts` : '–', `avg of ${N(up.length)} picks`],
+    ['Line moved against pick', sh(dn), `${N(dn.length)} of ${N(M.length)} picks, opening → closing`],
+    ['Avg move against pick', dn.length ? `${av(dn, b => b.close - b.line).toFixed(1)} pts` : '–', `avg of ${N(dn.length)} picks`],
+    ['Won · moved toward', T[0].hit == null ? '–' : pct(T[0].hit, 1), wl2(T[0])],
+    ['Won · moved against', T[1].hit == null ? '–' : pct(T[1].hit, 1), wl2(T[1])],
+    ['Won · no move', T[2].hit == null ? '–' : pct(T[2].hit, 1), `${sh(eq)} of picks · ROI <span class="${cls(T[2].roi || 0)}">${T[2].roi == null ? '–' : roi(T[2].roi)}</span> at the opening line`],
+    ['Beat line by', M.length ? `${sgn(av(M, b => b.total - b.close), 1)} pts` : '–', 'closing line, points over it']];
+  return `<div class="tiles vb q4">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
 }
 
 function analysis(k, notes = true){
