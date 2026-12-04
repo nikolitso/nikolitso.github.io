@@ -245,7 +245,7 @@ a.tile:hover{border-color:var(--gold)}
 <span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--actual" aria-hidden="true"></i><b>Actual</b> points scored in the first two quarters</span></div></details>
 
   <div class="sub an-meta-strip" id="sub" style="margin:0 0 12px"></div>
-  <div class="tiles vb" id="top"></div>
+  <div id="top"></div>
   <div id="ftop"></div>
   <div id="btop"></div>
   <div class="chips" id="chips"></div>
@@ -324,7 +324,7 @@ function vTiles(set, o){
 const TOP_H1 = (() => {   // the 1H record: the page is first halves only (29 Nov 2026, user)
   const H = LIVE.h1;
   if (!H) return '';
-  return vTiles(H.picks.filter(b => b.done && b.ret != null), {open: H.picks.filter(b => !b.done).length, openLabel: 'Open first-half picks', href: '#view=h1', toOpen: 'h1open', toSet: 'h1settled', mu: 'm1', tot: 'res'});
+  return hbTiles(H.picks.filter(b => b.done && b.ret != null).map(b => ({...b, mu: b.m1, total: b.res})), {open: H.picks.filter(b => !b.done).length, href: '#view=h1', toOpen: 'h1open', toSet: 'h1settled'});   // the Historical results pills (4 Dec 2026, user: "cleaner")
 })();
 
 // the full-game over in the same games as the settled 1H picks, under the 1H record (29 Nov 2026, user): shown only, never a pick
@@ -432,7 +432,7 @@ const h1Table = (first, rows, note='') => `${note ? `<p class="note">${note}</p>
 // the 1H backtest's picks, one league when a league chip is on (3 Dec 2026, owner: laid out as the handball backtest)
 const BTP = () => ((DATA.h1bt || {}).picks || []).filter(b => lg === 'all' || b.lg === lg);
 const BTKEYS = () => [...new Set(((DATA.h1bt || {}).picks || []).map(b => b.lg))].sort((x, y) => lgShort(x) < lgShort(y) ? -1 : 1);
-function hbTiles(P){
+function hbTiles(P, o = {}){   // o.open: open picks pill first (the live test, 4 Dec 2026, user); o.href: pills link to the lists
   if (!P.length) return '';
   const S = P.filter(b => b.ret !== 0), won = S.filter(b => b.ret > 0).length, n = P.length;
   const rc = b => b.close == null || b.cpx == null ? null : b.total > b.close ? b.cpx - 1 : b.total < b.close ? -1 : 0;
@@ -444,10 +444,11 @@ function hbTiles(P){
   const wl2 = t => `${t.w}–${t.l} win – loss · ROI <span class="${cls(t.roi || 0)}">${t.roi == null ? '–' : roi(t.roi)}</span> at the opening line`;
   const ro = (u, k) => `<span class="${cls(u)}">${k ? roi(u / k) : '–'}</span>`;
   const t = [   // one number per pill, four rows of four (4 Dec 2026, user: "cleaner pills")
-    ['Settled picks', `${won}–${S.length - won}`, `${pct(won / S.length, 1)} hit rate · ${n} picks`],
+    ...(o.open != null ? [['Open first-half picks', o.open, o.open ? 'to play →' : 'none right now', o.toOpen]] : []),
+    ['Settled picks', `${won}–${S.length - won}`, `${pct(won / S.length, 1)} hit rate · ${n} picks${o.open != null ? ` · longest losing run ${runs(P).worst}` : ''}${o.href ? ' →' : ''}`, o.toSet],
     ['ROI · opening line', ro(uo, S.length), `${sgn(uo, 2)} units · ${S.length} picks`],
     ['ROI · closing line', ro(ucl, C.length), `${sgn(ucl, 2)} units · ${C.length} picks`],
-    ['Longest losing run', `${runs(P).worst} picks`, 'in date order'],
+    ...(o.open != null ? [] : [['Longest losing run', `${runs(P).worst} picks`, 'in date order']]),
     ['Opening line', f1(av(P, b => b.line)), `avg first-half line · ${n} picks`],
     ['Closing line', f1(av(M, b => b.close)), `avg first-half line · ${M.length} picks`],
     ['Model 1H', f1(av(P, b => b.mu)), `avg projection · ${n} picks`],
@@ -460,7 +461,7 @@ function hbTiles(P){
     ['Won · moved against', T[1].hit == null ? '–' : pct(T[1].hit, 1), wl2(T[1])],
     ['Won · no move', T[2].hit == null ? '–' : pct(T[2].hit, 1), `${sh(eq)} of picks · ROI <span class="${cls(T[2].roi || 0)}">${T[2].roi == null ? '–' : roi(T[2].roi)}</span> at the opening line`],
     ['Beat line by', M.length ? `${sgn(av(M, b => b.total - b.close), 1)} pts` : '–', 'closing line, first-half points over it']];
-  return `<div class="tiles vb q4">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
+  return `<div class="tiles vb q4">${t.map(([k, v, sm, to]) => { const inner = `<span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span>`; return o.href && to ? `<a class="tile" href="${o.href}" data-to="${to}">${inner}</a>` : `<div class="tile">${inner}</div>`; }).join('')}</div>`;
 }
 const h1BtTiles = () => hbTiles(BTP());
 // Every league (3 Dec 2026, owner: as the handball backtest): today's rule in every league with stored data, at the opening and at the closing line
