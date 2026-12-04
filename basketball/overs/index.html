@@ -248,7 +248,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <p>Projections shows the next 7 days, and Live test records each pick at the line and price when it was logged. Historical results covers 2022–23 to 2025–26, with a page for each league. A game's line is the median of the main market lines.</p>
 </section>
 </main>
-<script src="data.js?v=rs23"></script>
+<script src="data.js?v=rs24"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
 <script>
 const $ = id => document.getElementById(id);
@@ -442,7 +442,7 @@ function analysis(k, notes = true){
     + unitsChart(BT, 'Units, pick by pick', 'Every pick from 2022–23 to 2025–26 in date order, one unit on each at the opening line and price. The live record is on the Live test tab.');
   const T = (title, first, body, note='', pd=0) => `<h2>${title}</h2>${nt(note)}<div class="scroll"><table style="max-width:1140px">${GHEAD(first, BHEAD, pd)}<tbody>${body}</tbody></table></div>`;
   const EP = Math.round(DATA.rule.edge * 100);
-  h += T('By edge', 'Edge', [[0, EP / 2], [EP / 2, EP]].map(([lo, hi]) => bandRow(`${lo}% to ${hi}% <span class="muted">(skipped)</span>`, (DATA.skipped_edge || []).filter(f).filter(x => (lo === 0 || x.edge > lo / 100) && (hi === EP || x.edge <= hi / 100)), false, 1)).join('') + bandRow(`${EP}% to ${EP + 4}%`, BT.filter(x => x.edge < (EP + 4) / 100), false, 1) + bandRow(`${EP + 4}% or more`, BT.filter(x => x.edge >= (EP + 4) / 100), false, 1),   // every pick is above the bar; stored edges are rounded
+  h += T('By edge', 'Edge', [[0, 4], [4, EP]].map(([lo, hi]) => bandRow(`${lo}% to ${hi}% <span class="muted">(skipped)</span>`, (DATA.skipped_edge || []).filter(f).filter(x => (lo === 0 || x.edge > lo / 100) && (hi === EP || x.edge <= hi / 100)), false, 1)).join('') + [[EP, 8], [8, 12], [12, 999]].filter(([lo, hi]) => hi > lo).map(([lo, hi]) => bandRow(hi === 999 ? `${lo}% or more` : `${lo}% to ${hi}%`, BT.filter(x => (lo === EP || x.edge >= lo / 100) && x.edge < hi / 100), false, 1)).join(''),   // the 7-8% band on its own row (4 Dec 2026)   // every pick is above the bar; stored edges are rounded
     `Edge: the model's chance of the over × the price − 1, at the opening line. The first two rows are the games the rule skips: every other rule met, with an edge above 0 but not above ${EP}%. They are not in any other figure on this page. Profit: units won with one unit on every pick.`, 1);
   h += T('By line', 'Line band', LBANDS.map(([label, lo, hi]) => bandRow(label, BT.filter(x => x.line >= lo && x.line < hi), false, 1)).join(''),
     `The opening line, in three bands with about a third of the picks each. There is no line cap. Profit: units won with one unit on every pick.`, 1);
@@ -611,7 +611,7 @@ function liveTables(L){
   const band = (list, bands, key, pd = 0) => bands.map(([label, lo, hi]) => bandRow(label, list.filter(x => x[key] != null && x[key] >= lo && x[key] < hi), false, pd)).join('');
   let h = T('By line', 'Line band', band(L, LBANDS, 'line', 2),
     `Settled live picks, the same bands as the Historical results tab. With few picks these tables say little; they show whether the live picks behave like the backtest. Profit: units won with one unit on every pick.`, 2);
-  h += T('By edge', "Model's edge", band(L, [['8% to 12%', 0.08, 0.12], ['12% to 16%', 0.12, 0.16], ['16% or more', 0.16, 99]], 'edge', 2), '', 2);
+  h += T('By edge', "Model's edge", band(L, [[`${Math.round(LE() * 100)}% to 8%`, 0, 0.08], ['8% to 12%', 0.08, 0.12], ['12% to 16%', 0.12, 0.16], ['16% or more', 0.16, 99]], 'edge', 2), '', 2);
   h += T('By pace', 'Pace', band(L, [['Under +1', -99, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace', 2),
     'Pace when the pick was logged: possessions a game the two teams are expected to play above the league average.', 2);
   const lgs = [...new Set(L.map(b => b.lg))].sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);
@@ -776,7 +776,7 @@ function renderPicks(){
     h += `<h2 id="settled">Settled picks</h2><p class="note">Latest first. Click a match for how its model total was built. Market: Toward when the closing line ended above the line picked, Against when below, No move when level.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Price</th><th class="n">Model total</th><th class="n">Edge</th><th class="n">Closing line</th><th>Market</th><th class="n">Total</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
   }
   h += `<h2>The ${sn(DATA.season)} record</h2>`;
-  h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck, an edge above 8%, every top domestic division. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
+  h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck, an edge above ${Math.round(LE() * 100)}%, every top domestic division. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
   if (!set.length) return h + '<p class="empty">No settled picks yet.</p>';
   h += calib(set.filter(b => !b.pre), `Settled live picks: how often they won against the chance the model gave them when they were logged. With few picks the bands say little; the backtest's are on the Historical results tab.`);
   h += liveTables(set.filter(b => !b.pre));
@@ -821,7 +821,7 @@ function renderMethod(){
 // Edge now for a pick: orange above the bar, yellow at the bar or under, red below 0
 const edgeNow = v => v == null ? '<td class="n muted">–</td>' : `<td class="n ${v > LE() ? 'pos' : v > 0 ? 'elow' : 'eneg'}">${sgn(v*100, 0)}%</td>`;
 const RENDER = {home: renderFindings, livetest: renderPicks, league: renderLeague, backtest: renderBacktest, projections: renderProjections, 'how-it-works': renderMethod};
-const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 16 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 8% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
+const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 16 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 7% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
 RENDER["how-it-works"] = (f => () => MODEL_BOX + f())(RENDER["how-it-works"]);   // How the model works box (30 Nov 2026, user)
 const CHIPS = {projections: 1};
 // the scope line and the number key follow the tab: the 1H live test is about first halves only (20 Nov 2026)
