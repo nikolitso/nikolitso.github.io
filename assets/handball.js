@@ -232,7 +232,7 @@ function captions(main) {
   historical.textContent = historical.textContent.replace(/^Backtest: (\w)/, (_, letter) => `Historical results · ${letter.toUpperCase()}`);
   const section = main.querySelector("#backtesting");
   const leagues = section.querySelector("#btBothH").nextElementSibling;
-  leagues.textContent = leagues.textContent.replace(/^The \d+ Data Analysis leagues on this side/, "The leagues covered in Data Analysis");
+  leagues.textContent = leagues.textContent.replace(/^The \d+ (?:League Data|Data Analysis) leagues on this side/, "The leagues covered in League Data");
   const calibration = [...section.querySelectorAll("h3")].find(heading => heading.textContent === "Calibration");
   calibration.textContent = "How accurate were the model’s chances?";
   calibration.nextElementSibling.textContent = "Each dot compares the average predicted chance in a group with how often its picks won. The model’s chances were fitted using matches from 2022–23 through 2025–26, the same seasons shown here. The live results use later matches.";
