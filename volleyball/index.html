@@ -273,7 +273,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=767bf009"></script>
+<script src="data.js?v=06aa90a9"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -363,11 +363,14 @@ const liveNames = () => [true, false].map(w => DATA.leagues.filter(l => l.live &
   .map(a => `${andList(a.map(l => l.country))} (${sexOf(a[0])})`).join(', ');
 const one = () => lg === 'all' ? DATA.leagues[0].key : lg;      // tabs that show one league at a time
 
+// the leagues of Historical results, All picks: every league with a backtest bet of any type; Team ratings shows the same (user, 4 Dec 2026)
+const btLeagues = () => { const H = ((DATA.hcap || {}).backtest || {}).by_side || {};
+  return [...new Set([...Object.keys(BLG).filter(hasPast), ...Object.keys((H.fav || {}).by_league || {}), ...Object.keys((H.dog || {}).by_league || {}),
+    ...(((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)), ...((((DATA.set1 || {}).backtest || {}).open || {leagues: []}).leagues.map(c => c.lg))])]; };
 const setSub = () => {   // each Backtest tab counts its own leagues and says whose they are (user, 26 Nov 2026)
   const H = ((DATA.hcap || {}).backtest || {}).by_side || {};
-  const keys = view !== 'history' ? Object.keys(PJLG)
-    : market === 'all' ? [...new Set([...Object.keys(BLG).filter(hasPast), ...Object.keys((H.fav || {}).by_league || {}), ...Object.keys((H.dog || {}).by_league || {}),
-        ...(((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)), ...((((DATA.set1 || {}).backtest || {}).open || {leagues: []}).leagues.map(c => c.lg))])]   // every tab counts all the site's leagues (user, 3 Dec 2026)
+  const keys = view === 'season' ? btLeagues() : view !== 'history' ? Object.keys(PJLG)
+    : market === 'all' ? btLeagues()   // every tab counts all the site's leagues (user, 3 Dec 2026)
     : market === 'ml' ? ((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)
     : market === 's1' ? ((((DATA.set1 || {}).backtest || {}).open) || {leagues: []}).leagues.map(c => c.lg)
     : market === 'hcap' && hside ? Object.keys((H[hside] || {}).by_league || {})
@@ -415,6 +418,33 @@ function renderProjections(){
 
 // the pick record at a glance, the same tiles and wording as the other model pages; on Projections they follow the chosen league
 // Home and Projections (user, 25 Nov 2026): every pick, then the three kinds of bet; the handicap-only leagues' record stays apart, as on Live test
+// women's and men's leagues apart (user, 4 Dec 2026: "counts Men and Women settled picks separately")
+const isWomen = k => { const L = PLG[k] || BLG[k] || PJLG[k] || LG[k]; return L ? !!L.women : /women/.test(k); };
+// the overs backtest at the closing line: league-seasons, the same leagues and seasons as the opening-line bets
+const oversClose = () => (DATA.backtest.close_seasons || []).filter(r => BLG[r.lg] && !r.tuned);
+// one table: a row per bet type, women's then men's columns; rows = [label, href, women {n,w,pl}, men {n,w,pl}, bold]
+function wmTable(title, note, rows, unit, groups = ['Women’s leagues', 'Men’s leagues']){
+  const c = r => r && r.n ? `<td class="n">${r.n.toLocaleString('en-US')}</td><td class="n">${r.w}–${r.n - r.w}</td><td class="n ${cls(r.pl)}">${sgn(r.pl, 1)}</td><td class="n ${cls(r.pl)}">${sgn(r.pl / r.n * 100, 1)}%</td>`
+                               : '<td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>';
+  return `<h2 id="bysex">${title}</h2><div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n" colspan="4" style="text-align:center">${groups[0]}</th><th class="n" colspan="4" style="text-align:center">${groups[1]}</th></tr>`
+    + `<tr><th>Bet type</th><th class="n">${unit}</th><th class="n">Won–lost</th><th class="n">Profit</th><th class="n">ROI</th><th class="n">${unit}</th><th class="n">Won–lost</th><th class="n">Profit</th><th class="n">ROI</th></tr></thead><tbody>`
+    + rows.map(([l, href, W, M, b]) => `<tr${b ? ' style="font-weight:600"' : ''}><td>${href ? `<a href="${href}">${l}</a>` : l}</td>${c(W)}${c(M)}</tr>`).join('')
+    + `</tbody></table></div><p class="note">${note}</p>`;
+}
+const sumRec = P => ({n: P.length, w: P.filter(p => p.won).length, pl: P.reduce((s, p) => s + p.profit, 0)});
+const addRec = (...rs) => rs.filter(Boolean).reduce((a, r) => ({n: a.n + (r.n || 0), w: a.w + (r.w || 0), pl: a.pl + (r.pl || 0)}), {n: 0, w: 0, pl: 0});
+// the live test's settled picks, women's and men's leagues apart: Overview and Live test
+function liveSexTable(){
+  const done = P => P.filter(p => 'won' in p);
+  const T = done(DATA.picks), Hc = done(((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])), ML = done(DATA.mlshadow || []), S1 = done(s1Of());
+  const by = P => [sumRec(P.filter(p => isWomen(p.lg))), sumRec(P.filter(p => !isWomen(p.lg)))];
+  const kinds = [['Over, low totals', '#view=picks&m=totals', T], ['Favourite', '#view=picks&m=hcap&s=fav', Hc.filter(p => p.line < 0)], ['Underdog', '#view=picks&m=hcap&s=dog', Hc.filter(p => p.line > 0)], ['Match winner', '#view=picks&m=ml', ML]];
+  const rows = kinds.map(([l, href, P]) => [l, href, ...by(P)]);
+  const all = by([...T, ...Hc, ...ML]);
+  rows.push(['All picks', '', all[0], all[1], true], ['First set (own record)', '#view=picks&m=s1', ...by(S1)]);
+  return wmTable('Women’s and men’s leagues', 'The settled picks of the Live test, women’s and men’s leagues counted apart, 1 unit a pick. All picks is the Live test record; the first-set bet keeps its own record.', rows, 'Picks');
+}
+
 function homeTiles(){
   // Home and Projections (user, 25 Nov 2026): all picks first, then one row per kind of bet - record, ROI, units and the
   // averages behind them (model, market, actual); the handicap-only leagues' record stays apart, as on Live test
@@ -496,7 +526,7 @@ function renderHome(){
   // model version and coverage (roadmap Batch 6, 29 Nov 2026)
   const nlg = DATA.leagues.length + ((DATA.test || {}).leagues || []).length + ((DATA.hcapx || {}).leagues || []).length, AC = DATA.accuracy;
   const ver = `<p class="note" style="margin-top:14px">Model ${AC ? AC.model_version.replace('volleyball-prod-', '') : ''} · ${nlg} leagues with projections${AC ? ` · checked on ${AC.historical.toLocaleString('en-US')} past matches: <a href="#view=accuracy">Model accuracy</a>` : ''}</p>`;
-  return '<nav class="an-project-actions" aria-label="Volleyball quick links"><a href="#view=projections">View upcoming matches</a><a href="#view=picks">See the live test</a></nav>' + homeTiles() + ver + `<div class="doc">
+  return homeTiles() + liveSexTable() + ver + `<div class="doc">
   <h2>How the rules did in past seasons</h2>
   <p>From ${B.first.slice(0, 4)}–${B.first.slice(7, 9) || (+B.first.slice(2, 4) + 1)} to 2025–26 the over on a low total returned ${r(A)}, handicap favourites ${r(fav)} and handicap underdogs ${r(dog)}. The rules were chosen using these same seasons, so these returns may overstate how they will do in new matches. The ${DATA.season.replace('-', '–')} live record above tracks picks logged before each match.</p>
   <details class="an-reading-guide"><summary>Pick rules and historical results</summary><h3>Four kinds of pick</h3>
@@ -724,7 +754,8 @@ function btSummary(){
   const row = (label, g) => { const n = g.length, w = g.filter(b => b.won).length, u = g.reduce((a, b) => a + b.ret, 0);
     return {label, n, w, u, roi: n ? u / n : 0, line: avgLine(g, 'line'), fair: avgLine(g, 'fair'), total: avgLine(g, 'total')}; };
   const A = row('All leagues', bets), W = row("Women's leagues", bets.filter(b => BLG[b.lg].women)), M = row("Men's leagues", bets.filter(b => !BLG[b.lg].women));
-  const tl = [['ROI', `<span class="${cls(A.roi)}">${sgn(A.roi * 100, 1)}%</span>`, units1(A.u)], ['Record', `${A.w}–${A.n - A.w}`, `${A.n ? pct(A.w / A.n) : '–'} won`], ['Bets', A.n, `${DATA.backtest.first.slice(0, 4)}–26, past seasons`],
+  const C = (() => { const R = oversClose(), n = R.reduce((a, r) => a + r.n, 0), pl = R.reduce((a, r) => a + r.pl, 0); return {n, pl}; })();
+  const tl = [['ROI, opening price', `<span class="${cls(A.roi)}">${sgn(A.roi * 100, 1)}%</span>`, units1(A.u)], ['ROI, closing price', C.n ? `<span class="${cls(C.pl)}">${sgn(C.pl / C.n * 100, 1)}%</span>` : '–', C.n ? `${C.n} bets · ${units1(C.pl)}` : 'no bets'], ['Record', `${A.w}–${A.n - A.w}`, `${A.n ? pct(A.w / A.n) : '–'} won`], ['Bets', A.n, `${DATA.backtest.first.slice(0, 4)}–26, past seasons`],
     ['Model line', A.fair, 'avg of the bets'], ['Market line', A.line, 'avg of the bets'], ['Actual total', A.total, 'avg of the bets']];   // as on Live test (user, 26 Nov 2026)
   return `<h2>Over, low totals: the backtest</h2><div class="metrics">${tl.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`
     + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th></th><th class="n">Bets</th><th class="n">Won–lost</th><th class="n">Hit</th><th class="n">Profit</th><th class="n">ROI</th><th class="n">Model line</th><th class="n">Market line</th><th class="n">Actual total</th></tr></thead><tbody>`
@@ -1271,7 +1302,8 @@ function renderRatings(base = 'leagues'){
         + '</tbody></table></div>'; };
     const grid = keys => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 32px;margin-top:14px">${keys.map(card).join('')}</div>`;
     // every league in one list: men, then women; tier 1 before tier 2 and 3, A-Z within each (user, 22 Nov 2026)
-    const all = [...DATA.leagues.map(l => l.key), ...Object.keys(TL), ...Object.keys(XL)];
+    const BT = new Set(btLeagues());
+    const all = [...DATA.leagues.map(l => l.key), ...Object.keys(TL), ...Object.keys(XL)].filter(k => base !== 'season' || BT.has(k));   // Team ratings: the Historical results leagues (user, 4 Dec 2026)
     const women = k => LG[k] ? !!LG[k].women : TL[k] ? true : !!XL[k].women;
     const az = keys => keys.sort((a, b) => tierOf(a) - tierOf(b) || meta(a).name.localeCompare(meta(b).name));   // tier 1 first, then A-Z
     return `<h2>Team ratings</h2>` + note + `<h2 style="margin-top:44px">Men</h2>` + grid(az(all.filter(k => !women(k))))
@@ -1632,7 +1664,7 @@ function allSettled(){
 }
 
 const _picks = RENDER.picks, _bt = RENDER.history;
-RENDER.picks = () => market === 'all' ? [homeTiles(), allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), '<div style="margin-top:40px"></div>' + set1Live(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog') + trialSection(['over', 'fav', 'dog']) + trialSection(['over', 'fav', 'dog'], true)].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
+RENDER.picks = () => market === 'all' ? [homeTiles(), liveSexTable(), allOpen(), allSettled(), '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks(), '<h2 style="margin-top:40px">Favourite and Underdog</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), '<div style="margin-top:40px"></div>' + set1Live(), SEC('shadows', 'Shadow tests') + shadowSection('over') + shadowSection('fav') + shadowSection('dog') + trialSection(['over', 'fav', 'dog']) + trialSection(['over', 'fav', 'dog'], true)].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
   : market === 'hcap' ? renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? mlShadow() + wtestML() : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
 const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
@@ -1645,10 +1677,11 @@ function allBacktest(){
   const tuned = new Set(DATA.backtest.seasons.filter(s => s.tuned).map(s => s.lg + '|' + s.season));
   const ob = DATA.backtest.bets.filter(b => BLG[b.lg] && !tuned.has(b.lg + '|' + b.season));
   const sumOf = g => ({n: g.length, w: g.filter(b => b.won).length, pl: g.reduce((a, b) => a + b.ret, 0)});
-  const types = [['Over, low totals', '#view=history&m=totals', {open: sumOf(ob), close: null}, null],
+  const oc = oversClose(), ocSum = R => R.reduce((a, r) => ({n: a.n + r.n, w: a.w + r.w, pl: a.pl + r.pl}), {n: 0, w: 0, pl: 0});
+  const types = [['Over, low totals', '#view=history&m=totals', {open: sumOf(ob), close: ocSum(oc)}, null],
     ['Favourite', '#view=history&m=hcap&s=fav', Hs.fav, 'all'], ['Underdog', '#view=history&m=hcap&s=dog', Hs.dog, 'all'],
     ['Match winner', '#view=history&m=ml', M, 'all'], ['First set', '#view=history&m=s1', S1, 'all']]
-    .map(([t, href, X, k]) => ({t, href, o: X && X.open ? (k ? X.open[k] : X.open) : null, c: X && X.close ? X.close[k] : null}));
+    .map(([t, href, X, k]) => ({t, href, o: X && X.open ? (k ? X.open[k] : X.open) : null, c: X && X.close ? (k ? X.close[k] : X.close) : null}));
   const add = (rs) => rs.filter(Boolean).reduce((a, r) => ({n: a.n + (r.n || 0), w: a.w + (r.w || 0), pl: a.pl + (r.pl || 0)}), {n: 0, w: 0, pl: 0});
   const O = add(types.map(x => x.o)), C = add(types.map(x => x.c));
   const roi = r => r && r.n ? r.pl / r.n : null;
@@ -1667,9 +1700,36 @@ function allBacktest(){
   const seas = {};
   const put = (label, side, r) => { if (!r || !r.n) return; const z = seas[label] = seas[label] || {o: {n: 0, w: 0, pl: 0}, c: {n: 0, w: 0, pl: 0}}; z[side].n += r.n; z[side].w += r.w; z[side].pl += r.pl; };
   for (const b of ob) put(lab(b.season), 'o', {n: 1, w: b.won ? 1 : 0, pl: b.ret});
+  for (const r of oc) put(lab(r.season), 'c', r);
   for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).seasons || []) put(r.label, side === 'open' ? 'o' : 'c', r);
   h += '<h2>By season</h2>' + head('Season') + Object.keys(seas).sort().map(k => `<tr><td>${k}</td>${cells(seas[k].o)}${cells(seas[k].c.n ? seas[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
-  return h + `<p class="note">Every bet the five rules would have made in past seasons, each bet type under its live rule, 1 unit a bet; click a bet type for its own tables. A first-set bet is placed on the same game as a Favourite bet and counts as a bet of its own. The overs backtest is settled at the opening line only, so the closing columns count the other four bet types.</p>`;
+  return h + `<p class="note">Every bet the five rules would have made in past seasons, each bet type under its live rule, 1 unit a bet; click a bet type for its own tables. A first-set bet is placed on the same game as a Favourite bet and counts as a bet of its own. </p>` + bySexBT(ob, oc, Hs, M, S1) + byVenueBT(Hs, M, S1);
+}
+// Historical results, All picks: the team bets by where the team backed played, home or away (user, 4 Dec 2026)
+function byVenueBT(Hs, M, S1){
+  const vn = (X, side, i) => { const r = ((((X || {})[side] || {}).venue) || [])[i]; return r && r.n ? r : null; };   // venue rows: home first, away second
+  let h = '';
+  for (const [side, word] of [['open', 'opening'], ['close', 'closing']]){
+    const kinds = [['Favourite', '#view=history&m=hcap&s=fav', Hs.fav], ['Underdog', '#view=history&m=hcap&s=dog', Hs.dog], ['Match winner', '#view=history&m=ml', M], ['First set', '#view=history&m=s1', S1]]
+      .map(([l, href, X]) => [l, href, vn(X, side, 0), vn(X, side, 1)]);
+    kinds.push(['All picks (no overs)', '', addRec(...kinds.map(k => k[2])), addRec(...kinds.map(k => k[3])), true]);
+    h += wmTable(`Home and away, ${word} price`, `The same backtest bets at the ${word} line and price, by where the team backed was playing, 1 unit a bet. The over backs the match total, not a team, so it is left out.`, kinds, 'Bets', ['Home team backed', 'Away team backed']).replace('<h2 id="bysex">', '<h2>');
+  }
+  return h;
+}
+// Historical results, All picks: the same bets with women's and men's leagues apart, at the opening and the closing price
+function bySexBT(ob, oc, Hs, M, S1){
+  const sx = (X, side, i) => { const r = ((((X || {})[side] || {}).sex) || [])[i]; return r && r.n ? r : null; };
+  const ov = (side, wom) => side === 'open' ? sumRec(ob.filter(b => isWomen(b.lg) === wom).map(b => ({won: b.won, profit: b.ret})))
+                                            : oc.filter(r => isWomen(r.lg) === wom).reduce((a, r) => ({n: a.n + r.n, w: a.w + r.w, pl: a.pl + r.pl}), {n: 0, w: 0, pl: 0});
+  let h = '';
+  for (const [side, word] of [['open', 'opening'], ['close', 'closing']]){
+    const kinds = [['Over, low totals', '#view=history&m=totals', ov(side, true), ov(side, false)], ['Favourite', '#view=history&m=hcap&s=fav', sx(Hs.fav, side, 1), sx(Hs.fav, side, 2)],
+      ['Underdog', '#view=history&m=hcap&s=dog', sx(Hs.dog, side, 1), sx(Hs.dog, side, 2)], ['Match winner', '#view=history&m=ml', sx(M, side, 1), sx(M, side, 2)], ['First set', '#view=history&m=s1', sx(S1, side, 1), sx(S1, side, 2)]];
+    kinds.push(['All picks', '', addRec(...kinds.map(k => k[2])), addRec(...kinds.map(k => k[3])), true]);
+    h += wmTable(`Women’s and men’s leagues, ${word} price`, `The same backtest bets at the ${word} line and price, women’s and men’s leagues counted apart, 1 unit a bet.`, kinds, 'Bets');
+  }
+  return h;
 }
 // the handicap backtest on its own: the two backtest pills, then the tables (leagues are compared in By league)
 const sideEdge = () => { const H = DATA.hcap || {}; return hside === 'dog' ? (H.dog_edge || H.edge) : H.edge; };   // underdogs 25% (user, 2 Dec 2026), favourites 20%
