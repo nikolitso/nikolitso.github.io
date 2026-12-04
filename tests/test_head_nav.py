@@ -45,6 +45,11 @@ class OutsidePages(unittest.TestCase):
         self.assertNotIn("/eurocup/", head_nav.menu(None))
         self.assertNotIn("/eurocup/", head_nav.menu("/volleyball/"))
 
+    def test_the_menu_lists_projects_only_not_pages_inside_one(self):
+        # Lisci vs Lucescu is a page of the PAOK Football Hub: it was in the menu for a day and taken out (4 Dec 2026)
+        self.assertNotIn("lisci", head_nav.menu(None).lower())
+        self.assertEqual(head_nav.menu(None).count("/paok-hub/"), 2)      # the row and the phone list
+
     def test_a_menu_marking_an_unknown_project_is_left_alone(self):
         page = PAGE.format(OTHER)
         self.assertEqual(head_nav.fix_menu(page), page)
