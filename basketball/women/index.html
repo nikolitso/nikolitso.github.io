@@ -677,7 +677,7 @@ function h1Proj(){
   const byDay = {};
   fx.forEach(g => (byDay[g.dt.slice(0, 10)] ||= []).push(g));
   const taken = Object.fromEntries(H.picks.map(b => [b.home + '|' + b.away, b]));
-  const head = `<thead><tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Model 1H</th><th class="n">1H line</th><th class="n">Over</th><th class="n">Under</th><th class="n">Over chance</th><th class="n">Gap</th></tr></thead>`;
+  const head = `<thead><tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Model 1H</th><th class="n">1H line</th><th class="n">Over</th><th class="n">Over chance</th><th class="n">Gap</th></tr></thead>`;
   for (const [d, gs] of Object.entries(byDay)){
     h += `<h2 class="day">${dayName(d)}</h2><div class="scroll"><table class="proj">${head}<tbody>`;
     for (const g of gs){
@@ -686,7 +686,7 @@ function h1Proj(){
       const ed = tk ? `<td class="n pos">${sgn(tk.m1 - tk.line, 1)}</td>` : !g.ok ? `<td class="n muted">${sgn(gv, 1)}</td>` : gapCell(gv, H.gap ?? 3);
       h += `<tr class="${g.pick ? 'pk' : ''}"><td>${g.dt.slice(11)}</td>${lg === 'all' ? `<td>${lgShort(g.lg)}</td>` : ''}
         <td class="wr">${g.slug ? `<a class="gm" href="games/${g.slug}/">${g.home} – ${g.away}</a>` : `${g.home} – ${g.away}`}${g.pick ? `<span class="badge">${g.pick}</span>` : ''}</td><td class="n"><b>${g.m1.toFixed(1)}</b></td>
-        ${g.line == null ? '<td class="n muted" colspan="5">no first-half line yet</td>' : `<td class="n">${g.line}${g.line_last ? ' <span class="muted">last seen</span>' : ''}</td><td class="n">${g.op.toFixed(2)}</td><td class="n">${g.up.toFixed(2)}</td><td class="n">${pct(g.p)}</td>${ed}`}</tr>`;
+        ${g.line == null ? '<td class="n muted" colspan="4">no first-half line yet</td>' : `<td class="n">${g.line}${g.line_last ? ' <span class="muted">last seen</span>' : ''}</td><td class="n">${g.op.toFixed(2)}</td><td class="n">${pct(g.p)}</td>${ed}`}</tr>`;
     }
     h += '</tbody></table></div>';
   }
