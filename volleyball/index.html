@@ -272,7 +272,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=e3f87d84"></script>
+<script src="data.js?v=229ec2ad"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1620,8 +1620,8 @@ function allOpenOf(wom){
     .concat(s1Of().filter(p => !('won' in p)).map(p => ({p, k: 'First set', pick: `${p.team} ${hc(p.line)} in set 1`, ch: null, e: null})))   // own record (2 Dec 2026)
     .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => a.p.dt.localeCompare(b.p.dt));
   if (!rows.length) return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm}</h2><p class="empty">No open picks right now. New ones appear once the market posts prices for a match that qualifies.</p>`;
-  return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm} <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Pick</th><th class="n">Price</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
-    + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td class="n">${p.px.toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
+  return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm} <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Pick</th><th>Home/away</th><th class="n">Price</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
+    + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td>${k === 'Over, low totals' ? '<span class="muted">Total</span>' : p.side === 'home' ? 'Home' : p.side === 'away' ? 'Away' : '–'}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
     + '</tbody></table></div>' + (rows.some(r => r.k === 'First set') ? '<p class="note">First set: the favourite of a Favourite pick on the first-set handicap, with its own record. The model does not price a single set, so it has no chance or edge of its own.</p>' : '');
 }
 
