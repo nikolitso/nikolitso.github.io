@@ -278,7 +278,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div class="lgs" id="sgLeagues"></div>
   <h3 id="ltNextH">Next matches</h3>
   <div class="tbl"><table id="sgNext"></table></div>
-  <p class="small muted">Next 5 days, once both teams have played 6 games. “Model total” is the model's projected goals for the match; a match is flagged when it is 2.2+ goals beyond the market's line (unders: 2.2 to 4.5 goals below) (below it for Under leagues, above it for Over leagues). Market line shows opening → current when it moved (green = towards the model).</p>
+  <p class="small muted">Next 5 days, once both teams have played 6 games. The small number after each team is its place in the league table now. “Model total” is the model's projected goals for the match; a match is flagged when it is 2.2+ goals beyond the market's line (unders: 2.2 to 4.5 goals below) (below it for Under leagues, above it for Over leagues). Market line shows opening → current when it moved (green = towards the model).</p>
   <h3>Model vs market</h3>
   <p class="small muted">Lines now: the next 5 days. Picks: settled picks, comparing the line when flagged with the closing line. The samples are small.</p>
   <div class="tbl"><table id="sgMkt"></table></div>
@@ -290,7 +290,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 
 <section id="games">
   <div><h2>Projections</h2></div>
-  <p class="muted">Every game the model has projected, main and testing leagues: the model's total goals against the market's line, and the result. Click a match for the workings behind its projection.</p>
+  <p class="muted">Every game the model has projected, main and testing leagues: the model's total goals against the market's line, and the result. Click a match for the workings behind its projection. In Coming up, the small number after each team is its place in the league table now.</p>
   <h3>Coming up</h3>
   <div class="tbl"><table id="gmNext"></table></div>
   <h3>Played</h3>
@@ -350,7 +350,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div class="tbl"><table id="tsDone"></table></div>
   <h3>Next matches</h3>
   <div class="tbl"><table id="tsNext"></table></div>
-  <p class="small muted">Next 5 days, once both teams have played 6 games. A match is flagged when the model total is 2.2+ goals beyond the line on that league's side (unders: 2.2 to 4.5 goals below).</p>
+  <p class="small muted">Next 5 days, once both teams have played 6 games. The small number after each team is its place in the league table now. A match is flagged when the model total is 2.2+ goals beyond the line on that league's side (unders: 2.2 to 4.5 goals below).</p>
   <h3>Line movement</h3>
   <div class="tbl"><table id="tsLM"></table></div>
 </section>
@@ -379,7 +379,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=54d160e7"></script>
+<script src="/handball/data.js?v=da7a7a05"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -397,7 +397,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   const side=s=>s==='over'?'Over':s==='under'?'Under':'Over or Under';
   const LSL={bl2:'2-bundesliga',il:'israel',w_pt:'portugal-women',t_de:'bundesliga',t_no:'norway',t_pt:'portugal',t_qa:'qatar',t_gr:'greece',w_d2:'2-bundesliga-women',w_pl2:'poland-women-i-liga',t_is:'iceland',m_si:'slovenia',m_dk:'denmark',m_se:'sweden',m_spain:'spain',m_france:'france',m_austria:'austria',m_romania:'romania'}, lgS=(k,t)=>LSL[k]?`<a class="gl" href="${document.querySelector('.wrap').dataset.base?'/handball/':'https://antonisnikolitsopoulos.com/handball/'}leagues/${LSL[k]}/" title="Standings and averages">${t}</a>`:t;
   // every match links to its page with the model's workings (/handball/games/<date>-<home>-<away>/, built by games.py)
-  const gs=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''), gUrl=x=>`${document.querySelector('.wrap').dataset.base?'/handball/':'https://antonisnikolitsopoulos.com/handball/'}games/${x.date}-${gs(x.home)}-${gs(x.away)}/`, ml=(x,plain)=>`<a class="gl" href="${gUrl(x)}" title="How the model got its total">${plain?x.home:'<b>'+x.home+'</b>'} – ${x.away}</a>`;
+  const gs=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''), gUrl=x=>`${document.querySelector('.wrap').dataset.base?'/handball/':'https://antonisnikolitsopoulos.com/handball/'}games/${x.date}-${gs(x.home)}-${gs(x.away)}/`, plc=n=>n?` <span class="muted small" title="Place in the league table">${n}${n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th'}</span>`:'', ml=(x,plain)=>`<a class="gl" href="${gUrl(x)}" title="How the model got its total">${plain?x.home:'<b>'+x.home+'</b>'}${plc(x.hp)} – ${x.away}${plc(x.ap)}</a>`;
   window.__gmH={ml,lgS};
   const sides=l=>l.side==='both'?['over','under']:[l.side];
   const onS=(s,sd)=>s===sd||s==='both';   // a both-sided league is on the overs and the unders tabs (2 Dec 2026)
@@ -637,7 +637,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     <h3>The workings, match by match</h3>
     <div class="tbl"><table>${P.length?`<thead><tr><th class="l">Match</th><th>Home goals expected<br><span class="muted">${f(H.muH,1)} × attack × defence</span></th><th>Away goals expected<br><span class="muted">${f(H.muA,1)} × attack × defence</span></th><th>Sum</th><th>Correction</th><th>Model total</th><th>Market line</th></tr></thead><tbody>${P.map(x=>`<tr class="${isOn(x,l.side==='both'?null:l.side)?'hot':''}"><td class="l m">${ml(x)}</td><td>${f(H.muH,1)} × ${f(x.ah,2)} × ${f(x.da,2)} = <b>${f(x.ph,1)}</b></td><td>${f(H.muA,1)} × ${f(x.aa,2)} × ${f(x.dh,2)} = <b>${f(x.pa,1)}</b></td><td>${f(x.ph+x.pa,1)}</td><td>${sg(H.shift,1)}</td><td><b>${f(x.ours,1)}</b></td><td>${x.line!=null?f(x.line,1):'–'}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">The workings appear here once matches qualify for a projection.</td></tr></tbody>'}</table></div>`:'';
     const tiles=[['Flagged now',mine.filter(x=>x.status==='open').length,'to play'],['2026-27 live test',`${w}–${lo}`,(w+lo?`${pct(pf/(w+lo)*100)} ROI`:'nothing settled yet')+(mine.length?' · see picks':''),mine.length?1:0],['Games played',l.gamesMin+'+',l.gamesMin>=l.start?'live':`starts after ${l.start}`]];
-    $('#league').innerHTML=`<p class="crumb"><a href="${BASE?BASE+'live-test/'+(l.side==='under'?'unders':'overs')+'/':'#lt-'+(l.side==='under'?'unders':'overs')}">← Live test ${l.side==='under'?'unders':'overs'}</a></p>${ltChips(l.side,key)}<div><div class="eyebrow">${side(l.side)}</div><h2>${nmL}</h2><p class="small">${lgS(l.key,'Standings, team averages and league average →')}</p><p class="muted">The model's projected total against the market's line. A match is flagged when its total is ${f(l.gap,1)}+ goals ${l.side==='over'?'above':l.side==='under'?'below':'above or below'} the line${l.side==='over'?'':' (unders no more than 4.5 below)'} and both teams have played ${l.start} games.</p></div>
+    $('#league').innerHTML=`<p class="crumb"><a href="${BASE?BASE+'live-test/'+(l.side==='under'?'unders':'overs')+'/':'#lt-'+(l.side==='under'?'unders':'overs')}">← Live test ${l.side==='under'?'unders':'overs'}</a></p>${ltChips(l.side,key)}<div><div class="eyebrow">${side(l.side)}</div><h2>${nmL}</h2><p class="small">${lgS(l.key,'Standings, team averages and league average →')}</p><p class="muted">The model's projected total against the market's line; the small number after each team is its place in the league table now. A match is flagged when its total is ${f(l.gap,1)}+ goals ${l.side==='over'?'above':l.side==='under'?'below':'above or below'} the line${l.side==='over'?'':' (unders no more than 4.5 below)'} and both teams have played ${l.start} games.</p></div>
     <div class="tiles">${tiles.map(([k,v,n,pk])=>`<div class="tile${pk?' pick':''}"${pk?' role="button" tabindex="0" style="cursor:pointer"':''}><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small muted">${n}</span></div>`).join('')}</div>
     <div id="lgPicks" hidden>${mine.length?`<p class="small muted">${window.__pkSum(mine)}</p>`:''}<div class="tbl"><table data-srt="1">${logT}</table></div></div>
     ${avgTiles}
