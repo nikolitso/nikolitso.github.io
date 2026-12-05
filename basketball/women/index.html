@@ -628,20 +628,6 @@ function h1Sure(L){
     + tile('Settled picks', `${n} (${w}–${l})`) + tile('Units', sgn(u, 2), cls(u)) + tile('ROI', roi(u / Math.max(1, dec)), cls(u))
     + tile('95% range for the ROI', `${roi(lo)} to ${roi(hi)}`) + tile('Worst drop from a high', `${sgn(dd, 2)} units`, cls(dd)) + tile('Longest losing run', `${worst} picks`)
     + tile('Progress to the review point', `${Math.min(n, H1_REVIEW)} of ${H1_REVIEW}`) + `</tbody></table></div>`;
-  if (L.some(b => 'cur' in b)) {   // current rule v legacy (1 Dec 2026, audit): every logged pick stays in the record; the picks that meet today's rule are also shown on their own
-    const r = (k, S) => { const us = S.reduce((a, b) => a + b.ret, 0), ds = S.filter(b => b.ret !== 0).length; return `<tr><td>${k}</td><td class="n">${S.length}</td><td class="n">${S.filter(b => b.ret > 0).length}–${S.filter(b => b.ret < 0).length}</td><td class="n ${S.length ? cls(us) : ''}">${S.length ? sgn(us, 2) : '–'}</td><td class="n ${S.length ? cls(us) : ''}">${ds ? roi(us / ds) : '–'}</td></tr>`; };
-    h += `<h2>Current rule and legacy picks</h2><p class="note">Every pick ever logged stays in the record. Some were logged under an earlier rule: another bar for the pick or a lower games minimum. <b>Current rule</b> counts only the picks that meet today's rule as they were logged: Model 1H ${LIVE.h1.gap ?? 3}+ points above a .5 line, both teams ${H1GP()[0]}+ games in.</p>`
-      + `<div class="scroll"><table style="max-width:760px"><thead><tr><th>Settled picks</th><th class="n">Picks</th><th class="n">W–L</th><th class="n">Units</th><th class="n">ROI</th></tr></thead><tbody>`
-      + r('Every logged pick (the record)', L) + r('<b>Current rule</b>', L.filter(b => b.cur)) + r('Legacy picks', L.filter(b => !b.cur)) + `</tbody></table></div>`;
-  }
-  const B = L.filter(b => 'bk' in b);   // logged with the single-book price
-  const Bx = B.filter(b => b.ret_bk != null), ub = Bx.reduce((a, b) => a + b.ret_bk, 0), ul = Bx.reduce((a, b) => a + b.ret, 0), db = Bx.filter(b => b.ret_bk !== 0).length;
-  h += `<h2>At one book's price</h2><p class="note">The record above is at the middle line of the books and their average price at it, which no single book may have offered. New picks are also settled at the best over price one of the books we can bet at offered at that same line in the same hourly check. A pick where none of them had that line counts as not available. Stake limits are not known.</p>`
-    + (B.length ? `<div class="scroll"><table style="max-width:760px"><thead><tr><th>Picks logged with one book's price</th><th class="n">Picks</th><th class="n">Units</th><th class="n">ROI</th></tr></thead><tbody>`
-      + `<tr><td>At the average price</td><td class="n">${Bx.length}</td><td class="n ${cls(ul)}">${sgn(ul, 2)}</td><td class="n ${cls(ul)}">${db ? roi(ul / db) : '–'}</td></tr>`
-      + `<tr><td><b>At the best single-book price</b></td><td class="n">${Bx.length}</td><td class="n ${cls(ub)}"><b>${sgn(ub, 2)}</b></td><td class="n ${cls(ub)}"><b>${db ? roi(ub / db) : '–'}</b></td></tr>`
-      + `<tr><td>No book we can bet at had the line</td><td class="n">${B.length - Bx.length}</td><td class="n muted">–</td><td class="n muted">–</td></tr></tbody></table></div>`
-      : '<p class="empty">No settled picks logged with a single-book price yet: it is recorded for new picks.</p>');
   const wk = d => { const t = new Date(d.slice(0, 10) + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
   const W = L.reduce((a, b) => { (a[wk(b.dt)] = a[wk(b.dt)] || []).push(b); return a; }, {});
   h += `<h2>By week</h2><p class="note">Weeks from Monday. A week of a dozen picks can swing several units either way by chance.</p><div class="scroll"><table style="max-width:760px"><thead><tr><th>Week of</th><th class="n">Picks</th><th class="n">W–L</th><th class="n">Units</th><th class="n">ROI</th></tr></thead><tbody>`
