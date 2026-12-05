@@ -634,8 +634,10 @@ function liveTables(L){
   h += T('By edge', "Model's edge", band(L, [[`${Math.round(LE() * 100)}% to 8%`, 0, 0.08], ['8% to 12%', 0.08, 0.12], ['12% to 16%', 0.12, 0.16], ['16% or more', 0.16, 99]], 'edge', 2), '', 2);
   h += T('By pace', 'Pace', band(L, [['Under +1', -99, 1], ['+1 to +2', 1, 2], ['+2 to +3', 2, 3], ['+3 or more', 3, 99]], 'pace', 2),
     'Pace when the pick was logged: possessions a game the two teams are expected to play above the league average.', 2);
-  const lgs = [...new Set(L.map(b => b.lg))].sort((a, b) => lgShort(a) < lgShort(b) ? -1 : 1);
-  h += T('By league', 'League', lgs.map(k => bandRow(lgShort(k), L.filter(b => b.lg === k), false, 2)).join(''), '', 2);
+  // By tier, each tier's leagues under it, most picks first, as on the Historical results tab (6 Dec 2026)
+  const tb = TIER_NAMES.map(t => { const g = L.filter(b => tierOf(b.lg) === t), lgs = [...new Set(g.map(b => b.lg))].sort((x, y) => g.filter(b => b.lg === y).length - g.filter(b => b.lg === x).length || (lgShort(x) < lgShort(y) ? -1 : 1));
+    return g.length ? bandRow(`<b>${t}</b>`, g, false, 2) + lgs.map(k => bandRow(`<span style="padding-left:18px">${lgShort(k)}</span>`, g.filter(b => b.lg === k), false, 2)).join('') : ''; }).join('');
+  h += T('By tier', 'Tier and league', tb, `Settled live picks in the same tiers as the Historical results tab, with each tier's leagues under it, most picks first.`, 2);
   // Picks against the blind over (21 Nov 2026, on request): backing the over in every game the rule could look at, by league
   const BL = LIVE.blind || [];
   if (BL.length) {
@@ -831,7 +833,7 @@ document.addEventListener('click', e => {
 function renderMethod(){
   const P = [
     ['Home', 'home', 'The answer in short: do the model’s overs make a profit? The backtest in a few numbers, then the main findings: every season, every league, out-of-sample weights, the line moving toward the picks, calibration and the worst run.'],
-    ['Live test', 'livetest', `The full-game picks logged live with the current model. The tiles give the record, ROI at the opening and closing line and how the line moved. <b>Open picks</b> are the games still to play, with the line, price and edge when logged and now (Line now, Price now, Edge now: the main odds source’s line and price, or the market’s middle line when it has none). Then the rule, every settled pick, and the record broken down by line, edge, pace, league and month, with the picks against the blind over (the over in every game) by league.`],
+    ['Live test', 'livetest', `The full-game picks logged live with the current model. The tiles give the record, ROI at the opening and closing line and how the line moved. <b>Open picks</b> are the games still to play, with the line, price and edge when logged and now (Line now, Price now, Edge now: the main odds source’s line and price, or the market’s middle line when it has none). Then the rule, every settled pick, and the record broken down by line, edge, pace, tier (with each league under it) and month, with the picks against the blind over (the over in every game) by league.`],
     ['Projections', 'projections', 'Every game in the next 7 days: the model total next to the line and price on offer, and the edge of the over. Highlighted games are picks. The league buttons filter the list; each game links to its own match page, which shows how its total is built.'],
     ['Historical results', 'backtest', 'The same rule on every game from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Tiles, then Calibration (chance given v how often the picks won), the units pick by pick, By edge, By line, By tier, Fast Moving Leagues, By stage, By season, By month, By day of the week, By games played, By pace, By 3-point luck and By rest days. Every figure is shown at the opening line, where picks are taken, and at the closing line. Click a league in By tier for its own page: <b>Picks</b> (the default) breaks its picks down like this tab, <b>All games</b> describes every game in it.'],
     ['How it works', 'how-it-works', 'This page: the pages, then how the model and the rules work.']];
