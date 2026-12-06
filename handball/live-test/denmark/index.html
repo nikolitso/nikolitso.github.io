@@ -309,7 +309,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <p class="small muted">The 15 League Data leagues on this side, under the same rule: the model 2.2+ goals past the line (unders up to 4.5 below it), both teams 6+ games, equal stakes. Graded twice, at the opening line and at the closing line, over the same four seasons, 2022–23 to 2025–26. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average goals past that line in the pick's direction. The model's settings were fitted on 2022–23 to 2024–25, so those seasons are not an independent test. The leagues followed on this side come first, marked "Followed". Click a column heading to sort.</p>
   <div class="tbl"><table id="btBoth"></table></div>
   <h3>Model vs market</h3>
-  <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. The picks are split into five bands with the same number of picks in each.</p>
+  <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. The picks are split into five bands: 2.2 to 2.5 goals, 2.5 to 3, 3 to 3.5, 3.5 to 4, and 4 or more.</p>
   <div class="tbl"><table id="btGap"></table></div>
   <h3>By games played</h3>
   <p class="small muted">How many games the team with fewer games had played this season before the match. Every season starts again from zero. A match can be picked once both teams have played 6 games. Each row holds every pick from that number of games on, so 10+ shows what the record would be if each season started at 10 games.</p>
@@ -381,7 +381,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=43b2ab8d"></script>
+<script src="/handball/data.js?v=17f81d0c"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -603,7 +603,9 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     // five bands with an equal number of picks each, edges from the picks shown (3 Dec 2026, on request)
     const q5=(R,val,lab)=>{const S=R.filter(a=>val(a)!=null).slice().sort((a,b)=>val(a)-val(b)),k=Math.min(5,S.length),out=[];for(let i=0;i<k;i++){const G=S.slice(Math.round(i*S.length/k),Math.round((i+1)*S.length/k));if(G.length)out.push([lab(val(G[0]),val(G[G.length-1])),G])}return out};
     const gLab=(a,b)=>`${f(a,1)} to ${f(b,1)} goals`, lLab=(a,b)=>`${f(a,1)} to ${f(b,1)}`, pLab=(a,b)=>`${(a*100).toFixed(2)}% to ${(b*100).toFixed(2)}%`;   // 2 decimals (3 Dec 2026, owner)
-    tbl('#btGap','Model vs market',q5(rows.filter(a=>gapOf(a)>=2.2-1e-9),gapOf,gLab));   // from 2.2 goals (3 Dec 2026, owner: "2.2 is the starting point")
+    // fixed goal bands (6 Dec 2026, owner): 2.2-2.5, 2.5-3, 3-3.5, 3.5-4, 4+
+    const GB=[2.2,2.5,3,3.5,4,Infinity], gBands=(R,val)=>GB.slice(0,-1).map((lo,i)=>[GB[i+1]===Infinity?`${f(lo,1)}+ goals`:`${f(lo,1)} to ${f(GB[i+1],1)} goals`,R.filter(a=>{const v=val(a);return v!=null&&v>=lo-1e-9&&v<GB[i+1]-1e-9})]).filter(([,G])=>G.length);
+    tbl('#btGap','Model vs market',gBands(rows,gapOf));   // from 2.2 goals (3 Dec 2026, owner: "2.2 is the starting point")
     tbl('#btGp','Games played',[6,7,8,10,12,15].map(g=>[`${g}+ games`,rows.filter(a=>a.gp!=null&&a.gp>=g)]));   // games played this season, from zero each season; each row = every pick from that game on (3 Dec 2026, on request)
     // a league that bets either way gets one row per side, both sides on both pages, so each side can be judged on its own (2 Dec 2026, on request)
     $('#btLg').innerHTML=HEAD('League')+`<tbody>${LS.map(l=>[l,sd,rows.filter(a=>a.league===l.key)]).filter(([,,R])=>R.length).map(([l,z,R])=>`<tr><td class="l"><a href="${arHref(l.key)}"><b>${l.name.split(' · ')[0]}</b></a> <span class="muted">${side(z)}</span></td>${cells(R)}</tr>`).join('')}</tbody>`;
@@ -611,9 +613,9 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     tbl('#btSs','Season',[...new Set(rows.map(ssn))].sort().map(z=>[z,rows.filter(a=>ssn(a)===z)]));
     tbl('#btMo','Month',MO.map(m=>[m,rows.filter(a=>moOf(a)===m)]));
     const calHead=lab=>`<thead><tr><th class="l">${lab}</th><th>Picks</th><th>Price implies</th><th>Model said</th><th>Actual</th><th>Actual − model</th><th>Market line</th><th>Model line</th><th>Actual total</th><th>ROI</th></tr></thead>`;
-    const cal=(id,lab,val,lb)=>{const P=rows.filter(a=>a.p!=null),G=q5(P,val,lb);
+    const cal=(id,lab,val,lb,grp)=>{const P=rows.filter(a=>a.p!=null),G=grp?grp(P,val):q5(P,val,lb);
       $(id).innerHTML=G.length?calHead(lab)+`<tbody>${G.map(([k,R])=>{const said=av(R,a=>a.p)*100,dec=R.filter(a=>a.status!=='push'),hit=dec.length?dec.filter(a=>a.status==='won').length/dec.length*100:null,t=stat(R);return `<tr><td class="l">${k}</td><td>${R.length}</td><td>${f(av(R,a=>100/a.odds),1)}%</td><td>${f(said,1)}%</td><td>${f(hit,1)}%</td><td class="${cls(hit-said)}">${sg(hit-said,1)}</td><td>${f(av(R,a=>a.line),1)}</td><td>${f(av(R,a=>a.ours),1)}</td><td>${f(av(R,a=>a.act),1)}</td><td class="${cls(t.roi)}">${t.roi==null?'–':sg(t.roi,1)+'%'}</td></tr>`}).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged.</td></tr></tbody>'};
-    cal('#btCalG','Model vs market',gapOf,gLab);
+    cal('#btCalG','Model vs market',gapOf,gLab,gBands);
     cal('#btCalP','Model chance',a=>a.p,pLab);
     $('#arN').textContent=`${rows.length} backtest picks.`;
     $('#sgBeatNote').innerHTML=`<table><thead><tr><th class="l">League</th><th>Backtest 2022-26: avg line</th><th>real avg</th><th>difference</th></tr></thead><tbody>${LS.map(l=>{const a=(SM[l.key]||{}).backtest||{};const d=(x,y)=>x==null?'–':`<span class="${cls(x-y)}"><b>${sg(x-y,1)}</b></span>`;return `<tr><td class="l"><b>${l.name.split(' · ')[0]}</b></td><td>${f(a.allLine,1)}</td><td>${f(a.allActual,1)}</td><td>${d(a.allLine,a.allActual)}</td></tr>`}).join('')}</tbody></table>`;
