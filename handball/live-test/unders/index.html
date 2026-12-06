@@ -382,7 +382,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=0a0c6eb6"></script>
+<script src="/handball/data.js?v=d31197ad"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -818,6 +818,11 @@ function daRender(){
       +tb('<th class="l">Line</th><th>Games</th><th>Went over the opening line</th><th>Went over the closing line</th>',
         `<tr><td class="l">Moved up</td><td>${n(Math.round(o.up*o.n))}</td><td>${pc(o.oup)}</td><td>${pc(o.cup)}</td></tr><tr><td class="l">Moved down</td><td>${n(Math.round(o.down*o.n))}</td><td>${pc(o.odn)}</td><td>${pc(o.cdn)}</td></tr>`,760);
   }
+  // league stability (6 Dec 2026, on request): the leagues the model covers, 2022-23 to 2025-26
+  const ST=D.stability;
+  if(ST&&ST.rows&&ST.rows.length){const SS=ST.seasons.map(ss), nm=r=>A.names[r.key]||r.name, R=ST.rows.slice().sort((a,b)=>a.noise-b.noise);
+    h+=`<h3>League stability</h3><p class="small muted">How steady each league is, for the ${R.length} leagues the model covers, ${SS[0]} to ${SS[SS.length-1]}, games with a closing line. <b>Noise</b>: how far the final totals land from the market's line (the standard deviation of goals − line); higher means the games are harder to call for anyone. <b>Month swing</b>: how much the average of goals − line moves from one month to the next (months with 8+ games); higher means longer runs of overs or unders. <b>Season drift</b>: how far the league's average total moves from one season to the next. <b>Model v line</b>: how much closer the model's total lands to the final score than the line does, in goals a game; below zero the line was closer. <b>Team scoring</b> and <b>Team conceding</b>: how well a team's goals in its odd-numbered games match its even-numbered games (a correlation, 1 = a fixed team trait). Lower noise, month swing and season drift mean a steadier league. Click a column heading to sort.</p>`
+      +`<div class="tbl"><table id="daStab" data-srt="1"><thead><tr><th class="l">League</th><th>Games</th><th>Noise</th><th>Month swing</th><th>Season drift</th><th class="l">Average total by season</th><th>Model v line</th><th>Team scoring</th><th>Team conceding</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l">${nm(r)}</td><td>${n(r.n)}</td><td><b>${f(r.noise,2)}</b></td><td>${f(r.msd,2)}</td><td>${f(r.drift,2)}</td><td class="l">${r.sav.map(v=>f(v,1)).join(' → ')}</td><td class="${cls(r.edge)}">${sg(r.edge,2)}</td><td>${f(r.rf,2)}</td><td>${f(r.ra,2)}</td></tr>`).join('')}</tbody></table></div>`;}
   el.innerHTML=h;
   {const sp=el.querySelector('#daPos');if(sp)sp.addEventListener('change',()=>{daPos=sp.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sg2=el.querySelector('#daGp');if(sg2)sg2.addEventListener('change',()=>{daGp=sg2.value;const y=scrollY;daRender();scrollTo(0,y)})}
