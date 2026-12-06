@@ -234,6 +234,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <p class="small muted" id="hcNote" hidden></p>
   <div class="tiles" id="hcTiles"></div>
   <h4 class="mkSub" id="hcNextHead" hidden>Next games</h4>
+  <p class="small muted" id="hcNextNote" hidden><b>Only picks are listed:</b> games where the model's side has a 70% or higher chance to cover at both the opening line and the current line (the same side at both). The current line becomes the closing line at tip-off, so a game can join or leave the list as the line moves.</p>
   <div class="tbl" id="hcNextBox" hidden><table id="lHcNext"></table></div>
   <h4 class="mkSub" id="hcPlHead" hidden>Played this season</h4>
   <p class="small muted" id="hcPlNote" hidden><b>Only picks are listed:</b> games where the model's side had a 70% or higher chance to cover at both the opening and the closing line (the same side at both). The tiles above count the same picks; the table just below shows every game by chance band. Each game's estimate from the games before that day, as it stood before tip-off, against the opening and closing handicap. Diff and Chance as in Next games, kept from before tip-off. Model's side: at the closing line (the opening side first when they differ); ✓ it covered, ✗ it did not.</p>
@@ -335,7 +336,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </main>
 
 <script>/* the handicap estimates refresh hourly: a new address every 10 minutes so browsers do not keep an old copy */document.write('<script src="/basketball/handicap/live.js?t='+Math.floor(Date.now()/6e5)+'"><\/script>')</script>
-<script src="/basketball/data.js?v=0f05e5eb"></script>
+<script src="/basketball/data.js?v=4d1e1c7a"></script>
 <script>
 const $=s=>document.querySelector(s);
 if(D.showProjections===false)document.body.classList.add('noproj');   /* projections hidden until the season is far enough in */
@@ -709,10 +710,13 @@ function handicapBlock(l){
   const Q=P.filter(isPick), wlc=k=>{const X=Q.map(g=>k==='o'?g.co:g.cc).filter(v=>v!=null);return [X.filter(v=>v).length,X.filter(v=>!v).length]};
   {const [ow,ol]=wlc('o'),[cw,cl]=wlc('c'),o=ow+ol,c=cw+cl;
     tiles($('#hcTiles'),[['Picks',Q.length,`70%+ at both lines · of ${P.length} games`],['Covered at opening',o?`${ow}–${ol}`:'–',o?f(100*ow/o,1)+'% of picks':'no picks yet'],['Covered at closing',c?`${cw}–${cl}`:'–',c?f(100*cw/c,1)+'% of picks':'no picks yet']]);}
-  if(F.length){['hcNextHead','hcNextBox'].forEach(i=>$('#'+i).hidden=false);
-    $('#lHcNext').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th>Line</th><th>Opening</th><th>Diff</th><th class="l">Model's side</th><th>Chance</th></tr></thead><tbody>${F.map(g=>{
-      const side=g.line!=null&&g.ok&&g.mu!==g.line?(g.mu>g.line?g.home:g.away):null, p=side?(g.mu>g.line?g.p:1-g.p):null;
-      return `<tr${g.ok?'':' class="muted"'}><td class="l">${(u=>when(u.slice(0,10),u.slice(11,16)))(g.ts?new Date(g.ts*1000).toISOString():g.when.replace(" ","T"))}</td><td class="l">${wl(g)}</td><td><b>${g.ok?hc(g.mu):'–'}</b></td><td>${hc(g.line)}</td><td>${hc(g.open)}</td><td>${side?f(Math.abs(g.mu-g.line),1):'–'}</td><td class="l">${side?esc(side):g.ok&&g.line==null?'no line yet':'–'}</td><td>${p!=null?f(100*p,0)+'%':'–'}</td></tr>`}).join('')}</tbody>`;}
+  /* 6 Dec 2026 (owner): Next games lists only picks: model's side 70%+ at the opening AND the current line, same side */
+  const nx=g=>{if(!g.ok||g.mu==null||g.line==null||g.open==null||g.p==null||g.po_==null||g.mu===g.line||g.mu===g.open)return null;
+    const sc=g.mu>g.line?'home':'away', so=g.mu>g.open?'home':'away';if(sc!==so)return null;
+    const pc=sc==='home'?g.p:1-g.p, po=so==='home'?g.po_:1-g.po_;return pc>=.7&&po>=.7?{side:g[sc],pc,po}:null};
+  const FN=F.map(g=>({g,x:nx(g)})).filter(r=>r.x);
+  if(F.length){['hcNextHead','hcNextNote','hcNextBox'].forEach(i=>$('#'+i).hidden=false);
+    $('#lHcNext').innerHTML=FN.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th>Opening</th><th>Diff</th><th>Chance</th><th>Line</th><th>Diff</th><th>Chance</th><th class="l">Model's side</th></tr></thead><tbody>${FN.map(({g,x})=>`<tr><td class="l">${(u=>when(u.slice(0,10),u.slice(11,16)))(g.ts?new Date(g.ts*1000).toISOString():g.when.replace(" ","T"))}</td><td class="l">${wl(g)}</td><td><b>${hc(g.mu)}</b></td><td>${hc(g.open)}</td><td>${f(Math.abs(g.mu-g.open),1)}</td><td>${f(100*x.po,0)}%</td><td>${hc(g.line)}</td><td>${f(Math.abs(g.mu-g.line),1)}</td><td>${f(100*x.pc,0)}%</td><td class="l"><b>${esc(x.side)}</b></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">No picks among the next ${F.length} games: none has the side of the model at 70%+ at both the opening and the current line.</td></tr></tbody>`;}
   ['hcPlHead','hcPlNote','hcPlBox'].forEach(i=>$('#'+i).hidden=false);
   const pc=(g,k)=>{const s=k==='o'?g.so:g.sc, q=k==='o'?g.po_:g.p, L=k==='o'?g.open:g.line;return s&&q!=null?{s,t:g[s],d:Math.abs(g.mu-L),p:s==='home'?q:1-q,c:k==='o'?g.co:g.cc}:null};
   const cell=x=>x?`<td>${f(x.d,1)}</td><td>${f(100*x.p,0)}%</td><td class="l">${x.c==null?'<span class="muted">push</span>':mk(x.c)}</td>`:'<td>–</td><td>–</td><td class="l">–</td>';
