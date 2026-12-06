@@ -306,7 +306,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div id="arSum"></div>
   <p class="small muted" id="arRule"></p>
   <h3 id="btBothH">Every league</h3>
-  <p class="small muted">The 15 League Data leagues on this side, under the same rule: the model 2.2+ goals past the line (unders up to 4.5 below it), both teams 6+ games, equal stakes. Graded twice, at the opening line and at the closing line, over the same four seasons, 2022–23 to 2025–26. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average goals past that line in the pick's direction. The model's settings were fitted on 2022–23 to 2024–25, so those seasons are not an independent test. The leagues followed on this side come first, marked "Followed".</p>
+  <p class="small muted">The 15 League Data leagues on this side, under the same rule: the model 2.2+ goals past the line (unders up to 4.5 below it), both teams 6+ games, equal stakes. Graded twice, at the opening line and at the closing line, over the same four seasons, 2022–23 to 2025–26. Seasons in profit = seasons with a profit / seasons with picks. Beat line by = the average goals past that line in the pick's direction. The model's settings were fitted on 2022–23 to 2024–25, so those seasons are not an independent test. The leagues followed on this side come first, marked "Followed". Click a column heading to sort.</p>
   <div class="tbl"><table id="btBoth"></table></div>
   <h3>Model vs market</h3>
   <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. The picks are split into five bands with the same number of picks in each.</p>
@@ -381,7 +381,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=3282bf82"></script>
+<script src="/handball/data.js?v=43b2ab8d"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -569,7 +569,12 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     const tbl=(id,lab,groups)=>{const G=groups.filter(([,R])=>R.length);$(id).innerHTML=G.length?HEAD(lab)+`<tbody>${G.map(([k,R])=>`<tr><td class="l">${k}</td>${cells(R)}</tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged.</td></tr></tbody>'};
     {const LB=((D.leagueSides||{}).rows||[]).filter(r=>r.side===sd), on=r=>[r.side,'both'].includes((window.__LGSIDE||{})[r.key]), c=o=>`<td>${o.n||'–'}</td><td class="${cls(o.roi)}"><b>${o.roi==null?'–':sg(o.roi,1)+'%'}</b></td><td>${o.ns?o.pos+'/'+o.ns:'–'}</td><td class="${cls(o.beat)}">${o.beat==null?'–':sg(o.beat,1)}</td>`;
      $('#btBoth').innerHTML=LB.length?`<thead><tr><th class="l">League</th><th>Opening: picks</th><th>ROI</th><th>Seasons in profit</th><th>Beat line by</th><th>Closing: picks</th><th>ROI</th><th>Seasons in profit</th><th>Beat line by</th></tr></thead><tbody>${[...LB.filter(on),...LB.filter(r=>!on(r))].map(r=>`<tr${on(r)?' class="fol"':''}><td class="l">${r.name}${on(r)?' <span class="folb">Followed</span>':''}</td>${c(r.open)}${c(r.close)}</tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Not built yet.</td></tr></tbody>';
-     $('#btBothH').textContent=`Every league, ${sd}s`;}
+     $('#btBothH').textContent=`Every league, ${sd}s`;
+     // sortable: click a heading (6 Dec 2026, on request); numbers sort high first, league names A-Z, a second click reverses
+     {const T=$('#btBoth'), v=td=>{const t=td.textContent.replace('Followed','').trim(); if(td.classList.contains('l')) return t.toLowerCase(); const m=t.match(/^(\d+)\/(\d+)$/); if(m) return +m[1]/+m[2]; const n=parseFloat(t.replace('−','-').replace('+','')); return isNaN(n)?-1e9:n};
+      let sk=null, dir=1; T.querySelectorAll('thead th').forEach((th,i)=>{th.style.cursor='pointer'; th.title='Sort'; th.onclick=()=>{dir=sk===i?-dir:(i?-1:1); sk=i; const tb=T.tBodies[0];
+        [...tb.rows].sort((x,y)=>{const a=v(x.cells[i]),b=v(y.cells[i]); return (a>b?1:a<b?-1:0)*dir}).forEach(r=>tb.appendChild(r));
+        T.querySelectorAll('thead th').forEach((h,j)=>h.textContent=h.textContent.replace(/ [▲▼]$/,'')+(j===i?(dir>0?' ▲':' ▼'):''))}})}}
     $('#arLeague').innerHTML=arLg.map(([v,t])=>`<a class="chip${arState.lg===v?' on':''}" href="${arHref(v)}">${t}</a>`).join('');
     const LS=L.filter(l=>onS(l.side,sd)&&AR.some(a=>a.league===l.key)&&(!one||l.key===arState.lg)), and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0], calls=['over','under'].map(sd=>[sd,LS.filter(l=>onS(l.side,sd)).map(l=>l.name.split(' · ')[0])]).filter(([,n])=>n.length).map(([sd,n])=>`the ${sd} in ${and(n)}`);
     $('#arRule').innerHTML=`The rule on every regular-season match in ${one?'this league':`these ${LS.length} leagues`} from 2022–23 to 2025–26, once both teams have played at least ${L[0].start} games: ${and(calls)}, when the model's total is ${L[0].gap}+ goals past the market's line (unders: up to 4.5 goals below it), at equal stakes. Each projection uses only games played earlier that season, and the model's settings (how far each rating is pulled to the average, the opponent adjustment) were fitted on 2022–23 to 2024–25 only; the league correction uses the same four seasons, 2022–23 to 2025–26, so it is fitted on the seasons it is tested on.${LS.some(l=>l.key==='t_de'||l.key==='bl2')?` In ${and(LS.filter(l=>l.key==='t_de'||l.key==='bl2').map(l=>l.name.split(' · ')[0]))} the total also carries the shooting and pace correction (from the league's box scores), with weights fitted on the seasons before each one.`:''} The leagues and the rule were chosen with these seasons known, which flatters the results; 2026–27 is the live test season (see Home). Lines and prices are the market's average closing line and price, and every pick is graded there; the opening line, read from the same odds feed as the live picks, is shown beside it for comparison (where a game has none, the closing line counts as the opening one). A total landing on the line is a push. ROI = profit ÷ total staked on won and lost picks. Click a column heading to sort.`;
