@@ -382,7 +382,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=9c5b35a8"></script>
+<script src="/handball/data.js?v=5c223573"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -727,7 +727,7 @@ window.__gm=()=>{if(window.__gmDone)return;window.__gmDone=1;
 
 /* ---------- Data Analysis page: the market's full-time lines against the goals, 38 leagues (3 Dec 2026, on request) ----------
    D.analysis comes from ../v2/data_analysis.py (stored raw files only, never edited by hand) */
-const daOpen=new Set(), daSort={k:'lg',dir:1}; let daStabV='past', daLine='t_de', daMon='t_de', daGp='t_de', daPos='t_de';
+const daOpen=new Set(), daSort={k:'lg',dir:1}; let daLine='t_de', daMon='t_de', daGp='t_de', daPos='t_de';
 function daRender(){
   const A=D.analysis, el=$('#daOut'); if(!el)return;
   if(!A){el.innerHTML='<p class="small muted">No league data yet.</p>';return}
@@ -818,15 +818,7 @@ function daRender(){
       +tb('<th class="l">Line</th><th>Games</th><th>Went over the opening line</th><th>Went over the closing line</th>',
         `<tr><td class="l">Moved up</td><td>${n(Math.round(o.up*o.n))}</td><td>${pc(o.oup)}</td><td>${pc(o.cup)}</td></tr><tr><td class="l">Moved down</td><td>${n(Math.round(o.down*o.n))}</td><td>${pc(o.odn)}</td><td>${pc(o.cdn)}</td></tr>`,760);
   }
-  // league stability (6 Dec 2026, on request): the leagues the model covers, 2022-23 to 2025-26, and this season so far (build.stability_now)
-  const ST=D.stability;
-  if(ST&&ST.rows&&ST.rows.length){const SS=ST.seasons.map(ss), nm=r=>A.names[r.key]||r.name, NOW=daStabV==='now', CUR='2026-27';
-    const RR=ST.rows.map(r=>NOW?(r.now?{...r,...r.now,sav:r.sav.concat([r.now.avg])}:{...r,n:null,noise:null,msd:null,drift:null,edge:null,rf:null,ra:null,sav:r.sav}):r).slice().sort((a,b)=>(a.noise??99)-(b.noise??99));
-    const v2=(x,cl)=>x==null?'<td class="muted">–</td>':`<td${cl?` class="${cls(x)}"`:''}>${cl?sg(x,2):f(x,2)}</td>`;
-    h+=`<h3>League stability</h3><p class="small muted">How steady each league is, for the ${RR.length} leagues the model covers, games with a closing line. <label>Seasons <select id="daStabSel"><option value="past"${NOW?'':' selected'}>${SS[0]} to ${SS[SS.length-1]}</option><option value="now"${NOW?' selected':''}>${CUR} so far</option></select></label> <b>Noise</b>: how far the final totals land from the market's line (the standard deviation of goals − line); higher means the games are harder to call for anyone. <b>Month swing</b>: how much the average of goals − line moves from one month to the next (months with 8+ games); higher means longer runs of overs or unders. <b>Season drift</b>: how far the league's average total moves from one season to the next${NOW?` (here: this season so far against ${SS[SS.length-1]})`:''}. <b>Model v line</b>: how much closer the model's total lands to the final score than the line does, in goals a game; below zero the line was closer${NOW?' (this season: the games the model logged before throw-off, 20 or more)':''}. <b>Team scoring</b> and <b>Team conceding</b>: how well a team's goals in its odd-numbered games match its even-numbered games (a correlation, 1 = a fixed team trait)${NOW?'; this season it rests on few games a team and moves more':''}. Lower noise, month swing and season drift mean a steadier league.${NOW?' This season is short, so its figures move more by chance than the four-season ones.':''} Click a column heading to sort.</p>`
-      +`<div class="tbl"><table id="daStab" data-srt="1"><thead><tr><th class="l">League</th><th>Games</th><th>Noise</th><th>Month swing</th><th>Season drift</th><th class="l">Average total by season</th><th>Model v line</th><th>Team scoring</th><th>Team conceding</th></tr></thead><tbody>${RR.map(r=>`<tr><td class="l">${nm(r)}</td><td>${r.n==null?'–':n(r.n)}</td>${r.noise==null?'<td class="muted">–</td>':`<td><b>${f(r.noise,2)}</b></td>`}${v2(r.msd)}${v2(r.drift)}<td class="l">${r.sav.map(v=>f(v,1)).join(' → ')}</td>${v2(r.edge,1)}${v2(r.rf)}${v2(r.ra)}</tr>`).join('')}</tbody></table></div>`;}
   el.innerHTML=h;
-  {const sp=el.querySelector('#daStabSel');if(sp)sp.addEventListener('change',()=>{daStabV=sp.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sp=el.querySelector('#daPos');if(sp)sp.addEventListener('change',()=>{daPos=sp.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sg2=el.querySelector('#daGp');if(sg2)sg2.addEventListener('change',()=>{daGp=sg2.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sm=el.querySelector('#daMon');if(sm)sm.addEventListener('change',()=>{daMon=sm.value;const y=scrollY;daRender();scrollTo(0,y)})}
