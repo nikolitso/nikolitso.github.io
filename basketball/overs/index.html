@@ -715,7 +715,7 @@ function bets(){
 }
 
 function renderProjections(){
-  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, pace ${PCm()} or more, 3-point luck ${LKr()}${LIVE.min_p ? `, the model's chance ${Math.round(LIVE.min_p * 100)}% or more` : ''}) get an edge here; highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for those picks: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it has fallen to the bar or below, red when it is gone. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
+  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Every game with a line shows the over's edge, but only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, pace ${PCm()} or more, 3-point luck ${LKr()}${LIVE.min_p ? `, the model's chance ${Math.round(LIVE.min_p * 100)}% or more` : ''}) can be picks (the others are greyed out); highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for those picks: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it has fallen to the bar or below, red when it is gone. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
   h += '<p class="games-link"><a href="/basketball/overs/games/">Game by game: the projection, the line and the result →</a></p>';
   const fx = LIVE.fixtures.filter(inLg);
   if (!fx.length) return h + '<p class="empty">No games in the next 7 days.</p>';
@@ -726,10 +726,10 @@ function renderProjections(){
   for (const [d, gs] of Object.entries(byDay)){
     h += `<h2 class="day">${dayName(d)}</h2><div class="scroll"><table class="proj">${head}<tbody>`;
     for (const g of gs){
-      const t = g.pick && taken[g.home + '|' + g.away], e = t ? t.edge : g.line == null || !(g.ok ?? RL(g.lg)) ? null : g.eo, pc = t ? t.pace : g.pace;
+      const t = g.pick && taken[g.home + '|' + g.away], e = t ? t.edge : g.line == null ? null : g.eo, ok = g.ok ?? RL(g.lg), pc = t ? t.pace : g.pace;
       h += `<tr${g.pick ? ' class="pk"' : ''}><td>${g.dt.slice(11)}</td>${lg === 'all' ? `<td>${lgShort(g.lg)}</td>` : ''}
         <td class="wr">${g.slug ? `<a class="gm" href="games/${g.slug}/">${g.home} – ${g.away}</a>` : `${g.home} – ${g.away}`}${g.pick ? `<span class="badge">${g.pick}</span>` : ''}</td><td class="n"><b>${(g.ma ?? g.mu).toFixed(1)}</b></td>
-        ${g.line == null ? '<td class="n muted" colspan="4">no line yet</td>' : `<td class="n">${g.line}</td><td class="n">${g.op.toFixed(2)}</td><td class="n">${pct(g.p)}</td><td class="n ${t || e > LE() ? 'pos' : 'muted'}">${e == null ? '–' : sgn(e*100, 0) + '%'}</td>`}${edgeNow(t && g.line != null ? (g.neo ?? g.eo) : null)}</tr>`;
+        ${g.line == null ? '<td class="n muted" colspan="4">no line yet</td>' : `<td class="n">${g.line}</td><td class="n">${g.op.toFixed(2)}</td><td class="n">${pct(g.p)}</td><td class="n ${t || (ok && e > LE()) ? 'pos' : 'muted'}"${!t && !ok && e != null ? ' title="Outside the rule: cannot be a pick"' : ''}>${e == null ? '–' : sgn(e*100, 0) + '%'}</td>`}${edgeNow(t && g.line != null ? (g.neo ?? g.eo) : null)}</tr>`;
     }
     h += '</tbody></table></div>';
   }
