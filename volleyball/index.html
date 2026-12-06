@@ -1228,7 +1228,9 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
     if (B.open.venue) h += T('Home or away', 'The team backed, playing at home or away.', pair('venue'), 'Team backed');   // user, 2 Dec 2026
     // only the side whose pill is on (user, 26 Nov 2026); each band says where the rule skips it
     const sz = B.open.size.flatMap(c => [['dog', 'underdog'], ['fav', 'favourite']].filter(([k]) => !hside || hside === k).map(([k, w]) => [Object.assign({}, c[k], {label: `${c.label} pts${hside ? '' : ' · ' + w}`, side: k, lo: parseFloat(c.label)}), null]));
-    if (hside && B.open.size_grp)                 // each size split by league group (user, 26 Nov 2026)
+    if (hside === 'dog')   // underdogs: one row per size, every women's league together (user, 6 Dec 2026: no band twice); the groups are in By league competitiveness
+      sz.splice(0, sz.length, ...B.open.size.filter(c => c.dog && c.dog.n).map(c => [Object.assign({}, c.dog, {label: `${c.label} pts`, side: 'dog', lo: parseFloat(c.label), grp: 'all'}), null]));
+    else if (hside && B.open.size_grp)                 // each size split by league group (user, 26 Nov 2026)
       sz.splice(0, sz.length, ...[['comp', 'competitive'], ['nc', 'not competitive']].filter(([g]) => !(hside === 'fav' && g === 'comp')).flatMap(   // favourites: not competitive only (user, 26 Nov 2026)
         ([g, w]) => B.open.size_grp.map(c =>   // competitive first, then not competitive (user)
         [Object.assign({}, c[g][hside], {label: `${c.label} pts`, side: hside, lo: parseFloat(c.label), grp: g}), null])));   // underdogs: one group, no prefix (user, 26 Nov 2026)
