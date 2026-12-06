@@ -24,19 +24,12 @@ const result = (g) => (g.us > g.them ? 'W' : 'L');
 const where = (g) => (g.neutral ? 'Neutral' : g.home ? 'Home' : 'Away');
 const vsAt = (g) => (g.neutral ? 'vs' : g.home ? 'vs' : '@');
 
-// market totals for upcoming games; the page works without them
-const getLines = () => fetch(`../basketball/overs/live.js?v=${Date.now()}`).then((r) => r.text())
-  .then((t) => JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).fixtures.filter((g) => g.home === 'PAOK' || g.away === 'PAOK')).catch(() => []);
-const lineRow = (g) => { const d = toDate(g.date).getTime(); return (state.lines || []).find((l) => Math.abs(new Date(l.dt.replace(' ', 'T') + 'Z').getTime() - d) < 864e5); };
-const lineFor = (g) => lineRow(g)?.line ?? null;
-const hcpFor = (g) => { const m = lineRow(g); return m?.hcp == null ? null : (m.home === 'PAOK' ? m.hcp : -m.hcp); }; // PAOK's expected margin
-
 async function load() {
   const get = (f) => fetch(`data/${f}?v=${Date.now()}`).then((r) => r.json());
   let hidden;
   let additions;
-  [state.ec, state.gbl, state.scout, hidden, state.club, state.clubStaff, state.info, additions, state.league, state.power, state.highlights, state.projLog, state.oppSources, state.coach, state.ratings, state.lines] = await Promise.all([get('eurocup.json'), get('gbl.json'),
-    get('scout.json').catch(() => ({ reports: [] })), get('excluded_players.json').catch(() => ({})), get('paokbc.json').catch(() => ({})), get('paokbc_staff.json').catch(() => []), get('player_info.json').catch(() => ({})), get('roster_additions.json').catch(() => ({})), get('league.json').catch(() => ({ comps: {} })), get('power.json').catch(() => ({ comps: {} })), get('highlights.json').catch(() => ({})), get('projection_log.json').catch(() => ({})), get('opponent_sources.json').catch(() => ({})), get('trinchieri.json').catch(() => ({ games: [] })), get('ratings.json').catch(() => ({ comps: {} })), getLines()]);
+  [state.ec, state.gbl, state.scout, hidden, state.club, state.clubStaff, state.info, additions, state.league, state.power, state.highlights, state.oppSources, state.coach, state.ratings] = await Promise.all([get('eurocup.json'), get('gbl.json'),
+    get('scout.json').catch(() => ({ reports: [] })), get('excluded_players.json').catch(() => ({})), get('paokbc.json').catch(() => ({})), get('paokbc_staff.json').catch(() => []), get('player_info.json').catch(() => ({})), get('roster_additions.json').catch(() => ({})), get('league.json').catch(() => ({ comps: {} })), get('power.json').catch(() => ({ comps: {} })), get('highlights.json').catch(() => ({})), get('opponent_sources.json').catch(() => ({})), get('trinchieri.json').catch(() => ({ games: [] })), get('ratings.json').catch(() => ({ comps: {} }))]);
   // players hidden until their first game (e.g. youth players registered for depth)
   const surnameOf = (n) => n.toLowerCase().replace(/-/g, ' ').split(' ').pop();
   const played = new Set([...state.ec.games, ...state.gbl.games].flatMap((g) => (g.box ? g.box.players.filter((p) => p.sec > 0).map((p) => surnameOf(p.name)) : [])));
@@ -129,7 +122,7 @@ const VIEWS = {
           <div class="big vs">PAOK ${vsAt(next)} ${esc(next.opp)}</div>
           <div class="muted">${fmtDate(next.date, { weekday: 'long', year: 'numeric' })} · ${fmtTime(next.date)} · ${esc(next.venue)}${next.tv ? ' · TV: ' + esc(next.tv) : ''}</div>
           ${oppContext(next)}
-          ${state.scout.reports.some((r) => String(r.code) === String(next.code)) ? `<a class="report" style="color:inherit" href="#scout" onclick="state.filters.scout='${next.comp}'">Scouting report & projections →</a>` : ''}
+          ${state.scout.reports.some((r) => String(r.code) === String(next.code)) ? `<a class="report" style="color:inherit" href="#scout" onclick="state.filters.scout='${next.comp}'">Scouting report →</a>` : ''}
         </div>
         ${hasTime(next.date) ? `<div class="countdown" id="countdown" data-t="${next.date}"></div>` : ''}
       </section>` : '';
@@ -394,7 +387,7 @@ const VIEWS = {
   },
 };
 
-/* ---------- standings that matter: power ratings + projections ---------- */
+/* ---------- standings that matter: power ratings ---------- */
 // simulated chances: never show a flat 100% / 0% unless it really never/always happened
 const pctLabel = (v) => (v >= 100 ? '100' : v >= 99.5 ? '>99' : v <= 0 ? '0' : v < 0.5 ? '<1' : String(Math.round(v)));
 VIEWS.standings = function standings() {
@@ -417,7 +410,6 @@ VIEWS.standings = function standings() {
   const tempo = (v) => (v === null || v === undefined ? '–' : `${f1(v)}${lgPoss ? ` <span class="rk muted">${v >= lgPoss + 2 ? 'fast' : v <= lgPoss - 2 ? 'slow' : 'avg'}</span>` : ''}`);
   const teams = [...pw.teams].sort((a, b) => (b[sortKey] ?? -1e9) - (a[sortKey] ?? -1e9));
   const th = (k, l, title) => `<th class="sortable ${sortKey === k ? 'sorted' : ''}" title="${title}" onclick="state.filters.powerSort='${k}';rerender()">${l}</th>`;
-  // season projections (pw.teams[].projW, pPlayoffs, ...) are computed but not shown for now
   return `<h2>Standings that matter</h2>
     ${seg('standings', comps.map((c) => [c, c === 'EuroCup' ? `EuroCup · ${pw.group || state.ec.group}` : 'Greek League']))}
     <h3 style="margin-top:22px">Power ranking</h3>
@@ -458,7 +450,7 @@ VIEWS.standings = function standings() {
     ${comp === 'GBL' ? VIEWS.standingsOfficial().split('<h3 class="official-h">EuroCup')[0] : '<h3 class="official-h">EuroCup' + VIEWS.standingsOfficial().split('<h3 class="official-h">EuroCup')[1]}`;
 };
 
-/* ---------- next game: scouting + projections ---------- */
+/* ---------- next game: scouting ---------- */
 const athensDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: hasTime(d) ? TZ : 'UTC' }).format(toDate(d));
 VIEWS.scout = function scout() {
   const reports = [...state.scout.reports].sort((a, b) => toDate(a.date) - toDate(b.date));
@@ -488,47 +480,11 @@ VIEWS.scout = function scout() {
       ${pl.tags.length ? `<div class="tags">${pl.tags.map((t) => `<span class="pill">${esc(t)}</span>`).join(' ')}</div>` : ''}
     </div>`;
 
-  // projections are shown as soon as they exist; the lineup line says whether team news is in yet
-  let proj;
-  if (!pick.projection) proj = '<p class="empty">Not enough data for projections yet.</p>';
-  else {
-    const pr = pick.projection, us = pr.paok, them = pr.opp;
-    const src = { manual: 'Lineups: latest team news', official: 'Lineups: official game roster', assumed: 'Lineups not confirmed yet: full squads assumed' }[pr.lineupSource];
-    const ptable = (side, name) => `<div><h3>${esc(name)} <span class="muted" style="font:500 13px Inter">${side.missing.length ? 'Out: ' + side.missing.map(esc).join(', ') : 'No absences'}</span></h3>
-      <div class="table-wrap"><table><thead><tr><th class="l">#</th><th class="l">Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PIR</th></tr></thead>
-      <tbody>${side.players.map((r) => `<tr><td class="l">${esc(r.no)}</td><td class="l"><b>${esc(r.name)}</b></td><td>${r.min}</td><td><b>${f1(r.pts)}</b></td><td>${f1(r.reb)}</td><td>${f1(r.ast)}</td><td>${f1(r.pir)}</td></tr>`).join('')}</tbody></table></div></div>`;
-    // player lines are computed but hidden until there's more data; just list who's out
-    const absent = (side, name) => side.missing.length ? `<p class="muted" style="margin:8px 0 0"><b>${esc(name)} out:</b> ${side.missing.map(esc).join(', ')}</p>` : '';
-    const ts = pr.teamStats;
-    const tsRows = [['pts', 'Points'], ['reb', 'Rebounds'], ['dreb', 'Defensive rebounds'], ['oreb', 'Offensive rebounds'],
-      ['ast', 'Assists'], ['tov', 'Turnovers'], ['fg3m', 'Three-pointers made'], ['ftm', 'Free throws made']];
-    const sides = pick.home ? [['paok', 'PAOK'], ['opp', pick.opp]] : [['opp', pick.opp], ['paok', 'PAOK']]; // home team first
-    const tstats = ts ? `<h3 style="margin-top:20px">Projected team stats</h3>
-      <div class="table-wrap"><table><thead><tr><th class="l">Stat</th>${sides.map(([, n]) => `<th>${esc(n)}</th>`).join('')}<th>Total</th></tr></thead>
-      <tbody>${tsRows.filter(([k]) => ts[k]).map(([k, label]) => `<tr><td class="l">${label}</td>${sides.map(([s]) => `<td><b>${f1(ts[k][s])}</b></td>`).join('')}<td>${f1(ts[k].total)}</td></tr>`).join('')}</tbody></table></div>` : '';
-    const line = lineFor(pick) ?? pr.line ?? null;
-    const hcp = hcpFor(pick) ?? pr.hcp ?? null;
-    const byWhom = (m) => (Math.abs(m) < 0.05 ? 'level' : `${esc(m > 0 ? 'PAOK' : pick.opp)} by ${f1(Math.abs(m))}`);
-    const fit = pr.learned || {};
-    const [hn, hs, an, as] = pick.home ? ['PAOK', us.score, pick.opp, them.score] : [pick.opp, them.score, 'PAOK', us.score];
-    proj = `<div class="card dark proj">
-        <div class="label">Projected score</div>
-        <div class="big">${esc(hn)} ${Math.round(hs)} – ${Math.round(as)} ${esc(an)}</div>
-        <div class="winbar"><div style="width:${pr.winProb}%"></div></div>
-        <div class="muted">PAOK win chance: <b style="color:inherit">${pr.winProb}%</b> · expected ${pr.pace ? f1(pr.pace) : '–'} possessions · ${esc(src)}${pr.note ? ' · ' + esc(pr.note) : ''}</div>
-        <div class="muted">Projected total: <b style="color:inherit">${f1(us.score + them.score)}</b> · Market total: <b style="color:inherit">${line != null ? line : 'not out yet'}</b></div>
-        <div class="muted">Projected margin: <b style="color:inherit">${byWhom(us.score - them.score)}</b> · Market handicap: <b style="color:inherit">${hcp != null ? byWhom(hcp) : 'not out yet'}</b></div>
-      </div>
-      ${tstats}
-      ${absent(us, 'PAOK')}${absent(them, pick.opp)}
-      <p class="note">How it works: expected possessions = both teams' possessions per game relative to the league average. Points per 100 possessions = a team's schedule-adjusted offensive rating × the opponent's schedule-adjusted defensive rating ÷ the league average (adjusted = corrected for the strength of the opponents faced so far),
-        reduced if key scorers are missing. Early-season numbers are pulled toward each team's pre-season expectation, plus a home-court edge of ${fit.homeEdge ?? 2} points each way.
-        Team stats: each team's rate per 100 possessions × what the opponent allows ÷ the league average, over the expected possessions (pulled harder toward the league average than scoring, since these rates settle more slowly); made shots are scaled to add up to the projected score,
-        and rebounds come from the expected misses and both teams' offensive and defensive rebounding rates.
-        PAOK's numbers come from games in this competition only (the rosters differ between the Greek League and the EuroCup).
-        ${fit.games ? `Totals get a correction of +${fit.totalBias} points and, once a market total is out, move ${Math.round(fit.lineWeight * 100)}% of the way to it.${fit.marginWeight != null ? ` Once a market handicap is out, the margin moves ${Math.round(fit.marginWeight * 100)}% of the way to it.` : ''} The home edge, these two blends and the win chance are re-fitted after every game on ${fit.games.toLocaleString('en-GB')} past games.` : ''}
-</p>`;
-  }
+  // team news: who is out on each side (from the latest reports or the official game roster)
+  const pr = pick.projection;
+  const outLine = (side, name) => (side && side.missing && side.missing.length ? `<li><span>${esc(name)}</span><b>${side.missing.map(esc).join(', ')}</b></li>` : '');
+  const outs = pr ? outLine(pr.paok, 'PAOK') + outLine(pr.opp, pick.opp) : '';
+  const news = outs ? `<h2>Team news</h2><div class="card" style="max-width:640px"><div class="label">Out</div><ul class="leaders">${outs}</ul></div>` : '';
   const gf = (state.gameFiles || {})[`${pick.comp}-${pick.code}`];
   return `<h2>Next Game</h2>${tabs}
     <div class="card dark" style="margin-bottom:8px">
@@ -537,9 +493,8 @@ VIEWS.scout = function scout() {
       <div class="muted">${fmtDate(pick.date, { weekday: 'long', year: 'numeric' })} · ${fmtTime(pick.date)} · ${esc(pick.venue)}${pick.url ? ` · <a class="report" style="color:inherit" href="${esc(pick.url)}" target="_blank" rel="noopener">Game page ↗</a>` : ''}</div>
       ${clubLinks(pick.opp) ? `<div class="muted" style="margin-top:4px">${esc(pick.opp)}: ${clubLinksHtml(pick.opp, 'report club-link')}</div>` : ''}
     </div>
-    <h2>Match-day projections</h2>${proj}
+    ${news}
     ${gf ? `<h2>${esc(pick.home ? `PAOK – ${pick.opp}` : `${pick.opp} – PAOK`)}: the game file</h2><div class="gamefile">${gf}</div>` : ''}
-    ${projVsResults()}
     <h2>${esc(pick.opp)}: impact players</h2>
     ${pick.impact.length ? `<div class="grid three">${pick.impact.map(card).join('')}</div>` : '<p class="empty">They haven\'t played yet this season.</p>'}
     ${sample}
@@ -564,54 +519,6 @@ function clubLinksHtml(name, cls = '') {
   if (!c) return '';
   const a = (u, l) => (u ? `<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener">${l}</a>` : '');
   return [a(c.site, 'Official site ↗'), a(c.instagram, 'Instagram ↗')].filter(Boolean).join(' · ');
-}
-
-/* ---------- projections vs results: each game's last pre-game projection against what happened ---------- */
-const PVR_STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['dreb', 'Defensive rebounds'], ['oreb', 'Offensive rebounds'],
-  ['ast', 'Assists'], ['tov', 'Turnovers'], ['fg3m', 'Three-pointers made'], ['ftm', 'Free throws made']];
-const PVR_START = '2026-12-01'; // projections are tracked against results from December on (earlier ones stay in the log)
-function projVsResults() {
-  const done = Object.values(state.projLog || {}).filter((p) => (p.date || '') >= PVR_START).map((p) => {
-    const g = state.games.find((x) => x.comp === p.comp && String(x.code) === String(p.code) && x.played && x.box);
-    return g ? { p, g } : null;
-  }).filter(Boolean).sort((a, b) => toDate(b.g.date) - toDate(a.g.date));
-  if (!done.length) return '';
-  const sign = (x) => (x > 0 ? '+' : '') + f1(x);
-  const pickOk = ({ p, g }) => (p.winProb >= 50) === (g.us > g.them);
-  const right = done.filter(pickOk).length;
-  const avg = (f) => done.reduce((a, d) => a + f(d), 0) / done.length;
-  const marginErr = avg(({ p, g }) => Math.abs((g.us - g.them) - (p.paok - p.oppScore)));
-  const totalErr = avg(({ p, g }) => Math.abs((g.us + g.them) - (p.paok + p.oppScore)));
-  // latest game in detail
-  const { p, g } = done[0];
-  const ts = p.teamStats || {};
-  const act = (side, k) => (g.box[side] || {})[k];
-  const cell = (proj, actual) => `<td>${proj == null ? '–' : f1(proj)}</td><td><b>${actual == null ? '–' : actual}</b></td>`;
-  const order = g.home ? [['paok', 'team', 'PAOK'], ['opp', 'opp', g.opp]] : [['opp', 'opp', g.opp], ['paok', 'team', 'PAOK']]; // home team first
-  const detail = PVR_STATS.filter(([k]) => ts[k] || k === 'pts').map(([k, l]) => {
-    const pr = k === 'pts' ? { paok: p.paok, opp: p.oppScore, total: p.paok + p.oppScore } : ts[k];
-    const a = act('team', k), b = act('opp', k);
-    return `<tr><td class="l">${l}</td>${order.map(([s, side]) => cell(pr[s], act(side, k))).join('')}${cell(pr.total, a != null && b != null ? a + b : null)}</tr>`;
-  }).join('');
-  const src = { manual: 'latest team news', official: 'official game roster', assumed: 'full squads assumed' }[p.lineupSource] || '';
-  // home team first, like every score on the site
-  const hf = (g, us, them) => (g.home ? `${us}–${them}` : `${them}–${us}`);
-  const matchup = (g) => (g.home ? `PAOK – ${esc(g.opp)}` : `${esc(g.opp)} – PAOK`);
-  const hist = done.map(({ p, g }) => `<tr><td class="l">${fmtDate(g.date)}</td><td class="l">${esc(compName(g.comp))} · ${matchup(g)}</td>
-    <td>${hf(g, Math.round(p.paok), Math.round(p.oppScore))}</td><td><b>${hf(g, g.us, g.them)}</b></td><td>${p.winProb}%</td>
-    <td>${pickOk({ p, g }) ? '<span class="pos-text">✓</span>' : '<span class="neg-text">✗</span>'}</td>
-    <td>${sign((g.us - g.them) - (p.paok - p.oppScore))}</td><td>${sign((g.us + g.them) - (p.paok + p.oppScore))}</td></tr>`).join('');
-  return `<h2>Projections vs results</h2>
-    <h3>Last game: ${g.home ? `PAOK ${g.us}–${g.them} ${esc(g.opp)}` : `${esc(g.opp)} ${g.them}–${g.us} PAOK`} <span class="muted" style="font:500 13px Inter">${esc(compName(g.comp))} · ${fmtDate(g.date)} · projected ${hf(g, Math.round(p.paok), Math.round(p.oppScore))}, PAOK win chance ${p.winProb}%${src ? ' · ' + src : ''}</span></h3>
-    <div class="table-wrap" style="max-width:860px"><table>
-      <thead><tr><th class="l">Stat</th>${order.map(([, , n]) => `<th>${esc(n)} proj.</th><th>${esc(n)}</th>`).join('')}<th>Total proj.</th><th>Total</th></tr></thead>
-      <tbody>${detail}</tbody></table></div>
-    <h3 style="margin-top:20px">Every game so far</h3>
-    <p class="muted" style="margin:0 0 8px">Winner picked right in <b>${right} of ${done.length}</b> · average miss: margin ${f1(marginErr)} pts, total points ${f1(totalErr)} pts</p>
-    <div class="table-wrap" style="max-width:860px"><table>
-      <thead><tr><th class="l">Date</th><th class="l">Game</th><th>Projected</th><th>Result</th><th>PAOK win %</th><th>Winner</th><th>Margin vs proj.</th><th>Total vs proj.</th></tr></thead>
-      <tbody>${hist}</tbody></table></div>
-    <p class="note">The projection as it stood just before tip-off, against the final box score (overtime included). Margin / total vs proj. = how many points PAOK's margin and the combined score came in above (+) or below (−) the projection.</p>`;
 }
 
 /* ---------- the coach: Andrea Trinchieri in his own words, before and after every game ---------- */
