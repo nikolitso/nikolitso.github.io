@@ -236,7 +236,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h4 class="mkSub" id="hcNextHead" hidden>Next games</h4>
   <div class="tbl" id="hcNextBox" hidden><table id="lHcNext"></table></div>
   <h4 class="mkSub" id="hcPlHead" hidden>Played this season</h4>
-  <p class="small muted" id="hcPlNote" hidden>Each game's estimate from the games before that day, as it stood before tip-off, against the opening and closing handicap. Diff and Chance as in Next games, kept from before tip-off. Model's side: at the closing line (the opening side first when they differ); ✓ it covered, ✗ it did not.</p>
+  <p class="small muted" id="hcPlNote" hidden><b>Only picks are listed:</b> games where the model's side had a 70% or higher chance to cover at both the opening and the closing line (the same side at both). The tiles above count the same picks; the table just below shows every game by chance band. Each game's estimate from the games before that day, as it stood before tip-off, against the opening and closing handicap. Diff and Chance as in Next games, kept from before tip-off. Model's side: at the closing line (the opening side first when they differ); ✓ it covered, ✗ it did not.</p>
   <div class="tbl" id="hcRecBox" style="margin-bottom:12px" hidden><table id="lHcRec"></table></div>
   <div class="tbl" id="hcPlBox" hidden><table id="lHcPlayed"></table></div>
   </div>
@@ -335,7 +335,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </main>
 
 <script>/* the handicap estimates refresh hourly: a new address every 10 minutes so browsers do not keep an old copy */document.write('<script src="/basketball/handicap/live.js?t='+Math.floor(Date.now()/6e5)+'"><\/script>')</script>
-<script src="/basketball/data.js?v=ab2c5d42"></script>
+<script src="/basketball/data.js?v=382894bf"></script>
 <script>
 const $=s=>document.querySelector(s);
 if(D.showProjections===false)document.body.classList.add('noproj');   /* projections hidden until the season is far enough in */
@@ -703,8 +703,12 @@ function handicapBlock(l){
   const wl=g=>`<a href="/basketball/handicap/#view=game&id=${encodeURIComponent(g.id)}">${esc(g.home)} – ${esc(g.away)}</a>`, hc=x=>x==null?'–':x===0?'0':sg(x), mk=v=>v==null?'–':v?'<b class="pos">✓</b>':'<b class="neg">✗</b>';
   ['hcHead','hcNote'].forEach(i=>$('#'+i).hidden=false);
   $('#hcNote').innerHTML=`Updated ${esc(H.updated)} · <a href="/basketball/handicap/#view=matches&lg=${key}">Handicap page</a> · <a href="/basketball/handicap/#view=method">How it works</a>`;
-  if(T){const o=T.ow+T.ol,c=T.cw+T.cl;
-    tiles($('#hcTiles'),[['Played',T.n,'estimated this season'],['Covered at opening',o?`${T.ow}–${T.ol}`:'–',o?f(100*T.ow/o,1)+'% of games':'no games yet'],['Covered at closing',c?`${T.cw}–${T.cl}`:'–',c?f(100*T.cw/c,1)+'% of games':'no games yet']]);}
+  /* 6 Dec 2026 (owner): tiles and Played this season list only picks: the model's side 70%+ to cover at BOTH the opening and the closing line, same side */
+  const pk0=(g,k)=>{const s=k==='o'?g.so:g.sc, q=k==='o'?g.po_:g.p;return s&&q!=null?{s,p:s==='home'?q:1-q}:null};
+  const isPick=g=>{const o=pk0(g,'o'),c=pk0(g,'c');return !!(o&&c&&o.s===c.s&&o.p>=.7&&c.p>=.7)};
+  const Q=P.filter(isPick), wlc=k=>{const X=Q.map(g=>k==='o'?g.co:g.cc).filter(v=>v!=null);return [X.filter(v=>v).length,X.filter(v=>!v).length]};
+  {const [ow,ol]=wlc('o'),[cw,cl]=wlc('c'),o=ow+ol,c=cw+cl;
+    tiles($('#hcTiles'),[['Picks',Q.length,`70%+ at both lines · of ${P.length} games`],['Covered at opening',o?`${ow}–${ol}`:'–',o?f(100*ow/o,1)+'% of picks':'no picks yet'],['Covered at closing',c?`${cw}–${cl}`:'–',c?f(100*cw/c,1)+'% of picks':'no picks yet']]);}
   if(F.length){['hcNextHead','hcNextBox'].forEach(i=>$('#'+i).hidden=false);
     $('#lHcNext').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th>Line</th><th>Opening</th><th>Diff</th><th class="l">Model's side</th><th>Chance</th></tr></thead><tbody>${F.map(g=>{
       const side=g.line!=null&&g.ok&&g.mu!==g.line?(g.mu>g.line?g.home:g.away):null, p=side?(g.mu>g.line?g.p:1-g.p):null;
@@ -717,7 +721,7 @@ function handicapBlock(l){
   const B=[[0,.6,'Under 60%'],[.6,.7,'60–70%'],[.7,2,'70%+']];
   $('#hcRecBox').hidden=!P.length;
   $('#lHcRec').innerHTML=`<thead><tr><th class="l">Model's side v</th><th>All games</th>${B.map(b=>`<th>Chance ${b[2]}</th>`).join('')}</tr></thead><tbody>${[['o','Opening line'],['c','Closing line']].map(([k,n])=>`<tr><td class="l">${n}</td><td><b>${rec(k,0,2)}</b></td>${B.map(b=>`<td>${rec(k,b[0],b[1])}</td>`).join('')}</tr>`).join('')}</tbody>`;
-  $('#lHcPlayed').innerHTML=P.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Score</th><th>Model</th><th class="l">Model's side</th><th>Open</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th><th>Close</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th></tr></thead><tbody>${P.map(g=>`<tr><td class="l">${day(g.date).replace(/\/\d\d$/,"")}</td><td class="l">${wl(g)}</td><td class="nw">${g.hp}–${g.ap}</td><td><b>${hc(g.mu)}</b></td><td class="l">${sideOf(g)}</td><td>${hc(g.open)}</td>${cell(pc(g,'o'))}<td>${hc(g.line)}</td>${cell(pc(g,'c'))}</tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">No games yet with both teams past ${gp} games.</td></tr></tbody>`;
+  $('#lHcPlayed').innerHTML=Q.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Score</th><th>Model</th><th class="l">Model's side</th><th>Open</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th><th>Close</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th></tr></thead><tbody>${Q.map(g=>`<tr><td class="l">${day(g.date).replace(/\/\d\d$/,"")}</td><td class="l">${wl(g)}</td><td class="nw">${g.hp}–${g.ap}</td><td><b>${hc(g.mu)}</b></td><td class="l">${sideOf(g)}</td><td>${hc(g.open)}</td>${cell(pc(g,'o'))}<td>${hc(g.line)}</td>${cell(pc(g,'c'))}</tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">${P.length?'No picks yet: no game has had the model's side at 70%+ at both the opening and the closing line.':`No games yet with both teams past ${gp} games.`}</td></tr></tbody>`;
 }
 function leaguePage(l){
   document.title=l.title||l.name+' · Basketball';
