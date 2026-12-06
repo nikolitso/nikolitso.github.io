@@ -382,7 +382,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=5c223573"></script>
+<script src="/handball/data.js?v=1cc6348b"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -818,6 +818,18 @@ function daRender(){
       +tb('<th class="l">Line</th><th>Games</th><th>Went over the opening line</th><th>Went over the closing line</th>',
         `<tr><td class="l">Moved up</td><td>${n(Math.round(o.up*o.n))}</td><td>${pc(o.oup)}</td><td>${pc(o.cup)}</td></tr><tr><td class="l">Moved down</td><td>${n(Math.round(o.down*o.n))}</td><td>${pc(o.odn)}</td><td>${pc(o.cdn)}</td></tr>`,760);
   }
+  // pricing (6 Dec 2026, on request): which leagues are softer priced, ../v2/pricing.py
+  const PR=D.pricing;
+  if(PR&&PR.rows&&PR.rows.length){const RR=PR.rows.slice().sort((a,b)=>(b.r??-9)-(a.r??-9)), PS=ss(PR.seasons[0])+' to '+ss(PR.seasons[PR.seasons.length-1]);
+    const pv=(x,d,s)=>x==null?'<td class="muted">–</td>':`<td${s?` class="${cls(x)}"`:''}>${s?sg(x,d):f(x,d)}</td>`;
+    h+=`<h3>Pricing</h3><p class="small muted">Which leagues are softer priced: where a model beats the line most. ${RR.length} men's leagues with 150 or more lined games, ${PS}, sorted from softest to sharpest. `
+      +`<b>Lined</b>: games with a closing over/under line. <b>Books</b>: books pricing the opening line, on average. <b>Margin</b>: the books' cut on the over/under prices. <b>Line moved</b>: games whose line changed between opening and closing. `
+      +`<b>Lean v line</b>: goals minus the closing line, on average (+ = games went over the line), and its <b>t</b>: 2 or more is unlikely to be chance. `
+      +`<b>Model r</b>: how closely a model's gap to the opening line goes with the result's gap to it; the higher, the softer the pricing. The model is a separate test model built only from earlier seasons (2023-24 on), so no game it rates was used to build it; <b>t</b> is the same link counted with the games, 2 or more being real signal. `
+      +`<b>2.2+ picks</b> and <b>ROI</b>: every game where that model was 2.2 goals or more from the opening line, either side, at the opening price, flat stakes; not the site's pick rule. Leagues with few lined games carry more chance. Click a column heading to sort.</p>`
+      +`<div class="tbl"><table id="daPrice"><thead><tr><th class="l">League</th><th>Games</th><th>Lined</th><th>Books</th><th>Margin</th><th>Line moved</th><th>Lean v line</th><th>t</th><th>Model r</th><th>t</th><th>2.2+ picks</th><th>ROI</th></tr></thead><tbody>`
+      +RR.map(r=>`<tr><td class="l">${r.name}</td><td>${n(r.n)}</td><td>${f(r.cov,0)}%</td>${pv(r.books,1)}<td>${f(r.marg,1)}%</td><td>${f(r.moved,0)}%</td>${pv(r.bias,2,1)}${pv(r.bt,1,1)}<td><b>${f(r.r,2)}</b></td>${pv(r.t,1)}<td>${n(r.nb)}</td>${r.roi==null?'<td class="muted">–</td>':`<td class="${cls(r.roi)}">${sg(r.roi,1)}%</td>`}</tr>`).join('')
+      +`</tbody></table></div>`;}
   el.innerHTML=h;
   {const sp=el.querySelector('#daPos');if(sp)sp.addEventListener('change',()=>{daPos=sp.value;const y=scrollY;daRender();scrollTo(0,y)})}
   {const sg2=el.querySelector('#daGp');if(sg2)sg2.addEventListener('change',()=>{daGp=sg2.value;const y=scrollY;daRender();scrollTo(0,y)})}
