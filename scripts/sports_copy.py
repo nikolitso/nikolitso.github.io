@@ -30,7 +30,7 @@ INTRO = {
 COPY = {
     "/": (
         ("Women's and men's leagues worldwide, each betting only the types that made a profit in its backtest: low-line overs, points handicap and match winner. The chance of 3, 4 or 5 sets, total points and the live record.",
-         "See the chance of a match lasting 3, 4 or 5 sets and the projected total points. Follow picks logged before matches and see how the rules did in past seasons."),
+         "See the model's points handicap and match winner odds against the market in one-sided women's and men's leagues. Follow picks logged before matches and see how the rules did in past seasons."),
         ("Goal projections for eight leagues, tested game by game, plus Magdeburg's first-half pattern as a heavy home favourite.",
          "Projected goals for men's handball matches, a live record of picks and a look at how Magdeburg start games as strong home favourites."),
     ),
