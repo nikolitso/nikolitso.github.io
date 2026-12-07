@@ -272,7 +272,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=c6b01c8b"></script>
+<script src="data.js?v=4695385a"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -391,7 +391,7 @@ setSub();
 
 function renderProjections(){
   // columns (user, 29 Nov 2026): total then handicap, each as model, market, edge; the set chances left out
-  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it${DG_ON ? '' : ', shown only when that side is the favourite'}. <b>Match winner</b>, on the home side: the <b>model</b>'s chance that the home team wins, the <b>market</b>'s with the margin taken out, and the <b>edge</b> on the market favourite, named under it. Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. Set chances and total points are on every game's own page.</p>`;   // total points off the table (user, 7 Dec 2026: "just handicap and match winner")
+  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it${DG_ON ? '' : ', shown only when that side is the favourite'}. <b>Match winner</b>, for the favourite (the market's, or the model's when there is no price yet), named under the model odds, in odds: the <b>model</b>'s fair odds (1 ÷ its win chance), the <b>market</b>'s average price, and the <b>edge</b> on that favourite, shown whatever its size (0% when model and market agree). Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. Set chances and total points are on every game's own page.</p>`;   // total points off the table (user, 7 Dec 2026: "just handicap and match winner")
   const foot = note + '<p class="note"><a href="/volleyball/games/">Every game, one page each →</a></p>';   // below the matches (user, 14 Nov 2026)
   let h = '';   // the record tiles moved to Live test (user, 29 Nov 2026)
   const fx = DATA.fixtures.filter(inLg);
@@ -412,7 +412,11 @@ function renderProjections(){
   // the match winner on the market favourite: model chance x price - 1 (user, 7 Dec 2026)
   const mEdge = g => { const m = g.ml; if (!m || !m.home || !m.away || g.ph == null) return null;
     const side = m.home <= m.away ? 'home' : 'away', p = side === 'home' ? g.ph : 1 - g.ph; return {e: p * m[side] - 1, team: g[side]}; };
-  const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="3">Handicap (home side)</th><th class="grp" colspan="3">Match winner (home side)</th></tr>`
+  // the favourite: the market's when priced, else the model's (user, 7 Dec 2026: "the odds of the favourite, not the home side")
+  const mFav = g => { if (g.ph == null) return null; const m = g.ml && g.ml.home && g.ml.away ? g.ml : null;
+    const side = m ? (m.home <= m.away ? 'home' : 'away') : (g.ph >= 0.5 ? 'home' : 'away'), p = side === 'home' ? g.ph : 1 - g.ph;
+    return {model: 1 / p, market: m ? m[side] : null, team: g[side]}; };
+  const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="3">Handicap (home side)</th><th class="grp" colspan="3">Match winner (favourite)</th></tr>`
     + `<tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th></tr></thead>`;
   for (const [d, gs] of Object.entries(byDay)){
     h += `<h2 class="day">${dayName(d)}</h2><div class="scroll"><table class="proj">${head}<tbody>`;
@@ -422,8 +426,8 @@ function renderProjections(){
       <td class="wr">${gameLink(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${waitB(g)}${g.note ? `<div class="flag">${g.note}</div>` : ''}</td>
       <td class="n"><b>${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</b></td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
       ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${he.team}</div></td>` : '<td class="n muted">–</td>'}
-      <td class="n">${g.ph != null ? pct(g.ph) : '<span class="muted">–</span>'}</td><td class="n">${g.ml && g.ml.p_mkt != null ? pct(g.ml.p_mkt) : '<span class="muted">–</span>'}</td>
-      ${(me => me && me.e > 0 ? `<td class="n"><span class="${cls(me.e)}">${sgn(me.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${me.team}</div></td>` : '<td class="n muted">–</td>')(mEdge(g))}</tr>`;
+      ${(f => f ? `<td class="n">${f.model.toFixed(2)}<div class="muted" style="font-size:13px">${f.team}</div></td><td class="n">${f.market ? f.market.toFixed(2) : '<span class="muted">–</span>'}</td>` : '<td class="n muted">–</td><td class="n muted">–</td>')(mFav(g))}
+      ${(me => me ? `<td class="n"><span class="${Math.round(me.e * 100) > 0 ? cls(me.e) : 'muted'}">${Math.round(me.e * 100) > 0 ? '+' : ''}${Math.round(me.e * 100) === 0 ? 0 : Math.round(me.e * 100)}%</span></td>` : '<td class="n muted">–</td>')(mEdge(g))}</tr>`;   // odds, not percentages; every edge shown, 0 as 0 (user, 7 Dec 2026)
     }
     h += '</tbody></table></div>';
   }
@@ -1359,10 +1363,12 @@ function renderRatings(base = 'leagues'){
   const bar = x => `<span style="display:inline-block;width:70px;height:7px;border-radius:4px;background:var(--line);vertical-align:1px;margin-left:8px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0, Math.min(100, (x - 0.35) / 0.3 * 100))}%;background:var(--gold)"></i></span>`;
   const note = `<p class="note">Each team's share of rallies it would win against an <b>average team of its own league</b>, from this season's matches only, adjusted for the opponents it has played (a 3-0 over a strong side counts for more). 50% is the league average; the table ranks the teams on it.</p><p class="note"><b>How to read it.</b> A team at 53% would win about 53 of every 100 rallies against an average side of its league. That looks close to 50%, but small edges add up: a set needs 25 points, so a team that wins a few more rallies than it loses wins most of its sets, and most of its matches. <b>Points won</b> is the share of rallies the team has actually won so far, before the adjustment: a team that has played the strongest sides can have fewer points won but a higher rating. The model uses the rating, so this is the number behind every projection.</p><p class="note"><b>Not competitive leagues only.</b> Every league here is one-sided: in its earlier seasons the favourite's win chance has averaged ${(50 + (DATA.even_cut || 0.2531) * 100).toFixed(0)}% or more, so many games are mismatches. That is where the favourites are backed, on the points handicap and the match winner. Leagues whose games are close are off the site. Every league's score: <a href="#view=method">How it works</a>.</p>`;   // reworded (user, 25 Nov 2026)
   if (lg === 'all' || (!LG[lg] && !TL[lg] && !XL[lg])){
+    // a league played in groups: one card per group, side by side (user, 7 Dec 2026)
     const card = k => { const r = rows(k), M = meta(k); if (!r.length) return '';
-      return `<div><h3 style="margin:0 0 6px"><a class="gm" href="#view=${base}&lg=${k}">${M.name}</a>${tierOf(k) > 1 ? ` <span class="muted" style="font-size:14px;font-weight:400">tier ${tierOf(k)}</span>` : ''}${compBadge(k)}</h3><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rally %</th><th class="n">W–L</th></tr></thead><tbody>`
-        + groupsOf(k, r).map((gr, gi, GS) => (GS.length > 1 ? `<tr><td colspan="4" style="font-weight:600;padding-top:${gi ? 16 : 6}px">Group ${'ABCDEFGH'[gi]}</td></tr>` : '') + gr.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}${t.new ? ' <span class="muted">(new)</span>' : ''}</td><td class="n">${(t.rally * 100).toFixed(1)}%</td><td class="n">${t.w}–${t.l}</td></tr>`).join('')).join('')
-        + '</tbody></table></div>'; };
+      const GS = groupsOf(k, r);
+      return GS.map((gr, gi) => `<div><h3 style="margin:0 0 6px"><a class="gm" href="#view=${base}&lg=${k}">${M.name}</a>${GS.length > 1 ? ` <span style="font-weight:400">· Group ${'ABCDEFGH'[gi]}</span>` : ''}${tierOf(k) > 1 ? ` <span class="muted" style="font-size:14px;font-weight:400">tier ${tierOf(k)}</span>` : ''}${compBadge(k)}</h3><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rally %</th><th class="n">W–L</th></tr></thead><tbody>`
+        + gr.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}${t.new ? ' <span class="muted">(new)</span>' : ''}</td><td class="n">${(t.rally * 100).toFixed(1)}%</td><td class="n">${t.w}–${t.l}</td></tr>`).join('')
+        + '</tbody></table></div>').join(''); };
     const grid = keys => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 32px;margin-top:14px">${keys.map(card).join('')}</div>`;
     // every league in one list: men, then women; tier 1 before tier 2 and 3, A-Z within each (user, 22 Nov 2026)
     const BT = new Set(btLeagues());
