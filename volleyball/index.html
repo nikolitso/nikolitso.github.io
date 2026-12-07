@@ -254,9 +254,8 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
     <a href="#view=method" data-view="method">How it works</a>
   </nav>
 </div></header>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://antonisnikolitsopoulos.com/volleyball/#webpage","url":"https://antonisnikolitsopoulos.com/volleyball/","name":"Volleyball projections: sets and total points","inLanguage":"en","isPartOf":{"@id":"https://antonisnikolitsopoulos.com/#website"},"author":{"@id":"https://antonisnikolitsopoulos.com/#person"}},{"@type":"Person","@id":"https://antonisnikolitsopoulos.com/#person","name":"Antonis Nikolitsopoulos","url":"https://antonisnikolitsopoulos.com/","image":"https://antonisnikolitsopoulos.com/photo.jpg","homeLocation":{"@type":"Place","name":"Thessaloniki, Greece"},"knowsAbout":["Sports analytics","Football","Basketball","Probability modelling","Books","World cinema","Greek wine"],"sameAs":["https://www.linkedin.com/in/antonis-nikolitsopoulos/","https://x.com/nikolitso","https://letterboxd.com/nikolitso/","https://whatalgomissed.com/"]},{"@type":"WebSite","@id":"https://antonisnikolitsopoulos.com/#website","url":"https://antonisnikolitsopoulos.com/","name":"Antonis Nikolitsopoulos","inLanguage":"en","publisher":{"@id":"https://antonisnikolitsopoulos.com/#person"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://antonisnikolitsopoulos.com/volleyball/#webpage","url":"https://antonisnikolitsopoulos.com/volleyball/","name":"Volleyball projections: handicap and match winner","inLanguage":"en","isPartOf":{"@id":"https://antonisnikolitsopoulos.com/#website"},"author":{"@id":"https://antonisnikolitsopoulos.com/#person"}},{"@type":"Person","@id":"https://antonisnikolitsopoulos.com/#person","name":"Antonis Nikolitsopoulos","url":"https://antonisnikolitsopoulos.com/","image":"https://antonisnikolitsopoulos.com/photo.jpg","homeLocation":{"@type":"Place","name":"Thessaloniki, Greece"},"knowsAbout":["Sports analytics","Football","Basketball","Probability modelling","Books","World cinema","Greek wine"],"sameAs":["https://www.linkedin.com/in/antonis-nikolitsopoulos/","https://x.com/nikolitso","https://letterboxd.com/nikolitso/","https://whatalgomissed.com/"]},{"@type":"WebSite","@id":"https://antonisnikolitsopoulos.com/#website","url":"https://antonisnikolitsopoulos.com/","name":"Antonis Nikolitsopoulos","inLanguage":"en","publisher":{"@id":"https://antonisnikolitsopoulos.com/#person"}}]}</script>
 <main class="wrap">
-<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>See how likely a match is to last 3, 4 or 5 sets, and how many points both teams might score. The model covers women's and men's leagues.</span></div>
 <details class="an-reading-guide"><summary>How to read the numbers</summary><div class="an-data-key" role="group" aria-label="How to read volleyball projections">
 <span class="an-data-key__title">Reading the numbers</span>
 <span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--expected" aria-hidden="true"></i><b>Model</b> set probabilities and model points line</span>
@@ -273,7 +272,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=19d6f9de"></script>
+<script src="data.js?v=04b4c0a5"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -365,6 +364,8 @@ const sexOf = l => l.women ? 'women' : 'men';
 const sexAb = l => l.women ? '(W)' : '(M)';   // short label: chips, league cells
 const inLg = x => lg === 'all' || x.lg === lg;
 const lgName = k => `${LG[k].country} · ${LG[k].name} ${sexAb(LG[k])}`;
+// a past-season league with no projections: its name from the one-sided list, never the raw key (user, 7 Dec 2026)
+const keyName = k => { const L = (((DATA.lopsided || {}).leagues) || {})[k]; return L && L.name ? L.name : k; };
 const andList = a => a.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const liveNames = () => [true, false].map(w => DATA.leagues.filter(l => l.live && l.women === w)).filter(a => a.length)
   .map(a => `${andList(a.map(l => l.country))} (${sexOf(a[0])})`).join(', ');
@@ -390,7 +391,7 @@ setSub();
 
 function renderProjections(){
   // columns (user, 29 Nov 2026): total then handicap, each as model, market, edge; the set chances left out
-  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Total points</b>: each <b>team</b>'s expected points (home first), the <b>model</b>'s line, where over and under are even, the <b>market</b>'s once posted${OV_ON ? ', and the <b>over edge</b>: model chance × the average over price − 1' : ''}. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it${DG_ON ? '' : ', shown only when that side is the favourite'}. Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: ${OV_ON ? `overs on lines ${DATA.min_line}.5 to ${DATA.low - 0.5}, where model chance is at least ${DATA.min_chance*100}% and edge is at least ${DATA.edge*100}%, and ` : ''}handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. A corrected edge can show less than the rule's edge. Set chances are on every game's own page.</p>`;
+  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it${DG_ON ? '' : ', shown only when that side is the favourite'}. <b>Match winner</b>, on the home side: the <b>model</b>'s chance that the home team wins, the <b>market</b>'s with the margin taken out, and the <b>edge</b> on the market favourite, named under it. Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. Set chances and total points are on every game's own page.</p>`;   // total points off the table (user, 7 Dec 2026: "just handicap and match winner")
   const foot = note + '<p class="note"><a href="/volleyball/games/">Every game, one page each →</a></p>';   // below the matches (user, 14 Nov 2026)
   let h = '';   // the record tiles moved to Live test (user, 29 Nov 2026)
   const fx = DATA.fixtures.filter(inLg);
@@ -408,18 +409,21 @@ function renderProjections(){
     return {e: mp * px - 1, raw: mp * px - 1, team: g[side]};   // the model's own edge (user, 30 Nov 2026)
   };
   const nL = lg === 'all' ? 3 : 2;   // grouped (user, 29 Nov 2026): total then handicap (user), each model, market, edge
-  const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="${OV_ON ? 4 : 3}">Total points</th><th class="grp" colspan="3">Handicap (home side)</th></tr>`
-    + `<tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Teams</th><th class="n">Model</th><th class="n">Market</th>${OV_ON ? '<th class="n">Over edge</th>' : ''}<th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th></tr></thead>`;
+  // the match winner on the market favourite: model chance x price - 1 (user, 7 Dec 2026)
+  const mEdge = g => { const m = g.ml; if (!m || !m.home || !m.away || g.ph == null) return null;
+    const side = m.home <= m.away ? 'home' : 'away', p = side === 'home' ? g.ph : 1 - g.ph; return {e: p * m[side] - 1, team: g[side]}; };
+  const head = `<thead><tr><th colspan="${nL}"></th><th class="grp" colspan="3">Handicap (home side)</th><th class="grp" colspan="3">Match winner (home side)</th></tr>`
+    + `<tr><th>Time</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th></tr></thead>`;
   for (const [d, gs] of Object.entries(byDay)){
     h += `<h2 class="day">${dayName(d)}</h2><div class="scroll"><table class="proj">${head}<tbody>`;
     for (const g of gs){
       const he = hEdge(g);
       h += `<tr${g.pick || g.hpick ? ' class="pk"' : ''}><td>${g.dt.slice(11)}</td>${lg === 'all' ? `<td>${lgShort(g.lg)}</td>` : ''}
       <td class="wr">${gameLink(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${waitB(g)}${g.note ? `<div class="flag">${g.note}</div>` : ''}</td>
-      <td class="n" style="white-space:nowrap">${g.pts_h != null ? `${g.pts_h.toFixed(1)}–${g.pts_a.toFixed(1)}` : '<span class="muted">–</span>'}</td><td class="n"><b>${g.fair}</b></td><td class="n">${g.mk ? g.mk.line : '<span class="muted">–</span>'}</td>
-      ${!OV_ON ? '' : g.mk && g.edge > 0 ? `<td class="n ${cls(g.edge)}">${sgn(realEdge(g.p_over, g.mk.over, g.mk.under)*100, 0)}%</td>` : '<td class="n muted">–</td>'}
-      <td class="n">${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
-      ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${he.team}</div></td>` : '<td class="n muted">–</td>'}</tr>`;
+      <td class="n"><b>${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</b></td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
+      ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${he.team}</div></td>` : '<td class="n muted">–</td>'}
+      <td class="n">${g.ph != null ? pct(g.ph) : '<span class="muted">–</span>'}</td><td class="n">${g.ml && g.ml.p_mkt != null ? pct(g.ml.p_mkt) : '<span class="muted">–</span>'}</td>
+      ${(me => me && me.e > 0 ? `<td class="n"><span class="${cls(me.e)}">${sgn(me.e * 100, 0)}%</span><div class="muted" style="font-size:13px">${me.team}</div></td>` : '<td class="n muted">–</td>')(mEdge(g))}</tr>`;
     }
     h += '</tbody></table></div>';
   }
@@ -692,7 +696,8 @@ function trialSection(kinds, left){   // left: the leagues left out of one bet t
     + '</tbody></table></div>';
 }
 
-function compTable(k){                   // one bet type by league competitiveness, two groups (user, 26 Nov 2026)
+function compTable(k){ return '';   // every site league is not competitive (user, 7 Dec 2026)
+                   // one bet type by league competitiveness, two groups (user, 26 Nov 2026)
   const G = DATA.comp_grid; if (!G) return '';
   const row = r => { const x = r[k] || {}, lab = r.tier[0].toUpperCase() + r.tier.slice(1) + (x.bet === false ? ' <span class="muted">(skipped)</span>' : '');
     return !x.n ? `<tr><td>${lab}</td><td class="n">0</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>`
@@ -892,7 +897,7 @@ function calibration(){
     return [`${(g[0].p * 100).toFixed(1)}–${(g[g.length - 1].p * 100).toFixed(1)}%`, g];
   });
   return `<h2>Calibration</h2><p class="note">Is the model's chance right? The same bets, comparing what the model said with how often the over actually won. Gap is actual minus model, in percentage points: near zero means the chance can be trusted, negative means the model was too confident. Market no-vig removes the market's margin using the average over and under prices. The model-chance bands contain equal numbers of bets. 4+ sets is the part of the matches that went past 3 sets. Market line, Model line and Actual total are averages for the band. Small bands move a lot by chance.</p>`
-    + table('By edge', [[0, .20], [.20, .25], [.25, .30], [.30, 9]].map(([lo, hi]) =>   // the user's bands (28 Nov 2026)   // the same edge bands on every bet type (user, 26 Nov 2026)
+    + table('By edge', [[0, .20], [.20, .25], [.25, .30], [.30, .35], [.35, .40], [.40, .45], [.45, .50], [.50, 9]].map(([lo, hi]) =>   // the user's bands (28 Nov 2026)   // the same edge bands on every bet type (user, 26 Nov 2026)
       { const sk = false;   // 0–20% holds the rule's own bets from its edge up   // below the rule's edge: the skipped bets (26 Nov 2026)
       return [`${Math.round(lo * 100)}${hi < 9 ? '–' + Math.round(hi * 100) : ''}%${hi < 9 ? '' : ' or more'}${sk ? ' <span class="muted">(skipped)</span>' : ''}`, (sk ? skEdge : bets).filter(b => b.edge >= lo && b.edge < hi)]; }), b => b.edge)   // 5-point bands (user, 26 Nov 2026)
     + table('By model chance', chanceBands, b => b.p);
@@ -1080,12 +1085,12 @@ function lopsidedBlock(){
   const L = DATA.lopsided || {}, rows = Object.values(L.leagues || {}).sort((a, b) => b.score - a.score);
   if (!rows.length) return '';
   const pc = v => v == null ? '–' : (v * 100).toFixed(0) + '%';
-  const SC = new Set(L.season_comp || []), on = r => r.score >= L.cut && !SC.has(r.key);   // + competitive in its own earlier seasons: off (7 Dec 2026)
+  const SC = new Set(L.season_comp || []), NB = new Set(L.no_bet || []), on = r => r.score >= L.cut && !SC.has(r.key) && !NB.has(r.key);   // + competitive in its own earlier seasons: off (7 Dec 2026)
   const kept = rows.filter(on), gone = rows.filter(r => r.score < L.cut).length;
   const kw = kept.filter(r => r.women).length;
-  const tr = r => `<tr${on(r) ? '' : ' class="muted"'}><td style="text-align:left">${r.name}</td><td><b>${r.score}</b></td><td>${pc(r.fav_chance)}</td><td>${pc(r.big_fav)}</td><td>${pc(r.sweeps)}</td><td>${pc(r.five_sets)}</td><td>${r.pts_margin.toFixed(1)}</td><td>${pc(r.upsets)}</td><td>${on(r) ? 'Yes' : r.key === 'greece-volley-league' ? 'Greek League tab' : SC.has(r.key) ? 'No, competitive seasons' : 'No'}</td></tr>`;
+  const tr = r => `<tr${on(r) ? '' : ' class="muted"'}><td style="text-align:left">${r.name}</td><td><b>${r.score}</b></td><td>${pc(r.fav_chance)}</td><td>${pc(r.big_fav)}</td><td>${pc(r.sweeps)}</td><td>${pc(r.five_sets)}</td><td>${r.pts_margin.toFixed(1)}</td><td>${pc(r.upsets)}</td><td>${on(r) ? 'Yes' : r.key === 'greece-volley-league' ? 'Greek League tab' : SC.has(r.key) ? 'No, competitive seasons' : NB.has(r.key) ? 'No, no bet type passed' : 'No'}</td></tr>`;
   return `<h3><span class="num">0</span>Starting point: one-sided leagues only</h3>
-  <p>The site follows only leagues where games are usually one-sided. Each league was measured on odds against results, with no model, from 2022–23 to 2025–26: the market favourite's chance at the opening price, how often a favourite was 85% or more, how often games ended 3-0 or went to five sets, the average points margin and how often the underdog won. Each measure is ranked across the ${rows.filter(r => r.base).length} leagues with odds on 80% or more of their games, and the <b>lopsided score</b> is the average rank (100 = the most one-sided, 0 = the most competitive; a league without match winner prices is scored on the three result measures). Every other league with results is scored against those same leagues, so adding a league never moves another one's score. A score of ${L.cut} or more, the top half of those leagues, stays on the site whatever its odds coverage: ${kept.length} leagues, ${kw} women's and ${kept.length - kw} men's. The ${gone} competitive leagues are off the site, with their picks, and out of every backtest. A one-sided league whose own earlier seasons still come out competitive (see section 5) is off as well, so every league on the site is not competitive; Greece's men's league is followed on its own, in theory, on the <a href="#view=greek">Greek League</a> tab. Women's leagues are the more one-sided: their favourites are 85%+ more often and win by more points.</p>
+  <p>The site follows only leagues where games are usually one-sided. Each league was measured on odds against results, with no model, from 2022–23 to 2025–26: the market favourite's chance at the opening price, how often a favourite was 85% or more, how often games ended 3-0 or went to five sets, the average points margin and how often the underdog won. Each measure is ranked across the ${rows.filter(r => r.base).length} leagues with odds on 80% or more of their games, and the <b>lopsided score</b> is the average rank (100 = the most one-sided, 0 = the most competitive; a league without match winner prices is scored on the three result measures). Every other league with results is scored against those same leagues, so adding a league never moves another one's score. A score of ${L.cut} or more, the top half of those leagues, stays on the site whatever its odds coverage: ${kept.length} leagues, ${kw} women's and ${kept.length - kw} men's. The ${gone} competitive leagues are off the site, with their picks, and out of every backtest. A one-sided league whose own earlier seasons still come out competitive (see section 5) is off as well, and so is a league where no bet type passed its test (Slovenia M, Brazil W), so every league on the site is not competitive; Greece's men's league is followed on its own, in theory, on the <a href="#view=greek">Greek League</a> tab. Women's leagues are the more one-sided: their favourites are 85%+ more often and win by more points.</p>
   <div class="scroll"><table style="max-width:1000px"><thead><tr><th style="text-align:left">League</th><th>Score</th><th>Favourite's chance</th><th>85%+ favourites</th><th>3-0</th><th>Five sets</th><th>Points margin</th><th>Underdog won</th><th>On the site</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>
   <p class="muted">Every game of 2022–23 to 2025–26. Favourite's chance and 85%+ favourites at the opening match winner price, without the bookmaker's margin. Scored again at the start of each season.</p>`;
 }
@@ -1238,7 +1243,7 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
       + rows.map(([c, o]) => `<tr><td>${c.label}${c.skip ? ' <span class="muted">(skipped)</span>' : ''}</td><td class="n">${c.n}</td><td class="n">${c.n ? pct(c.w / c.n) : '–'}</td><td class="n">${c.n ? c.px.toFixed(2) : '–'}</td><td class="n ${cls(c.pl)}">${c.n ? sgn(c.pl, 1) : '–'}</td><td class="n ${cls(c.roi)}">${c.n ? sgn(c.roi * 100, 1) + '%' : '–'}</td></tr>`).join('') + '</tbody></table></div>';
     const pair = k => B.open[k].map(c => [c, null]);   // opening line only (user, 25 Nov 2026)
     h += `<p class="note">${B.games.toLocaleString('en-US')} games with a points handicap in the site's leagues, regular season, both teams ${DATA.min_games}+ games. Each match is projected from earlier matches only. Games whose stored prices turn out to belong to the other side (the feed's own handicap result contradicts the score) are left out. The side whose model chance × price is at least ${sideEdge() * 100}% above 1 is backed at the average price, 1 unit a bet; profit and ROI at the opening line and average price.</p>` + untouched(hside);
-    if (lg === 'all') h += T('By league', '', B.open.leagues.map(c => { const X = ((DATA.hcapx || {}).leagues || []).find(x => x.key === c.label); return [X ? Object.assign({}, c, {label: `${X.country} (${X.women ? 'W' : 'M'})`}) : c, null]; }), 'League');   // one group per side since 26 Nov 2026: no competitiveness table   // Favourite: not competitive only, no table (user, 26 Nov 2026)
+    if (lg === 'all') h += T('By league', '', B.open.leagues.map(c => { const X = ((DATA.hcapx || {}).leagues || []).find(x => x.key === c.label); return [X ? Object.assign({}, c, {label: `${X.country} (${X.women ? 'W' : 'M'})`}) : /^[a-z0-9-]+$/.test(c.label) ? Object.assign({}, c, {label: keyName(c.lg || c.label)}) : c, null]; }), 'League');   // one group per side since 26 Nov 2026: no competitiveness table   // Favourite: not competitive only, no table (user, 26 Nov 2026)
     h += T('By season', '', pair('seasons'), 'Season');
     h += T('By edge', `Every bet with an edge of 5% or more (favourites in not competitive leagues${DG_ON ? ", underdogs in women's leagues" : ''}). Bigger disagreements with the market win more often, so picks need ${hside ? sideEdge() * 100 + '% or more' : `${H.edge * 100}% or more for a favourite and ${(H.dog_edge || H.edge) * 100}% for an underdog`}; the other tables count only those.`, pair('edge').map(([c, o]) => [Object.assign({}, c, {label: c.label + (parseFloat(c.label) < sideEdge() * 100 ? ' <span class="muted">(skipped)</span>' : !hside && parseFloat(c.label) < (H.dog_edge || H.edge) * 100 ? ' <span class="muted">(underdogs skipped)</span>' : '')}), o]), 'Edge');
     if (!hside) h += T('Underdog or favourite', 'The side backed: taking the points or giving them.', pair('side'), 'Side');
@@ -1252,7 +1257,7 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
     const skip = c => c.grp ? ((c.grp === 'comp' && c.side === 'fav') || (c.side === 'dog' && c.lo < (H.dog_min || 0)) ? ' <span class="muted">(skipped)</span>' : '')   // underdogs 5.5+ (user, 3 Dec 2026)
       : c.lo < 0 ? '' : c.lo < H.min_line ? ' <span class="muted">(skipped)</span>' : c.lo < HCAP_COMP || (c.side === 'fav' && c.lo >= H.fav_max) ? ' <span class="muted">(skipped in competitive leagues)</span>' : '';
     h += T('By the size of the handicap', `${hside ? (hside === 'fav' ? 'Favourites' : 'Underdogs') + ' with' : 'Bets with'} an edge of ${sideEdge() * 100}% or more, by the market handicap. ${hside === 'fav' ? 'Not competitive leagues only: favourites of every size are bet.' : hside === 'dog' ? `Every women’s league, competitive or not: underdogs taking ${(H.dog_min || 5.5)} points or more are bet, smaller handicaps are skipped.` : 'Favourites in not competitive leagues, underdogs in women’s leagues from 5.5 points.'}`, sz.map(([c, o]) => [Object.assign({}, c, {label: c.label + skip(c)}), o]), 'Market handicap');
-    if (hside) h += compTable(hside);   // league competitiveness on every bet type (user, 27 Nov 2026)
+    // no By league competitiveness: every site league is not competitive (user, 7 Dec 2026)
     if (B.open.months) h += T('By month', `The same bets by the calendar month of the match, every season together.${hside === 'fav' ? ' Favourites are not bet in October: its row is shown but left out of the other tables.' : ''}`, B.open.months.map(c => [c, null]), 'Month');   // as on the over (user, 26 Nov 2026)
     if (B.open.games) h += T('By games played', `How many league games each team had played that season before the match: the fewer of the two teams. Both need ${DATA.min_games}+. Every band is bet.`, B.open.games.filter(c => c.n).map(c => [c, null]), 'Games played');   // as on the over (user, 26 Nov 2026)
     if (B.calibration_all){
@@ -1334,6 +1339,17 @@ function wtestHcap(){
 const TIER = {'serie-a2-women': 2, '2-bundesliga-pro-women': 2, 'austria-2-bundesliga-women-g1': 2, 'austria-2-bundesliga-women-g2': 2,
               '2-bundesliga-north-women': 3, '2-bundesliga-south-women': 3};
 const tierOf = k => TIER[k] || 1;
+// a league played in separate groups (user, 7 Dec 2026: Turkey 1. Ligi W has 2 groups): teams that meet this season form
+// one group; two or more groups of 3+ teams each get their own table, in rating order
+function groupsOf(k, rows){
+  const games = [DATA.results, DATA.fixtures, (DATA.test || {}).results, (DATA.test || {}).fixtures, (DATA.hcapx || {}).results, (DATA.hcapx || {}).fixtures].flatMap(x => x || []).filter(g => g.lg === k);
+  const P = {}; rows.forEach(t => P[t.team] = t.team);
+  const f = x => { while (P[x] !== x) x = P[x]; return x; };
+  games.forEach(g => { if (g.home in P && g.away in P) P[f(g.home)] = f(g.away); });
+  const G = {}; rows.forEach(t => (G[f(t.team)] ||= []).push(t));
+  const out = Object.values(G);
+  return out.length > 1 && out.every(x => x.length >= 3) ? out : [rows];
+}
 function renderRatings(base = 'leagues'){
   const TL = Object.fromEntries(((DATA.test || {}).leagues || []).map(l => [l.key, l]));
   const XL = Object.fromEntries(((DATA.hcapx || {}).leagues || []).map(l => [l.key, l]));
@@ -1345,7 +1361,7 @@ function renderRatings(base = 'leagues'){
   if (lg === 'all' || (!LG[lg] && !TL[lg] && !XL[lg])){
     const card = k => { const r = rows(k), M = meta(k); if (!r.length) return '';
       return `<div><h3 style="margin:0 0 6px"><a class="gm" href="#view=${base}&lg=${k}">${M.name}</a>${tierOf(k) > 1 ? ` <span class="muted" style="font-size:14px;font-weight:400">tier ${tierOf(k)}</span>` : ''}${compBadge(k)}</h3><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rally %</th><th class="n">W–L</th></tr></thead><tbody>`
-        + r.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}${t.new ? ' <span class="muted">(new)</span>' : ''}</td><td class="n">${(t.rally * 100).toFixed(1)}%</td><td class="n">${t.w}–${t.l}</td></tr>`).join('')
+        + groupsOf(k, r).map((gr, gi, GS) => (GS.length > 1 ? `<tr><td colspan="4" style="font-weight:600;padding-top:${gi ? 16 : 6}px">Group ${'ABCDEFGH'[gi]}</td></tr>` : '') + gr.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}${t.new ? ' <span class="muted">(new)</span>' : ''}</td><td class="n">${(t.rally * 100).toFixed(1)}%</td><td class="n">${t.w}–${t.l}</td></tr>`).join('')).join('')
         + '</tbody></table></div>'; };
     const grid = keys => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 32px;margin-top:14px">${keys.map(card).join('')}</div>`;
     // every league in one list: men, then women; tier 1 before tier 2 and 3, A-Z within each (user, 22 Nov 2026)
@@ -1364,9 +1380,11 @@ function renderRatings(base = 'leagues'){
     + `<div class="metric"><div class="lbl">Rating range</div><div class="big">${r.length ? ((r[0].rally - r[r.length - 1].rally) * 100).toFixed(1) + ' pts' : '–'}</div><div class="sm">best v worst rally share</div></div>`
     + `<div class="metric"><div class="lbl">Home side</div><div class="big">${M.home != null ? (M.home * 100).toFixed(1) + '%' : '–'}</div><div class="sm">of rallies between equal teams</div></div>`
     + evenTile(lg) + '</div>';
-  h += `<div class="scroll"><table style="max-width:900px"><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rally % v average</th><th class="n">Played</th><th class="n">W–L</th><th class="n">Sets</th><th class="n">Points won</th></tr></thead><tbody>`
-    + r.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}${t.new ? ' <span class="muted">(new)</span>' : ''}</td><td class="n">${(t.rally * 100).toFixed(1)}%${bar(t.rally)}</td><td class="n">${t.p}</td><td class="n">${t.w}–${t.l}</td><td class="n">${t.sw != null ? t.sw + '–' + t.sl : '–'}</td><td class="n">${t.pts != null ? pct(t.pts) : '–'}</td></tr>`).join('')
-    + '</tbody></table></div>';
+  const GS = groupsOf(lg, r);
+  h += GS.map((gr, gi) => (GS.length > 1 ? `<h3 style="margin:${gi ? 30 : 18}px 0 6px">Group ${'ABCDEFGH'[gi]}</h3>` : '')
+  + `<div class="scroll"><table style="max-width:900px"><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rally % v average</th><th class="n">Played</th><th class="n">W–L</th><th class="n">Sets</th><th class="n">Points won</th></tr></thead><tbody>`
+    + gr.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}${t.new ? ' <span class="muted">(new)</span>' : ''}</td><td class="n">${(t.rally * 100).toFixed(1)}%${bar(t.rally)}</td><td class="n">${t.p}</td><td class="n">${t.w}–${t.l}</td><td class="n">${t.sw != null ? t.sw + '–' + t.sl : '–'}</td><td class="n">${t.pts != null ? pct(t.pts) : '–'}</td></tr>`).join('')
+    + '</tbody></table></div>').join('');
   return h + note;
 }
 
@@ -1545,7 +1563,7 @@ function renderAccuracy(){
       + rows.map(r => row(name(key, r[key]), [r.n.toLocaleString('en-US'), f2(r.mae_med), `<span class="${r.ll_ml_model < r.ll_ml_market ? 'pos' : ''}">${f4(r.ll_ml_model)}</span>`, f4(r.ll_ml_market),
           `<span class="${r.ll_ou_model < r.ll_ou_market ? 'pos' : ''}">${f4(r.ll_ou_model)}</span>`, f4(r.ll_ou_market)])).join('')
       + '</tbody></table></div>'; };
-  h += seg('sex', 'Women and men') + seg('group', 'By league competitiveness') + seg('season', 'By season') + seg('league', 'By league') + '<p class="note">Total points miss: the average points away from the real total. The other columns are the error score at the closing price (lower is better); green where the model beats the market.</p>';
+  h += seg('sex', 'Women and men') + seg('season', 'By season') + seg('league', 'By league') + '<p class="note">Total points miss: the average points away from the real total. The other columns are the error score at the closing price (lower is better); green where the model beats the market.</p>';
   return h;
 }
 // Data Analysis (user, 3 Dec 2026: as on handball and women's basketball): the market's total points line against the
@@ -1793,6 +1811,12 @@ function allBacktest(){
   for (const r of oc) put(lab(r.season), 'c', r);
   for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).seasons || []) put(r.label, side === 'open' ? 'o' : 'c', r);
   h += '<h2>By season</h2>' + head('Season') + Object.keys(seas).sort().map(k => `<tr><td>${k}</td>${cells(seas[k].o)}${cells(seas[k].c.n ? seas[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
+  // by month (user, 7 Dec 2026): each type's own month rows added up, every season together; months a rule skips are left out
+  const MONS = ['August', 'September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'], mons = {};
+  for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).months || []){
+    if (!r.n || r.skip) continue; const z = mons[r.label] = mons[r.label] || {o: {n: 0, w: 0, pl: 0}, c: {n: 0, w: 0, pl: 0}}, q = z[side === 'open' ? 'o' : 'c']; q.n += r.n; q.w += r.w; q.pl += r.pl; }
+  const mk = Object.keys(mons).sort((a, b) => MONS.indexOf(a) - MONS.indexOf(b));
+  if (mk.length) h += '<h2>By month</h2><p class="note">The same bets by the calendar month of the match, every season together. A month a rule does not bet (favourites in October) is left out.</p>' + head('Month') + mk.map(k => `<tr><td>${k}</td>${cells(mons[k].o.n ? mons[k].o : null)}${cells(mons[k].c.n ? mons[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
   // women's and men's leagues in two boxes, as on Live test (user, 4 Dec 2026): tiles and the bet types for each
   const sx = (X, side, i) => { const r = ((((X || {})[side] || {}).sex) || [])[i]; return r && r.n ? r : null; };
   const ov = (side, wom) => side === 'open' ? sumOf(ob.filter(b => isWomen(b.lg) === wom)) : ocSum(oc.filter(r => isWomen(r.lg) === wom));
@@ -1852,13 +1876,13 @@ function mlBacktest(){
     + rows.filter(c => c.n).map(c => `<tr><td>${c.label}</td><td class="n">${c.n}</td><td class="n">${pct(c.p)}</td><td class="n">${pct(c.mkt)}</td><td class="n">${pct(wr(c))}</td><td class="n ${cls(wr(c) - c.p)}">${sgn((wr(c) - c.p) * 100, 1)}</td><td class="n ${cls(c.roi)}">${sgn(c.roi * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
   let h = `<h2>Match winner: the backtest</h2><div class="metrics">${tl.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;   // women's leagues only (user, 26 Nov 2026): no women/men table
   h += `<p class="note">${M.games.toLocaleString('en-US')} past games of the Live test leagues with match winner prices, regular season, both teams ${DATA.min_games}+ games, every month. Each match is projected from earlier matches only; in not competitive women's leagues only (each season graded by the league's earlier seasons), the market favourite, at home or away, at a price of ${((DATA.mlbt || {}).min_px || 1.3).toFixed(2)} or more is backed when the model gives it ${(M.min_p || .5) * 100}% or more and its win chance × the average price is at least ${M.edge * 100}% above 1, 1 unit a bet, at the opening price. These are the first rules; more filters will follow from the tables below. Games whose stored prices belong to the other side, and edges over 100% (the same price errors), are left out. Not bet live: the Match winner pill on Live test only follows the handicap picks.</p>` + untouched('ml');
-  const lgName = c => { const L = PLG[c.lg] || BLG[c.lg] || ((DATA.hcapx || {}).leagues || []).find(x => x.key === c.lg); return Object.assign({}, c, {label: L ? `${L.name.startsWith(L.country) ? '' : L.country + ' '}<span class="muted">${L.name} ${sexAb(L)}</span>` : c.label}); };
+  const lgName = c => { const L = PLG[c.lg] || BLG[c.lg] || ((DATA.hcapx || {}).leagues || []).find(x => x.key === c.lg); return Object.assign({}, c, {label: L ? `${L.name.startsWith(L.country) ? '' : L.country + ' '}<span class="muted">${L.name} ${sexAb(L)}</span>` : keyName(c.lg || c.label)}); };
   h += T('By league', '', B.leagues.map(lgName), 'League');
   h += T('Home or away', 'The favourite backed, playing at home or away.', B.venue, 'Side');
   h += T('By season', '', B.seasons, 'Season');
   h += T('By month', 'Every season together; every month counts.', B.months, 'Month', true);
   h += T('By odds', `The price of the side backed. Below ${((DATA.mlbt || {}).min_px || 1.3).toFixed(2)} is never bet; those rows show what the bets would have done.`, B.price.filter(c => c.n), 'Odds');
-  if (B.group) h += T('By league competitiveness', 'The leagues where the match winner is bet, the same rule in both groups; only not competitive leagues are bet.', B.group, 'League group');
+  if (false && B.group) h += T('By league competitiveness', 'The leagues where the match winner is bet, the same rule in both groups; only not competitive leagues are bet.', B.group, 'League group');
   h += T('By games played', `The fewer games either team had played that season before the match. Under ${DATA.ml_min_games || 9} games is never bet; that row shows what the bets would have done.`, B.games, 'Games played');
   h += cal(B.chance.filter(c => !/skipped/.test(c.label)));   // only the bands the rule bets (3 Dec 2026)
   h += T('By edge', 'The same bets by the edge the model sees.', B.edge, 'Edge');
