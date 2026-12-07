@@ -76,16 +76,11 @@ def upcoming(items, key):
     return sorted((it for it in items if parse(key(it)) >= NOW - timedelta(hours=2)), key=lambda it: parse(key(it)))
 
 
-def units(pl):
-    """Profit at 1-unit stakes, as the volleyball card writes it: 2 decimals under 10 units, 1 from 10 up."""
-    return f"{pl:+.{2 if abs(pl) < 10 else 1}f} units"
-
-
 def record(won, lost, profit, n_open, word="pick", show_units=False):
     """The three pills every card with picks shares, in this order: past record, its ROI (flat stakes), open picks.
-    show_units adds the profit in units to the ROI pill ("ROI +24.7% · +10.37 units")."""
+    show_units is kept for the callers but adds nothing: no profit in units on the cards (user, 7 Dec 2026)."""
     n = won + lost
-    roi = f"ROI {profit / n * 100:+.1f}%" + (f" · {units(profit)}" if show_units else "") if n else ""
+    roi = f"ROI {profit / n * 100:+.1f}%" if n else ""
     pills = [f"Record {won}–{lost} · n={n}", roi] if n else [f"No settled {word}s yet"]
     return pills + [f"{n_open} open {word}{'s' if n_open != 1 else ''}" if n_open else f"No open {word}s"]
 
@@ -188,9 +183,7 @@ def handball():
     pl = sum(x.get("profit") or 0 for x in done)
     pills = record(sum(x["status"] == "won" for x in done), sum(x["status"] == "lost" for x in done),
                    pl, sum(x.get("status") == "open" for x in sig))
-    # profit in 1-unit stakes next to the ROI, worded as on the volleyball card (21 Nov 2026)
-    return [f"{p} · {pl:+.{2 if abs(pl) < 10 else 1}f} units" if p.startswith("ROI ") and "units" not in p else p
-            for p in pills]
+    return pills   # no profit in units next to the ROI (user, 7 Dec 2026; added 21 Nov 2026)
 
 
 def basketball():
