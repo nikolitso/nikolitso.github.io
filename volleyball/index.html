@@ -245,12 +245,12 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
     <a href="#view=home" data-view="home" class="on">Overview</a>
     <a href="#view=picks" data-view="picks">Live test</a>
-    <a href="#view=projections" data-view="projections">Upcoming matches</a>
+    <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=season" data-view="season">Team ratings</a>
     <a href="#view=greek" data-view="greek">Greek League</a>
     <a href="#view=backtest&m=all" data-view="history">Backtest</a>
     <a href="#view=accuracy" data-view="accuracy">Model accuracy</a>
-    <a href="#view=analysis" data-view="analysis" style="display:none">League Data</a>
+    <a href="#view=analysis" data-view="analysis" style="display:none">Lines vs Results</a>
     <a href="#view=method" data-view="method">How it works</a>
   </nav>
 </div></header>
@@ -268,11 +268,11 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>The model rates each team and estimates set probabilities, total points and the points difference between the teams. The <a href="#view=picks">live test</a> records picks before play starts. See <a href="#view=method">how the model works</a> for the rules behind each pick.</p>
-<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Projections and Season Ratings) --><p>Upcoming matches covers the next seven days. Team ratings shows how the model rates each team. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and League Data compares the market's total points lines with the real totals in every league on the site. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=c300f898"></script>
+<script src="data.js?v=5253b607"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -589,7 +589,7 @@ function renderHome(){
   ${OV_ON ? `<h3>Results by league</h3>
   <p>Over, low totals: ${up} of ${seasons.length} seasons made a profit. By league: ${best || 'none'}. The model runs too confident, so the chance and edge shown on Projections and Live test keep only part of its advantage over the market (see Calibration in Backtest); picks are still chosen on its own figure.</p>
   <h3>Longest losing streak</h3>
-  <p>The longest losing streak for overs in the past-season test was ${worst} picks.</p></details>` : ''}
+  <p>The longest losing streak for overs in the backtest was ${worst} picks.</p></details>` : ''}
   </div>`;
 }
 
@@ -1452,7 +1452,7 @@ function renderGreek(){
   // the next 7 days, in the Projections table
   const F = DATA.fixtures, lg0 = lg;
   DATA.fixtures = G.fixtures || []; lg = L.key;
-  try { h += '<h2 style="margin-top:44px">Upcoming matches</h2>' + renderProjections(); } finally { DATA.fixtures = F; lg = lg0; }
+  try { h += '<h2 style="margin-top:44px">Projections</h2>' + renderProjections(); } finally { DATA.fixtures = F; lg = lg0; }
   const r = (G.ratings || []).filter(x => x.lg === L.key);
   if (r.length) h += `<h2 style="margin-top:44px">Team ratings</h2><p class="note">Each team's share of rallies it would win against an average team of the league, this season, adjusted for the opponents it has played.</p><div class="scroll"><table style="max-width:700px"><thead><tr><th class="n">#</th><th>Team</th><th class="n">Rally %</th><th class="n">Played</th><th class="n">W–L</th></tr></thead><tbody>`
     + r.map((t, i) => `<tr><td class="n muted">${i + 1}</td><td>${t.team}</td><td class="n">${(t.rally * 100).toFixed(1)}%</td><td class="n">${t.p}</td><td class="n">${t.w}–${t.l}</td></tr>`).join('') + '</tbody></table></div>';
@@ -1601,7 +1601,7 @@ function renderAnalysis(){
   const last = arr => Object.assign({}, arr[arr.length - 1]);
   const allRow = (arr, l) => Object.assign(last(arr), {_l: l || `All ${A.n_lg} leagues`});
   const S = last(A.season);
-  let h = `<h2>League Data</h2><p class="note">Every game in the ${A.n_lg} leagues in which ${Math.round(A.cover * 100)}% or more of the games have a closing over/under line on total points: women's and men's, first and second divisions. Total points of the match, both teams, every set. Seasons ${range}.</p>`;
+  let h = `<h2>Lines vs Results</h2><p class="note">Every game in the ${A.n_lg} leagues in which ${Math.round(A.cover * 100)}% or more of the games have a closing over/under line on total points: women's and men's, first and second divisions. Total points of the match, both teams, every set. Seasons ${range}.</p>`;
   // raw data
   const b = A.base;
   const rows = [
