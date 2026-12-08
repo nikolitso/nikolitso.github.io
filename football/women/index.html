@@ -155,14 +155,14 @@ const CALB=[[0,.3,'under 30%'],[.3,.4,'30–39%'],[.4,.5,'40–49%'],[.5,.6,'50�
 const POSG=['Top-4','Middle','Bottom-4'];
 const pf=x=>x.toFixed(2),bandLabel=(b,i,all)=>b[0]===0?'under '+pf(b[1]):b[1]>=99?pf(b[0])+'+':pf(b[0])+'–'+pf(b[1]-.01);
 const pg=(p,n)=>p<=4?'Top-4':p>n-4?'Bottom-4':'Middle';
-// bet: [league, season, won, po, pc, fo, fc, month, games, homePos, awayPos, teams, model chance]
-const bet=(r,x)=>({l:r.bl[x[0]][0],reg:r.bl[x[0]][1],s:r.bs[x[1]][0],t:!!r.bs[x[1]][1],w:x[2],po:x[3],pc:x[4],fo:x[5],fc:x[6],m:x[7],g:x[8],hp:x[9],ap:x[10],n:x[11],p:x[12],e:x[12]*x[3]-1});
+// bet: [league, season, won, po, pc, fo, fc, month, games, homePos, awayPos, teams, model chance, edge at pick]
+const bet=(r,x)=>({l:r.bl[x[0]][0],reg:r.bl[x[0]][1],s:r.bs[x[1]][0],t:!!r.bs[x[1]][1],w:x[2],po:x[3],pc:x[4],fo:x[5],fc:x[6],m:x[7],g:x[8],hp:x[9],ap:x[10],n:x[11],p:x[12],e:x[13]});
 const summ=S=>{const n=S.length;if(!n)return null;const sum=f=>S.reduce((a,b)=>a+f(b),0);return{n,hit:sum(b=>b.w)/n,fair:sum(b=>b.fo)/n,model:sum(b=>b.p)/n,ro:sum(b=>b.w?b.po-1:-1)/n,rc:sum(b=>b.w?b.pc-1:-1)/n,price:sum(b=>b.po)/n}};
 let F={price:-1,edge:-1,month:0,games:0,home:'',away:''},fRule=null;
 const GMIN=[0,6,10,15,20];
 function pass(b,r){
   if(F.price>=0){const k=r.bands[F.price];if(!(b.po>=k[0]&&b.po<k[1]))return false}
-  if(F.edge>=0){const k=EDGEB[F.edge];if(!(b.e>=k[0]-1e-9&&b.e<k[1]))return false}
+  if(F.edge>=0){const k=EDGEB[F.edge];if(!(b.e>=k[0]&&b.e<k[1]))return false}
   if(F.month&&b.m!==F.month)return false;
   if(F.games&&b.g<F.games)return false;
   if((F.home||F.away)&&b.g<1)return false;
@@ -211,7 +211,7 @@ function detail(){
   if(a)h+='<tr class="tot"><td>All</td><td class="num">'+a.n+'</td><td class="num">'+pct(a.model)+'</td><td class="num">'+pct(a.hit)+'</td><td class="num">'+pct(a.fair)+'</td><td class="num">'+sg(a.ro)+'</td><td class="num">'+sg(a.rc)+'</td></tr>';
   document.getElementById('d-calib').innerHTML=h+(any?'':'<tr><td colspan="7">No bets.</td></tr>')+'</tbody></table>';
   table('d-price','Opening price',r.bands.map(b=>[bandLabel(b),S.filter(x=>x.po>=b[0]&&x.po<b[1])]));
-  table('d-edge','Edge',EDGEB.map(b=>[b[2],S.filter(x=>x.e>=b[0]-1e-9&&x.e<b[1])]));
+  table('d-edge','Edge',EDGEB.map(b=>[b[2],S.filter(x=>x.e>=b[0]&&x.e<b[1])]));
   table('d-month','Month',MON.map((l,i)=>[l,S.filter(x=>x.m===i+1)]));
   table('d-games','Games played',GAMEB.map(b=>[b[2],S.filter(x=>x.g>=b[0]&&x.g<b[1])]));
   const P=S.filter(x=>x.g>=1);
