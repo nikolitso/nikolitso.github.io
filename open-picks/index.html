@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-site="open-picks">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open picks: every sport in one list</title>
+<meta name="description" content="Every open pick from the sports models in one list: Greek Super League, Men Basketball, Women Basketball, Volleyball and Handball, soonest game first.">
+<link rel="canonical" href="https://antonisnikolitsopoulos.com/open-picks/">
+<meta property="og:title" content="Open picks: every sport in one list">
+<meta property="og:description" content="Every open pick from the sports models in one list, soonest game first.">
+<meta property="og:url" content="https://antonisnikolitsopoulos.com/open-picks/">
+<meta property="og:image" content="https://antonisnikolitsopoulos.com/basketball-overs.jpg">
+<meta property="og:site_name" content="Antonis Nikolitsopoulos">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b67bbb76d0e24af196b24ded3ab71ad0"}'></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:ital,wght@0,300..700;1,400&display=swap">
+<link rel="stylesheet" href="/assets/an.css?v=6">
+<style>
+:root{--an-wrap:1180px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--an-paper);color:var(--an-ink);font:17px/1.5 var(--an-body)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 80px}
+h2{font:600 22px var(--an-display);margin:30px 0 12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font:400 14px var(--an-mono);color:var(--an-muted);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:8px;border-bottom:1px solid var(--an-rule);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 60%,transparent);font-size:16px;white-space:nowrap}
+td.n,th.n{text-align:right;font-family:var(--an-mono);font-size:15px}
+td.wr{white-space:normal;min-width:220px}
+td .lg{display:block;color:var(--an-muted);font-size:14px}
+a.gm{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}
+a.gm:hover{color:var(--an-accent);text-decoration-color:currentColor}
+.pos{color:var(--an-positive)} .neg{color:var(--an-negative)} .muted{color:var(--an-muted)}
+.tag{display:inline-block;font:500 14px var(--an-mono);letter-spacing:.04em;color:var(--an-muted);border:1px solid var(--an-rule);border-radius:4px;padding:1px 7px}
+.empty{color:var(--an-muted)}
+.note{color:var(--an-muted);font-size:15px;max-width:860px}
+.stale{color:var(--an-negative)}
+</style>
+<script defer src="/assets/openpicks.js"></script>
+</head>
+<body>
+<!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
+<nav class="an-sitebar" aria-label="Main site"><div><a href="/books/">Books</a><a href="/#projects">Projects</a><a href="/about/">About</a><a href="/" title="Main site: antonisnikolitsopoulos.com" aria-label="Main site"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></a></div></nav>
+<!-- sitebar:end -->
+<nav class="an-project-nav" aria-label="Sports analytics projects"><div><a class="an-navhome" href="/">Home</a>
+<span class="an-navgroup">Football</span>
+<a href="/superleague/">Greek Super League</a>
+<a href="/football/greek-cup/">Greek Cup</a>
+<a href="/football/cups/">Cups</a>
+<a href="/football/cards-and-referees/">Cards and Referees</a>
+<span class="an-navgroup">Basketball</span>
+<a href="/basketball/">Greek League</a>
+<a href="/basketball/overs/">Men Basketball</a>
+<a href="/basketball/women/">Women Basketball</a>
+<a class="an-navchip" href="/volleyball/">Volleyball</a>
+<a class="an-navchip" href="/handball/">Handball</a>
+<span class="an-navgroup">PAOK</span>
+<a href="/paok-hub/">Football Hub</a>
+<a href="/paok-basketball/">Basketball</a></div></nav>
+<header class="an-head"><div>
+  <a class="an-brand" href="/open-picks/"><span><small class="an-kicker">Every sport</small><h1>Open picks</h1></span></a>
+</div></header>
+<main class="wrap">
+<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>The open picks of every sports model on the site in one list, soonest game first: Greek Super League, Men Basketball, Women Basketball, Volleyball and Handball (main leagues). Each pick is the one on its own page, where the record, the rules and the settled picks are.</span></div>
+<div class="sub an-meta-strip" id="sub">Loading the picks…</div>
+<div id="out"></div>
+<p class="note">Price: the price when the pick was logged. Model: the model's own number for the pick. Edge: the model's chance times the price, minus 1, as each page shows it; Handball picks come from the gap between the model's total and the line, so they show no edge. Picks leave this list once they are settled.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const sgn = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
+const pct = x => Math.round(x * 100) + '%';
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// every time on the sports pages is Athens time, 'YYYY-MM-DD HH:MM'
+const athensNow = () => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Athens', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}).format(new Date()).replace(',', '');
+const when = dt => { const d = new Date(dt.slice(0, 10) + 'T12:00:00Z'); return `${DAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${dt.slice(11, 16)}`.trim(); };
+// each page writes its update time its own way ('2026-12-08 08:07', '08 Dec 2026 08:02'): one way here, '8 Dec 08:07'
+const upd = s => { s = String(s || ''); let m = s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d)/); if (m) return `${+m[3]} ${MON[m[2] - 1]} ${m[4]}`;
+  m = s.match(/^(\d{1,2}) (\w{3}) \d{4} (\d\d:\d\d)/); return m ? `${+m[1]} ${m[2]} ${m[3]}` : s; };
+
+// a sport's data file is a script that sets one object (const D = …, window.LIVE = …): read it on its own, so two
+// files that use the same name never clash
+async function load(path, name) {
+  const r = await fetch(path, {cache: 'no-cache'});
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  const text = await r.text();
+  return new Function('window', text + `\n;return typeof ${name} !== 'undefined' ? ${name} : window.${name};`)({});
+}
+
+// one reader per sport: the picks its own page lists as open, in one shape
+const SPORTS = [
+  {sport: 'Super League', href: '/superleague/#view=picks', async read() {
+    const S = await load('/superleague/data.js', 'SL'), v = S.value || {}, min = 0.10 - 1e-9;   // the page's rule: EV 10%+
+    const lab = S.labels || {};
+    return {updated: S.updated, picks: (v.bets || []).filter(b => (b.ev || 0) >= min).map(b => ({
+      dt: b.kickoff.replace('T', ' ').slice(0, 16), league: 'Greek Super League', home: b.home, away: b.away,
+      pick: b.stat === 'result' ? `1X2: ${b.side}` : `${lab[b.stat] || b.stat} ${b.side[0].toUpperCase() + b.side.slice(1)} ${b.line}`,
+      px: b.odds, model: b.ours != null ? `Chance ${pct(b.ours)}` : '–', edge: b.ev}))};
+  }},
+  {sport: 'Men Basketball', href: '/basketball/overs/#view=livetest', async read() {
+    const L = await load('/basketball/overs/live.js', 'LIVE'), open = (L.picks || []).filter(b => !b.done);
+    let LG = {};
+    if (open.length) { const D = await load('/basketball/overs/data.js', 'DATA'); LG = Object.fromEntries((D.leagues || []).map(l => [l.key, l])); }
+    return {updated: L.updated, picks: open.filter(b => LG[b.lg]).map(b => ({   // the page keeps the leagues on its list
+      dt: b.dt, league: `${LG[b.lg].country} · ${LG[b.lg].name}`, home: b.home, away: b.away,
+      pick: `${b.side === 'u' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: `Total ${b.mu.toFixed(1)}`, edge: b.edge}))};
+  }},
+  {sport: 'Women Basketball', href: '/basketball/women/#view=h1', async read() {
+    const L = await load('/basketball/women/live.js', 'LIVE'), open = ((L.h1 || {}).picks || []).filter(b => !b.done);
+    let name = k => k;
+    if (open.length) {
+      const D = await load('/basketball/women/data.js', 'DATA'), LG = Object.fromEntries([...(D.leagues || []), ...(D.past || [])].map(l => [l.key, l])), OLD = D.oldlg || {};
+      name = k => { const l = LG[k] || OLD[k]; return l ? `${l.country} · ${l.name}` : k; };
+    }
+    return {updated: L.updated, picks: open.map(b => ({
+      dt: b.dt, league: name(b.lg), home: b.home, away: b.away,
+      pick: `First half ${b.side === 'under' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: b.m1 != null ? `1H total ${b.m1.toFixed(1)}` : '–', edge: b.edge}))};
+  }},
+  {sport: 'Volleyball', href: '/volleyball/#view=picks&to=allopen', async read() {
+    const V = await load('/volleyball/data.js', 'DATA');
+    const LG = {};
+    [V.leagues, (V.test || {}).leagues, (V.hcapx || {}).leagues].forEach(a => (a || []).forEach(l => { LG[l.key] = l; }));
+    const women = k => LG[k] && 'women' in LG[k] ? !!LG[k].women : /women/.test(k);
+    const name = k => { const l = LG[k]; return (l ? `${l.country} · ${l.name}` : k) + (women(k) ? ' (W)' : ''); };
+    const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
+    const open = P => (P || []).filter(p => !('won' in p));
+    const row = (p, pick, model, edge) => ({dt: p.dt, league: name(p.lg), home: p.home, away: p.away, pick, px: p.px, model, edge});
+    // as the page's own Open picks: totals, points handicap (live and handicap-only leagues), match winner
+    return {updated: V.updated, picks: [
+      ...open(V.picks).map(p => row(p, `Over ${p.line}`, `Over ${pct(p.p)}`, p.p * p.px - 1)),
+      ...open((V.hcap || {}).picks).concat(open((V.hcapx || {}).picks)).map(p => row(p, `${p.team} ${hc(p.line)}`, `Cover ${pct(p.p)}`, p.p * p.px - 1)),
+      ...open(V.mlshadow).map(p => row(p, `${p.team} to win`, `Win ${pct(p.p)}`, p.edge))]};
+  }},
+  {sport: 'Handball', href: '/handball/live-test/overs/', async read() {
+    const D = await load('/handball/data.js', 'D'), sig = (D.sig || {}).signals || [];   // main leagues only: the testing leagues are in testSignals
+    const name = s => (s || '').replace(/^(Women|Men) · ([^·]*?)( · .*)?$/, (m, sex, lg) => lg.trim() + (sex === 'Women' ? ' (W)' : ' (M)'));
+    const team = t => t.replace(/ W$/, '');
+    return {updated: D.scraped, picks: sig.filter(s => s.status === 'open').map(s => ({
+      dt: `${s.date} ${s.time || ''}`.trim(), league: name(s.leagueName), home: team(s.home), away: team(s.away),
+      pick: `${s.side[0].toUpperCase() + s.side.slice(1)} ${s.line}`, px: s.odds, model: s.ours != null ? `Total ${s.ours.toFixed(1)}` : '–', edge: null}))};
+  }},
+];
+
+async function main() {
+  const res = await Promise.all(SPORTS.map(s => s.read().then(r => ({...s, ...r}), e => { console.error(s.sport, e); return {...s, failed: true, picks: []}; })));
+  const now = athensNow();
+  const rows = res.flatMap(s => s.picks.map(p => ({...p, sport: s.sport, href: s.href}))).sort((a, b) => a.dt.localeCompare(b.dt) || a.sport.localeCompare(b.sport));
+  $('sub').innerHTML = `<b>${rows.length} open pick${rows.length === 1 ? '' : 's'}</b>` + res.map(s => s.failed
+    ? `<span class="stale">${esc(s.sport)}: could not be read</span>`
+    : `<span>${esc(s.sport)} ${s.picks.length} · updated ${esc(upd(s.updated))}</span>`).join('');
+  if (!rows.length) { $('out').innerHTML = '<h2>Open picks</h2><p class="empty">No open picks right now. New ones appear here as soon as their page has them.</p>'; return; }
+  $('out').innerHTML = `<h2>Open picks</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Sport</th><th>Match</th><th>Pick</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
+    + rows.map(p => `<tr data-g="${esc(p.sport)}"><td>${when(p.dt)}${p.dt < now ? ' <span class="tag">started</span>' : ''}</td><td>${esc(p.sport)}</td>`
+      + `<td class="wr"><a class="gm" href="${p.href}">${esc(p.home)} – ${esc(p.away)}</a><span class="lg">${esc(p.league)}</span></td>`
+      + `<td>${esc(p.pick)}</td><td class="n">${p.px != null ? Number(p.px).toFixed(2) : '–'}</td><td class="n">${esc(p.model)}</td>`
+      + `<td class="n ${p.edge == null ? 'muted' : p.edge > 0 ? 'pos' : 'neg'}">${p.edge == null ? '–' : sgn(p.edge * 100, 0) + '%'}</td></tr>`).join('')
+    + '</tbody></table></div>';
+}
+main();
+</script>
+</body>
+</html>
