@@ -29,7 +29,15 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font:400 14px var(--an-mono);color:var(--an-muted);text-transform:uppercase;letter-spacing:.08em;text-align:left;padding:8px;border-bottom:1px solid var(--an-rule);white-space:nowrap}
 td{padding:8px;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 60%,transparent);font-size:16px;white-space:nowrap}
 td.n,th.n{text-align:right;font-family:var(--an-mono);font-size:15px}
-td.wr{white-space:normal;min-width:220px}
+td.wr{white-space:normal}
+/* no sideways scroll (user, 8 Dec 2026): the sport sits under the match, cells wrap, and on a phone each pick is one block */
+table.opl td.an-opcall,table.opl td.pk{white-space:normal}
+table.opl td.dt{white-space:normal;min-width:7.5em}
+@media(max-width:640px){table.opl thead{display:none}table.opl,table.opl tbody,table.opl tr,table.opl td{display:block;width:100%}
+  table.opl tr{display:grid;grid-template-columns:auto auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--an-rule)}
+  table.opl tbody td{border:0;padding:0;text-align:left;min-width:0}table.opl td.n{text-align:left}
+  table.opl td.dt{grid-column:1/-1;color:var(--an-muted)}table.opl td.wr{grid-column:1/-1}table.opl td.pk{grid-column:1/-1;font-size:17px}
+  table.opl td.px::before{content:'Price ';color:var(--an-muted)}table.opl td.ed::before{content:'Edge ';color:var(--an-muted)}table.opl td.ed{text-align:right}}
 td .lg{display:block;color:var(--an-muted);font-size:14px}
 a.gm{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}
 a.gm:hover{color:var(--an-accent);text-decoration-color:currentColor}
@@ -153,11 +161,11 @@ async function main() {
     ? `<span class="stale">${esc(s.sport)}: could not be read</span>`
     : `<span>${esc(s.sport)} ${s.picks.length} · updated ${esc(upd(s.updated))}</span>`).join('');
   if (!rows.length) { $('out').innerHTML = '<h2>Open picks</h2><p class="empty">No open picks right now. New ones appear here as soon as their page has them.</p>'; return; }
-  $('out').innerHTML = `<h2>Open picks</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Sport</th><th>Match</th><th>Pick</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
-    + rows.map(p => `<tr data-g="${esc(p.sport)}"><td>${when(p.dt)}${p.dt < now ? ' <span class="tag">started</span>' : ''}</td><td>${esc(p.sport)}</td>`
-      + `<td class="wr"><a class="gm" href="${p.href}">${esc(p.home)} – ${esc(p.away)}</a><span class="lg">${esc(p.league)}</span></td>`
-      + `<td>${esc(p.pick)}</td><td class="n">${p.px != null ? Number(p.px).toFixed(2) : '–'}</td><td class="n">${esc(p.model)}</td>`
-      + `<td class="n ${p.edge == null ? 'muted' : p.edge > 0 ? 'pos' : 'neg'}">${p.edge == null ? '–' : sgn(p.edge * 100, 0) + '%'}</td></tr>`).join('')
+  $('out').innerHTML = `<h2>Open picks</h2><div class="scroll"><table class="opl"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
+    + rows.map(p => `<tr data-g="${esc(p.sport)}"><td class="dt">${when(p.dt)}${p.dt < now ? ' <span class="tag">started</span>' : ''}</td>`
+      + `<td class="wr"><a class="gm" href="${p.href}">${esc(p.home)} – ${esc(p.away)}</a><span class="lg">${esc(p.sport)}${p.league && p.league !== 'Greek Super League' ? ' · ' + esc(p.league) : ''}</span></td>`
+      + `<td class="pk">${esc(p.pick)}</td><td class="n px">${p.px != null ? Number(p.px).toFixed(2) : '–'}</td><td class="n">${esc(p.model)}</td>`
+      + `<td class="n ed ${p.edge == null ? 'muted' : p.edge > 0 ? 'pos' : 'neg'}">${p.edge == null ? '–' : sgn(p.edge * 100, 0) + '%'}</td></tr>`).join('')
     + '</tbody></table></div>';
 }
 main();
