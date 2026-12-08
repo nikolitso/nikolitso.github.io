@@ -880,16 +880,16 @@ def team_games(rows):
     return out
 
 
-# Regions for the Countries page (8 Dec 2026, on request). A country not listed falls under "Other".
+# Regions for the Countries page and referee profiles (8 Dec 2026, the owner's three-region split; Kosovo and Gibraltar,
+# not in the owner's list, placed in Southern-Mediterranean). A country not listed falls under "Other".
 REGIONS = {
-    "British Isles": ["England", "Scotland", "Wales", "Northern Ireland", "Republic of Ireland"],
-    "Northern Europe": ["Denmark", "Norway", "Sweden", "Finland", "Iceland", "Faroe Islands", "Estonia", "Latvia", "Lithuania"],
-    "Western Europe": ["France", "Belgium", "Netherlands", "Luxembourg"],
-    "Central Europe": ["Germany", "Austria", "Switzerland", "Liechtenstein", "Poland", "Czechia", "Slovakia", "Hungary", "Slovenia"],
-    "Balkans": ["Greece", "Serbia", "Croatia", "Bosnia and Herzegovina", "Montenegro", "North Macedonia", "Albania", "Kosovo",
-                "Bulgaria", "Romania"],
-    "Mediterranean": ["Spain", "Portugal", "Italy", "Türkiye", "Cyprus", "Israel", "Malta", "Gibraltar", "Andorra", "San Marino"],
-    "Eastern Europe and Caucasus": ["Ukraine", "Belarus", "Moldova", "Georgia", "Armenia", "Azerbaijan", "Kazakhstan"],
+    "Southern-Mediterranean": ["Albania", "Andorra", "Bosnia and Herzegovina", "Bulgaria", "Croatia", "Cyprus", "Greece", "Israel",
+                               "Italy", "North Macedonia", "Malta", "Montenegro", "Portugal", "Romania", "San Marino", "Serbia",
+                               "Slovenia", "Spain", "Türkiye", "Kosovo", "Gibraltar"],
+    "Central-East": ["Armenia", "Austria", "Azerbaijan", "Belarus", "Czechia", "France", "Georgia", "Germany", "Hungary", "Kazakhstan",
+                     "Liechtenstein", "Moldova", "Poland", "Russia", "Slovakia", "Switzerland", "Ukraine"],
+    "Northern": ["Belgium", "Denmark", "England", "Estonia", "Faroe Islands", "Finland", "Iceland", "Republic of Ireland", "Latvia",
+                 "Lithuania", "Luxembourg", "Netherlands", "Northern Ireland", "Norway", "Scotland", "Sweden", "Wales"],
 }
 REGION_OF = {c: i for i, (_, cs) in enumerate(REGIONS.items()) for c in cs}
 
