@@ -893,12 +893,27 @@ REGIONS = {
 }
 REGION_OF = {c: i for i, (_, cs) in enumerate(REGIONS.items()) for c in cs}
 
+# UEFA association ranking (five-season country coefficient) as of late Nov 2026, in order; tiers by rank (8 Dec 2026, on request).
+# Refresh at the end of each season.
+UEFA_RANK = ["England", "Italy", "Spain", "Germany", "France", "Portugal", "Belgium", "Netherlands", "Türkiye", "Greece",
+             "Czechia", "Poland", "Denmark", "Norway", "Cyprus", "Switzerland", "Austria", "Hungary", "Croatia", "Scotland",
+             "Sweden", "Romania", "Ukraine", "Azerbaijan", "Israel", "Slovenia", "Slovakia", "Bulgaria", "Serbia", "Russia",
+             "Iceland", "Republic of Ireland", "Armenia", "Latvia", "Bosnia and Herzegovina", "Kosovo", "Finland", "Kazakhstan",
+             "Liechtenstein", "Moldova", "Albania", "Faroe Islands", "North Macedonia", "Belarus", "Lithuania", "Andorra",
+             "Gibraltar", "Malta", "Georgia", "Estonia", "Northern Ireland", "Luxembourg", "Montenegro", "Wales", "San Marino"]
+TIERS = [("Top 5 (ranked 1–5)", 5), ("High (6–15)", 15), ("Middle (16–30)", 30), ("Low (31–55)", 55)]
+
+
+def tier_of(c):
+    rank = UEFA_RANK.index(c) + 1 if c in UEFA_RANK else 99
+    return next((i for i, (_, top) in enumerate(TIERS) if rank <= top), len(TIERS))
+
 
 COUNTRY_JS = r"""
 <script>
 (() => {
 const D = window.UEFA_C;
-let season = 'all', comp = 'main', minN = 20, sortKey = 'avg', sortDir = -1, group = true;
+let season = 'all', comp = 'main', minN = 20, sortKey = 'avg', sortDir = -1, group = 'region';
 const open = new Set();
 const $ = s => document.querySelector(s), f1 = x => x == null || isNaN(x) ? '–' : x.toFixed(1), f2 = x => x == null || isNaN(x) ? '–' : x.toFixed(2);
 const inComp = r => comp === 'all' || (comp === 'main' ? r[2] !== 'QUAL' : r[2] === comp);
@@ -925,7 +940,7 @@ function render() {
   const cells = x => `<td class="n">${x.n}</td><td class="n">${f2(x.avg)}</td><td class="n">${f2(x.opp)}</td><td class="n">${f2(x.tot)}</td><td class="n">${f2(x.yc)}</td><td class="n">${f1(x.fouls)}</td><td class="n">${f1(x.ofouls)}</td><td class="n">${f1(x.tfouls)}</td>`;
   const crow = x => {
     const isOpen = open.has(x.c);
-    let h = `<tr class="crow" data-c="${x.c}"><td><button class="exp" aria-expanded="${isOpen}">${isOpen ? '▾' : '▸'} ${D.c[x.c]}</button></td><td class="n">${x.clubs}</td>${cells(x)}</tr>`;
+    let h = `<tr class="crow" data-c="${x.c}"><td><button class="exp" aria-expanded="${isOpen}">${isOpen ? '▾' : '▸'} ${D.c[x.c]}</button>${group === 'tier' && D.rk[x.c] ? ` <span class="muted small">#${D.rk[x.c]}</span>` : ''}</td><td class="n">${x.clubs}</td>${cells(x)}</tr>`;
     if (isOpen) {
       const bc = {}; x.xs.forEach(r => (bc[r[1]] = bc[r[1]] || []).push(r));
       h += Object.entries(bc).map(([k, ys]) => ({k: +k, ...agg(ys)})).sort((a, b) => b.n - a.n)
@@ -934,11 +949,12 @@ function render() {
     return h;
   };
   let html;
-  if (group) {
-    const reg = {}; list.forEach(x => (reg[D.r[x.c]] = reg[D.r[x.c]] || []).push(x));
+  if (group !== 'off') {
+    const gi = group === 'tier' ? D.tr : D.r, gn = group === 'tier' ? D.tn : D.rn;
+    const reg = {}; list.forEach(x => (reg[gi[x.c]] = reg[gi[x.c]] || []).push(x));
     const rl = Object.entries(reg).map(([r, cs]) => ({r: +r, cs, ...agg(cs.flatMap(x => x.xs))}));
-    rl.sort((a, b) => cmp(a, b, z => D.rn[z.r]));
-    html = rl.map(g => `<tr class="rrow"><td>${D.rn[g.r]} <span class="muted">· ${g.cs.length}</span></td><td class="n">${g.clubs}</td>${cells(g)}</tr>` + g.cs.map(crow).join('')).join('');
+    if (group === 'tier' && sortKey === 'name') rl.sort((a, b) => sortDir * (a.r - b.r)); else rl.sort((a, b) => cmp(a, b, z => gn[z.r]));
+    html = rl.map(g => `<tr class="rrow"><td>${gn[g.r]} <span class="muted">· ${g.cs.length}</span></td><td class="n">${g.clubs}</td>${cells(g)}</tr>` + g.cs.map(crow).join('')).join('');
   } else html = list.map(crow).join('');
   $('#ct tbody').innerHTML = html || '<tr><td colspan="10" class="muted">No country has that many team games in this selection.</td></tr>';
   $('#ct-note').textContent = `${list.length} countr${list.length === 1 ? 'y' : 'ies'} with ${minN}+ team game${minN === 1 ? '' : 's'} · ${season === 'all' ? 'all seasons' : season.replace('-', '–')} · ${comp === 'all' ? 'main competitions and qualifying' : comp === 'main' ? 'main competitions' : D.comps[comp]}`;
@@ -947,7 +963,7 @@ function render() {
 }
 document.querySelectorAll('[data-season]').forEach(b => b.addEventListener('click', () => { season = b.dataset.season; document.querySelectorAll('[data-season]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 document.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', () => { comp = b.dataset.comp; document.querySelectorAll('[data-comp]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
-document.querySelectorAll('[data-group]').forEach(b => b.addEventListener('click', () => { group = b.dataset.group === 'on'; document.querySelectorAll('[data-group]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
+document.querySelectorAll('[data-group]').forEach(b => b.addEventListener('click', () => { group = b.dataset.group; document.querySelectorAll('[data-group]').forEach(x => x.classList.toggle('on', x === b)); render(); }));
 $('#minn').addEventListener('input', e => { minN = Math.max(1, +e.target.value || 1); render(); });
 document.querySelectorAll('#ct th.sort').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === 'name' ? 1 : -1); sortKey = k; render(); }));
 render();
@@ -964,6 +980,8 @@ def countries_page(rows, seasons, updated):
     club_slug = {r["sides"][k]["club"]: TEAM_SLUG.get(r["sides"][k]["id"]) for r in rows for k in "ha"}
     data = {"c": ctys, "k": clubs, "ks": [club_slug.get(c) for c in clubs], "url": URL, "comps": COMPS,
             "r": [REGION_OF.get(c, len(REGIONS)) for c in ctys], "rn": list(REGIONS) + ["Other"],
+            "tr": [tier_of(c) for c in ctys], "tn": [t for t, _ in TIERS] + ["Unranked"],
+            "rk": [UEFA_RANK.index(c) + 1 if c in UEFA_RANK else None for c in ctys],
             "t": [[ci.get(t["country"], -1), ki[t["club"]], t["comp"], t["season"], t["pts"], r3(t["exp"]), t["opp"], r3(t["oexp"]),
                    t["fouls"], t["yc"], t["rc"], t["ofouls"]] for t in tg]}
     season_btns = "".join(f'<button class="chip" data-season="{s}">{s.replace("-", "–")}</button>' for s in seasons) + \
@@ -994,8 +1012,8 @@ def countries_page(rows, seasons, updated):
 </div></section>
 
 <section class="section"><div class="section-head"><h2>Countries</h2><label class="small muted">Min. team games <input id="minn" type="number" min="1" value="20" style="width:76px"></label></div>
-<div class="controls"><div class="seg" role="group" aria-label="Layout"><button class="chip on" data-group="on">By region</button><button class="chip" data-group="off">All countries</button></div></div>
-<p class="desc">Cards for = cards the country's clubs got; cards against = cards their opponents got; total = both. By region, each region's row adds up the countries listed under it. Click a country to see its clubs.</p>
+<div class="controls"><div class="seg" role="group" aria-label="Layout"><button class="chip on" data-group="region">By region</button><button class="chip" data-group="tier">By UEFA ranking</button><button class="chip" data-group="off">All countries</button></div></div>
+<p class="desc">Cards for = cards the country's clubs got; cards against = cards their opponents got; total = both. By region or by UEFA ranking, each group's row adds up the countries listed under it. Click a country to see its clubs.</p>
 <div class="scroll"><table id="ct"><thead><tr>{head}</tr></thead><tbody></tbody></table></div>
 <p class="note" id="ct-note"></p>
 </section>
@@ -1004,6 +1022,7 @@ def countries_page(rows, seasons, updated):
 <p>Cards follow the same rule as the rest of this section: a yellow counts 1, a red 2, a second yellow only as its red (so 3 at most per player), only cards to players on the pitch, and only in the 90 minutes plus stoppage time. Extra time and cards after the final whistle are left out.</p>
 <p>A club's country is the country its league is in. Raw cards per game do not allow for the games a country's clubs play: clubs from the bigger leagues are usually favourites, and favourites get fewer cards (see How evenly matched on the overview). Fouls for are the fouls a country's clubs committed, fouls against those their opponents committed. Cards against shows whether a country's clubs draw cards from the other side.</p>
 <p>The regions: {region_text}.</p>
+<p>The UEFA ranking is the current association ranking (the five-season country coefficient), grouped as Top 5 (ranked 1–5), High (6–15), Middle (16–30) and Low (31–55); the rank shows next to each country.</p>
 <p>Small samples swing a lot: the default view shows countries with 20 or more team games, and the minimum can be changed above the table.</p></section>"""
     script = f"<script>window.UEFA_C={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + COUNTRY_JS
     return write("countries", page(path=URL + "countries/", title="Cards by Club Country – Cards and Referees",
@@ -1026,15 +1045,17 @@ STATIC_SORT_JS = r"""<script>
 (() => {
 const num = t => { const m = t.replace(/−/g, '-').replace(/,/g, '').match(/[-+]?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 document.querySelectorAll('main table').forEach(t => {
-  if (!t.tHead || !t.tBodies[0]) return;
+  if (!t.tHead || !t.tBodies[0] || t.id === 'ct') return;
   t.tHead.querySelectorAll('th').forEach((th, i) => {
     th.classList.add('sort'); th.title = th.title || 'Click to sort';
     th.addEventListener('click', () => {
       const d = th.getAttribute('aria-sort') === 'descending' ? 1 : (th.getAttribute('aria-sort') === 'ascending' ? -1 : (i === 0 ? 1 : -1));
-      const tb = t.tBodies[0], rows = [...tb.rows], vals = rows.map(r => (r.cells[i] ? r.cells[i].textContent.trim() : ''));
-      const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
-      rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : d * a[1].localeCompare(b[1]))
-        .forEach(([r]) => tb.appendChild(r));
+      [...t.tBodies].forEach(tb => {
+        const rows = [...tb.rows], vals = rows.map(r => (r.cells[i] ? (r.cells[i].dataset.v ?? r.cells[i].textContent.trim()) : ''));
+        const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
+        rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : d * a[1].localeCompare(b[1]))
+          .forEach(([r]) => tb.appendChild(r));
+      });
       t.tHead.querySelectorAll('th').forEach(x => x === th ? x.setAttribute('aria-sort', d < 0 ? 'descending' : 'ascending') : x.removeAttribute('aria-sort'));
     });
   });
@@ -1131,7 +1152,7 @@ def team_pages(rows, matches, ref_slugs, names, updated):
         seasons = "".join(_split_row(se.replace("-", "–"), [g for g in gs if g["r"]["season"] == se])
                           for se in sorted({g["r"]["season"] for g in gs}))
         hist = "".join(
-            f'<tr><td class="n" style="text-align:left">{fdate_short(g["r"]["date"])}</td><td><span class="tag">{"Q" if g["r"]["comp"] == "QUAL" else g["r"]["comp"]}</span></td>'
+            f'<tr><td class="n" style="text-align:left" data-v="{g["r"]["date"][:10].replace('-', '')}">{fdate_short(g["r"]["date"])}</td><td><span class="tag">{"Q" if g["r"]["comp"] == "QUAL" else g["r"]["comp"]}</span></td>'
             f'<td>{"H" if g["venue"] == "h" else "A"}</td><td>{tlink(g["opp_id"], g["opp"])}</td><td class="n"><a href="{match_url(g["r"]["id"])}">{esc(g["score"])}</a></td>'
             f'<td class="n"><b>{g["for"]}</b></td><td class="n">{g["against"]}</td><td class="n">{g["for"] + g["against"]}</td>'
             f'<td class="n">{"–" if g["fouls_for"] is None else g["fouls_for"]}</td><td class="n">{"–" if g["fouls_against"] is None else g["fouls_against"]}</td>'
@@ -1274,7 +1295,7 @@ def comp_pages(rows, matches, ref_slugs, base, updated):
         clubs = "".join(x[2] for x in sorted(club_rows))
         # latest results and next games
         latest = "".join(
-            f'<tr><td class="n" style="text-align:left">{fdate_short(r["date"])}</td><td>{esc(STAGES[r["stage_code"]])}</td>'
+            f'<tr><td class="n" style="text-align:left" data-v="{r["date"][:10].replace('-', '')}">{fdate_short(r["date"])}</td><td>{esc(STAGES[r["stage_code"]])}</td>'
             f'<td>{tlink(r["sides"]["h"]["id"], r["home"])} – {tlink(r["sides"]["a"]["id"], r["away"])}</td>'
             f'<td class="n">{linked(match_url(r["id"]), esc(r["score"]))}</td>'
             f'<td class="n"><b>{r["pts"]}</b></td><td class="n">{r["hp"]}–{r["ap"]}</td><td>{rlink(r["ref_id"], r["ref"])}</td></tr>'
@@ -1654,6 +1675,32 @@ def team_link(side):
     return f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(side["club"])}</a>' if tid in TEAM_SLUG else esc(side["club"])
 
 
+def region_panel(rs, base):
+    """Referee profile (8 Dec 2026, on request): the referee's games by the region of the clubs, regions as on the
+    Countries page. A game counts for every region one of its clubs is from; the region's clubs' cards are per team game."""
+    names = list(REGIONS)
+    rows = []
+    for i, rname in enumerate(names):
+        xs, own, opp, tg = [], 0, 0, 0
+        for r in rs:
+            hit = False
+            for k, o in (("h", "a"), ("a", "h")):
+                if REGION_OF.get(r["sides"][k]["country"]) == i:
+                    own += r[k + "p"]; opp += r[o + "p"]; tg += 1; hit = True
+            if hit:
+                xs.append(r)
+        if xs:
+            g = summary(xs, base)
+            rows.append((len(xs), f'<tr><td>{rname}</td><td class="n">{len(xs)}</td><td class="n"><b>{f1(g["avg"])}</b></td><td class="n">{f1(g["exp"])}</td>'
+                                  f'<td class="n">{f2(own / tg)}</td><td class="n">{f2(opp / tg)}</td><td class="n">{f2(g["yc"])}</td><td class="n">{f2(g["rc"])}</td></tr>'))
+    if not rows:
+        return ""
+    body = "".join(h for _, h in sorted(rows, key=lambda x: -x[0]))
+    return f"""<section class="section"><div class="section-head"><h2>By the clubs' region</h2><a class="small" href="{URL}countries/">Countries by region →</a></div>
+<p class="desc">The referee's games with a club from each region. A game between two regions counts in both rows. Cards per game are for the whole game; the region's clubs and their opponents are per club per game. Regions as on the Countries page.</p>
+<div class="scroll"><table><thead><tr><th>Region</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Comp. avg</th><th class="n" title="Cards to the region's clubs, per club per game">Region's clubs</th><th class="n" title="Cards to their opponents, per game">Opponents</th><th class="n">YC/g</th><th class="n">RC/g</th></tr></thead><tbody>{body}</tbody></table></div></section>"""
+
+
 def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all, red_all):
     s = summary(rs, base)
     comps = {r["comp"] for r in rs}
@@ -1684,7 +1731,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
     hist = ""
     for r in sorted(rs, key=lambda r: r["date"], reverse=True):
         ex = f' title="Not counted: {esc(", ".join(r["excluded"]))}"' if r["excluded"] else ""
-        hist += (f'<tr><td class="n" style="text-align:left">{fdate_short(r["date"])}</td><td><span class="tag">{r["comp"]}</span></td>'
+        hist += (f'<tr><td class="n" style="text-align:left" data-v="{r["date"][:10].replace('-', '')}">{fdate_short(r["date"])}</td><td><span class="tag">{r["comp"]}</span></td>'
                  f'<td>{team_link(r["sides"]["h"])} – {team_link(r["sides"]["a"])} <a class="muted small" href="{match_url(r["id"])}">{esc(r["score"])}</a></td>'
                  f'<td class="n">{r["hp"]}</td><td class="n">{r["ap"]}</td><td class="n"{ex}><b>{r["pts"]}</b>{"*" if r["excluded"] else ""}</td>'
                  f'<td class="n">{r["yc"]}</td><td class="n">{r["rc"]}</td><td class="n">{r["p1"]}–{r["p2"]}</td><td class="n">{"–" if r["fouls"] is None else r["fouls"]}</td></tr>')
@@ -1733,6 +1780,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 </div></section>
 
 {situations_panel(rs, sit_avg, sides_all)}
+{region_panel(rs, base)}
 {season_table(rs, base)}
 {league_block(rid)}
 <section class="section"><div class="section-head"><h2>By competition</h2></div>
@@ -1741,12 +1789,12 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 
 <section class="section"><div class="section-head"><h2>Every game</h2><span class="muted small">Cards: home · away · total · YC · RC · 1st–2nd half</span></div>
 <div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th>Game</th><th class="n">Home</th><th class="n">Away</th><th class="n">Cards</th><th class="n">YC</th><th class="n">RC</th><th class="n">Halves</th><th class="n">Fouls</th></tr></thead><tbody>{hist}</tbody></table></div>
-<p class="note">* a card was shown that does not count (to a manager, a substitute on the bench or a player already substituted off); hover the total to see whose.</p></section>
+<p class="note">* in the Cards column: the game had a card that is not counted, because it went to a manager or staff member, a substitute who never came on or a player already substituted off, or came after the final whistle. Hover the total to see whose. Click any heading to sort.</p></section>
 <p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
     nat = f" ({country(rid)})" if country(rid) else ""
     title = fit(f"{name}{nat}: referee cards and stats", f"{name}: referee cards and stats", f"{name}: referee stats")
     desc = f"{name}{nat}: UEFA referee record since 2024-25: {s['n']} games, {s['avg']:.1f} cards per game, card timing, home and away, fouls and every game."
-    return write(slug, page(path=f"{URL}{slug}/", title=title, h1=name, desc=desc, body=body, tab="referees", script=PROFILE_JS))
+    return write(slug, page(path=f"{URL}{slug}/", title=title, h1=name, desc=desc, body=body, tab="referees", script=PROFILE_JS + STATIC_SORT_JS))
 
 
 DASH_JS = r"""
