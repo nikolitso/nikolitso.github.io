@@ -1675,30 +1675,41 @@ def team_link(side):
     return f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(side["club"])}</a>' if tid in TEAM_SLUG else esc(side["club"])
 
 
-def region_panel(rs, base):
+def region_panel(rs, base, tiers=False):
     """Referee profile (8 Dec 2026, on request): the referee's games by the region of the clubs, regions as on the
-    Countries page. A game counts for every region one of its clubs is from; the region's clubs' cards are per team game."""
-    names = list(REGIONS)
+    Countries page; with tiers=True the same by UEFA association ranking tier. A game counts for every group one of its
+    clubs is in; the group's clubs' cards are per team game."""
+    names = [t for t, _ in TIERS] if tiers else list(REGIONS)
+    group_of = tier_of if tiers else REGION_OF.get
     rows = []
     for i, rname in enumerate(names):
         xs, own, opp, tg = [], 0, 0, 0
         for r in rs:
             hit = False
             for k, o in (("h", "a"), ("a", "h")):
-                if REGION_OF.get(r["sides"][k]["country"]) == i:
+                if group_of(r["sides"][k]["country"]) == i:
                     own += r[k + "p"]; opp += r[o + "p"]; tg += 1; hit = True
             if hit:
                 xs.append(r)
         if xs:
             g = summary(xs, base)
-            rows.append((len(xs), f'<tr><td>{rname}</td><td class="n">{len(xs)}</td><td class="n"><b>{f1(g["avg"])}</b></td><td class="n">{f1(g["exp"])}</td>'
+            rows.append((i if tiers else -len(xs), f'<tr><td>{rname}</td><td class="n">{len(xs)}</td><td class="n"><b>{f1(g["avg"])}</b></td><td class="n">{f1(g["exp"])}</td>'
                                   f'<td class="n">{f2(own / tg)}</td><td class="n">{f2(opp / tg)}</td><td class="n">{f2(g["yc"])}</td><td class="n">{f2(g["rc"])}</td></tr>'))
     if not rows:
         return ""
-    body = "".join(h for _, h in sorted(rows, key=lambda x: -x[0]))
-    return f"""<section class="section"><div class="section-head"><h2>By the clubs' region</h2><a class="small" href="{URL}countries/">Countries by region →</a></div>
-<p class="desc">The referee's games with a club from each region. A game between two regions counts in both rows. Cards per game are for the whole game; the region's clubs and their opponents are per club per game. Regions as on the Countries page.</p>
-<div class="scroll"><table><thead><tr><th>Region</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Comp. avg</th><th class="n" title="Cards to the region's clubs, per club per game">Region's clubs</th><th class="n" title="Cards to their opponents, per game">Opponents</th><th class="n">YC/g</th><th class="n">RC/g</th></tr></thead><tbody>{body}</tbody></table></div></section>"""
+    body = "".join(h for _, h in sorted(rows, key=lambda x: x[0]))
+    if tiers:
+        head = ("By the clubs' UEFA ranking", "Countries by UEFA ranking →",
+                "The referee's games with a club from each tier of the UEFA association ranking (the five-season country coefficient): "
+                "Top 5 (ranked 1–5), High (6–15), Middle (16–30), Low (31–55). A game between two tiers counts in both rows. Cards per game "
+                "are for the whole game; the tier's clubs and their opponents are per club per game.", "Tier", "Tier's clubs")
+    else:
+        head = ("By the clubs' region", "Countries by region →",
+                "The referee's games with a club from each region. A game between two regions counts in both rows. Cards per game are for "
+                "the whole game; the region's clubs and their opponents are per club per game. Regions as on the Countries page.", "Region", "Region's clubs")
+    return f"""<section class="section"><div class="section-head"><h2>{head[0]}</h2><a class="small" href="{URL}countries/">{head[1]}</a></div>
+<p class="desc">{head[2]}</p>
+<div class="scroll"><table><thead><tr><th>{head[3]}</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Comp. avg</th><th class="n" title="Cards to these clubs, per club per game">{head[4]}</th><th class="n" title="Cards to their opponents, per game">Opponents</th><th class="n">YC/g</th><th class="n">RC/g</th></tr></thead><tbody>{body}</tbody></table></div></section>"""
 
 
 def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all, red_all):
@@ -1781,6 +1792,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 
 {situations_panel(rs, sit_avg, sides_all)}
 {region_panel(rs, base)}
+{region_panel(rs, base, tiers=True)}
 {season_table(rs, base)}
 {league_block(rid)}
 <section class="section"><div class="section-head"><h2>By competition</h2></div>
