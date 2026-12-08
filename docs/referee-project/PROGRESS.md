@@ -147,6 +147,9 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
   ranking (five-season coefficient): Top 5, High (6–15), Middle (16–30), Low (31–55), rank shown by each country.
   `UEFA_RANK` is a fixed list taken from the ranking of late Nov 2026; refresh it at the end of each season.
 
+- **Referee profiles by the clubs' UEFA ranking** (8 Dec, on request): a second table next to the region one, the same
+  figures by UEFA association ranking tier (Top 5, High 6–15, Middle 16–30, Low 31–55); `region_panel(..., tiers=True)`.
+
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
 ## Outstanding tasks
