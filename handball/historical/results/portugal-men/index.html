@@ -312,6 +312,9 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h3>Model vs market</h3>
   <p class="small muted">Model vs market is how many goals the model's total was past the market's line, in the pick's direction. The picks are split into five bands: 2.2 to 2.5 goals, 2.5 to 3, 3 to 3.5, 3.5 to 4, and 4 or more.</p>
   <div class="tbl"><table id="btGap"></table></div>
+  <h3>By table position</h3>
+  <p class="small muted">Each team's half of the league table on the match day (top or bottom, by points a game from that season's earlier games), home team first. The same rule and seasons as above, with the picks in every pairing, including the pairings the table-position rules leave out (no overs in bottom v bottom games, no unders in top v bottom or top v top games), so those rules can be judged: "Not bet" rows show what those picks would have done. Seasons in profit = seasons with a profit / seasons with picks, at the opening and at the closing line. <b>Every game</b>: betting this page's side on every game of the pairing, whatever the model says. Equal stakes.</p>
+  <div class="tbl"><table id="btPos"></table></div>
   <h3>By games played</h3>
   <p class="small muted">How many games the team with fewer games had played this season before the match. Every season starts again from zero. A match can be picked once both teams have played 6 games. Each row holds every pick from that number of games on, so 10+ shows what the record would be if each season started at 10 games.</p>
   <div class="tbl"><table id="btGp"></table></div>
@@ -382,7 +385,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=9826c652"></script>
+<script src="/handball/data.js?v=330d2fe4"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -607,6 +610,13 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     // fixed goal bands (6 Dec 2026, owner): 2.2-2.5, 2.5-3, 3-3.5, 3.5-4, 4+
     const GB=[2.2,2.5,3,3.5,4,Infinity], gBands=(R,val)=>GB.slice(0,-1).map((lo,i)=>[GB[i+1]===Infinity?`${f(lo,1)}+ goals`:`${f(lo,1)} to ${f(GB[i+1],1)} goals`,R.filter(a=>{const v=val(a);return v!=null&&v>=lo-1e-9&&v<GB[i+1]-1e-9})]).filter(([,G])=>G.length);
     tbl('#btGap','Model vs market',gBands(rows,gapOf));   // from 2.2 goals (3 Dec 2026, owner: "2.2 is the starting point")
+    {const PT=D.posTable||{}, ks=(one?[arState.lg]:LS.map(l=>l.key)).filter(k=>PT[k]&&PT[k].side===sd), NM={BB:'Bottom v bottom',BT:'Bottom v top',TB:'Top v bottom',TT:'Top v top'}, off=c=>sd==='over'?c==='BB':c==='TB'||c==='TT';
+     const agg=c=>{const A={n:0,w:0,l:0,pc:0,po:0,dO:0,en:0,ew:0,el:0,epc:0,epo:0,edO:0},SS={};ks.forEach(k=>Object.entries((PT[k]||{})[c]||{}).forEach(([se,v])=>{for(const z in A)A[z]+=v[z]||0;const q=SS[se]=SS[se]||{n:0,pc:0,po:0};q.n+=v.n;q.pc+=v.pc;q.po+=v.po}));
+       const S2=Object.values(SS).filter(q=>q.n);return Object.assign(A,{sO:`${S2.filter(q=>q.po>0).length}/${S2.length}`,sC:`${S2.filter(q=>q.pc>0).length}/${S2.length}`})};
+     const r=(p,d)=>d?`<td class="${cls(p/d)}"><b>${sg(p/d*100,1)}%</b></td>`:'<td class="muted">–</td>';
+     $('#btPos').innerHTML=ks.length?`<thead><tr><th class="l">Pairing</th><th class="l">Rule</th><th>Picks</th><th>Won–lost</th><th>ROI opening</th><th>ROI closing</th><th>Seasons in profit</th><th>Every game</th><th>ROI opening</th><th>ROI closing</th></tr></thead><tbody>`
+       +['BB','BT','TB','TT'].map(c=>{const a=agg(c);return `<tr${off(c)?' class="muted"':''}><td class="l">${NM[c]}</td><td class="l">${off(c)?'Not bet':'Bet'}</td><td>${a.n}</td><td>${a.w}–${a.l}</td>${r(a.po,a.dO)}${r(a.pc,a.w+a.l)}<td>${a.n?a.sO+' · '+a.sC:'–'}</td><td>${a.en}</td>${r(a.epo,a.edO)}${r(a.epc,a.ew+a.el)}</tr>`}).join('')+'</tbody>'
+       :'<tbody><tr><td class="l empty">No table positions for this league.</td></tr></tbody>'}
     tbl('#btGp','Games played',[6,7,8,10,12,15].map(g=>[`${g}+ games`,rows.filter(a=>a.gp!=null&&a.gp>=g)]));   // games played this season, from zero each season; each row = every pick from that game on (3 Dec 2026, on request)
     // a league that bets either way gets one row per side, both sides on both pages, so each side can be judged on its own (2 Dec 2026, on request)
     $('#btLg').innerHTML=HEAD('League')+`<tbody>${LS.map(l=>[l,sd,rows.filter(a=>a.league===l.key)]).filter(([,,R])=>R.length).map(([l,z,R])=>`<tr><td class="l"><a href="${arHref(l.key)}"><b>${l.name.split(' · ')[0]}</b></a> <span class="muted">${side(z)}</span></td>${cells(R)}</tr>`).join('')}</tbody>`;
