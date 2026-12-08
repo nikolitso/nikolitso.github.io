@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 3 Dec 2026
+- **Last updated:** 8 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -124,6 +124,20 @@ pull request as this note. For this section it changes presentation only:
 - no data, settlement rule, model or page address changes. Settlement tests: 17 of 17 pass.
 
 Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no text under 14px.
+
+## Presentation changes (1-8 Dec 2026, outside the 15 steps)
+
+- **Stopped referees** (1 Dec, `scripts/build_league_cards.py`): the domestic league rankings and referee profiles mark a
+  referee "Stopped" when he has no league game this season and no appointment, and every league he worked in has 50+
+  played games this season. 32 referees marked at the time.
+- **Countries page by region** (8 Dec, on request, `scripts/build_uefa_referees.py`): the country table is grouped into
+  seven regions (British Isles, Northern Europe, Western Europe, Central Europe, Balkans, Mediterranean, Eastern Europe
+  and Caucasus), each with a row adding up its listed countries; an "All countries" button gives the flat table back.
+  The region list is written out in the page's method text. Grouping only; no figures change.
+- **Monaco counts as French** (8 Dec, on request): a club's country is the country of its league, so Monaco's games now
+  count for France on the Countries page, team pages and the same-country flag (`LEAGUE_COUNTRY` in the builder).
+
+Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
 ## Outstanding tasks
 
