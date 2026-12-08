@@ -224,6 +224,9 @@ def open_picks():
     n = {}
     sl = js_object("/superleague/data.js", r"window\.SL\s*=").get("value") or {}
     n["Super League"] = sum(b.get("ev", 0) >= 0.10 - 1e-9 for b in sl.get("bets") or [])
+    gl = page_data("basketball", "/basketball/")              # Greek Basketball League (user, 8 Dec 2026), shown leagues only
+    shown = {l["key"] for l in gl.get("leagues", []) if not l.get("hidden")}
+    n["Greek Basketball League"] = sum(s.get("status") == "open" and s.get("league") in shown for s in gl.get("signals") or [])
     live = js_object("/basketball/overs/live.js", r"window\.LIVE\s*=")
     open_ = [p for p in live.get("picks", []) if not p.get("done")]
     if open_:                                                   # the page keeps the leagues on its list
