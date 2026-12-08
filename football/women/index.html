@@ -82,13 +82,14 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 
 <div class="view on" id="v-backtest">
 <section class="section"><div class="section-head"><h2>Rules tested</h2><span class="eyebrow">Equal stakes · test seasons and all seasons</span></div>
-<div class="panel"><div class="tw" id="rulestable"></div><p class="note">Only the model is tested, with one edge for every market: the model's chance times the opening price must be 10% or more above 1. Test seasons: the last two seasons, not used to pick any setting. A rule is a lead when it made a profit at opening and at closing prices in both the tuning and the test seasons, over 100 or more bets. Click a rule for its seasons and leagues.</p></div></section>
-<section class="section" id="detail"><div class="section-head"><h2 id="d-name"></h2><span class="eyebrow" id="d-market"></span></div>
+<div class="panel"><div class="tw" id="rulestable"></div><p class="note">Only the model is tested, with one edge for every market: the model's chance times the opening price must be 10% or more above 1. Test seasons: the last two seasons, not used to pick any setting. A rule is a lead when it made a profit at opening and at closing prices in both the tuning and the test seasons, over 100 or more bets. All three bet types are pooled below; click a rule to see only its bets.</p></div></section>
+<section class="section" id="detail"><div class="section-head"><h2>Every bet</h2><span class="eyebrow" id="d-market"></span></div>
 <p class="how" id="d-how"></p>
-<div class="panel filters"><h3>Filters</h3><p class="desc">Narrow the rule's bets. Every number and table below follows the filters. <button class="reset" id="f-reset">Clear filters</button></p><div id="d-filters"></div><p class="note" id="f-count"></p></div>
+<div class="panel filters"><h3>Filters</h3><p class="desc">Pick the bet types, then narrow the bets. Every number and table below follows the filters. <button class="reset" id="f-reset">Clear filters</button></p><div id="d-filters"></div><p class="note" id="f-count"></p></div>
 <div class="metric-grid" id="d-metrics" style="margin-top:14px"></div>
 <div class="panel" style="margin-top:14px"><h3>Calibration</h3><p class="desc">The model's chance against how often the bets won, grouped by the model's chance. Fair: the market's chance at opening.</p><div class="tw" id="d-calib"></div></div>
 <div class="columns" style="margin-top:14px">
+<div class="panel"><h3>By bet type</h3><p class="desc">The bet types picked, after the other filters.</p><div class="tw" id="d-type"></div></div>
 <div class="panel"><h3>By price</h3><p class="desc">Opening price.</p><div class="tw" id="d-price"></div></div>
 <div class="panel"><h3>By edge</h3><p class="desc">The model's chance times the opening price, minus one.</p><div class="tw" id="d-edge"></div></div>
 <div class="panel"><h3>By month</h3><p class="desc">Month the game was played.</p><div class="tw" id="d-month"></div></div>
@@ -112,7 +113,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <details class="details"><summary>Fair chance</summary><p>The market's own chance for a side: one over the average price, with the margin taken out in proportion across the sides (two sides for over/under and both teams to score, three for the match result).</p></details>
 <details class="details"><summary>Tuning and test seasons</summary><p>The edge is fixed at 10% for every market and was not tuned; the edge filter splits the bets into 5% bands from there. The model's settings (its memory and its calibration) are picked on the first two seasons only, then used unchanged on the last two. The test seasons are the honest check. A rule counts as a lead only when it made a profit at opening and at closing prices in both periods, over 100 or more bets; with fewer it shows as too few bets.</p></details>
 <details class="details"><summary>The model</summary><p>For each league, every team gets an attack and a defence rating plus a home advantage, from earlier games only, with older games counting less. Before every match day the ratings are refitted. The two expected goal counts give the chance of each result and of both teams scoring, then a calibration fitted on the tuning seasons. The edge is the model's chance times the opening price, minus one; a bet needs an edge of 10% or more. Home and away wins are bet only when that side is the favourite at an opening price under 2.00. Both teams need five games in the past year before the model bets.</p></details>
-<details class="details"><summary>Filters and breakdowns</summary><p>Each rule's bets can be narrowed by opening price, edge, month, games played and table position, and are broken down by the same groups. Games played counts the league games each team had played that season before the match; the filter uses the team with fewer. Table position is the league table of that season before the match day: three points a win, then goal difference, then goals scored. Top-4 and bottom-4 are the first and last four places; middle is the rest. Leagues split into groups or play-offs are ranked on one table of all their games. Calibration groups the bets by the model's chance and compares it with how often they won. A filtered group is a slice of past bets: small groups swing a lot, and a group picked because it looks good needs new seasons to confirm it.</p></details>
+<details class="details"><summary>Filters and breakdowns</summary><p>The bets of all three rules sit in one list. The bet type filter picks which of them count, and the bets can be narrowed further by opening price, edge, month, games played and table position, and are broken down by the same groups. Games played counts the league games each team had played that season before the match; the filter uses the team with fewer. Table position is the league table of that season before the match day: three points a win, then goal difference, then goals scored. Top-4 and bottom-4 are the first and last four places; middle is the rest. Leagues split into groups or play-offs are ranked on one table of all their games. Calibration groups the bets by the model's chance and compares it with how often they won. A filtered group is a slice of past bets: small groups swing a lot, and a group picked because it looks good needs new seasons to confirm it.</p></details>
 <details class="details"><summary>Opening and closing prices</summary><p>Each bet is picked at the opening price. Its return is shown at the opening price and at the closing price, so a rule that only works at early prices shows it. Stakes are equal on every bet.</p></details>
 <details class="details"><summary>What comes next</summary><p>This page is a workshop: new rules and leagues are tested here first. No picks are logged until a rule passes; a passing rule would start a live record at opening prices.</p></details>
 </div></section>
@@ -134,17 +135,21 @@ const verdict=r=>!lead(r)?'<span class="verdict fail">Fails</span>':r.all.n<100?
 // views
 const views=['backtest','lines','method'];
 function show(v){if(!views.includes(v))v='backtest';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v))}
-const fromHash=()=>{const m=location.hash.match(/view=([a-z]+)/);show(m?m[1]:'backtest');const r=location.hash.match(/rule=([a-z0-9-]+)/);if(r&&D.rules.some(x=>x.id===r[1])){cur=r[1];detail()}};
+const fromHash=()=>{const m=location.hash.match(/view=([a-z]+)/);show(m?m[1]:'backtest');const r=location.hash.match(/rule=([a-z0-9-]+)/);if(r&&D.rules.some(x=>x.id===r[1])){T=new Set([r[1]]);detail()}};
 window.addEventListener('hashchange',fromHash);
 
 // rules table
-let cur=(D.rules.find(lead)||D.rules[0]).id;
+const R=D.rules,short=r=>r.name.replace(/,.*$/,'');
+let T=new Set(R.map(r=>r.id));
 function rules(){
   let h='<table><thead><tr><th>Rule</th><th>Market</th><th class="num">Bets</th><th class="num">Won v fair</th><th class="num">ROI open</th><th class="num">ROI close</th><th class="num">All seasons open / close</th><th>Verdict</th></tr></thead><tbody>';
-  D.rules.forEach(r=>{const t=r.test||{n:0},a=r.all;
-    h+='<tr class="click'+(r.id===cur?' sel':'')+'" data-rule="'+r.id+'"><td>'+esc(r.name)+'<br><span class="tag">'+esc(r.kind)+'</span></td><td>'+esc(r.market)+'</td><td class="num">'+t.n+'</td><td class="num">'+(r.test?pct(t.hit)+' v '+pct(t.fair):'—')+'</td><td class="num">'+sg(t.ro)+'</td><td class="num">'+sg(t.rc)+'</td><td class="num">'+sg(a.ro)+' / '+sg(a.rc)+'</td><td>'+verdict(r)+'</td></tr>'});
+  const one=T.size===1?[...T][0]:null;
+  const row=(r,cls,attr)=>{const t=r.test||{n:0},a=r.all||{n:0};return '<tr class="'+cls+'"'+attr+'><td>'+esc(r.name)+'<br><span class="tag">'+esc(r.kind)+'</span></td><td>'+esc(r.market)+'</td><td class="num">'+t.n+'</td><td class="num">'+(r.test?pct(t.hit)+' v '+pct(t.fair):'—')+'</td><td class="num">'+sg(t.ro)+'</td><td class="num">'+sg(t.rc)+'</td><td class="num">'+sg(a.ro)+' / '+sg(a.rc)+'</td><td>'+verdict(r)+'</td></tr>'};
+  R.forEach(r=>h+=row(r,'click'+(r.id===one?' sel':''),' data-rule="'+r.id+'"'));
+  const tot={name:'All three',kind:'Model',market:'Pooled',tune:summ(ALL.filter(b=>b.t)),test:summ(ALL.filter(b=>!b.t)),all:summ(ALL)};
+  h+=row(tot,'click tot'+(T.size===R.length?' sel':''),' data-rule="all"');
   document.getElementById('rulestable').innerHTML=h+'</tbody></table>';
-  document.querySelectorAll('[data-rule]').forEach(tr=>tr.onclick=()=>{cur=tr.dataset.rule;history.replaceState(null,'','#view=backtest&rule='+cur);detail();document.getElementById('detail').scrollIntoView({behavior:'smooth'})});
+  document.querySelectorAll('[data-rule]').forEach(tr=>tr.onclick=()=>{const id=tr.dataset.rule;T=new Set(id==='all'?R.map(r=>r.id):[id]);history.replaceState(null,'','#view=backtest'+(id==='all'?'':'&rule='+id));detail();document.getElementById('detail').scrollIntoView({behavior:'smooth'})});
 }
 let region='all',lsort={k:'n',d:-1};
 const regionPills=(id,val,set)=>{document.getElementById(id).innerHTML=['all','Europe','Outside Europe'].map(x=>'<button class="'+(x===val?'on':'')+'" data-r="'+x+'">'+(x==='all'?'All leagues':x)+'</button>').join('');document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>set(b.dataset.r))};
@@ -153,15 +158,18 @@ const EDGEB=[...Array(8)].map((_,i)=>[(10+5*i)/100,(15+5*i)/100,(10+5*i)+'–'+(
 const GAMEB=[[0,6,'0–5'],[6,10,'6–9'],[10,15,'10–14'],[15,20,'15–19'],[20,999,'20+']];
 const CALB=[[0,.3,'under 30%'],[.3,.4,'30–39%'],[.4,.5,'40–49%'],[.5,.6,'50–59%'],[.6,.7,'60–69%'],[.7,.8,'70–79%'],[.8,1.01,'80%+']];
 const POSG=['Top-4','Middle','Bottom-4'];
+const PB=[[0,1.6],[1.6,1.8],[1.8,2.0],[2.0,2.4],[2.4,2.6],[2.6,2.8],[2.8,3.0],[3.0,99]];
 const pf=x=>x.toFixed(2),bandLabel=(b,i,all)=>b[0]===0?'under '+pf(b[1]):b[1]>=99?pf(b[0])+'+':pf(b[0])+'–'+pf(b[1]-.01);
 const pg=(p,n)=>p<=4?'Top-4':p>n-4?'Bottom-4':'Middle';
 // bet: [league, season, won, po, pc, fo, fc, month, games, homePos, awayPos, teams, model chance, edge at pick]
 const bet=(r,x)=>({l:r.bl[x[0]][0],reg:r.bl[x[0]][1],s:r.bs[x[1]][0],t:!!r.bs[x[1]][1],w:x[2],po:x[3],pc:x[4],fo:x[5],fc:x[6],m:x[7],g:x[8],hp:x[9],ap:x[10],n:x[11],p:x[12],e:x[13]});
 const summ=S=>{const n=S.length;if(!n)return null;const sum=f=>S.reduce((a,b)=>a+f(b),0);return{n,hit:sum(b=>b.w)/n,fair:sum(b=>b.fo)/n,model:sum(b=>b.p)/n,ro:sum(b=>b.w?b.po-1:-1)/n,rc:sum(b=>b.w?b.pc-1:-1)/n,price:sum(b=>b.po)/n}};
-let F={price:-1,edge:-1,month:0,games:0,home:'',away:''},fRule=null;
+const ALL=R.flatMap(r=>r.bets.map(x=>Object.assign(bet(r,x),{k:r.id})));
+const SEAS=[];R.forEach(r=>r.bs.forEach(([s,tu])=>{if(!SEAS.some(x=>x[0]===s))SEAS.push([s,tu])}));SEAS.sort((a,b)=>parseInt(a[0])-parseInt(b[0])||a[0].length-b[0].length);
+let F={price:-1,edge:-1,month:0,games:0,home:'',away:''};
 const GMIN=[0,6,10,15,20];
-function pass(b,r){
-  if(F.price>=0){const k=r.bands[F.price];if(!(b.po>=k[0]&&b.po<k[1]))return false}
+function pass(b){
+  if(F.price>=0){const k=PB[F.price];if(!(b.po>=k[0]&&b.po<k[1]))return false}
   if(F.edge>=0){const k=EDGEB[F.edge];if(!(b.e>=k[0]&&b.e<k[1]))return false}
   if(F.month&&b.m!==F.month)return false;
   if(F.games&&b.g<F.games)return false;
@@ -170,17 +178,23 @@ function pass(b,r){
   if(F.away&&pg(b.ap,b.n)!==F.away)return false;
   return true;
 }
-function filters(r,all){
+function filters(all){
   const seg=(label,key,opts)=>'<div class="frow"><b>'+label+'</b><div class="segment">'+opts.map(o=>'<button class="'+(F[key]===o[0]?'on':'')+'" data-f="'+key+'" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div></div>';
   const months=[...new Set(all.map(b=>b.m))].sort((a,b)=>a-b);
+  const prices=PB.map((b,i)=>[i,b]).filter(([i,b])=>F.price===i||all.some(x=>x.po>=b[0]&&x.po<b[1]));
   document.getElementById('d-filters').innerHTML=
-    seg('Price','price',[[-1,'All']].concat(r.bands.map((b,i)=>[i,bandLabel(b)])))+
+    '<div class="frow"><b>Bet type</b><div class="segment"><button class="'+(T.size===R.length?'on':'')+'" data-t="all">All three</button>'+R.map(r=>'<button class="'+(T.size<R.length&&T.has(r.id)?'on':'')+'" data-t="'+r.id+'">'+esc(short(r))+'</button>').join('')+'</div></div>'+
+    seg('Price','price',[[-1,'All']].concat(prices.map(([i,b])=>[i,bandLabel(b)])))+
     seg('Edge','edge',[[-1,'All']].concat(EDGEB.map((b,i)=>[i,b[2]])))+
     seg('Month','month',[[0,'All']].concat(months.map(m=>[m,MON[m-1]])))+
     seg('Games played','games',GMIN.map(g=>[g,g?g+'+':'All']))+
     seg('Home team','home',[['','All']].concat(POSG.map(x=>[x,x])))+
     seg('Away team','away',[['','All']].concat(POSG.map(x=>[x,x])));
   document.querySelectorAll('[data-f]').forEach(btn=>btn.onclick=()=>{const k=btn.dataset.f,v=btn.dataset.v;F[k]=(k==='home'||k==='away')?v:+v;detail()});
+  document.querySelectorAll('[data-t]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.t;
+    if(id==='all'||T.size===R.length)T=new Set(id==='all'?R.map(r=>r.id):[id]);
+    else{T.has(id)?T.delete(id):T.add(id);if(!T.size)T=new Set(R.map(r=>r.id))}
+    history.replaceState(null,'','#view=backtest'+(T.size===1?'&rule='+[...T][0]:''));detail()});
 }
 const HEAD='<th class="num">Bets</th><th class="num">Won</th><th class="num">Fair</th><th class="num">ROI open</th><th class="num">ROI close</th>';
 const cells=x=>'<td class="num">'+x.n+'</td><td class="num">'+pct(x.hit)+'</td><td class="num">'+pct(x.fair)+'</td><td class="num">'+sg(x.ro)+'</td><td class="num">'+sg(x.rc)+'</td>';
@@ -190,16 +204,15 @@ function table(id,first,groups){
   document.getElementById(id).innerHTML=h+(any?'':'<tr><td colspan="6">No bets.</td></tr>')+'</tbody></table>';
 }
 function detail(){
-  rules();const r=D.rules.find(x=>x.id===cur);
-  if(fRule!==cur){F.price=-1;fRule=cur}
-  const all=r.bets.map(x=>bet(r,x)),S=all.filter(b=>pass(b,r));
-  document.getElementById('d-name').textContent=r.name;document.getElementById('d-market').textContent=r.market+' · '+r.kind;
-  document.getElementById('d-how').textContent=r.how;
-  filters(r,all);
-  const on=F.price>=0||F.edge>=0||F.month||F.games||F.home||F.away;
+  rules();const sel=R.filter(r=>T.has(r.id));
+  const all=ALL.filter(b=>T.has(b.k)),S=all.filter(pass);
+  document.getElementById('d-market').textContent=sel.map(short).join(' · ')+' · model edge 10%+';
+  document.getElementById('d-how').textContent=sel.map(r=>r.how).join(' ');
+  filters(all);
+  const on=T.size<R.length||F.price>=0||F.edge>=0||F.month||F.games||F.home||F.away;
   document.getElementById('f-reset').style.display=on?'':'none';
-  document.getElementById('f-reset').onclick=()=>{F={price:-1,edge:-1,month:0,games:0,home:'',away:''};detail()};
-  document.getElementById('f-count').textContent=on?S.length+' of '+all.length+' bets match the filters.':'All '+all.length+' bets.';
+  document.getElementById('f-reset').onclick=()=>{F={price:-1,edge:-1,month:0,games:0,home:'',away:''};T=new Set(R.map(r=>r.id));history.replaceState(null,'','#view=backtest');detail()};
+  document.getElementById('f-count').textContent=on?S.length.toLocaleString('en')+' of '+all.length.toLocaleString('en')+' bets match the filters.':'All '+all.length.toLocaleString('en')+' bets.';
   const t=summ(S.filter(b=>!b.t)),u=summ(S.filter(b=>b.t)),a=summ(S);
   const vr={tune:u,test:t,all:a||{n:0}};
   const m=(l,v,s)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong><small>'+s+'</small></div>';
@@ -210,13 +223,14 @@ function detail(){
   CALB.forEach(([lo,hi,l])=>{const x=summ(S.filter(b=>b.p>=lo&&b.p<hi));if(!x)return;any=true;h+='<tr><td>'+l+'</td><td class="num">'+x.n+'</td><td class="num">'+pct(x.model)+'</td><td class="num">'+pct(x.hit)+'</td><td class="num">'+pct(x.fair)+'</td><td class="num">'+sg(x.ro)+'</td><td class="num">'+sg(x.rc)+'</td></tr>'});
   if(a)h+='<tr class="tot"><td>All</td><td class="num">'+a.n+'</td><td class="num">'+pct(a.model)+'</td><td class="num">'+pct(a.hit)+'</td><td class="num">'+pct(a.fair)+'</td><td class="num">'+sg(a.ro)+'</td><td class="num">'+sg(a.rc)+'</td></tr>';
   document.getElementById('d-calib').innerHTML=h+(any?'':'<tr><td colspan="7">No bets.</td></tr>')+'</tbody></table>';
-  table('d-price','Opening price',r.bands.map(b=>[bandLabel(b),S.filter(x=>x.po>=b[0]&&x.po<b[1])]));
+  table('d-type','Bet type',sel.map(r=>[esc(short(r)),S.filter(x=>x.k===r.id)]));
+  table('d-price','Opening price',PB.map(b=>[bandLabel(b),S.filter(x=>x.po>=b[0]&&x.po<b[1])]));
   table('d-edge','Edge',EDGEB.map(b=>[b[2],S.filter(x=>x.e>=b[0]&&x.e<b[1])]));
   table('d-month','Month',MON.map((l,i)=>[l,S.filter(x=>x.m===i+1)]));
   table('d-games','Games played',GAMEB.map(b=>[b[2],S.filter(x=>x.g>=b[0]&&x.g<b[1])]));
   const P=S.filter(x=>x.g>=1);
   table('d-pos','Home v away',POSG.flatMap(hg=>POSG.map(ag=>[hg+' v '+ag,P.filter(x=>pg(x.hp,x.n)===hg&&pg(x.ap,x.n)===ag)])).concat([['Before both teams have played',S.filter(x=>x.g<1)]]));
-  table('d-seasons','Season',r.bs.map(([s,tu])=>[s,S.filter(x=>x.s===s),tu?'tuning':'test']));
+  table('d-seasons','Season',SEAS.map(([s,tu])=>[s,S.filter(x=>x.s===s),tu?'tuning':'test']));
   regionPills('d-region',region,v=>{region=v;detail()});
   const byL={};S.forEach(b=>{(byL[b.l]=byL[b.l]||{l:b.l,r:b.reg,B:[]}).B.push(b)});
   const L=Object.values(byL).filter(x=>region==='all'||x.r===region).map(x=>Object.assign({l:x.l},summ(x.B))).sort((x,y)=>lsort.d*((x[lsort.k]>y[lsort.k])-(x[lsort.k]<y[lsort.k])));
