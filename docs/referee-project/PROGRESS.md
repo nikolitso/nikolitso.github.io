@@ -154,6 +154,10 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
   and Northern, on the Countries page and referee profiles. Kosovo and Gibraltar, not in the owner's list, are placed in
   Southern-Mediterranean.
 
+- **League referees: In Europe by region** (8 Dec, on request, `scripts/build_league_cards.py`): the In Europe block on a
+  domestic league referee's page gets the same region table for the referee's UEFA games (47 of 135 league referees
+  have UEFA games). League games are not split by region: both clubs are from one country. Method updated.
+
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
 ## Outstanding tasks
