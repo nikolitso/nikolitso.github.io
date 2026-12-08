@@ -29,7 +29,8 @@ NAV_CURRENT = re.compile(r'<a (?:class="an-navchip" )?href="([^"]+)" aria-curren
 SPORTS = [
     ("Football", [("/superleague/", "Greek Super League"), ("/football/greek-cup/", "Greek Cup"),
                   ("/football/cups/", "Cups"),                                  # user, 1 Dec 2026
-                  ("/football/cards-and-referees/", "Cards and Referees")]),   # user, 28 Nov 2026 (renamed: "Cards and Referees, as it will expand beyond UEFA")
+                  ("/football/cards-and-referees/", "Cards and Referees"),     # user, 28 Nov 2026 (renamed: "Cards and Referees, as it will expand beyond UEFA")
+                  ("/football/women/", "Women Football")]),                     # user, 8 Dec 2026
     ("Basketball", [("/basketball/", "Greek League"), ("/basketball/overs/", "Men Basketball"),
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
@@ -40,7 +41,7 @@ SPORTS = [
 # its pills on every page (user, 22 Nov 2026); these are only the fallback
 NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek Cup", "/paok-hub/": "PAOK Hub",
          "/football/cards-and-referees/": "Cards and Referees",
-         "/football/cups/": "Cups",
+         "/football/cups/": "Cups", "/football/women/": "Women Football",
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
          "/volleyball/": "Volleyball", "/handball/": "Handball"}
