@@ -137,6 +137,16 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 - **Monaco counts as French** (8 Dec, on request): a club's country is the country of its league, so Monaco's games now
   count for France on the Countries page, team pages and the same-country flag (`LEAGUE_COUNTRY` in the builder).
 
+- **Referee profiles by the clubs' region** (8 Dec, on request): a table of the referee's games with a club from each
+  region (cards per game, competition average, cards to the region's clubs and to their opponents, YC and RC). A game
+  between two regions counts in both rows (`region_panel`).
+- **Sortable referee tables and the * note** (8 Dec, on request): every table on a referee profile sorts by a click on
+  its heading (dates sort as dates through `data-v`; the shared sort script now sorts every tbody). The note under
+  "Every game" now explains the * fully: a card not counted (staff, unused or substituted player, after the whistle).
+- **Countries page by UEFA ranking** (8 Dec, on request): a third layout groups countries by the UEFA association
+  ranking (five-season coefficient): Top 5, High (6–15), Middle (16–30), Low (31–55), rank shown by each country.
+  `UEFA_RANK` is a fixed list taken from the ranking of late Nov 2026; refresh it at the end of each season.
+
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
 ## Outstanding tasks
