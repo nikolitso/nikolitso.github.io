@@ -150,6 +150,10 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 - **Referee profiles by the clubs' UEFA ranking** (8 Dec, on request): a second table next to the region one, the same
   figures by UEFA association ranking tier (Top 5, High 6–15, Middle 16–30, Low 31–55); `region_panel(..., tiers=True)`.
 
+- **Three regions** (8 Dec, the owner's split): the seven regions are replaced by Southern-Mediterranean, Central-East
+  and Northern, on the Countries page and referee profiles. Kosovo and Gibraltar, not in the owner's list, are placed in
+  Southern-Mediterranean.
+
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
 ## Outstanding tasks
