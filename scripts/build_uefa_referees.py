@@ -1051,10 +1051,11 @@ document.querySelectorAll('main table').forEach(t => {
     th.addEventListener('click', () => {
       const d = th.getAttribute('aria-sort') === 'descending' ? 1 : (th.getAttribute('aria-sort') === 'ascending' ? -1 : (i === 0 ? 1 : -1));
       [...t.tBodies].forEach(tb => {
-        const rows = [...tb.rows], vals = rows.map(r => (r.cells[i] ? (r.cells[i].dataset.v ?? r.cells[i].textContent.trim()) : ''));
+        const subs = [...tb.rows].filter(r => r.classList.contains('sub'));
+        const rows = [...tb.rows].filter(r => !r.classList.contains('sub')), vals = rows.map(r => (r.cells[i] ? (r.cells[i].dataset.v ?? r.cells[i].textContent.trim()) : ''));
         const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
         rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : d * a[1].localeCompare(b[1]))
-          .forEach(([r]) => tb.appendChild(r));
+          .forEach(([r]) => { tb.appendChild(r); subs.filter(x => x.dataset.of === r.dataset.id).forEach(x => tb.appendChild(x)); });
       });
       t.tHead.querySelectorAll('th').forEach(x => x === th ? x.setAttribute('aria-sort', d < 0 ? 'descending' : 'ascending') : x.removeAttribute('aria-sort'));
     });
@@ -1675,6 +1676,22 @@ def team_link(side):
     return f'<a href="{URL}teams/{TEAM_SLUG[tid]}/">{esc(side["club"])}</a>' if tid in TEAM_SLUG else esc(side["club"])
 
 
+def score_link(r):
+    mu = match_url(r["id"])
+    return f'<a class="muted small" href="{mu}">{esc(r["score"])}</a>' if mu else esc(r["score"])
+
+
+# opens a region's or tier's games under its row (8 Dec 2026, on request); one listener per page however many tables
+REGION_JS = """<script>
+if (!window.REGION_OPEN) { window.REGION_OPEN = 1; document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-rg]'); if (!b) return;
+  const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open);
+  b.textContent = (open ? '▾' : '▸') + b.textContent.slice(1);
+  b.closest('table').querySelectorAll(`tr[data-of="${b.dataset.rg}"]`).forEach(tr => tr.hidden = !open);
+}); }
+</script>"""
+
+
 def region_panel(rs, base, tiers=False):
     """Referee profile (8 Dec 2026, on request): the referee's games by the region of the clubs, regions as on the
     Countries page; with tiers=True the same by UEFA association ranking tier. A game counts for every group one of its
@@ -1693,8 +1710,15 @@ def region_panel(rs, base, tiers=False):
                 xs.append(r)
         if xs:
             g = summary(xs, base)
-            rows.append((i if tiers else -len(xs), f'<tr><td>{rname}</td><td class="n">{len(xs)}</td><td class="n"><b>{f1(g["avg"])}</b></td><td class="n">{f1(g["exp"])}</td>'
-                                  f'<td class="n">{f2(own / tg)}</td><td class="n">{f2(opp / tg)}</td><td class="n">{f2(g["yc"])}</td><td class="n">{f2(g["rc"])}</td></tr>'))
+            key = f'{"t" if tiers else "r"}{i}'
+            games = "".join(
+                f'<tr class="club sub" data-of="{key}" hidden><td class="n" style="text-align:left" data-v="{r["date"][:10].replace("-", "")}">{fdate_short(r["date"])}</td>'
+                f'<td colspan="7">{team_link(r["sides"]["h"])} – {team_link(r["sides"]["a"])} '
+                f'{score_link(r)}'
+                f' <span class="muted small">· {COMPS[r["comp"]]} · cards {r["hp"]}–{r["ap"]}, total</span> <b>{r["pts"]}</b></td></tr>'
+                for r in sorted(xs, key=lambda r: r["date"], reverse=True))
+            rows.append((i if tiers else -len(xs), f'<tr data-id="{key}"><td><button class="exp" data-rg="{key}" aria-expanded="false">▸ {rname}</button></td><td class="n">{len(xs)}</td><td class="n"><b>{f1(g["avg"])}</b></td><td class="n">{f1(g["exp"])}</td>'
+                                  f'<td class="n">{f2(own / tg)}</td><td class="n">{f2(opp / tg)}</td><td class="n">{f2(g["yc"])}</td><td class="n">{f2(g["rc"])}</td></tr>' + games))
     if not rows:
         return ""
     body = "".join(h for _, h in sorted(rows, key=lambda x: x[0]))
@@ -1707,8 +1731,8 @@ def region_panel(rs, base, tiers=False):
         head = ("By the clubs' region", "Countries by region →",
                 "The referee's games with a club from each region. A game between two regions counts in both rows. Cards per game are for "
                 "the whole game; the region's clubs and their opponents are per club per game. Regions as on the Countries page.", "Region", "Region's clubs")
-    return f"""<section class="section"><div class="section-head"><h2>{head[0]}</h2><a class="small" href="{URL}countries/">{head[1]}</a></div>
-<p class="desc">{head[2]}</p>
+    return REGION_JS + f"""<section class="section"><div class="section-head"><h2>{head[0]}</h2><a class="small" href="{URL}countries/">{head[1]}</a></div>
+<p class="desc">{head[2]} Click a row to see its games.</p>
 <div class="scroll"><table><thead><tr><th>{head[3]}</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Comp. avg</th><th class="n" title="Cards to these clubs, per club per game">{head[4]}</th><th class="n" title="Cards to their opponents, per game">Opponents</th><th class="n">YC/g</th><th class="n">RC/g</th></tr></thead><tbody>{body}</tbody></table></div></section>"""
 
 

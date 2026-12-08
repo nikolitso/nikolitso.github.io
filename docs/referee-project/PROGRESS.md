@@ -158,6 +158,9 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
   domestic league referee's page gets the same region table for the referee's UEFA games (47 of 135 league referees
   have UEFA games). League games are not split by region: both clubs are from one country. Method updated.
 
+- **Clickable region and tier rows** (8 Dec, on request): on UEFA and league referee pages a click on a region or tier row
+  opens that group's games (date, clubs, score link, cards) under it; sorting keeps them under their row (`REGION_JS`).
+
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
 ## Outstanding tasks
