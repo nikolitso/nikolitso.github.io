@@ -515,7 +515,7 @@ input[type=search]{min-width:min(340px,100%)}
 
 TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("projections", URL + "projections/", "Projections"),
         ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("competitions", URL + "competitions/", "Competitions"), ("rankings", URL + "rankings/", "Referees Rankings"),
-        ("leagues", URL + "leagues/", "Leagues"), ("method", URL + "#method", "Method")]
+        ("leagues", URL + "leagues/", "Leagues"), ("method", URL + "method/", "Method")]
 
 
 def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · Cards and Referees", tabs=None):
@@ -791,6 +791,7 @@ def build(matches):
 
     # ---- dashboard
     written.append(dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated))
+    written.append(method_page(rows, updated))
     return rows, written
 
 
@@ -854,7 +855,7 @@ def appointments_page(upcoming, by_ref, base, slugs, updated):
 <p class="lede">Who referees the next Champions League, Europa League and Conference League games, with each referee's card record in UEFA club competitions since 2024–25.</p></section>
 <section class="section"><div class="section-head"><h2>Announced</h2></div>{lead}<div class="appt">{cards}</div></section>
 {f'<section class="section"><div class="section-head"><h2>Next games, referee to come</h2></div><div class="appt">{nxt}</div></section>' if nxt else ''}
-<p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. <a href="{URL}#method">How the numbers are made →</a></p>"""
+<p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. <a href="{URL}method/">How the numbers are made →</a></p>"""
     return write("appointments", page(path=URL + "appointments/", title="UEFA referee appointments: who referees the next European games",
                                        h1="Appointments", desc="Referee appointments for upcoming Champions League, Europa League and Conference League games, with each referee's card record.",
                                        body=body, tab="appointments"))
@@ -1346,7 +1347,7 @@ def team_pages(rows, matches, ref_slugs, names, updated):
 
 <section class="section"><div class="section-head"><h2>Every game</h2></div>
 <div class="scroll"><table><thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th><span class="vh">Venue</span></th><th>Opponent</th><th class="n">Score</th><th class="n">Cards for</th><th class="n">Against</th><th class="n">Total</th><th class="n">Fouls for</th><th class="n">Against</th><th>Referee</th></tr></thead><tbody>{hist}</tbody></table></div></section>
-<p class="foot"><a href="{URL}teams/">← All teams</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+<p class="foot"><a href="{URL}teams/">← All teams</a> · <a href="{URL}method/">How the numbers are made</a></p>"""
         nat = f" ({ctry})" if ctry else ""
         written.append(write(f"teams/{slug}", page(
             path=f"{URL}teams/{slug}/", title=fit(f"{name}{nat}: cards and fouls in Europe", f"{name}: cards and fouls in Europe", f"{name}: cards and fouls"), h1=name, tab="teams",
@@ -1507,7 +1508,7 @@ def comp_pages(rows, matches, ref_slugs, base, updated):
 <section class="section"><div class="section-head"><h2>Latest games</h2></div>
 <div class="scroll"><table><thead><tr><th>Date</th><th>Round</th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th class="n" title="Home side – away side">Split</th><th>Referee</th></tr></thead><tbody>{latest}</tbody></table></div>
 <p class="note">Click a heading to sort any table.{foul_note}</p></section>
-<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}method/">How the numbers are made</a></p>"""
         written.append(write(f"competitions/{slug}", page(
             path=f"{URL}competitions/{slug}/", title=f"{name}: cards and referees since 2024-25", h1=name, tab="competitions",
             body=body, script=STATIC_SORT_JS,
@@ -1646,7 +1647,7 @@ def match_pages(rows, matches, ref_slugs, updated):
         body = f"""<section class="intro"><p class="eyebrow">{esc(comp)} · {esc(m.get("stage") or "")} · {when}</p><h2>{tlink(m["home"])} – {tlink(m["away"])}{score}</h2>
 <p class="lede">{ref_html}.{(" " + seen) if seen else ""}{(" Venue: " + esc(m["venue"]) + ".") if m.get("venue") else ""}</p></section>
 {body_played}{ctx_html}
-<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}method/">How the numbers are made</a></p>"""
         title = fit(f'{h1}: cards and referee, {fdate_short(day(m))}', f'{h1}: cards, {fdate_short(day(m))}', f'{h1} cards')
         desc = (f'{h1}, {comp}, {day(m)}: ' + (f'{r["pts"]} cards ({r["hp"]}–{r["ap"]}), referee {ref["name"]}, every card and fouls.' if r
                                                  else f'referee {"and" if ref else "(not announced yet),"} both clubs\' card records.'))
@@ -1964,7 +1965,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
 <section class="section"><div class="section-head"><h2>Every game</h2><span class="muted small">Cards: home · away · total · YC · RC · 1st–2nd half</span></div>
 <div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th>Game</th><th class="n">Home</th><th class="n">Away</th><th class="n">Cards</th><th class="n">YC</th><th class="n">RC</th><th class="n">Halves</th><th class="n">Fouls</th></tr></thead><tbody>{hist}</tbody></table></div>
 <p class="note">* in the Cards column: the game had a card that is not counted, because it went to a manager or staff member, a substitute who never came on or a player already substituted off, or came after the final whistle. Hover the total to see whose. Click any heading to sort.</p></section>
-<p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+<p class="foot"><a href="{URL}">← Cards and Referees</a> · <a href="{URL}method/">How the numbers are made</a></p>"""
     nat = f" ({country(rid)})" if country(rid) else ""
     title = fit(f"{name}{nat}: referee cards and stats", f"{name}: referee cards and stats", f"{name}: referee stats")
     desc = f"{name}{nat}: UEFA referee record since 2024-25: {s['n']} games, {s['avg']:.1f} cards per game, card timing, home and away, fouls and every game."
@@ -2126,6 +2127,67 @@ def influence_section():
 """
 
 
+METHOD_CSS = """<style>
+.method .section{margin-top:44px}.method table{width:100%}.method .tb{max-width:820px;margin:14px 0}
+.method .tb td,.method .tb th{vertical-align:top;white-space:normal}.method .tb td:first-child{font-weight:600}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.toc a{text-decoration:none}
+</style>"""
+
+
+def method_page(rows, updated):
+    """The Method, on a page of its own (owner, 9 Dec 2026): short sections and small tables, the fine print folded away.
+    Weights, bands, labels and regions come from the code that uses them."""
+    from uefa_parts import MIN_N, WEIGHTS
+
+    def tb(head, body, num=()):
+        cl = lambda i: ' class="n"' if i in num else ""
+        return ('<div class="tb"><table><thead><tr>' + "".join(f"<th{cl(i)}>{h}</th>" for i, h in enumerate(head)) + "</tr></thead><tbody>"
+                + "".join("<tr>" + "".join(f"<td{cl(i)}>{x}</td>" for i, x in enumerate(r)) + "</tr>" for r in body) + "</tbody></table></div>")
+    w = lambda k: f"{100 * WEIGHTS[k] // sum(WEIGHTS.values())}%"
+    mk_n = sum(1 for r in rows if r["mk"])
+    lows = [x for x, _ in SAMPLE_LABELS]
+    samples = [(lab, f"{lo} or more" if i == 0 else f"{lo} to {lows[i - 1] - 1}") for i, (lo, lab) in enumerate(SAMPLE_LABELS)][::-1]
+    secs = [
+        ("cards", "How cards are counted", "<p>Every card figure on the site is in card points.</p>"
+         + tb(("Card", "Points"), [("Yellow", "1"), ("Red", "2"), ("Second yellow", "2, as a red. With the first yellow the player adds 3")], )
+         + tb(("Counts", "Does not count"), [("Players on the pitch", "Managers, staff and players already taken off"),
+                                             ("A substitute booked on the bench who later comes on", "A substitute who never comes on"),
+                                             ("The 90 minutes, stoppage time and half-time", "Extra time, shoot-outs and cards after the final whistle")])
+         + "<p>Bookmakers' rules differ, so check the rules of any market you compare with.</p>"),
+        ("projections", "How projections are made", "<p>The expected card points of a game are a weighted average of four plain averages, multiplied by a factor for what is at stake. Nothing is pulled toward the average game.</p>"
+         + tb(("Part", "Weight", "What it is"), [
+             ("Team cards", w("team"), f"Cards each club gets and its opponents get. Needs {MIN_N['team']} games from both clubs"),
+             ("Team countries' cards", w("country"), "The same, for all clubs from each club's country"),
+             ("Referee cards", w("ref"), f"The referee's cards per game. Needs {MIN_N['ref']} games"),
+             ("Referee with the same countries", w("ref_same"), f"The referee's games with clubs from either country. Needs {MIN_N['ref_same']} games"),
+             ("What is at stake", "Multiplier", "League-phase race or settled place, first or single game, second leg open or decided")])
+         + f'<p>A part with too few games is left out and the others share its weight. <a href="{URL}projections/#how">Full explanation and test results →</a></p>'),
+        ("value", "Value and picks", "<p><b>Value</b> is the model's chance × the odds − 1. A 60% chance at odds of 2.00 is 0.60 × 2.00 − 1 = +20%.</p>"
+         f'<p><a href="{URL}projections/#picks">Picks by value</a> lists every over and under worth {VALUE_BANDS[-1][0]}% or more, at the total-cards line whose two prices are closest to even. The model has no record against these prices yet, and a very large value can mean that the model is wrong. The book\'s counting rule is not confirmed yet either. These are estimates, not advice.</p>'),
+        ("referees", "Referee figures", "<p><b>Referee Card Index</b> = 100 × the referee's cards per game ÷ the average of the competitions and seasons the referee worked in. 100 is average, 110 is 10% above. It does not allow for which teams played, so it describes the referee's games and does not prove a referee strict or lenient.</p>"
+         "<p><b>90% range</b>: where the referee's true average probably lies. The fewer the games, the wider it is. Two referees a few tenths of a card apart are not meaningfully different.</p>"
+         + tb(("Sample label", "Games"), samples)
+         + "<p><b>Cards per 100 fouls</b> uses only games with fouls recorded for both teams. Cards also come for dissent and time-wasting, so it is not the chance that a foul is carded.</p>"),
+        ("balance", "Favourites and match balance", f"<p>The closing odds, with the margin taken out, give each side's chance. The favourite's chance puts the game in a band. {mk_n:,} of the {len(rows):,} games have odds; the rest are left out of the bands.</p>"
+         + tb(("Band", "Favourite's chance", "Favourite's odds"), list(zip(BANDS, BAND_CHANCE, BAND_ODDS)))
+         + "<p>In a two-legged tie, the second leg is grouped by the first-leg score: hosts leading, level or trailing.</p>"),
+        ("countries", "Regions and UEFA ranking", "<p>A club counts for the country whose league it plays in, so Monaco is French.</p>"
+         + tb(("Region", "Countries"), [(esc(k), esc(", ".join(sorted(v)))) for k, v in REGIONS.items()])
+         + "<p>The ranking groups follow the UEFA association ranking: " + ", ".join(esc(x) for x, _ in TIERS) + ".</p>"),
+        ("games", "Games and updates", f"<p>All Champions League, Europa League and Conference League games since 2024–25. Qualifying is kept apart, with its own averages; only the projections use both together. Awarded games are left out. The Premier League, LaLiga, Serie A and Bundesliga are under <a href=\"{URL}leagues/\">Leagues</a> and are never mixed into the UEFA averages.</p>"
+         "<p>Results and referee appointments are checked every three hours. UEFA usually names the referee two or three days before kick-off.</p>"
+         f"<details><summary>Data coverage: how many games have each kind of data</summary>{coverage_html()}</details>"
+         "<details><summary>Checks on the card counts</summary><p>Each card is checked against the line-ups, the substitutions and the time of the final whistle. Automatic tests of the counting rules run before every update, which stops if one fails. A second, independent source agreed with the count for 98.5% of team-sides; most differences are in qualifying.</p></details>"
+         "<details><summary>How the 90% range and the Card Index were checked</summary><p>The range is a Student-t interval on the referee's game totals. Resampling real games showed it holds the true average about 90% of the time at every sample size. Splitting each referee's games in two, the halves agree moderately on cards per game (correlation 0.4 to 0.5) and hardly at all on red cards. A fuller index that also allows for the odds and the state of the tie ranks referees almost the same way (correlation 0.98), so only the simple one is shown.</p></details>"),
+    ]
+    toc = "".join(f'<a class="chip" href="#{k}">{t}</a>' for k, t, _ in secs)
+    body = (f'{METHOD_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Method</h2><p class="lede">How the cards are counted, the projections made and the referees compared.</p>'
+            f'<nav class="toc" aria-label="On this page">{toc}</nav></section><div class="method">'
+            + "".join(f'<section class="section" id="{k}"><div class="section-head"><h2>{t}</h2></div>{h}</section>' for k, t, h in secs) + "</div>")
+    return write("method", page(path=URL + "method/", title="Method – Cards and Referees", h1="Method", tab="method", body=body,
+                                desc="How cards are counted, how the card projections are made and how referees are compared in UEFA club competitions."))
+
+
 def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
     ref_ids = sorted(by_ref, key=lambda r: names[r])
     idx = {rid: i for i, rid in enumerate(ref_ids)}
@@ -2148,10 +2210,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
     red_note = (f"Does a referee's red-card rate carry over? Across the {n_st} referees with 16 or more games, the rates in alternate "
                 f"games correlate at {c_st:.2f} (0 = none, 1 = fully): " +
                 ("treat any one referee's red-card share as mostly chance." if c_st < .3 else "there is some carry-over.")) if c_st is not None else ""
-    mk_n = sum(1 for r in rows if r["mk"])
     total_pts = sum(r["pts"] for r in rows)
-    excluded = sum(len(r["excluded"]) for r in rows)
-    et = sum(1 for r in rows if r["et"])
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(rows):,} games · {len(by_ref)} referees</p><h2>Cards and Referees</h2>
 <p class="lede">Cards and referees in European club football: every game, referee and club in the Champions League, Europa League and Conference League since 2024–25, from the league phase on, with the qualifying rounds as a category of their own.</p></section>
 
@@ -2195,23 +2254,8 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </div>
 <div class="panel" style="margin-top:14px"><h3>Season by season</h3><div class="scroll"><table id="trend"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th></tr></thead><tbody></tbody></table></div></div></section>
 
-<section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
-<h3>Three kinds of numbers</h3><p><b>Descriptive</b> figures say what happened: cards per game, overs, fouls, splits by competition, season and situation. Almost everything on the site is descriptive. <b>Context-adjusted</b> figures compare what happened with what the games would lead one to expect; the only one shown is the Referee Card Index, which adjusts for competition and season alone. <b>Predictive</b> figures estimate future games. One model is published, on the <a href="{URL}projections/">Projections</a> page and in each referee's next appointment: its chance of over 3.5, 4.5 and 5.5 card points, beside the market's prices where there are any. It averages the clubs' cards, their countries' cards, the referee's cards and the referee's cards with clubs from the same countries, then adjusts for what is at stake. It was tested by projecting each past game from earlier games only; <a href="{URL}projections/#how">how the projection is made</a> has the weights and the results. These are estimates, not advice.</p>
-<h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The overview and the rankings show the main competitions unless Qualifying or Everything is chosen; referee, club, match and competition pages include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards. Games that were awarded rather than played out are left out. The Premier League, LaLiga, Serie A and Bundesliga have pages of their own under <a href="{URL}leagues/">Leagues</a>, counted the same way but with their own averages: nothing on the UEFA pages mixes in league games.</p>
-<h3>How cards are counted</h3><p>The site follows one common card-market convention; settlement rules differ between bookmakers, so check the rules of any market you compare with. A yellow card counts 1 and a red card 2. A second yellow counts only as its red, so one player adds at most 3. Only players on the pitch count: not managers or staff, not substitutes who never come on, not players already substituted off. A substitute booked on the bench who then comes on does count. Only the 90 minutes and stoppage time count, plus the half-time break; cards after the full-time whistle, in extra time or in a penalty shoot-out do not. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out, and {et} game{'s' if et != 1 else ''} had extra-time or shoot-out cards that were left out.</p>
-<details><summary>Technical detail: edge cases and checks</summary><p>Whether a player was on the pitch is checked against the line-ups and the timed substitutions, and a second-half card against the exact time of the final whistle. Where the data cannot settle a case it is flagged, not guessed: a card at the same second as the player's substitution counts, and so does a bench booking of a player who comes on only in extra time; both are rare and counted under Data coverage. Every card event is kept as recorded, with how it was settled, so other settlement conventions can be rebuilt later without collecting the data again. Seventeen automatic tests of the counting rules run before every update, and the update stops if one fails; integrity checks after it look for duplicate games or cards, unpaired ties, odd market figures and conflicting copies of a game. A second, independent source agreed with the settled count for 98.5% of team-sides; the differences are mostly qualifying games where the sources disagree on who was on the pitch or on a card's existence.</p></details>
-<h3>Comparing referees</h3><p>Referees do not choose their games: a Conference League referee and a Champions League referee face different matches. So each referee profile sets the referee's cards per game against a benchmark, the average game of each competition and season the referee worked in, weighted by the number of games the referee had there (qualifying apart). The <b>Referee Card Index</b> is 100 × the referee's cards per game ÷ that benchmark: 100 is exactly in line, 110 is 10% above, 90 is 10% below. It allows for competition and season only, not for the teams or how evenly matched the games were, so it describes the games a referee had rather than measuring how strict the referee is. A referee who also works in the Premier League, LaLiga, Serie A or Bundesliga has a domestic-league block on the profile, with the league games set against the league's own average and never added to the UEFA figures.</p>
-<details><summary>Technical detail: why only competition and season</summary><p>The benchmark includes the referee's own games; leaving them out moves it by 0.006 cards on average and never more than 0.04, because every competition-season has at least 72 games. A fuller expected-cards model, adding the market's view of the match and the state of a two-legged tie and refitted each month on earlier games only, predicts games better than the competition-season average, yet ranks referees almost exactly as the Card Index does (correlation 0.98): over ten or more games each referee's mix of close and one-sided ties evens out. It is therefore not shown separately.</p></details>
-<h3>Reading the numbers</h3><p>One referee's average carries a lot of noise. Each profile shows a 90% range for the referee's average cards per game, and the Card Index the same range on its own scale. It is the range of the average, not of a single game, which varies far more. A sample label goes with it: very limited (1–4 games), limited (5–9), developing (10–19), moderate (20–39) or larger (40+); the labels are reading guides, not tested limits. With fewer than 10 games treat everything as a first impression, and two referees a few tenths of a card apart are not meaningfully different.</p>
-<details><summary>Technical detail: the range and how much carries over</summary><p>The range is a Student-t interval on the referee's game totals. Resampling real games showed the plain normal range (1.645 standard errors) covered the true average only 77% of the time with 3 games and 86% with 10; the t range covers about 90% at every size, a bootstrap range less. Splitting each referee's games in two (alternate games in date order), the two halves agree moderately for cards per game (correlation about 0.4–0.5), fouls per game and cards per 100 fouls (about 0.3–0.4), and hardly at all for red cards or the home/away split. In predicting unseen games, a referee's raw average makes predictions worse; only a heavily shrunk version helps, and only slightly. Season-to-season carry-over cannot be measured yet.</p></details>
-<h3>How evenly matched the teams were</h3><p>From the betting market. Each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion. The favourite is the side with the higher win chance, and its chance places the game in a band: balanced (under 50%, odds over 2.00), slight favourite (50–60%), clear favourite (60–70%), strong favourite (70–80%) and heavy favourite (80% or more, odds up to 1.25). The chances themselves are kept for research. Card counts stay roughly level until the favourite's chance reaches about 65%, then fall, to about 3.3 a game at 85% or more; most of the fall is the favourite's own cards, and qualifying follows the same pattern. Games still to be played use the latest pre-match odds. Market odds cover {mk_n:,} of the {len(rows):,} games; a game without them is left out of the bands.</p>
-<h3>Two-legged ties</h3><p>The two games of a knockout tie are paired, and each second leg is grouped by the first-leg score from the second-leg hosts' side: leading, level or trailing. The exact goal difference is kept as well. Second legs average about 0.65 cards more than first legs, and the extra comes from ties still alive: hosts level or trailing by one or two goals. Once a tie is settled by three goals or more, the lift disappears. Cards in the first leg do not predict cards in the second. Finals and league-phase games are single games.</p>
-<h3>Fouls</h3><p>Fouls are the fouls committed by both teams, known for most main-draw games but missing for many qualifiers; every foul figure is taken over the games that have them. On referee profiles, cards and yellows per 100 fouls are totals over totals, from games with fouls recorded for both teams, and the panel says how many. Cards also come for dissent, time-wasting and other offences, so the figure is not the chance that a foul is carded.</p>
-<h3>Data and updates</h3><p>Match data for every game: referee, every card with its type, minute and player, substitutions, line-ups, fouls and period times. Referee appointments appear when UEFA announces them, usually two or three days before kick-off; the site checks for new results and appointments every three hours and records when each appointment was first seen. Corrections made at the source are picked up: a game read again replaces the older copy, older copies are never deleted, and any disagreement between copies is reported. A referee's country is the football association they referee for, added separately.</p>
-{coverage_html()}
-</section>
 <p class="foot">Updated {updated} · {len(rows):,} games, {total_pts:,} counted cards</p>"""
-    script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS
+    script = f"<script>window.UEFA={json.dumps(data, separators=(',', ':'), ensure_ascii=False)}</script>" + DASH_JS + f'<script>if (location.hash === "#method") location.replace("{URL}method/")</script>'
     rank_body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(by_ref)} referees</p><h2>Referees Rankings</h2>
 <p class="lede">Every referee's card and foul record in UEFA club competitions since 2024–25, for any season and competition.</p></section>
 
@@ -2271,7 +2315,7 @@ def update_home(rows, n_refs, upcoming):
 
 # pages taken off the section, and where their address now leads (user, 28 Nov 2026: "remove the Referees section")
 GONE = {"referees": "rankings", "matches": "competitions"}      # matches: the list only (owner, 9 Dec 2026); each game keeps its page
-NEW_SINCE_MOVE = {"teams", "matches", "competitions", "leagues"}          # sections added after the move: no redirect pages at the old address
+NEW_SINCE_MOVE = {"method", "teams", "matches", "competitions", "leagues"}          # sections added after the move: no redirect pages at the old address
 REFRESH = 'http-equiv="refresh"'
 
 
