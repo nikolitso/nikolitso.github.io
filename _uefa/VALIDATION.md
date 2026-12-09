@@ -192,3 +192,25 @@ run: adopt only if the log score improves in both windows and the report gain is
   the expected direction, on far too few games. Recheck after the 2026–27 league phase ends (January 2027).
 - **Country** helps a little in both windows but well inside the noise (report gain 0.6 se). Not adopted.
 - Production stays `m3c-r2-2026-11-28`.
+
+## Round 5: the owner's five-part model (9 Dec 2026)
+
+Model `scripts/uefa_parts.py`, script `scripts/uefa_validate_r5.py`, result `_uefa/validation_round5.json`. Same windows.
+Team 30%, team countries 30%, referee 20%, referee with the same countries 20%, times a stakes factor; plain averages, no
+pull. Weights: lowest RMSE on the tuning window in steps of 10% with every part at 20% or more. Without that floor the
+search chose 40/40/20/0, with almost the same RMSE (2.333).
+
+| Model | Tune RMSE | Tune log gain (se) | Report RMSE | Report log gain (se) | Report bias | Report Brier 4.5 |
+|---|---|---|---|---|---|---|
+| m3c-r2 (replaced) | 2.325 | – | 2.166 | – | +0.12 | 0.2385 |
+| Five parts | 2.335 | −0.0053 (0.0085) | 2.130 | +0.0139 (0.0099) | +0.17 | 0.2352 |
+| Five parts, no stakes | 2.344 | −0.0103 (0.0073) | 2.184 | −0.0102 (0.0092) | +0.31 | 0.2418 |
+
+- **Adopted as the owner's design, not under the rounds 2–4 rule**, which it does not meet: behind on the tuning window,
+  and the report gain is 1.4 standard errors.
+- The report gain is all in qualifying (log gain +0.0298, se 0.0126, 428 games). League phase: −0.0121 (se 0.0158, 261
+  games), RMSE 2.097 against 2.077.
+- The report window has been looked at in earlier rounds and while this model was built, so it is not a clean test.
+- The stakes factor and the country part do the most. Referee with the same countries adds almost nothing either way.
+- Settled clubs: 44 games, factor 0.88; every other situation has 155 or more.
+- The old model is still predicted in the private archive, for a comparison on games neither has seen.
