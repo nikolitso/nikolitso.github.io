@@ -75,6 +75,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <div class="topline"><span class="eyebrow" id="sample">Women's leagues · live test</span><span class="status" id="updated">Loading dataset…</span></div>
 <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
 <a href="#view=overview" data-view="overview" class="on">Overview</a>
+<a href="#view=projections" data-view="projections">Projections</a>
 <a href="#view=live" data-view="live">Live test</a>
 <a href="#view=backtest" data-view="backtest">Backtest</a>
 <a href="#view=lines" data-view="lines">Lines vs Results</a>
@@ -92,6 +93,14 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <p class="an-page-about__label">About this page</p>
 <p id="lede"></p>
 <p>For each league the model rates every team's attack and defence from earlier games, then gives the chance of a home win, an away win and both teams scoring. A pick needs the model's chance times the opening price to clear the rule's edge. Live test records each pick at its opening price before kick-off; Backtest shows the same rules on every season from 2022-23; How it works has the rules.</p>
+</section>
+</div>
+
+<div class="view" id="v-projections">
+<section class="section"><div class="section-head"><h2>Projections</h2><span class="eyebrow" id="pj-upd"></span></div>
+<p class="how">Every game still to play in the next ten days, with the model's expected goals and, for the chosen bet type, its chance, odds and edge at the opening price. A game that meets the bet type's rule is marked Pick and is in the Live test.</p>
+<div class="segment" id="pj-cat"></div>
+<div class="panel"><h3 id="pj-title"></h3><p class="desc" id="pj-desc"></p><div class="tw" id="pj-table"></div></div>
 </section>
 </div>
 
@@ -144,6 +153,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <details class="details"><summary>The model</summary><p>For each league, every team gets an attack and a defence rating plus a home advantage, from earlier games only, with older games counting less. Before every match day the ratings are refitted. The two expected goal counts give the chance of each result and of both teams scoring, then a calibration fitted on the earlier seasons. The edge is the model's chance times the opening price, minus one; a bet needs an edge of 10% or more. Home and away wins are bet only when that side is the favourite at an opening price under 2.00. Both teams need five games in the past year before the model bets.</p></details>
 <details class="details"><summary>Filters and breakdowns</summary><p>The backtest holds the bets of the three live test rules, each bet type with its own rule, in one list. The bet type filter picks which of them count, and the bets can be narrowed further by opening price, edge, month, games played and table position, and are broken down by the same groups. Games played counts the league games each team had played that season before the match; the filter uses the team with fewer. Table position is the league table of that season before the match day: three points a win, then goal difference, then goals scored. Top-4, top-6 and top-8 are the first four, six and eight places, bottom-4, bottom-6 and bottom-8 the last; middle is everything outside the top-4 and bottom-4. The groups overlap, so picking two of them takes the bets in either. Leagues split into groups or play-offs are ranked on one table of all their games. Calibration groups the bets by the model's chance and compares it with how often they won. A filtered group is a slice of past bets: small groups swing a lot, and a group picked because it looks good needs new seasons to confirm it.</p></details>
 <details class="details"><summary>The rules</summary><p>One rule per bet type, each on the model's edge at the opening price. BTTS No: opening price 2.00 or more and edge 20% or more. Home win: the home team is the favourite at an opening price under 1.80, the edge is 15% or more and both teams have played six or more league games this season. Away win: the same for the away team, with the home team in the bottom eight of the league table before the match day. Every bet also needs both teams with five or more games in the past year.</p></details>
+<details class="details"><summary>Projections</summary><p>The Projections tab lists every game still to play in the next ten days, updated with the live test. For each game it shows the model's expected goals for both teams and, for the chosen bet type, the model's chance, the opening price from two or more books (once there is one) and the edge. A game that meets the bet type's rule is marked Pick and shows the chance, price and edge it was logged with.</p></details>
 <details class="details"><summary>Live test</summary><p>The live test runs the same model and rules on the 2026-27 season, or 2026 for calendar-year leagues, and is updated several times a day. A game is scored before kick-off once it has an opening price from two or more books; that first price is kept. When a game meets a rule it is logged with its opening price, model chance and edge, and the pick is never changed or dropped. Picks settle at the opening price and at the closing price. Games of these seasons played before the live test began are scored the same way.</p></details>
 <details class="details"><summary>Opening and closing prices</summary><p>Each bet is picked at the opening price. Its return is shown at the opening price and at the closing price, so a rule that only works at early prices shows it. Stakes are equal on every bet.</p></details>
 </div></section>
@@ -161,7 +171,7 @@ const B=D.base;
 document.getElementById('lede').textContent=(B.europe+B.outside)+' women\'s leagues ('+B.europe+' in Europe, '+B.outside+' outside), from 2022-23 to now. Goal lines and both teams to score in '+B.goals+' leagues ('+B.games_goals.toLocaleString('en')+' games), match results in '+B.x12+' ('+B.games_1x2.toLocaleString('en')+' games). Every rule is tested at opening and closing prices with equal stakes.';
 
 // views
-const views=['overview','live','backtest','lines','method'];
+const views=['overview','projections','live','backtest','lines','method'];
 function show(v){if(!views.includes(v))v='overview';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v))}
 const fromHash=()=>{const m=location.hash.match(/view=([a-z]+)/);show(m?m[1]:'overview');const r=location.hash.match(/rule=([a-z0-9-]+)/);if(r&&D.rules.some(x=>x.id===r[1])){T=new Set([r[1]]);FS=F0();detail()}};
 window.addEventListener('hashchange',fromHash);
@@ -347,6 +357,22 @@ function live(){
   document.getElementById('lv-league').innerHTML=h+(C.length?'':'<tr><td colspan="5">No settled picks yet.</td></tr>')+'</tbody></table>';
   document.querySelectorAll('#v-live [data-cat]').forEach(e=>e.onclick=()=>{lcat=e.dataset.cat;live();if(e.tagName!=='BUTTON')document.getElementById('lv-settled-panel').scrollIntoView({behavior:'smooth'})});
 }
+// projections: one bet type at a time
+let pcat='no';
+function projections(){
+  const W=window.WFL,el=document.getElementById('pj-table');
+  if(!W||!W.proj){document.getElementById('pj-upd').textContent='No projections yet';el.innerHTML='';return}
+  document.getElementById('pj-upd').textContent='Last update '+fmtDate(W.updated.slice(0,10))+' '+W.updated.slice(11);
+  const all=W.proj.filter(x=>x.m[pcat]),pk=k=>W.proj.filter(x=>x.m[k]&&x.m[k][3]).length;
+  document.getElementById('pj-cat').innerHTML=['no','h','a'].map(k=>'<button class="'+(k===pcat?'on':'')+'" data-pcat="'+k+'">'+NAME[k]+'</button>').join('');
+  document.querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{pcat=b.dataset.pcat;projections()});
+  const n=pk(pcat);
+  document.getElementById('pj-title').textContent=NAME[pcat]+' · '+all.length+' game'+(all.length===1?'':'s')+' · '+n+' pick'+(n===1?'':'s');
+  document.getElementById('pj-desc').textContent='Rule: '+((W.rules.find(r=>r.id===pcat)||{}).rule||'')+'. Model odds: one over the model’s chance. '+(pcat==='no'?'':'Edge only for the favourite; the other side is never bet. ')+'Position: place in the table before the match day.';
+  let h='<table><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="num">Expected goals</th><th class="num">Position</th><th class="num">Model</th><th class="num">Model odds</th><th class="num">Opening</th><th class="num">Edge</th><th></th></tr></thead><tbody>';
+  all.forEach(x=>{const [p,o,e,f]=x.m[pcat];h+='<tr'+(f?' class="sel"':'')+'><td style="white-space:nowrap">'+dd(x.d)+(x.t?' '+x.t:'')+'</td><td>'+esc(x.l)+'</td><td>'+esc(x.h)+' v '+esc(x.a)+'</td><td class="num">'+x.xh.toFixed(2)+'–'+x.xa.toFixed(2)+'</td><td class="num">'+x.hp+' v '+x.ap+'</td><td class="num">'+pct(p)+'</td><td class="num">'+(1/p).toFixed(2)+'</td><td class="num">'+(o?o.toFixed(2):'—')+'</td><td class="num">'+(e==null?'—':sg(e))+'</td><td class="'+(f?'pos':'tag')+'">'+(f?'Pick':'')+'</td></tr>'});
+  el.innerHTML=h+(all.length?'':'<tr><td colspan="10">No games to play in the next ten days.</td></tr>')+'</tbody></table>';
+}
 function overview(){
   const W=window.WFL;
   if(W)document.getElementById('ov-upd').textContent='Last update '+fmtDate(W.updated.slice(0,10))+' '+W.updated.slice(11);
@@ -365,7 +391,7 @@ function overview(){
   document.getElementById('ov-open').innerHTML=openTable(LV.filter(x=>x.st==='sched').sort(byDate));
   document.getElementById('ov-settled').innerHTML=settledTable(LV.filter(x=>x.w!==null).sort(byDate).reverse().slice(0,10));
 }
-detail();lines();live();overview();fromHash();
+detail();lines();live();projections();overview();fromHash();
 })();
 </script>
 </body>
