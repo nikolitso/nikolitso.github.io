@@ -180,6 +180,9 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     production model `m3c-r2-2026-11-28`); identical to the private archive on 81 shared games.
   - `scripts/uefa_card_lines.py` renders the table (model chance, fair odds; over, under and margin-free market chance;
     the widest gap). Tests: `tests/test_uefa_card_lines.py`, `tests/test_uefa_forecast.py`.
+  - **Projections tab** (on request, 9 Dec): `/football/cards-and-referees/projections/`, one sortable table of every
+    upcoming game (expected card points, over 3.5/4.5/5.5, fair odds and market at 4.5, gap in points) with a plain
+    "How the projection is made" section. Rows from `projection_row()` in `scripts/uefa_card_lines.py`.
   - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
     its recent bias (0.2–0.3 card points high on 2026–27).
 - **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in

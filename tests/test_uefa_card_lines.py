@@ -60,5 +60,20 @@ class Lines(unittest.TestCase):
             self.assertNotIn(w, h)
 
 
+class ProjectionRow(unittest.TestCase):
+    def test_with_market(self):
+        r = cl.projection_row("m1", MODEL, PRICES)
+        self.assertEqual((r["p35"], r["p45"], r["p55"], r["fair45"], r["mu"], r["ref"]), (0.68, 0.50, 0.33, 2.0, 4.7, True))
+        self.assertAlmostEqual(r["mkt45"], 0.3220, places=4)
+        self.assertAlmostEqual(r["gap45"], 0.50 - r["mkt45"])
+
+    def test_unverified_market_is_hidden(self):
+        r = cl.projection_row("m2", MODEL, PRICES)
+        self.assertEqual((r["mkt45"], r["gap45"], r["ref"]), (None, None, False))
+
+    def test_no_model_row(self):
+        self.assertIsNone(cl.projection_row("none", MODEL, PRICES))
+
+
 if __name__ == "__main__":
     unittest.main()

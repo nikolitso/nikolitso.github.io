@@ -86,3 +86,21 @@ def lines_html(match_id, model=None, prices=None):
     return (f'<div class="card-lines">{f"<p><b>{esc(gap, quote=False)}</b></p>" if gap else ""}'
             f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{trs}</tbody></table></div>'
             f'<p class="note">{esc(notes, quote=False)}</p></div>')
+
+
+def projection_row(match_id, model=None, prices=None):
+    """One game's row for the Projections tab (None when the model has no row for it)."""
+    if model is None:
+        model = _cache.setdefault("model", _load(MODEL_FILE))
+    if prices is None:
+        prices = _cache.setdefault("prices", _load(PRICES_FILE))
+    m = model.get(match_id)
+    if not m:
+        return None
+    pr = prices.get(match_id) or {}
+    p = m["p_over"]
+    q = (pr.get("lines") or {}).get("4.5") if pr.get("settlement") == "matches" else None
+    mkt = market_chance(*q) if q else None
+    return {"mu": m["mu"], "ref": bool(m.get("ref")), "p35": p.get("3.5"), "p45": p.get("4.5"), "p55": p.get("5.5"),
+            "fair45": round(1 / p["4.5"], 2) if p.get("4.5") else None, "mkt45": mkt,
+            "gap45": p["4.5"] - mkt if mkt is not None and p.get("4.5") is not None else None}
