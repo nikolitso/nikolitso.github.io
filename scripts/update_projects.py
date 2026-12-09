@@ -240,6 +240,8 @@ def open_picks():
     n["Men Basketball"] = len(open_)
     women = js_object("/basketball/women/live.js", r"window\.LIVE\s*=")
     n["Women Basketball"] = sum(not p.get("done") for p in (women.get("h1") or {}).get("picks") or [])
+    wf = js_object("/football/women/live.js", r"window\.WFL\s*=")
+    n["Women Football"] = sum(p.get("st") == "sched" for p in wf.get("picks") or [])
     v = js_object("/volleyball/data.js", r"(?:const|window\.)\s*DATA\s*=")
     n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
                           + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))
