@@ -905,7 +905,7 @@ def projections_page(upcoming, slugs, updated):
         return (f'<td class="n">{f1(model) if model is not None else "–"}</td>'
                 f'<td class="n"{hi}>{f1(market) if market is not None else "–"}{arrow}</td>')
     for ko, m, ref in upcoming:
-        r = projection_row(m["id"])
+        r = projection_row(m["id"]) if ref else None      # only games with a referee named (owner, 9 Dec 2026)
         if not r:
             continue
         unconfirmed |= r["main_line"] is not None and not r["confirmed"]
@@ -937,10 +937,10 @@ def projections_page(upcoming, slugs, updated):
             '<th class="n">Book line</th><th class="n">Over, odds</th><th class="n">Under, odds</th>'
             '<th class="n">Model, over</th><th class="n">Market, over</th><th class="n">Value, over</th><th class="n">Value, under</th></tr></thead>')
     table = (f'<div class="proj" tabindex="0" role="region" aria-label="Projections table, scrolls both ways"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
-             '<p class="desc">No upcoming games have a projection yet.</p>')
+             '<p class="desc">No upcoming game has a referee named yet. UEFA usually names them two or three days before kick-off.</p>')
     flag = (" <b>The book's counting rule is not confirmed yet</b>, so its prices may count cards slightly differently from this site." if unconfirmed else "")
     body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
-<p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game, set against the book's most even total-cards line. Click a heading to sort.</p></section>
+<p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game with a referee named, set against the book's most even total-cards line. Click a heading to sort.</p></section>
 <section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. <b>Expected cards</b>: the model's card points against the market's, worked out from all the book's total-cards lines; <b>Home</b> and <b>Away</b> do the same for each team's own card lines. Where model and market differ by more than 20% of the market's figure, the market cell is highlighted (▲ model higher, ▼ model lower); {nflag} game{"s" if nflag != 1 else ""} have at least one. <b>Largest gap</b> is the biggest of the three differences; sort on it to see them first. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{table}</section>
 {PROJ_METHOD}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
