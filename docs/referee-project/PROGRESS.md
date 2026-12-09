@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 8 Dec 2026
+- **Last updated:** 9 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -163,6 +163,39 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
+## Card lines on the Appointments page (9 Dec 2026, on request, outside the 15 steps)
+
+Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`, plan
+`docs/superpowers/plans/2026-12-09-card-lines-on-appointments.md`.
+
+- **D11 (owner, 9 Dec):** predictions for upcoming games and card-market prices are published, on the Appointments
+  page and each referee's "Next appointment" panel. Amends D3 for those two places only. No book is named; no pick,
+  stake or bet wording.
+- **Done and tested:**
+  - `BettingSignal/cards-referees/card_lines.py` (private) writes `_uefa/card_lines_upcoming.json`: the "Total Cards"
+    over/under prices per game, keyed by match id, with the book's counting rule status and no book name. Offline
+    check on the archived 9–10 Dec prices: 45 of 45 UEFA games matched to the right fixture. The live feed could not
+    be reached from the build sandbox, so the first Actions run is the live test.
+  - `scripts/uefa_forecast.py --public` writes `_uefa/card_model_upcoming.json` (over 3.5, 4.5, 5.5 chances of the
+    production model `m3c-r2-2026-11-28`); identical to the private archive on 81 shared games.
+  - `scripts/uefa_card_lines.py` renders the table (model chance, fair odds; over, under and margin-free market chance;
+    the widest gap). Tests: `tests/test_uefa_card_lines.py`, `tests/test_uefa_forecast.py`.
+  - **Projections tab** (on request, 9 Dec): `/football/cards-and-referees/projections/`, one sortable table of every
+    upcoming game (expected card points, over 3.5/4.5/5.5, fair odds and market at 4.5, gap in points) with a plain
+    "How the projection is made" section. Rows from `projection_row()` in `scripts/uefa_card_lines.py`.
+  - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
+    its recent bias (0.2–0.3 card points high on 2026–27).
+- **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in
+  `card_odds.py`). It matters: of 9 games played 8–9 Dec, 2 differ between our points and a plain card count
+  (AEK–Galatasaray 8 v 7, Villarreal–Sabah 7 v 5). Betting guides describe this book's rule as yellow 1, red 2, at most
+  3 per player (ours), but its own rules page has not been checked for staff cards and timing. When it is, set
+  `SETTLEMENT = {"Total Cards": "matches"}` and the market columns appear.
+- **Round 4 (`_uefa/VALIDATION.md`):** stakes (`scripts/uefa_stakes.py`: a club "settled" when it can no longer cross
+  8th or 24th place) and a country prior for club factors were tested. Neither adopted. Stakes is not testable yet:
+  41 games with a settled club in the tuning window, none in 2026–27 so far.
+- Not checked: a browser preview of the page (the session refused the local screenshot); the table uses the existing
+  `.scroll` wrapper.
+
 ## Outstanding tasks
 
 1. CR-08: after the 8 Dec matchday, score the archived pre-match predictions on unseen games and join card prices to settled results.
@@ -171,7 +204,10 @@ Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideway
 4. Recheck the club block (model E) of the expected-cards model with more data.
 5. Step 9 recheck on UEFA season pairs when 2026–27 ends (the domestic test is done).
 6. Step 15: the roadmap's full model table by competition, season, band and stage, on the prospective games.
-7. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
+7. Card lines: confirm the book's "Total Cards" counting rule (staff cards, timing, second yellow) and set
+   `SETTLEMENT` in `card_odds.py`; until then the page shows the model side only.
+8. Card lines: rerun `scripts/uefa_validate_r4.py` after the 2026–27 league phase (January 2027) for the stakes input.
+9. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
 
 ## Domestic leagues (added 29 Nov 2026, outside the 15 steps)
 
@@ -203,6 +239,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 - **Intervals:** Student t on game-level card units.
 - **Model changes** are adopted only by a rule fixed before the run: better log score in both windows, and a report gain over 2 standard errors.
 - **Never named on the site:** the data source, Flashscore, any bookmaker. No rule-change dates in page text.
+- **D11** (9 Dec): the card lines (model chances, fair odds and, once the book's rule is confirmed, its prices) are
+  published on the Appointments page and referee "Next appointment" panels. Amends D3 there only.
 - **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.
 - **Workflow:** one PR per request, and the user merges.
 
@@ -226,6 +264,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 | Referee weighting on model D, 2026–27 | raw −0.175; fixed k=20 +0.0064 (1.4 se); decay 365d +0.0059 (2.2 se); rule verdict: no added value |
 | Level-bias fixes, 2026–27 | bias +0.29 down to +0.01–0.06, log score unchanged: not adopted |
 | Market term shape (Step 5), tuning | linear +0.0116 v A; quadratic, spline, bands, +draw and +qualifying slope all within 2 se of linear |
+| Round 4: stakes | not testable yet: 41 settled-club games (tune), 0 (report); observed 4.07 v model 4.38 |
+| Round 4: country prior (k 160) | report gain +0.0013 (se 0.0023): not adopted |
 | Season to season, 8+ games each | benchmark gap r −0.02 [−0.38, +0.36] over 21 referee-seasons: not measurable yet |
 
 ## Known limitations

@@ -24,6 +24,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from uefa_card_lines import lines_html, projection_row  # noqa: E402  card lines on upcoming games (D11, 9 Dec 2026)
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "_uefa" / "raw"
 # each referee's football association, by Opta referee id (user, 28 Nov 2026: country next to the name). Not in the
@@ -510,7 +513,7 @@ input[type=search]{min-width:min(340px,100%)}
 @media(max-width:860px){.metric-grid,.metric-grid.m5{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h1,.intro h2{font-size:32px}}
 """
 
-TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("matches", URL + "matches/", "Matches"),
+TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("projections", URL + "projections/", "Projections"), ("matches", URL + "matches/", "Matches"),
         ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("competitions", URL + "competitions/", "Competitions"), ("rankings", URL + "rankings/", "Referees Rankings"),
         ("leagues", URL + "leagues/", "Leagues"), ("method", URL + "#method", "Method")]
 
@@ -781,6 +784,7 @@ def build(matches):
 
     # ---- appointments
     written.append(appointments_page(upcoming, by_ref, base, slugs, updated))
+    written.append(projections_page(upcoming, slugs, updated))
 
     # ---- clubs by country
     written.append(countries_page(rows, seasons, updated))
@@ -822,7 +826,7 @@ def appt_card(ko, m, ref, by_ref, base, slugs):
     mk_html = (f'<div class="facts"><span>Market: home <b>{pct(mk[0])}</b> · draw <b>{pct(mk[1])}</b> · away <b>{pct(mk[2])}</b></span></div>'
                if mk else "")
     if not ref:
-        return f'<article class="panel">{head}<div class="facts"><span>{when}</span><span>Referee not announced</span></div>{mk_html}</article>'
+        return f'<article class="panel">{head}<div class="facts"><span>{when}</span><span>Referee not announced</span></div>{mk_html}{lines_html(m['id'])}</article>'
     rs = by_ref.get(ref["id"], [])
     s = summary(rs, base) if rs else None
     link = (f'<a href="{URL}{slugs[ref["id"]]}/">{esc(ref["name"])}</a>' if ref["id"] in slugs and rs else esc(ref["name"]))
@@ -832,7 +836,7 @@ def appt_card(ko, m, ref, by_ref, base, slugs):
         '<span>No UEFA main-competition games since 2024–25</span>'
     seen = appt_seen(m["id"])
     seen_html = f'<div class="facts">{seen}</div>' if seen else ""
-    return f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {link}</p><div class="facts"><span>{when}</span>{facts}</div>{mk_html}{seen_html}</article>'
+    return f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {link}</p><div class="facts"><span>{when}</span>{facts}</div>{mk_html}{lines_html(m['id'])}{seen_html}</article>'
 
 
 def appointments_page(upcoming, by_ref, base, slugs, updated):
@@ -854,6 +858,56 @@ def appointments_page(upcoming, by_ref, base, slugs, updated):
     return write("appointments", page(path=URL + "appointments/", title="UEFA referee appointments: who referees the next European games",
                                        h1="Appointments", desc="Referee appointments for upcoming Champions League, Europa League and Conference League games, with each referee's card record.",
                                        body=body, tab="appointments"))
+
+
+PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2>How the projection is made</h2></div>
+<div class="panel"><p>Every figure is a <b>card-point</b> total for the whole game: a yellow counts 1, a red 2, and a second yellow counts only as its red. Normal time only, players on the pitch only.</p>
+<ol>
+<li><b>Competition level.</b> The starting point is the average card points per side in earlier games of the same competition (qualifying apart), split by home and away and by favourite and underdog.</li>
+<li><b>How one-sided the game is.</b> The market's home, draw and away prices (margin removed) put the game in a balance band. Lopsided games have fewer cards, so the band scales the total by what earlier games in that band produced.</li>
+<li><b>The two clubs.</b> Each club has a factor for cards it receives and one for cards its opponents receive, from its earlier UEFA games against what those games were expected to bring. Each factor is pulled toward 1 as if the club had 40 extra average games, so a few wild games move it little.</li>
+<li><b>The referee.</b> The referee's factor is built the same way, pulled toward 1 by 20 games. Before the referee is named, it is left out.</li>
+<li><b>Pull to the average.</b> The result is moved 20% back toward the competition average, because the raw figures spread more than real games do.</li>
+<li><b>From an average to chances.</b> The expected total is split into yellows and reds (reds at their share in earlier games) and each is treated as a random count; that gives the chance of every total, and so of over 3.5, 4.5 and 5.5.</li>
+</ol>
+<p><b>How it was chosen.</b> Every game since 2025 was predicted using only games played before it. The model beat a plain competition average on games it had not seen. Inputs that did not beat it by a clear margin were dropped: separate home and away club factors, separate yellow and red models, the clubs' countries and what is at stake in the table (not testable yet: only 41 past games had a club whose place could no longer change).</p>
+<p><b>Known weaknesses.</b> On 2026–27 games it has run 0.2 to 0.3 card points high, because card levels keep falling. It knows nothing about line-ups, injuries, derbies or a club's form outside Europe. Fair odds are 1 ÷ the model's chance; the market's chance is its price with the margin taken out. These are estimates, not advice.</p></div></section>"""
+
+
+def projections_page(upcoming, slugs, updated):
+    pct0 = lambda x: "–" if x is None else f"{round(100 * x)}%"
+    trs = []
+    for ko, m, ref in upcoming:
+        r = projection_row(m["id"])
+        if not r:
+            continue
+        game = f'{esc(m["home"]["name"])} – {esc(m["away"]["name"])}'
+        if match_url(m["id"]):
+            game = f'<a href="{match_url(m["id"])}">{game}</a>'
+        if ref:
+            rname = f'<a href="{URL}{slugs[ref["id"]]}/">{esc(ref["name"])}</a>' if ref["id"] in slugs else esc(ref["name"])
+        else:
+            rname = '<span class="muted">to come</span>'
+        fair = "–" if r["fair45"] is None else f'{r["fair45"]:.2f}'
+        gap = "–" if r["gap45"] is None else f'{"+" if r["gap45"] > 0 else "−" if r["gap45"] < 0 else ""}{abs(round(100 * r["gap45"]))}'
+        trs.append(f'<tr><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
+                   f'<td><span class="tag">{m["comp"]}</span></td><td>{game}</td><td>{rname}</td>'
+                   f'<td class="n">{f1(r["mu"])}</td><td class="n">{pct0(r["p35"])}</td><td class="n"><b>{pct0(r["p45"])}</b></td>'
+                   f'<td class="n">{pct0(r["p55"])}</td><td class="n">{fair}</td>'
+                   f'<td class="n">{pct0(r["mkt45"])}</td><td class="n">{gap}</td></tr>')
+    head = ('<thead><tr><th>Kick-off (UTC)</th><th>Comp.</th><th>Game</th><th>Referee</th><th class="n">Expected cards</th>'
+            '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th><th class="n">Fair odds, over 4.5</th>'
+            '<th class="n">Market, over 4.5</th><th class="n">Gap, points</th></tr></thead>')
+    table = (f'<div class="scroll"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
+             '<p class="desc">No upcoming games have a projection yet.</p>')
+    body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
+<p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game, beside the market where the market counts cards the way this site does. Click a heading to sort.</p></section>
+<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. The gap is the model's over 4.5 chance minus the market's, in percentage points. <a href="#how">How the projection is made</a></p>{table}</section>
+{PROJ_METHOD}
+<p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
+    return write("projections", page(path=URL + "projections/", title="UEFA card projections: expected cards and over/under chances",
+                                      h1="Projections", desc="Expected card points and over 3.5, 4.5 and 5.5 chances for upcoming Champions League, Europa League and Conference League games.",
+                                      body=body, tab="projections", script=STATIC_SORT_JS))
 
 
 # ---------------------------------------------------------------- clubs by country
@@ -1782,7 +1836,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
     if nxt:
         ko, m = nxt
         nxt_html = (f'<div class="panel" style="margin-top:18px"><p class="eyebrow">Next appointment</p><h3>{esc(m["home"]["name"])} – {esc(m["away"]["name"])}</h3>'
-                    f'<p class="muted" style="margin:0">{COMPS[m["comp"]]} · {esc(m.get("stage") or "")} · {ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ")}</p></div>')
+                    f'<p class="muted" style="margin:0">{COMPS[m["comp"]]} · {esc(m.get("stage") or "")} · {ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ")}</p>{lines_html(m["id"])}</div>')
     first = s["first"]
     med_first = first[len(first) // 2] if first else None
     body = f"""<section class="intro"><p class="eyebrow">Referee profile · Updated {updated}</p><h2>{with_country(name, rid)}</h2>
@@ -2058,7 +2112,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 <div class="panel" style="margin-top:14px"><h3>Season by season</h3><div class="scroll"><table id="trend"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Home–away</th><th class="n">1st–2nd half</th><th class="n">Fouls/g</th></tr></thead><tbody></tbody></table></div></div></section>
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
-<h3>Three kinds of numbers</h3><p><b>Descriptive</b> figures say what happened: cards per game, overs, fouls, splits by competition, season and situation. Almost everything on the site is descriptive. <b>Context-adjusted</b> figures compare what happened with what the games would lead one to expect; the only one shown is the Referee Card Index, which adjusts for competition and season alone. <b>Predictive</b> figures estimate future games; none is published. Models of expected cards are built and tested privately, and nothing goes on the site unless it beats a simple average on games it has not seen.</p>
+<h3>Three kinds of numbers</h3><p><b>Descriptive</b> figures say what happened: cards per game, overs, fouls, splits by competition, season and situation. Almost everything on the site is descriptive. <b>Context-adjusted</b> figures compare what happened with what the games would lead one to expect; the only one shown is the Referee Card Index, which adjusts for competition and season alone. <b>Predictive</b> figures estimate future games. One is published: the card lines on the Appointments page and in each referee's next appointment, the model's chance of over 3.5, 4.5 and 5.5 card points with its fair odds (1 ÷ the chance), beside the market's prices when the market counts cards the way this site does. The model was chosen by testing it on games it had not seen, each game predicted from earlier games only; it beat a simple competition average there. It uses the competition, home and away, how one-sided the market makes the game, each club's record of cards received and drawn, and the referee's record, each pulled toward the average until there are enough games. On 2026–27 games it has run 0.2 to 0.3 card points high, because card levels keep falling. These are estimates, not advice.</p>
 <h3>Which games</h3><p>The Champions League, Europa League and Conference League from 2024–25 on. The main competitions run from the league phase through the knockout rounds. The qualifying rounds of all three (preliminary, qualifying rounds and qualifying play-offs) form a separate category, Qualifying, with its own averages: its clubs, its summer dates and its card counts are not those of the main competitions, so a referee's qualifier games are only ever compared with other qualifier games. The overview and the rankings show the main competitions unless Qualifying or Everything is chosen; referee, club, match and competition pages include both. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards. Games that were awarded rather than played out are left out. The Premier League, LaLiga, Serie A and Bundesliga have pages of their own under <a href="{URL}leagues/">Leagues</a>, counted the same way but with their own averages: nothing on the UEFA pages mixes in league games.</p>
 <h3>How cards are counted</h3><p>The site follows one common card-market convention; settlement rules differ between bookmakers, so check the rules of any market you compare with. A yellow card counts 1 and a red card 2. A second yellow counts only as its red, so one player adds at most 3. Only players on the pitch count: not managers or staff, not substitutes who never come on, not players already substituted off. A substitute booked on the bench who then comes on does count. Only the 90 minutes and stoppage time count, plus the half-time break; cards after the full-time whistle, in extra time or in a penalty shoot-out do not. In these {len(rows):,} games, {excluded} card{'s' if excluded != 1 else ''} to non-players or after the final whistle {'were' if excluded != 1 else 'was'} left out, and {et} game{'s' if et != 1 else ''} had extra-time or shoot-out cards that were left out.</p>
 <details><summary>Technical detail: edge cases and checks</summary><p>Whether a player was on the pitch is checked against the line-ups and the timed substitutions, and a second-half card against the exact time of the final whistle. Where the data cannot settle a case it is flagged, not guessed: a card at the same second as the player's substitution counts, and so does a bench booking of a player who comes on only in extra time; both are rare and counted under Data coverage. Every card event is kept as recorded, with how it was settled, so other settlement conventions can be rebuilt later without collecting the data again. Seventeen automatic tests of the counting rules run before every update, and the update stops if one fails; integrity checks after it look for duplicate games or cards, unpaired ties, odd market figures and conflicting copies of a game. A second, independent source agreed with the settled count for 98.5% of team-sides; the differences are mostly qualifying games where the sources disagree on who was on the pitch or on a card's existence.</p></details>

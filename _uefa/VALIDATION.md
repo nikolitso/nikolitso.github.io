@@ -173,3 +173,22 @@ This is a sensitivity check on the test window. It is reported here but was **no
 - Reds carry almost no club signal: the tuning chose no club effect for reds at all, and a heavily shrunk referee effect. Sorted into fifths by predicted reds, the report window shows no rising pattern (observed 0.22, 0.15, 0.18, 0.21, 0.18 reds per game). Red cards are close to random at this sample size.
 - Home and away: a club's venue split adds little beyond its overall record once the market's match balance and the home/away side averages are in.
 - Recheck HA + YR when the prospective archive (CR-08) has a few hundred scored games: a gain of this size would need roughly three times the data to show clearly.
+
+## Round 4: stakes and club country (9 Dec 2026)
+
+Script `scripts/uefa_validate_r4.py`, result `_uefa/validation_round4.json`. Production model `m3c-r2-2026-11-28`,
+round-2 windows (tune 2025-01-01 to 2026-06-30, 1,168 games; report from 2026-07-01, 689 games). Rule fixed before the
+run: adopt only if the log score improves in both windows and the report gain is over 2 paired se.
+
+| Variant | Tune gain (se) | Report gain (se) | Report MAE | RMSE | Bias | Adopt |
+|---|---|---|---|---|---|---|
+| ST: stakes (settled clubs in the league phase) | +0.0000 (0.0000) | +0.0000 (0.0000) | 1.730 | 2.166 | +0.120 | no |
+| CY: country prior for club factors (k_country 160) | +0.0022 (0.0016) | +0.0013 (0.0023) | 1.726 | 2.164 | +0.072 | no |
+| ST+CY | +0.0022 (0.0016) | +0.0013 (0.0023) | 1.726 | 2.164 | +0.072 | no |
+
+- **Stakes cannot be tested yet.** A club is "settled" only on the last one or two matchdays: 41 such games in the
+  tuning window, none in the report window (2026–27 has not reached matchday 7). The multiplier needs 30 games per key
+  (one or two settled clubs), so it never switched on. Those 41 games had 4.07 card points against the model's 4.38:
+  the expected direction, on far too few games. Recheck after the 2026–27 league phase ends (January 2027).
+- **Country** helps a little in both windows but well inside the noise (report gain 0.6 se). Not adopted.
+- Production stays `m3c-r2-2026-11-28`.

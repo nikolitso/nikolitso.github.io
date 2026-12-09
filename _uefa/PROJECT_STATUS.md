@@ -23,7 +23,7 @@ An independent, reproducible research resource on cards and referees in European
 | CR-05 | Match Centre and appointments | P1 | Ready for review: automatic refresh and appointment log live; Match Centre pages (2,722) in batch 5 | – |
 | CR-06 | Competition and country analytics | P2 | Ready for review: Competitions tab with 6 competition pages (29 Nov 2026); Countries page already live | – |
 | CR-07 | Research and model validation | P2 | Round 3 done (29 Nov 2026): separate home/away and yellow/red models tested, none adopted; recheck on the prospective archive | CR-08 |
-| CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started | – |
+| CR-08 | Private forecasting and performance archive | P2 | In progress: pre-match predictions archived privately from batch 5; scoring of played games not started. Since 9 Dec (D11) the line chances of upcoming games are also public on the Appointments page | – |
 | CR-09 | SEO, accessibility and final QA | P2 | Ready for review: audit of all 3,418 pages clean (29 Nov 2026) | – |
 
 ## Methodology brief phases (pasted 29 Nov 2026)
