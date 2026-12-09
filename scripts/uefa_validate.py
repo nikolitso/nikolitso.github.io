@@ -133,6 +133,15 @@ class State:
         ebar = e / n
         return (o + k * ebar) / (e + k * ebar)
 
+    @staticmethod
+    def factor_with_prior(a, k, prior):
+        """factor() pulled toward prior instead of 1 (round 4: the club's country as the starting point)."""
+        o, e, n = a
+        if not n or not e:
+            return prior
+        ebar = e / n
+        return (o + k * ebar * prior) / (e + k * ebar)
+
     def predict(self, g, k_team, k_ref):
         c = g["comp"]
         m0 = self.comp_mean(c)
