@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from uefa_card_lines import lines_html, projection_row  # noqa: E402  card lines on upcoming games (D11, 9 Dec 2026)
+from uefa_card_lines import lines_html, market_chance, projection_row  # noqa: E402  card lines on upcoming games (D11, 9 Dec 2026)
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "_uefa" / "raw"
@@ -876,11 +876,20 @@ PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2
 
 def projections_page(upcoming, slugs, updated):
     pct0 = lambda x: "–" if x is None else f"{round(100 * x)}%"
-    trs = []
+    odds = lambda x: "–" if x is None else f"{x:.2f}"
+
+    def value(x):
+        if x is None:
+            return "–"
+        s = f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
+        return f"<b>{s}</b>" if x > 0 else s
+
+    trs, unconfirmed = [], False
     for ko, m, ref in upcoming:
         r = projection_row(m["id"])
         if not r:
             continue
+        unconfirmed |= r["main_line"] is not None and not r["confirmed"]
         game = f'{esc(m["home"]["name"])} – {esc(m["away"]["name"])}'
         if match_url(m["id"]):
             game = f'<a href="{match_url(m["id"])}">{game}</a>'
@@ -888,21 +897,23 @@ def projections_page(upcoming, slugs, updated):
             rname = f'<a href="{URL}{slugs[ref["id"]]}/">{esc(ref["name"])}</a>' if ref["id"] in slugs else esc(ref["name"])
         else:
             rname = '<span class="muted">to come</span>'
-        fair = "–" if r["fair45"] is None else f'{r["fair45"]:.2f}'
-        gap = "–" if r["gap45"] is None else f'{"+" if r["gap45"] > 0 else "−" if r["gap45"] < 0 else ""}{abs(round(100 * r["gap45"]))}'
+        mkt = market_chance(r["main_over"], r["main_under"]) if r["main_line"] else None
         trs.append(f'<tr><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
                    f'<td><span class="tag">{m["comp"]}</span></td><td>{game}</td><td>{rname}</td>'
-                   f'<td class="n">{f1(r["mu"])}</td><td class="n">{pct0(r["p35"])}</td><td class="n"><b>{pct0(r["p45"])}</b></td>'
-                   f'<td class="n">{pct0(r["p55"])}</td><td class="n">{fair}</td>'
-                   f'<td class="n">{pct0(r["mkt45"])}</td><td class="n">{gap}</td></tr>')
+                   f'<td class="n">{f1(r["mu"])}</td><td class="n">{pct0(r["p35"])}</td><td class="n">{pct0(r["p45"])}</td><td class="n">{pct0(r["p55"])}</td>'
+                   f'<td class="n">{r["main_line"] or "–"}</td><td class="n">{odds(r["main_over"])}</td><td class="n">{odds(r["main_under"])}</td>'
+                   f'<td class="n">{pct0(r["main_p"])}</td><td class="n">{pct0(mkt)}</td>'
+                   f'<td class="n">{value(r["ev_over"])}</td><td class="n">{value(r["ev_under"])}</td></tr>')
     head = ('<thead><tr><th>Kick-off (UTC)</th><th>Comp.</th><th>Game</th><th>Referee</th><th class="n">Expected cards</th>'
-            '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th><th class="n">Fair odds, over 4.5</th>'
-            '<th class="n">Market, over 4.5</th><th class="n">Gap, points</th></tr></thead>')
+            '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th>'
+            '<th class="n">Book line</th><th class="n">Over, odds</th><th class="n">Under, odds</th>'
+            '<th class="n">Model, over</th><th class="n">Market, over</th><th class="n">Value, over</th><th class="n">Value, under</th></tr></thead>')
     table = (f'<div class="scroll"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
              '<p class="desc">No upcoming games have a projection yet.</p>')
+    flag = (" <b>The book's counting rule is not confirmed yet</b>, so its prices may count cards slightly differently from this site." if unconfirmed else "")
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
-<p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game, beside the market where the market counts cards the way this site does. Click a heading to sort.</p></section>
-<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. The gap is the model's over 4.5 chance minus the market's, in percentage points. <a href="#how">How the projection is made</a></p>{table}</section>
+<p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game, set against the book's most even total-cards line. Click a heading to sort.</p></section>
+<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{table}</section>
 {PROJ_METHOD}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
     return write("projections", page(path=URL + "projections/", title="UEFA card projections: expected cards and over/under chances",
