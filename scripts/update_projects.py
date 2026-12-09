@@ -218,6 +218,14 @@ def basketball_totals(folder):
         pills.append(f"{len(h1['rows'])} first halves projected")
     return pills
 
+def women_football():
+    """Women Football live test (9 Dec 2026): every logged pick, as the page's Overview counts them."""
+    picks = js_object("/football/women/live.js", r"window\.WFL\s*=").get("picks", [])
+    done = [p for p in picks if p.get("w") is not None]
+    return record(sum(bool(p["w"]) for p in done), sum(not p["w"] for p in done),
+                  sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks))
+
+
 def open_picks():
     """The Open picks card (user, 8 Dec 2026): every open pick of the sports models, counted as each page counts them
     (the same rules as /open-picks/, which reads the same files in the browser). Handball: main leagues only."""
@@ -253,6 +261,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "basketball": ("/basketball/", basketball),
     "basketball-overs": ("/basketball/overs/", lambda: basketball_totals("overs")),
     "basketball-women": ("/basketball/women/", lambda: basketball_totals("women")),
+    "women-football": ("/football/women/", women_football),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }
