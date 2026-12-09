@@ -199,6 +199,10 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     both. Limitation: no record against these prices yet, said on the page; picks are not logged or graded.
   - **Matches tab removed** (owner, 9 Dec): the UEFA matches list is gone and its address leads to Competitions. Every game
     keeps its own page, linked from the referee, club, competition and Projections pages. The Leagues section is unchanged.
+  - **Method rebuilt** (owner, 9 Dec): its own page, `/football/cards-and-referees/method/` (`method_page()`), instead of the
+    long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
+    and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
+    leads there. The Leagues section keeps its own Method.
   - **New projection model** (owner's design, 9 Dec): `parts-2026-12-09` in `scripts/uefa_parts.py` replaces `m3c-r2` in the
     published projections. Team cards 30%, team countries 30%, referee 20%, referee with the same countries 20%, times a
     stakes factor; no pull to the average. Validation round 5 (`_uefa/VALIDATION.md`): report RMSE 2.130 against 2.166, tuning
