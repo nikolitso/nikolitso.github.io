@@ -1,5 +1,5 @@
 """Cards and Referees, CR-08: pre-match card-total predictions for every upcoming UEFA game, for a PRIVATE archive
-(28 Nov 2026). Nothing here is published on the site.
+(28 Nov 2026). The archive stays private; the line chances are public since 9 Dec 2026 (--public).
 
 The model is the one round 2 of the validation chose (scripts/uefa_validate.py --round2, _uefa/VALIDATION.md):
 side averages by competition, venue and favourite/underdog, scaled by the match-balance band; team card-receiving and
@@ -12,6 +12,9 @@ prediction and the last row before kick-off is the final one. Rows are never rew
 model version, the inputs it used (referee or none, balance band) and the probabilities of over 3.5, 4.5 and 5.5.
 
     python scripts/uefa_forecast.py <archive folder>      # the refresh workflow passes BettingSignal's card-odds branch
+    python scripts/uefa_forecast.py --public              # _uefa/card_model_upcoming.json for the Appointments page
+
+Since 9 Dec 2026 (decision D11) the line chances of upcoming games are also published, on the Appointments page.
 """
 import datetime as dt
 import json
@@ -47,10 +50,11 @@ def trained():
     return st, gs[-1]["date"] if gs else None
 
 
-def main():
-    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "_forecasts_local"
-    now = dt.datetime.now(dt.timezone.utc)
-    stamp = now.strftime("%Y-%m-%dT%H:%MZ")
+PUBLIC = ROOT / "_uefa" / "card_model_upcoming.json"
+
+
+def predict_upcoming(now):
+    """The model's prediction for every UEFA fixture kicking off after now (one dict per game)."""
     st, through = trained()
     q = st.rc / st.yc if st.yc else 0.05
     rows = []
@@ -73,6 +77,25 @@ def main():
                      "home": m["home"]["name"], "away": m["away"]["name"], "ref_id": g["ref"], "ref": ref["name"] if ref else None,
                      "band": band, "fair_1x2": mk, "model": MODEL, "trained_through": through, "mu": round(mu, 3),
                      "p_over": over})
+    return rows
+
+
+def write_public(rows, out=PUBLIC):
+    """The public file for the Appointments page (design of 9 Dec 2026, decision D11): line chances only."""
+    data = {r["match_id"]: {"mu": r["mu"], "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"]}
+            for r in rows}
+    out.write_text(json.dumps(data, separators=(",", ":"), sort_keys=True), encoding="utf-8", newline="\n")
+
+
+def main():
+    now = dt.datetime.now(dt.timezone.utc)
+    rows = predict_upcoming(now)
+    if "--public" in sys.argv:
+        write_public(rows)
+        print(f"{len(rows)} upcoming games: line chances written to {PUBLIC.relative_to(ROOT)}")
+        return
+    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "_forecasts_local"
+    stamp = now.strftime("%Y-%m-%dT%H:%MZ")
     state_f = out_dir / "forecasts" / "state.json"
     state = json.loads(state_f.read_text(encoding="utf-8")) if state_f.exists() else {}
     new = []
