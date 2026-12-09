@@ -163,7 +163,11 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
-## Card lines on the Appointments page (9 Dec 2026, on request, outside the 15 steps)
+## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
+
+**Taken off the Appointments page the same day, on request.** The projections are on the Projections tab and in each
+referee's "Next appointment" panel; the Appointments page shows the game, the referee's record and the 1X2 market
+chances only. The notes below describe the first version. Method text updated.
 
 Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`, plan
 `docs/superpowers/plans/2026-12-09-card-lines-on-appointments.md`.
@@ -183,6 +187,13 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   - **Projections tab** (on request, 9 Dec): `/football/cards-and-referees/projections/`, one sortable table of every
     upcoming game (expected card points, over 3.5/4.5/5.5, fair odds and market at 4.5, gap in points) with a plain
     "How the projection is made" section. Rows from `projection_row()` in `scripts/uefa_card_lines.py`.
+  - **Competition pills on the Projections tab** (on request, 9 Dec): All and one pill per competition with a game in
+    the table, each with its number of games; the two counts in the text follow the pill (`PROJ_JS`). Checked in a
+    local preview at 1200 and 375 px: filter, counts and sorting work together, no sideways scroll of the page.
+  - **Projections table simplified** (owner, 9 Dec): the whole table fits the page (no scrolling; on narrow screens each
+    game is a block), one total line per game (the book's most even one, 4.5 without prices) instead of 3.5/4.5/5.5, the
+    Largest gap and Comp. columns and the text above the table gone, the update time (UTC) shown. What the columns mean,
+    and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made".
   - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
     its recent bias (0.2–0.3 card points high on 2026–27).
 - **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in
@@ -247,7 +258,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
   unconfirmed on the page; hidden only if the rule is found to differ. The Projections tab compares the model with the
   book's most even total-cards line and shows the value on the over and the under (model chance × odds − 1).
 - **D11** (9 Dec): the card lines (model chances, fair odds and, once the book's rule is confirmed, its prices) are
-  published on the Appointments page and referee "Next appointment" panels. Amends D3 there only.
+  published on the Appointments page and referee "Next appointment" panels. Amends D3 there only. Changed the same day
+  (owner): off the Appointments page; on the Projections tab and the "Next appointment" panels.
 - **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.
 - **Workflow:** one PR per request, and the user merges.
 
