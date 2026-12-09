@@ -886,6 +886,22 @@ PROJ_CSS = """<style>
 @media(max-width:700px){.proj{max-height:70vh}.proj .g{min-width:8.5em;max-width:10em}.proj td{font-size:14px}}
 </style>"""
 
+# the competition pills: they hide the other competitions' rows and recount the two figures in the text
+PROJ_JS = r"""<script>
+(() => {
+const rows = [...document.querySelectorAll('.proj tbody tr')], btns = [...document.querySelectorAll('[data-pc]')];
+const games = n => `${n} game${n === 1 ? '' : 's'}`;
+btns.forEach(b => b.addEventListener('click', () => {
+  const c = b.dataset.pc;
+  btns.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  rows.forEach(r => { r.hidden = c !== 'all' && r.dataset.c !== c; });
+  const on = rows.filter(r => !r.hidden);
+  document.getElementById('pj-n').textContent = games(on.length);
+  document.getElementById('pj-f').textContent = games(on.filter(r => r.dataset.f === '1').length);
+}));
+})();
+</script>"""
+
 
 def projections_page(upcoming, slugs, updated):
     pct0 = lambda x: "–" if x is None else f"{round(100 * x)}%"
@@ -897,7 +913,7 @@ def projections_page(upcoming, slugs, updated):
         s = f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
         return f"<b>{s}</b>" if x > 0 else s
 
-    trs, unconfirmed, nflag = [], False, 0
+    trs, unconfirmed, nflag, ncomp = [], False, 0, {}
 
     def exp_cells(model, market, flag):
         hi = ' style="background:rgba(240,180,40,.25)"' if flag else ""
@@ -920,8 +936,10 @@ def projections_page(upcoming, slugs, updated):
         gaps = [(lab, r[mo] / r[mm] - 1) for lab, mo, mm in (("Total", "mu", "mkt_mu"), ("Home", "home_mu", "mkt_home"), ("Away", "away_mu", "mkt_away"))
                 if r[mo] is not None and r[mm]]
         big = max(gaps, key=lambda x: abs(x[1])) if gaps else None
-        nflag += any(r[f] for f in ("flag_total", "flag_home", "flag_away"))
-        trs.append(f'<tr><td class="g">{game}</td><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
+        flagged = any(r[f] for f in ("flag_total", "flag_home", "flag_away"))
+        nflag += flagged
+        ncomp[m["comp"]] = ncomp.get(m["comp"], 0) + 1
+        trs.append(f'<tr data-c="{m["comp"]}" data-f="{int(flagged)}"><td class="g">{game}</td><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
                    f'<td><span class="tag">{m["comp"]}</span></td><td>{rname}</td>'
                    + exp_cells(r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells(r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells(r["away_mu"], r["mkt_away"], r["flag_away"])
@@ -938,15 +956,20 @@ def projections_page(upcoming, slugs, updated):
             '<th class="n">Model, over</th><th class="n">Market, over</th><th class="n">Value, over</th><th class="n">Value, under</th></tr></thead>')
     table = (f'<div class="proj" tabindex="0" role="region" aria-label="Projections table, scrolls both ways"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
              '<p class="desc">No upcoming game has a referee named yet. UEFA usually names them two or three days before kick-off.</p>')
+    # one pill per competition that has a game in the table (owner, 9 Dec 2026)
+    pills = ('<div class="controls"><div class="seg" role="group" aria-label="Competition">'
+             f'<button class="chip on" data-pc="all" aria-pressed="true">All {len(trs)}</button>'
+             + "".join(f'<button class="chip" data-pc="{c}" aria-pressed="false">{COMPS[c]} {ncomp[c]}</button>' for c in COMP_ORDER if c in ncomp)
+             + '</div></div>') if trs else ""
     flag = (" <b>The book's counting rule is not confirmed yet</b>, so its prices may count cards slightly differently from this site." if unconfirmed else "")
     body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
 <p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game with a referee named, set against the book's most even total-cards line. Click a heading to sort.</p></section>
-<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. <b>Expected cards</b>: the model's card points against the market's, worked out from all the book's total-cards lines; <b>Home</b> and <b>Away</b> do the same for each team's own card lines. Where model and market differ by more than 20% of the market's figure, the market cell is highlighted (▲ model higher, ▼ model lower); {nflag} game{"s" if nflag != 1 else ""} have at least one. <b>Largest gap</b> is the biggest of the three differences; sort on it to see them first. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{table}</section>
+<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc"><span id="pj-n">{len(trs)} game{"s" if len(trs) != 1 else ""}</span>. <b>Expected cards</b>: the model's card points against the market's, worked out from all the book's total-cards lines; <b>Home</b> and <b>Away</b> do the same for each team's own card lines. Where model and market differ by more than 20% of the market's figure, the market cell is highlighted (▲ model higher, ▼ model lower). At least one is highlighted in <span id="pj-f">{nflag} game{"s" if nflag != 1 else ""}</span>. <b>Largest gap</b> is the biggest of the three differences; sort on it to see them first. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{pills}{table}</section>
 {PROJ_METHOD}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
     return write("projections", page(path=URL + "projections/", title="UEFA card projections: expected cards and over/under chances",
                                       h1="Projections", desc="Expected card points and over 3.5, 4.5 and 5.5 chances for upcoming Champions League, Europa League and Conference League games.",
-                                      body=body, tab="projections", script=STATIC_SORT_JS))
+                                      body=body, tab="projections", script=STATIC_SORT_JS + PROJ_JS))
 
 
 # ---------------------------------------------------------------- clubs by country
