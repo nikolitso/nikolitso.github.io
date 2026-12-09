@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <div class="segment" id="lv-scope" style="margin-top:14px"></div>
 <div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Fair: the market's chance at the opening price.</p><div class="tw" id="lv-open"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Performance</h3><p class="desc">Settled picks by bet type, equal stakes. Fair: the market's chance at the opening price. Click a bet type to see its picks below.</p><div class="tw" id="lv-perf"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Settled picks</h3><p class="desc">One bet type at a time, latest first. Return per equal stake at the opening and at the closing price.</p><div class="segment" id="lv-cat"></div><div class="tw" id="lv-settled"></div></div>
+<div class="panel" id="lv-settled-panel" style="margin-top:14px;scroll-margin-top:16px"><h3>Settled picks</h3><p class="desc">One bet type at a time, latest first. Return per equal stake at the opening and at the closing price.</p><div class="segment" id="lv-cat"></div><div class="tw" id="lv-settled"></div></div>
 <div class="panel" style="margin-top:14px"><h3>By league</h3><p class="desc" id="lv-lgdesc"></p><div class="tw" id="lv-league"></div></div>
 </section>
 </div>
@@ -346,7 +346,7 @@ function live(){
   h='<table><thead><tr><th>League</th><th class="num">Settled</th><th class="num">Won–Lost</th><th class="num">ROI open</th><th class="num">ROI close</th></tr></thead><tbody>';
   Object.entries(lg).map(([l,S])=>[l,lstat(S)]).sort((a,b)=>b[1].ro-a[1].ro||b[1].n-a[1].n).forEach(([l,t])=>h+='<tr><td>'+esc(l)+'</td><td class="num">'+t.n+'</td><td class="num">'+t.w+'–'+t.l+'</td><td class="num">'+sg(t.ro)+'</td><td class="num">'+sg(t.rc)+'</td></tr>');
   document.getElementById('lv-league').innerHTML=h+(C.length?'':'<tr><td colspan="5">No settled picks yet.</td></tr>')+'</tbody></table>';
-  document.querySelectorAll('#v-live [data-cat]').forEach(e=>e.onclick=()=>{lcat=e.dataset.cat;live()});
+  document.querySelectorAll('#v-live [data-cat]').forEach(e=>e.onclick=()=>{lcat=e.dataset.cat;live();if(e.tagName!=='BUTTON')document.getElementById('lv-settled-panel').scrollIntoView({behavior:'smooth'})});
 }
 function overview(){
   const W=window.WFL;
