@@ -239,6 +239,10 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 - **Intervals:** Student t on game-level card units.
 - **Model changes** are adopted only by a rule fixed before the run: better log score in both windows, and a report gain over 2 standard errors.
 - **Never named on the site:** the data source, Flashscore, any bookmaker. No rule-change dates in page text.
+- **Expected cards, model v market** (on request, 9 Dec): the Projections tab shows the market's expected card points,
+  in total and for each team, read from the book's total-cards and team total-cards lines (least-squares fit of the
+  model's card-point distribution to the margin-free over chances), beside the model's. A difference of more than 20%
+  of the market's figure is highlighted. Team totals come from `card_lines.py` (private, "home" and "away").
 - **D12** (owner, 9 Dec): the book's card prices are shown even while its counting rule is unverified, flagged as
   unconfirmed on the page; hidden only if the rule is found to differ. The Projections tab compares the model with the
   book's most even total-cards line and shows the value on the over and the under (model chance × odds − 1).

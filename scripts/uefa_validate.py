@@ -155,7 +155,7 @@ class State:
         ta = ea * self.factor(self.recv[g["away"]], k_team) * self.factor(self.drawn[g["home"]], k_team)
         m2 = th + ta
         fr = self.factor(self.refs[g["ref"]], k_ref)
-        return {"M0": m0, "M1": m1, "M2": m2, "M3": m2 * fr, "M1R": m1 * fr, "_eh": eh, "_ea": ea, "_m2": m2, "_m0": m0}
+        return {"M0": m0, "M1": m1, "M2": m2, "M3": m2 * fr, "M1R": m1 * fr, "_eh": eh, "_ea": ea, "_m2": m2, "_m0": m0, "_th": th, "_ta": ta}
 
     def band_factor(self, band):
         a = self.band[band]

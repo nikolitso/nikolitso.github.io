@@ -71,18 +71,20 @@ def predict_upcoming(now):
         p = st.predict(g, K_TEAM, K_REF)
         raw = p["M3"] if ref else p["M2"]
         mu = p["_m0"] + LAM * (raw - p["_m0"])
+        share = p["_th"] / (p["_th"] + p["_ta"]) if p["_th"] + p["_ta"] > 0 else 0.5
         d = v.points_dist(mu, q)
         over = {str(ln): round(sum(d[k] for k in range(int(ln + .5), v.MAXN + 1)), 4) for ln in v.LINES}
         rows.append({"match_id": m["id"], "comp": g["comp"], "kickoff_utc": ko.strftime("%Y-%m-%dT%H:%MZ"),
                      "home": m["home"]["name"], "away": m["away"]["name"], "ref_id": g["ref"], "ref": ref["name"] if ref else None,
-                     "band": band, "fair_1x2": mk, "model": MODEL, "trained_through": through, "mu": round(mu, 3),
+                     "band": band, "fair_1x2": mk, "model": MODEL, "trained_through": through, "mu": round(mu, 3), "home_mu": round(mu * share, 3), "away_mu": round(mu * (1 - share), 3), "q": round(q, 4),
                      "p_over": over})
     return rows
 
 
 def write_public(rows, out=PUBLIC):
     """The public file for the Appointments page (design of 9 Dec 2026, decision D11): line chances only."""
-    data = {r["match_id"]: {"mu": r["mu"], "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"]}
+    data = {r["match_id"]: {"mu": r["mu"], "home_mu": r["home_mu"], "away_mu": r["away_mu"], "q": r["q"],
+                            "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"]}
             for r in rows}
     out.write_text(json.dumps(data, separators=(",", ":"), sort_keys=True), encoding="utf-8", newline="\n")
 

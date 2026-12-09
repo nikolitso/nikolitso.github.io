@@ -18,6 +18,56 @@ HIDDEN_NOTE = "Market card prices are left out: the book counts cards differentl
 UNCONFIRMED_NOTE = "The book's counting rule is not confirmed yet, so its prices may count cards slightly differently."
 
 
+MAXN = 30
+LIMIT = 0.20          # model and market expectations further apart than this share of the market's are flagged
+
+
+def _pois(lam, n=MAXN):
+    import math
+    p = [math.exp(-lam)]
+    for k in range(1, n + 1):
+        p.append(p[-1] * lam / k)
+    return p
+
+
+def points_dist(mu, q):
+    """P(card points = n): yellows and reds as independent Poisson counts, points = yellows + 2 reds, mean mu, q reds
+    per yellow (the same distribution as uefa_validate.points_dist without the negative-binomial option)."""
+    ly = mu / (1 + 2 * q)
+    py, pr = _pois(ly), _pois(q * ly)
+    out = [0.0] * (MAXN + 1)
+    for y, a in enumerate(py):
+        for r, c in enumerate(pr):
+            if y + 2 * r <= MAXN:
+                out[y + 2 * r] += a * c
+    s = sum(out)
+    return [x / s for x in out]
+
+
+def implied_mean(lines, q):
+    """The mean card points that best reproduce the market's margin-free over chances on its lines (least squares)."""
+    pts = [(int(float(ln) + .5), market_chance(o, u)) for ln, (o, u) in (lines or {}).items()]
+    if not pts:
+        return None
+
+    def err(mu):
+        d = points_dist(mu, q)
+        return sum((sum(d[k:]) - p) ** 2 for k, p in pts)
+
+    lo, hi = 0.05, 15.0
+    for _ in range(80):
+        a, b = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if err(a) < err(b):
+            hi = b
+        else:
+            lo = a
+    return (lo + hi) / 2
+
+
+def differs(model, market, limit=LIMIT):
+    return model is not None and market is not None and market > 0 and abs(model / market - 1) > limit
+
+
 def market_chance(over, under):
     """The over's chance with the margin taken out."""
     io, iu = 1 / over, 1 / under
@@ -114,4 +164,16 @@ def projection_row(match_id, model=None, prices=None):
             "confirmed": pr.get("settlement") == "matches",
             "main_line": main[0] if main else None, "main_over": main[1][0] if main else None,
             "main_under": main[1][1] if main else None, "main_p": mp,
-            "ev_over": mp * main[1][0] - 1 if main else None, "ev_under": (1 - mp) * main[1][1] - 1 if main else None}
+            "ev_over": mp * main[1][0] - 1 if main else None, "ev_under": (1 - mp) * main[1][1] - 1 if main else None,
+            **expectations(m, pr)}
+
+
+def expectations(m, pr):
+    """Model and market expected card points: whole game and each team, and which differ by more than LIMIT."""
+    q = m.get("q", 0.066)
+    ok = pr.get("settlement") != "differs"
+    mk = {k: implied_mean(pr.get(src), q) if ok else None for k, src in (("mkt_mu", "lines"), ("mkt_home", "home"), ("mkt_away", "away"))}
+    out = {"home_mu": m.get("home_mu"), "away_mu": m.get("away_mu"), **mk}
+    out.update(flag_total=differs(m["mu"], mk["mkt_mu"]), flag_home=differs(m.get("home_mu"), mk["mkt_home"]),
+               flag_away=differs(m.get("away_mu"), mk["mkt_away"]))
+    return out

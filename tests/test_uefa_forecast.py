@@ -25,7 +25,9 @@ class PublicFile(unittest.TestCase):
     def test_public_file_shape(self):
         self.assertTrue(self.data)
         for mid, r in self.data.items():
-            self.assertEqual(set(r), {"mu", "p_over", "ref", "model"})
+            self.assertEqual(set(r), {"mu", "home_mu", "away_mu", "q", "p_over", "ref", "model"})
+            self.assertAlmostEqual(r["home_mu"] + r["away_mu"], r["mu"], places=2)
+            self.assertTrue(0 < r["q"] < 0.2)
             self.assertEqual(set(r["p_over"]), {"3.5", "4.5", "5.5"})
             self.assertIsInstance(r["ref"], bool)
             self.assertEqual(r["model"], f.MODEL)
