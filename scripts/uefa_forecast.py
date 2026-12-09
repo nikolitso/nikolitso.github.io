@@ -1,10 +1,10 @@
 """Cards and Referees, CR-08: pre-match card-total predictions for every upcoming UEFA game, for a PRIVATE archive
 (28 Nov 2026). The archive stays private; the line chances are public since 9 Dec 2026 (--public).
 
-The model is the one round 2 of the validation chose (scripts/uefa_validate.py --round2, _uefa/VALIDATION.md):
-side averages by competition, venue and favourite/underdog, scaled by the match-balance band; team card-receiving and
-card-drawing factors pulled to 1 by 40 games; the referee's factor pulled to 1 by 20 games (left out until a referee
-is named); the result pulled 20% toward the competition average. Learned from every played game.
+The published model (owner, 9 Dec 2026) is the five-part one in scripts/uefa_parts.py: the clubs' cards, their countries'
+cards, the referee's cards, the referee's cards in games with clubs of the same countries, and what is at stake.
+The model it replaced (m3c-r2, round 2 of the validation) is still predicted for the private archive only, so the two can
+be compared on games neither has seen.
 
 Each run appends a row per upcoming game to <out>/forecasts/YYYY-MM.jsonl, but only when its prediction changed since
 the last row for that game (a referee named, odds moved, new results learned), so the first row is the earliest
@@ -12,9 +12,10 @@ prediction and the last row before kick-off is the final one. Rows are never rew
 model version, the inputs it used (referee or none, balance band) and the probabilities of over 3.5, 4.5 and 5.5.
 
     python scripts/uefa_forecast.py <archive folder>      # the refresh workflow passes BettingSignal's card-odds branch
-    python scripts/uefa_forecast.py --public              # _uefa/card_model_upcoming.json for the Appointments page
+    python scripts/uefa_forecast.py --public              # _uefa/card_model_upcoming.json for the Projections page
 
-Since 9 Dec 2026 (decision D11) the line chances of upcoming games are also published, on the Appointments page.
+Since 9 Dec 2026 (decision D11) the line chances of upcoming games are also published, on the
+Projections page and in each referee's next appointment.
 """
 import datetime as dt
 import json
@@ -24,9 +25,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_uefa_referees as b  # noqa: E402
+import uefa_parts  # noqa: E402
+import uefa_stakes  # noqa: E402
 import uefa_validate as v  # noqa: E402
 
-MODEL = "m3c-r2-2026-11-28"
+MODEL = "parts-2026-12-09"
+OLD = "m3c-r2-2026-11-28"
 K_TEAM, K_REF, LAM = 40, 20, 0.8
 
 
@@ -53,36 +57,75 @@ def trained():
 PUBLIC = ROOT / "_uefa" / "card_model_upcoming.json"
 
 
-def predict_upcoming(now):
-    """The model's prediction for every UEFA fixture kicking off after now (one dict per game)."""
-    st, through = trained()
-    q = st.rc / st.yc if st.yc else 0.05
-    rows = []
-    for m in b.load():
+def country(side):
+    return b.LEAGUE_COUNTRY.get(side["name"], (side.get("country") or {}).get("name"))
+
+
+def add_context(gs, ms):
+    """The five-part model's inputs on top of uefa_validate.games(): club countries, settled clubs, leg and first-leg gap."""
+    raw, st, ties = {m["id"]: m for m in ms}, uefa_stakes.stakes_for_games(ms), b.tie_detail(ms)
+    legs = {}
+    for m in ms:
+        if m.get("stage") not in ("League Stage", "Final") and m.get("home") and m.get("away"):
+            legs.setdefault((m["comp"], m["season"], m.get("stage"), frozenset((m["home"]["id"], m["away"]["id"]))), []).append(m)
+    waiting = set()
+    for x in legs.values():
+        x.sort(key=lambda m: (b.day(m), m.get("time") or ""))
+        if len(x) == 2 and x[0].get("status") == "Fixture":
+            waiting.add(x[1]["id"])
+    for g in gs:
+        m, s, t = raw[g["id"]], st.get(g["id"], ("na", "na")), ties.get(g["id"], {})
+        g["hc"], g["ac"] = country(m["home"]), country(m["away"])
+        g["stk"] = None if "na" in s else sum(x == "settled" for x in s)
+        g["leg"], g["gd"] = "waiting" if g["id"] in waiting else t.get("leg"), t.get("home_gd_before")
+    return gs
+
+
+def predict_upcoming(now, old=False):
+    """The model's prediction for every UEFA fixture kicking off after now (one dict per game); old: the replaced model."""
+    ms, up = b.load(), []
+    for m in ms:
         ko = b.kickoff(m)
         if m.get("status") not in ("Fixture",) or not ko or ko <= now:
             continue
         mk = b.market(m["id"])
-        band = b.band(max(mk[0], mk[2])) if mk else None
-        fav = ("h" if mk[0] >= mk[2] else "a") if mk else None
         ref = b.main_ref(m)
-        g = {"comp": comp_key(m), "fav": fav, "band": band, "home": m["home"]["id"], "away": m["away"]["id"],
+        g = {"id": m["id"], "comp": comp_key(m), "fav": ("h" if mk[0] >= mk[2] else "a") if mk else None,
+             "band": b.band(max(mk[0], mk[2])) if mk else None, "home": m["home"]["id"], "away": m["away"]["id"],
              "ref": ref["id"] if ref else None}
-        p = st.predict(g, K_TEAM, K_REF)
-        raw = p["M3"] if ref else p["M2"]
-        mu = p["_m0"] + LAM * (raw - p["_m0"])
-        share = p["_th"] / (p["_th"] + p["_ta"]) if p["_th"] + p["_ta"] > 0 else 0.5
+        up.append((m, ko, mk, ref, g))
+    if old:
+        st, through = trained()
+    else:
+        gs = add_context(v.games(), ms)
+        add_context([x[4] for x in up], ms)
+        st, _ = uefa_parts.walk(gs)
+        through = gs[-1]["date"] if gs else None
+    q = st.rc / st.yc if st.yc else 0.05
+    rows = []
+    for m, ko, mk, ref, g in up:
+        if old:
+            p = st.predict(g, K_TEAM, K_REF)
+            mu = p["_m0"] + LAM * ((p["M3"] if ref else p["M2"]) - p["_m0"])
+            share = p["_th"] / (p["_th"] + p["_ta"]) if p["_th"] + p["_ta"] > 0 else 0.5
+        else:
+            p = st.project(g)
+            mu, share = p["mu"], p["share"]
         d = v.points_dist(mu, q)
         over = {str(ln): round(sum(d[k] for k in range(int(ln + .5), v.MAXN + 1)), 4) for ln in v.LINES}
         rows.append({"match_id": m["id"], "comp": g["comp"], "kickoff_utc": ko.strftime("%Y-%m-%dT%H:%MZ"),
                      "home": m["home"]["name"], "away": m["away"]["name"], "ref_id": g["ref"], "ref": ref["name"] if ref else None,
-                     "band": band, "fair_1x2": mk, "model": MODEL, "trained_through": through, "mu": round(mu, 3), "home_mu": round(mu * share, 3), "away_mu": round(mu * (1 - share), 3), "q": round(q, 4),
+                     "band": g["band"], "fair_1x2": mk, "model": OLD if old else MODEL, "trained_through": through,
+                     "mu": round(mu, 3), "home_mu": round(mu * share, 3), "away_mu": round(mu * (1 - share), 3), "q": round(q, 4),
                      "p_over": over})
+        if not old:
+            rows[-1]["parts"] = {k: [round(p["parts"][k][0], 2), p["parts"][k][1]] for k in uefa_parts.PARTS if k in p["parts"]}
+            rows[-1]["stakes"] = [uefa_parts.situation(g), round(p["stakes"], 3)]
     return rows
 
 
 def write_public(rows, out=PUBLIC):
-    """The public file for the Appointments page (design of 9 Dec 2026, decision D11): line chances only."""
+    """The public file for the Projections page (decision D11): line chances only."""
     data = {r["match_id"]: {"mu": r["mu"], "home_mu": r["home_mu"], "away_mu": r["away_mu"], "q": r["q"],
                             "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"]}
             for r in rows}
@@ -101,11 +144,12 @@ def main():
     state_f = out_dir / "forecasts" / "state.json"
     state = json.loads(state_f.read_text(encoding="utf-8")) if state_f.exists() else {}
     new = []
-    for r in rows:
+    for r in predict_upcoming(now, old=True) + rows:
+        key = r["match_id"] if r["model"] == OLD else f'{r["match_id"]}|{r["model"]}'      # the old model keeps its keys
         sig = [r["mu"], r["ref_id"], r["band"], r["model"]]
-        if state.get(r["match_id"]) != sig:
-            new.append({"predicted_utc": stamp, "first": r["match_id"] not in state, **r})
-            state[r["match_id"]] = sig
+        if state.get(key) != sig:
+            new.append({"predicted_utc": stamp, "first": key not in state, **r})
+            state[key] = sig
     if new:
         f = out_dir / "forecasts" / f"{now:%Y-%m}.jsonl"
         f.parent.mkdir(parents=True, exist_ok=True)

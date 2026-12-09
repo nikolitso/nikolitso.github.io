@@ -194,6 +194,12 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     game is a block), one total line per game (the book's most even one, 4.5 without prices) instead of 3.5/4.5/5.5, the
     Largest gap and Comp. columns and the text above the table gone, the update time (UTC) shown. What the columns mean,
     and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made".
+  - **New projection model** (owner's design, 9 Dec): `parts-2026-12-09` in `scripts/uefa_parts.py` replaces `m3c-r2` in the
+    published projections. Team cards 30%, team countries 30%, referee 20%, referee with the same countries 20%, times a
+    stakes factor; no pull to the average. Validation round 5 (`_uefa/VALIDATION.md`): report RMSE 2.130 against 2.166, tuning
+    window 2.335 against 2.325, differences within noise; better in qualifying, slightly behind in the league phase.
+    Limitations: settled-club games are few (44); the match odds are not used. Both models go to the private archive.
+    Next: compare them on new games once a few hundred are scored. Tests: `tests/test_uefa_parts.py`.
   - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
     its recent bias (0.2–0.3 card points high on 2026–27).
 - **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in
@@ -254,6 +260,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
   in total and for each team, read from the book's total-cards and team total-cards lines (least-squares fit of the
   model's card-point distribution to the margin-free over chances), beside the model's. A difference of more than 20%
   of the market's figure is highlighted. Team totals come from `card_lines.py` (private, "home" and "away").
+- **D13** (9 Dec, owner): the published projection is the five-part model without pulls to the average, adopted by the
+  owner's choice although it does not meet the rounds 2–4 adoption rule.
 - **D12** (owner, 9 Dec): the book's card prices are shown even while its counting rule is unverified, flagged as
   unconfirmed on the page; hidden only if the rule is found to differ. The Projections tab compares the model with the
   book's most even total-cards line and shows the value on the over and the under (model chance × odds − 1).
