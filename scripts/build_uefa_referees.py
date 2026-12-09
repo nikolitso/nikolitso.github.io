@@ -874,6 +874,19 @@ PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2
 <p><b>Known weaknesses.</b> On 2026–27 games it has run 0.2 to 0.3 card points high, because card levels keep falling. It knows nothing about line-ups, injuries, derbies or a club's form outside Europe. Fair odds are 1 ÷ the model's chance; the market's chance is its price with the margin taken out. These are estimates, not advice.</p></div></section>"""
 
 
+# the Projections table is wide: it scrolls inside its own box (both ways, so the sideways bar is always on screen),
+# with the headings and the Game column kept in view (9 Dec 2026, on request)
+PROJ_CSS = """<style>
+.proj{overflow:auto;max-height:78vh;border:1px solid var(--an-rule);border-radius:6px;overscroll-behavior:contain}
+.proj table{width:max-content;min-width:100%}
+.proj th{position:sticky;top:0;z-index:2;background:var(--an-paper);white-space:normal;font-size:11.5px;line-height:1.25;max-width:7.5em;vertical-align:bottom;padding:8px 6px}
+.proj td{font-size:15px;padding:7px 6px;white-space:nowrap}
+.proj .g{position:sticky;left:0;z-index:1;background:var(--an-paper);white-space:normal;min-width:11em;max-width:14em;box-shadow:1px 0 0 var(--an-rule)}
+.proj th.g{z-index:3}
+@media(max-width:700px){.proj{max-height:70vh}.proj .g{min-width:8.5em;max-width:10em}.proj td{font-size:14px}}
+</style>"""
+
+
 def projections_page(upcoming, slugs, updated):
     pct0 = lambda x: "–" if x is None else f"{round(100 * x)}%"
     odds = lambda x: "–" if x is None else f"{x:.2f}"
@@ -908,8 +921,8 @@ def projections_page(upcoming, slugs, updated):
                 if r[mo] is not None and r[mm]]
         big = max(gaps, key=lambda x: abs(x[1])) if gaps else None
         nflag += any(r[f] for f in ("flag_total", "flag_home", "flag_away"))
-        trs.append(f'<tr><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
-                   f'<td><span class="tag">{m["comp"]}</span></td><td>{game}</td><td>{rname}</td>'
+        trs.append(f'<tr><td class="g">{game}</td><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
+                   f'<td><span class="tag">{m["comp"]}</span></td><td>{rname}</td>'
                    + exp_cells(r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells(r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells(r["away_mu"], r["mkt_away"], r["flag_away"])
                    + (f'<td class="n" data-v="{abs(round(100 * big[1]))}">{"<b>" if abs(big[1]) > 0.2 else ""}{big[0]} {"+" if big[1] > 0 else "−"}{abs(round(100 * big[1]))}%{"</b>" if abs(big[1]) > 0.2 else ""}</td>' if big else '<td class="n">–</td>')
@@ -917,16 +930,16 @@ def projections_page(upcoming, slugs, updated):
                    f'<td class="n">{r["main_line"] or "–"}</td><td class="n">{odds(r["main_over"])}</td><td class="n">{odds(r["main_under"])}</td>'
                    f'<td class="n">{pct0(r["main_p"])}</td><td class="n">{pct0(mkt)}</td>'
                    f'<td class="n">{value(r["ev_over"])}</td><td class="n">{value(r["ev_under"])}</td></tr>')
-    head = ('<thead><tr><th>Kick-off (UTC)</th><th>Comp.</th><th>Game</th><th>Referee</th><th class="n">Expected cards, model</th><th class="n">Expected cards, market</th>'
+    head = ('<thead><tr><th class="g">Game</th><th>Kick-off (UTC)</th><th>Comp.</th><th>Referee</th><th class="n">Expected cards, model</th><th class="n">Expected cards, market</th>'
             '<th class="n">Home, model</th><th class="n">Home, market</th><th class="n">Away, model</th><th class="n">Away, market</th>'
             '<th class="n">Largest gap</th>'
             '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th>'
             '<th class="n">Book line</th><th class="n">Over, odds</th><th class="n">Under, odds</th>'
             '<th class="n">Model, over</th><th class="n">Market, over</th><th class="n">Value, over</th><th class="n">Value, under</th></tr></thead>')
-    table = (f'<div class="scroll"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
+    table = (f'<div class="proj" tabindex="0" role="region" aria-label="Projections table, scrolls both ways"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
              '<p class="desc">No upcoming games have a projection yet.</p>')
     flag = (" <b>The book's counting rule is not confirmed yet</b>, so its prices may count cards slightly differently from this site." if unconfirmed else "")
-    body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
+    body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
 <p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game, set against the book's most even total-cards line. Click a heading to sort.</p></section>
 <section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. <b>Expected cards</b>: the model's card points against the market's, worked out from all the book's total-cards lines; <b>Home</b> and <b>Away</b> do the same for each team's own card lines. Where model and market differ by more than 20% of the market's figure, the market cell is highlighted (▲ model higher, ▼ model lower); {nflag} game{"s" if nflag != 1 else ""} have at least one. <b>Largest gap</b> is the biggest of the three differences; sort on it to see them first. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{table}</section>
 {PROJ_METHOD}
