@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 9 Dec 2026
+- **Last updated:** 10 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -203,6 +203,8 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
     and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
     leads there. The Leagues section keeps its own Method.
+  - **Minimum games tested** (10 Dec, validation round 6): 384 combinations, none adopted; the minimums stay at 8 for teams,
+    3 for the referee and 4 for the referee with the same countries. The differences are within noise.
   - **Calculation on each game's page** (owner, 9 Dec): "How we get to N cards" on upcoming games with a referee named: the
     parts with their weights, where the averages come from, the stakes factor and the split between the teams
     (`calculation_html()`, from `calc` in `_uefa/card_model_upcoming.json`). A test checks that the steps add up for every
