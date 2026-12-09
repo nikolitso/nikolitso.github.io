@@ -513,7 +513,7 @@ input[type=search]{min-width:min(340px,100%)}
 @media(max-width:860px){.metric-grid,.metric-grid.m5{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols3{grid-template-columns:1fr}.intro h1,.intro h2{font-size:32px}}
 """
 
-TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("projections", URL + "projections/", "Projections"), ("matches", URL + "matches/", "Matches"),
+TABS = [("overview", URL, "Overview"), ("appointments", URL + "appointments/", "Appointments"), ("projections", URL + "projections/", "Projections"),
         ("countries", URL + "countries/", "Countries"), ("teams", URL + "teams/", "Teams"), ("competitions", URL + "competitions/", "Competitions"), ("rankings", URL + "rankings/", "Referees Rankings"),
         ("leagues", URL + "leagues/", "Leagues"), ("method", URL + "#method", "Method")]
 
@@ -1507,7 +1507,7 @@ def comp_pages(rows, matches, ref_slugs, base, updated):
 <section class="section"><div class="section-head"><h2>Latest games</h2></div>
 <div class="scroll"><table><thead><tr><th>Date</th><th>Round</th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th class="n" title="Home side – away side">Split</th><th>Referee</th></tr></thead><tbody>{latest}</tbody></table></div>
 <p class="note">Click a heading to sort any table.{foul_note}</p></section>
-<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}matches/">All matches</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
         written.append(write(f"competitions/{slug}", page(
             path=f"{URL}competitions/{slug}/", title=f"{name}: cards and referees since 2024-25", h1=name, tab="competitions",
             body=body, script=STATIC_SORT_JS,
@@ -1577,7 +1577,7 @@ def match_pages(rows, matches, ref_slugs, updated):
     by_id = {r["id"]: r for r in rows}
     tlink = lambda c: (f'<a href="{URL}teams/{TEAM_SLUG[c["id"]]}/">{esc(c["name"])}</a>' if c.get("id") in TEAM_SLUG else esc(c.get("name") or ""))
     rlink = lambda o: (f'<a href="{URL}{ref_slugs[o["id"]]}/">{esc(o["name"])}</a>' if o["id"] in ref_slugs else esc(o["name"]))
-    written, index_up, index_done = [], [], []
+    written = []
     now = datetime.now(timezone.utc)
     for m in matches:
         if m["id"] not in MATCH_SLUG or m.get("status") not in ("Played", "Fixture", "Playing"):
@@ -1646,25 +1646,12 @@ def match_pages(rows, matches, ref_slugs, updated):
         body = f"""<section class="intro"><p class="eyebrow">{esc(comp)} · {esc(m.get("stage") or "")} · {when}</p><h2>{tlink(m["home"])} – {tlink(m["away"])}{score}</h2>
 <p class="lede">{ref_html}.{(" " + seen) if seen else ""}{(" Venue: " + esc(m["venue"]) + ".") if m.get("venue") else ""}</p></section>
 {body_played}{ctx_html}
-<p class="foot"><a href="{URL}matches/">← All matches</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
+<p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}#method">How the numbers are made</a></p>"""
         title = fit(f'{h1}: cards and referee, {fdate_short(day(m))}', f'{h1}: cards, {fdate_short(day(m))}', f'{h1} cards')
         desc = (f'{h1}, {comp}, {day(m)}: ' + (f'{r["pts"]} cards ({r["hp"]}–{r["ap"]}), referee {ref["name"]}, every card and fouls.' if r
                                                  else f'referee {"and" if ref else "(not announced yet),"} both clubs\' card records.'))
-        written.append(write(f"matches/{MATCH_SLUG[m['id']]}", page(path=match_url(m["id"]), title=title, h1=h1, tab="matches",
+        written.append(write(f"matches/{MATCH_SLUG[m['id']]}", page(path=match_url(m["id"]), title=title, h1=h1, tab="competitions",
                                                                    body=body, script=STATIC_SORT_JS, desc=desc)))
-        line = (f'<tr><td class="n" style="text-align:left">{day(m)}</td><td><span class="tag">{"Q" if is_qualifying(m.get("stage")) else m["comp"]}</span></td>'
-                f'<td><a href="{match_url(m["id"])}">{esc(h1)}</a></td><td class="n">{(str(ft.get("home")) + "–" + str(ft.get("away"))) if r and ft else ""}</td>'
-                f'<td class="n">{r["pts"] if r else ""}</td><td>{esc(ref["name"]) if ref else ("–" if r else "not announced")}</td></tr>')
-        (index_done if r else index_up).append((ko or now, line))
-    up = "".join(l for _, l in sorted(index_up, key=lambda x: x[0]))
-    done = "".join(l for _, l in sorted(index_done, key=lambda x: x[0], reverse=True)[:150])
-    head = '<thead><tr><th>Date</th><th><span class="vh">Competition</span></th><th>Game</th><th class="n">Score</th><th class="n">Cards</th><th>Referee</th></tr></thead>'
-    body = f"""<section class="intro"><p class="eyebrow">Updated {updated} · {len(index_up)} upcoming · {len(index_done):,} played</p><h2>Matches</h2>
-<p class="lede">A page for every UEFA club game since 2024–25: the referee, the market's match balance, and for played games the cards by side and half, fouls and every card event.</p></section>
-<section class="section"><div class="section-head"><h2>Upcoming</h2></div><div class="scroll"><table>{head}<tbody>{up or '<tr><td colspan="6" class="muted">No games scheduled.</td></tr>'}</tbody></table></div></section>
-<section class="section"><div class="section-head"><h2>Latest results</h2><span class="muted small">the last 150; every game is on its clubs' and referee's pages</span></div><div class="scroll"><table>{head}<tbody>{done}</tbody></table></div></section>"""
-    written.append(write("matches", page(path=URL + "matches/", title="Matches – Cards and Referees", h1="Matches", tab="matches", body=body,
-                                         script=STATIC_SORT_JS, desc="Every UEFA club game since 2024-25: referee, match balance, cards by side and half, fouls and every card.")))
     return written
 
 
@@ -2283,7 +2270,7 @@ def update_home(rows, n_refs, upcoming):
 
 
 # pages taken off the section, and where their address now leads (user, 28 Nov 2026: "remove the Referees section")
-GONE = {"referees": "rankings"}
+GONE = {"referees": "rankings", "matches": "competitions"}      # matches: the list only (owner, 9 Dec 2026); each game keeps its page
 NEW_SINCE_MOVE = {"teams", "matches", "competitions", "leagues"}          # sections added after the move: no redirect pages at the old address
 REFRESH = 'http-equiv="refresh"'
 
@@ -2314,7 +2301,7 @@ def redirects():
         stub(OLD / (rel if rel != "." else ""), URL + (rel + "/" if rel != "." else ""), title.group(1) if title else "Cards and Referees")
         n += 1
     for gone, now in GONE.items():
-        for base in (OUT, OLD):
+        for base in (OUT,) if gone in NEW_SINCE_MOVE else (OUT, OLD):
             stub(base / gone, URL + now + "/", "Cards and Referees")
             n += 1
     return n
