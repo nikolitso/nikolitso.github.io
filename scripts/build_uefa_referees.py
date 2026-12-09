@@ -884,7 +884,13 @@ def projections_page(upcoming, slugs, updated):
         s = f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
         return f"<b>{s}</b>" if x > 0 else s
 
-    trs, unconfirmed = [], False
+    trs, unconfirmed, nflag = [], False, 0
+
+    def exp_cells(model, market, flag):
+        hi = ' style="background:rgba(240,180,40,.25)"' if flag else ""
+        arrow = ("" if not flag else " ▲" if model > market else " ▼")
+        return (f'<td class="n">{f1(model) if model is not None else "–"}</td>'
+                f'<td class="n"{hi}>{f1(market) if market is not None else "–"}{arrow}</td>')
     for ko, m, ref in upcoming:
         r = projection_row(m["id"])
         if not r:
@@ -898,13 +904,22 @@ def projections_page(upcoming, slugs, updated):
         else:
             rname = '<span class="muted">to come</span>'
         mkt = market_chance(r["main_over"], r["main_under"]) if r["main_line"] else None
+        gaps = [(lab, r[mo] / r[mm] - 1) for lab, mo, mm in (("Total", "mu", "mkt_mu"), ("Home", "home_mu", "mkt_home"), ("Away", "away_mu", "mkt_away"))
+                if r[mo] is not None and r[mm]]
+        big = max(gaps, key=lambda x: abs(x[1])) if gaps else None
+        nflag += any(r[f] for f in ("flag_total", "flag_home", "flag_away"))
         trs.append(f'<tr><td class="n" style="text-align:left" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b, %H:%M").replace(" 0", " ")}</td>'
                    f'<td><span class="tag">{m["comp"]}</span></td><td>{game}</td><td>{rname}</td>'
-                   f'<td class="n">{f1(r["mu"])}</td><td class="n">{pct0(r["p35"])}</td><td class="n">{pct0(r["p45"])}</td><td class="n">{pct0(r["p55"])}</td>'
+                   + exp_cells(r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells(r["home_mu"], r["mkt_home"], r["flag_home"])
+                   + exp_cells(r["away_mu"], r["mkt_away"], r["flag_away"])
+                   + (f'<td class="n" data-v="{abs(round(100 * big[1]))}">{"<b>" if abs(big[1]) > 0.2 else ""}{big[0]} {"+" if big[1] > 0 else "−"}{abs(round(100 * big[1]))}%{"</b>" if abs(big[1]) > 0.2 else ""}</td>' if big else '<td class="n">–</td>')
+                   + f'<td class="n">{pct0(r["p35"])}</td><td class="n">{pct0(r["p45"])}</td><td class="n">{pct0(r["p55"])}</td>'
                    f'<td class="n">{r["main_line"] or "–"}</td><td class="n">{odds(r["main_over"])}</td><td class="n">{odds(r["main_under"])}</td>'
                    f'<td class="n">{pct0(r["main_p"])}</td><td class="n">{pct0(mkt)}</td>'
                    f'<td class="n">{value(r["ev_over"])}</td><td class="n">{value(r["ev_under"])}</td></tr>')
-    head = ('<thead><tr><th>Kick-off (UTC)</th><th>Comp.</th><th>Game</th><th>Referee</th><th class="n">Expected cards</th>'
+    head = ('<thead><tr><th>Kick-off (UTC)</th><th>Comp.</th><th>Game</th><th>Referee</th><th class="n">Expected cards, model</th><th class="n">Expected cards, market</th>'
+            '<th class="n">Home, model</th><th class="n">Home, market</th><th class="n">Away, model</th><th class="n">Away, market</th>'
+            '<th class="n">Largest gap</th>'
             '<th class="n">Over 3.5</th><th class="n">Over 4.5</th><th class="n">Over 5.5</th>'
             '<th class="n">Book line</th><th class="n">Over, odds</th><th class="n">Under, odds</th>'
             '<th class="n">Model, over</th><th class="n">Market, over</th><th class="n">Value, over</th><th class="n">Value, under</th></tr></thead>')
@@ -913,7 +928,7 @@ def projections_page(upcoming, slugs, updated):
     flag = (" <b>The book's counting rule is not confirmed yet</b>, so its prices may count cards slightly differently from this site." if unconfirmed else "")
     body = f"""<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>
 <p class="lede">The model's expected card points and its chance of over 3.5, 4.5 and 5.5 for every upcoming Champions League, Europa League and Conference League game, set against the book's most even total-cards line. Click a heading to sort.</p></section>
-<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{table}</section>
+<section class="section"><div class="section-head"><h2>Upcoming games</h2></div><p class="desc">{len(trs)} game{"s" if len(trs) != 1 else ""}. <b>Expected cards</b>: the model's card points against the market's, worked out from all the book's total-cards lines; <b>Home</b> and <b>Away</b> do the same for each team's own card lines. Where model and market differ by more than 20% of the market's figure, the market cell is highlighted (▲ model higher, ▼ model lower); {nflag} game{"s" if nflag != 1 else ""} have at least one. <b>Largest gap</b> is the biggest of the three differences; sort on it to see them first. <b>Book line</b> is the total-cards line whose over and under prices are closest to even. <b>Value</b> is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); positive values are in bold. The model has run 0.2 to 0.3 card points high on 2026–27, which flatters overs and understates unders.{flag} <a href="#how">How the projection is made</a></p>{table}</section>
 {PROJ_METHOD}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
     return write("projections", page(path=URL + "projections/", title="UEFA card projections: expected cards and over/under chances",

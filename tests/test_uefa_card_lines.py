@@ -98,5 +98,56 @@ class ProjectionRow(unittest.TestCase):
         self.assertIsNone(cl.projection_row("none", MODEL, PRICES))
 
 
+def fair_lines(mu, q, lines=("2.5", "3.5", "4.5", "5.5")):
+    """Margin-free prices for the given lines from the card-point distribution."""
+    d = cl.points_dist(mu, q)
+    out = {}
+    for ln in lines:
+        p = sum(d[int(float(ln) + .5):])
+        out[ln] = [1 / p, 1 / (1 - p)]
+    return out
+
+
+class Expectations(unittest.TestCase):
+    def test_points_dist_matches_validation_harness(self):
+        import uefa_validate as v
+        for a, b in zip(cl.points_dist(4.3, 0.066), v.points_dist(4.3, 0.066)):
+            self.assertAlmostEqual(a, b, places=12)
+
+    def test_implied_mean_round_trip(self):
+        self.assertAlmostEqual(cl.implied_mean(fair_lines(4.6, 0.066), 0.066), 4.6, delta=0.01)
+        self.assertAlmostEqual(cl.implied_mean(fair_lines(1.9, 0.066, ("0.5", "1.5", "2.5")), 0.066), 1.9, delta=0.01)
+
+    def test_implied_mean_with_margin(self):
+        lines = {k: [o / 1.04, u / 1.04] for k, (o, u) in fair_lines(4.0, 0.066).items()}
+        self.assertAlmostEqual(cl.implied_mean(lines, 0.066), 4.0, delta=0.02)
+
+    def test_implied_mean_without_lines(self):
+        self.assertIsNone(cl.implied_mean({}, 0.066))
+
+    def test_differs(self):
+        self.assertTrue(cl.differs(5.0, 4.0))
+        self.assertTrue(cl.differs(3.1, 4.0))
+        self.assertFalse(cl.differs(4.7, 4.0))
+        self.assertFalse(cl.differs(4.7, None))
+
+    def test_row_expectations(self):
+        model = {"m": {"mu": 4.6, "home_mu": 2.5, "away_mu": 2.1, "q": 0.066,
+                       "p_over": {"3.5": 0.6, "4.5": 0.45, "5.5": 0.3}, "ref": True, "model": "x"}}
+        prices = {"m": {"lines": fair_lines(3.6, 0.066), "home": fair_lines(1.5, 0.066, ("0.5", "1.5", "2.5")),
+                        "away": fair_lines(2.1, 0.066, ("0.5", "1.5", "2.5")), "settlement": "unverified"}}
+        r = cl.projection_row("m", model, prices)
+        self.assertAlmostEqual(r["mkt_mu"], 3.6, delta=0.02)
+        self.assertAlmostEqual(r["mkt_home"], 1.5, delta=0.02)
+        self.assertAlmostEqual(r["mkt_away"], 2.1, delta=0.02)
+        self.assertEqual((r["home_mu"], r["away_mu"]), (2.5, 2.1))
+        self.assertEqual((r["flag_total"], r["flag_home"], r["flag_away"]), (True, True, False))
+
+    def test_row_without_team_lines(self):
+        r = cl.projection_row("m2", MODEL, PRICES)
+        self.assertIsNone(r["mkt_home"])
+        self.assertFalse(r["flag_home"])
+
+
 if __name__ == "__main__":
     unittest.main()
