@@ -284,12 +284,12 @@ function detail(){
   table('d-seasons','Season',SEAS.map(([s,tu])=>[s,S.filter(x=>x.s===s),tu?'earlier':'test']));
   regionPills('d-region',region,v=>{region=v;detail()});
   const byL={};S.forEach(b=>{(byL[b.l]=byL[b.l]||{l:b.l,r:b.reg,B:[]}).B.push(b)});
-  const L=Object.values(byL).filter(x=>region==='all'||x.r===region).map(x=>Object.assign({l:x.l},summ(x.B))).sort((x,y)=>lsort.d*((x[lsort.k]>y[lsort.k])-(x[lsort.k]<y[lsort.k])));
+  const L=Object.values(byL).filter(x=>region==='all'||x.r===region).map(x=>Object.assign({l:x.l,r:x.r},summ(x.B))).sort((x,y)=>lsort.d*((x[lsort.k]>y[lsort.k])-(x[lsort.k]<y[lsort.k])));
   const th=(k,l,num)=>'<th class="sort'+(num?' num':'')+'" data-k="'+k+'">'+l+(lsort.k===k?(lsort.d<0?' ↓':' ↑'):'')+'</th>';
-  h='<table><thead><tr>'+th('l','League')+th('n','Bets',1)+th('hit','Won',1)+th('fair','Fair',1)+th('ro','ROI open',1)+th('rc','ROI close',1)+'</tr></thead><tbody>';
-  L.forEach(x=>h+='<tr><td>'+esc(x.l)+'</td>'+cells(x)+'</tr>');
-  document.getElementById('d-leagues').innerHTML=h+(L.length?'':'<tr><td colspan="6">No bets.</td></tr>')+'</tbody></table>';
-  document.querySelectorAll('#d-leagues th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;lsort={k,d:lsort.k===k?-lsort.d:(k==='l'?1:-1)};detail()});
+  h='<table><thead><tr>'+th('l','League')+th('r','Region')+th('n','Bets',1)+th('hit','Won',1)+th('fair','Fair',1)+th('ro','ROI open',1)+th('rc','ROI close',1)+'</tr></thead><tbody>';
+  L.forEach(x=>h+='<tr><td>'+esc(x.l)+'</td><td class="tag">'+esc(x.r)+'</td>'+cells(x)+'</tr>');
+  document.getElementById('d-leagues').innerHTML=h+(L.length?'':'<tr><td colspan="7">No bets.</td></tr>')+'</tbody></table>';
+  document.querySelectorAll('#d-leagues th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;lsort={k,d:lsort.k===k?-lsort.d:(k==='l'||k==='r'?1:-1)};detail()});
 }
 
 // lines vs results
