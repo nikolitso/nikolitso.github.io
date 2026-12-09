@@ -871,19 +871,22 @@ PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2
 </ol>
 <p>These are plain averages: nothing is pulled toward the average game. When a part has too few games it is left out and the others share its weight. That includes both referee parts until the referee is named. The home and away figures split the total by the clubs' and countries' averages, adjusted for hosts getting fewer cards than visitors.</p>
 <p><b>From an average to chances.</b> The expected total is split into yellows and reds (reds at their share in earlier games) and each is treated as a random count. That gives the chance of every total, and so of over the line.</p>
-<p><b>Reading the table.</b> Total, Home and Away set the model's expected card points against the market's, worked out from the book's card lines. The market figure is highlighted when the model is more than 20% away (▲ model higher, ▼ model lower). Line is the total-cards line whose over and under prices are closest to even. Value is what 1 staked would return on average if the model's chance were right (model chance × odds − 1). The book's counting rule is not confirmed yet, so its prices may count cards slightly differently from this site.</p>
+<p><b>Reading the table.</b> Total, Home and Away set the model's expected card points against the market's, worked out from the book's card lines. The market figure is highlighted when the model is more than 20% away (▲ model higher, ▼ model lower). Line is the total-cards line whose over and under prices are closest to even. Value is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); it is highlighted from 15%, and those overs and unders are listed under Picks by value. The book's counting rule is not confirmed yet, so its prices may count cards slightly differently from this site.</p>
 <p><b>How it was tested.</b> The weights were set on games from January 2025 to June 2026, and every game was projected using only games played before it. On the 689 games of 2026–27 up to 8 December, the typical miss (root mean square error) was 2.13 card points, against 2.17 for the model used before, which pulled its figures toward the average. The gain came from the qualifying rounds. In the league phase the new model was slightly behind (2.10 against 2.08). Overall, the difference between the two is too small to rule out chance.</p>
 <p><b>Known weaknesses.</b> On those 2026–27 games it ran 0.17 card points high on average, all of it in qualifying. Small samples count in full, so a referee with a few wild games moves the figure a lot. Only 44 past games had a club whose place was settled. It does not use the match odds, line-ups, injuries, derbies or a club's form outside Europe. The market's chance is its price with the margin taken out. These are estimates, not advice.</p></div></section>"""
 
 
 # the whole Projections table fits the page (owner, 9 Dec 2026: no scrolling); on narrow screens each game is a block
 PROJ_CSS = """<style>
+.intro .controls{margin-top:18px}
 .proj table{width:100%;table-layout:auto}
 .proj th{white-space:normal;font-size:11px;letter-spacing:.02em;line-height:1.25;vertical-align:bottom;padding:8px 4px}
 .proj td{font-size:14.5px;padding:8px 4px;line-height:1.3}
 .proj td.n,.proj td.ko{white-space:nowrap}
 .proj .gs{border-left:1px solid var(--an-rule);padding-left:8px}
 .proj .hot{background:rgba(240,180,40,.25)}
+.proj .val{background:rgba(80,190,130,.28)}
+.proj .band td{padding-top:20px;font-weight:700;color:var(--an-positive)}
 @media(max-width:1000px){
 .proj table,.proj tbody{display:block}.proj thead{display:none}
 .proj tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;padding:14px 0;border-bottom:1px solid var(--an-rule)}
@@ -893,20 +896,34 @@ PROJ_CSS = """<style>
 .proj tbody td.ln{grid-column:1}.proj td br{display:none}
 .proj td[data-l]::before{content:attr(data-l);display:block;font-size:12px;line-height:1.25;color:var(--an-muted);font-family:var(--an-body)}
 .proj .hot{background:none}.proj .hot span{background:rgba(240,180,40,.25)}
+.proj .val{background:none}.proj .val span{background:rgba(80,190,130,.28)}
+.proj tbody tr.band{display:block;padding:18px 0 6px}
 }
 </style>"""
 
-# the competition pills: they hide the other competitions' rows
+# the competition pills: they hide the other competitions' rows, in the picks too, and recount the picks in each value band
 PROJ_JS = r"""<script>
 (() => {
-const rows = [...document.querySelectorAll('.proj tbody tr')], btns = [...document.querySelectorAll('[data-pc]')];
+const rows = [...document.querySelectorAll('.proj tr[data-c]')], btns = [...document.querySelectorAll('[data-pc]')];
 btns.forEach(b => b.addEventListener('click', () => {
   const c = b.dataset.pc;
   btns.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
   rows.forEach(r => { r.hidden = c !== 'all' && r.dataset.c !== c; });
+  document.querySelectorAll('[data-band]').forEach(x => {
+    const n = rows.filter(r => r.dataset.b === x.dataset.band && !r.hidden).length;
+    x.textContent = `${n} pick${n === 1 ? '' : 's'}`;
+  });
 }));
 })();
 </script>"""
+
+
+VALUE_BANDS = ((30, "30% or more"), (25, "25% to 29%"), (20, "20% to 24%"), (15, "15% to 19%"))      # owner, 9 Dec 2026
+
+
+def value_band(x):
+    """The band of a value (model chance × odds − 1), by the whole percentage the page shows; None under 15%."""
+    return None if x is None else next((b for b, _ in VALUE_BANDS if round(100 * x) >= b), None)
 
 
 def projections_page(upcoming, slugs, updated):
@@ -919,7 +936,7 @@ def projections_page(upcoming, slugs, updated):
         s = f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
         return f"<b>{s}</b>" if x > 0 else s
 
-    trs, ncomp = [], {}
+    trs, ncomp, picks = [], {}, []
 
     def cell(label, html, cls="", v=None):
         return f'<td class="n{cls}" data-l="{label}"{"" if v is None else f' data-v="{v}"'}><span>{html}</span></td>'
@@ -939,14 +956,21 @@ def projections_page(upcoming, slugs, updated):
         mkt = market_chance(r["main_over"], r["main_under"]) if r["main_line"] else None
         ncomp[m["comp"]] = ncomp.get(m["comp"], 0) + 1
         # one total line per game (owner, 9 Dec 2026): the book's most even one, 4.5 when there are no prices
-        trs.append(f'<tr data-c="{m["comp"]}">'
-                   f'<td class="h2 ko" data-l="Kick-off (UTC)" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b").replace(" 0", " ")}, <br>{ko:%H:%M}</td><td class="w">{game}</td>'
-                   f'<td class="h2" data-l="Referee">{rname}</td>'
+        lead = (f'<td class="h2 ko" data-l="Kick-off (UTC)" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b").replace(" 0", " ")}, <br>{ko:%H:%M}</td><td class="w">{game}</td>'
+                f'<td class="h2" data-l="Referee">{rname}</td>')
+        for side, o, p, k, ev in (("Over", r["main_over"], r["main_p"], mkt, r["ev_over"]),
+                                  ("Under", r["main_under"], None if r["main_p"] is None else 1 - r["main_p"], None if mkt is None else 1 - mkt, r["ev_under"])):
+            b = value_band(ev)
+            if b:
+                picks.append((b, ev, f'<tr data-c="{m["comp"]}" data-b="{b}">{lead}' + cell("Pick", f'<b>{side} {r["main_line"]}</b>', " gs") + cell("Odds", odds(o))
+                              + cell("Model", pct0(p)) + cell("Market", pct0(k)) + cell("Value", value(ev), " val") + '</tr>'))
+        trs.append(f'<tr data-c="{m["comp"]}">{lead}'
                    + exp_cells("Total", r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells("Home", r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells("Away", r["away_mu"], r["mkt_away"], r["flag_away"])
                    + cell("Line", f'<b>{r["main_line"] or "4.5"}</b>', " gs ln") + cell("Over, odds", odds(r["main_over"])) + cell("Under, odds", odds(r["main_under"]))
                    + cell("Over, model", pct0(r["main_p"] if r["main_line"] else r["p45"])) + cell("Over, market", pct0(mkt))
-                   + cell("Value, over", value(r["ev_over"])) + cell("Value, under", value(r["ev_under"])) + '</tr>')
+                   + cell("Value, over", value(r["ev_over"]), " val" if value_band(r["ev_over"]) else "")
+                   + cell("Value, under", value(r["ev_under"]), " val" if value_band(r["ev_under"]) else "") + '</tr>')
 
     def th(label, tip="", cls="n"):
         return f'<th{f' class="{cls}"' if cls else ""}{f' title="{esc(tip)}"' if tip else ""}>{label}</th>'
@@ -955,7 +979,7 @@ def projections_page(upcoming, slugs, updated):
             + "".join(th(f"{x}, model", tip_m, "n gs") + th(f"{x}, market", tip_k) for x in ("Total", "Home", "Away"))
             + th("Line", "The total-cards line whose over and under prices are closest to even", "n gs") + th("Over, odds") + th("Under, odds")
             + th("Over, model", "The model's chance of over the line") + th("Over, market", "The market's chance of over the line, margin taken out")
-            + th("Value, over", "Model chance × odds − 1") + th("Value, under", "Model chance × odds − 1") + '</tr></thead>')
+            + th("Value, over", "Model chance × odds − 1; highlighted from 15%") + th("Value, under", "Model chance × odds − 1; highlighted from 15%") + '</tr></thead>')
     table = (f'<div class="proj"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
              '<p class="desc">No upcoming game has a referee named yet. UEFA usually names them two or three days before kick-off.</p>')
     # one pill per competition that has a game in the table (owner, 9 Dec 2026)
@@ -963,8 +987,19 @@ def projections_page(upcoming, slugs, updated):
              f'<button class="chip on" data-pc="all" aria-pressed="true">All {len(trs)}</button>'
              + "".join(f'<button class="chip" data-pc="{c}" aria-pressed="false">{COMPS[c]} {ncomp[c]}</button>' for c in COMP_ORDER if c in ncomp)
              + '</div></div>') if trs else ""
-    body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2></section>
-<section class="section">{pills}{table}</section>
+    # the picks: every over or under worth 15% or more, best value first, in four bands (owner, 9 Dec 2026)
+    bands = ""
+    for lo, label in VALUE_BANDS:
+        x = sorted((y for y in picks if y[0] == lo), key=lambda y: -y[1])
+        bands += (f'<tbody><tr class="band"><td colspan="8">Value {label} · <span data-band="{lo}">{len(x)} pick{"" if len(x) == 1 else "s"}</span></td></tr></tbody>'
+                  f'<tbody>{"".join(y[2] for y in x)}</tbody>')
+    picks_html = (f'<section class="section" id="picks"><div class="section-head"><h2>Picks by value</h2></div>'
+                  '<p class="desc">Overs and unders where the model gives 15% value or more. The model has no record against these prices yet.</p>'
+                  f'<div class="proj"><table><thead><tr>{th("Kick-off (UTC)", cls="")}{th("Game", cls="")}{th("Referee", cls="")}{th("Pick", cls="n gs")}{th("Odds")}'
+                  f'{th("Model")}{th("Market")}{th("Value", "Model chance × odds − 1")}</tr></thead>{bands}</table></div></section>') if trs else ""
+    body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>{pills}</section>
+{picks_html}
+<section class="section"><div class="section-head"><h2>All games</h2></div>{table}</section>
 {PROJ_METHOD}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
     return write("projections", page(path=URL + "projections/", title="UEFA card projections: expected cards and over/under chances",
