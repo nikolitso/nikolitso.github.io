@@ -203,6 +203,9 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
     and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
     leads there. The Leagues section keeps its own Method.
+  - **Game page presentation** (owner, 10 Dec): the projection comes first (total and each team against the market, the side
+    of the line with the best value), then bars for the four parts, one equation and the split between the teams. The tables with every sum
+    are folded away under "See every sum".
   - **Minimum games tested** (10 Dec, validation round 6): 384 combinations, none adopted; the minimums stay at 8 for teams,
     3 for the referee and 4 for the referee with the same countries. The differences are within noise.
   - **Calculation on each game's page** (owner, 9 Dec): "How we get to N cards" on upcoming games with a referee named: the

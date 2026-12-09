@@ -187,9 +187,49 @@ SITUATION_TEXT = {"league, both racing": "league phase, both clubs still racing 
                   "first leg or single game": "first leg or single game"}
 
 
-def calculation_html(match_id, home, away, ref, model=None):
-    """"How we get to 3.8 cards" on an upcoming game's page (owner, 9 Dec 2026): every step of the projection, for the
-    total and for each team. "" when the model has no row for the game or no referee is named yet."""
+CALC_CSS = """<style>
+.calcs .parts{display:grid;gap:10px}
+.calcs .part{display:grid;grid-template-columns:minmax(210px,1.3fr) minmax(0,2fr) 74px 74px;gap:6px 20px;align-items:center;background:var(--an-soft);border:1px solid var(--an-rule);border-radius:10px;padding:13px 18px}
+.calcs .part b{display:block;font-size:17px}.calcs small{display:block;color:var(--an-muted);font-size:14.5px;line-height:1.35}
+.calcs .bar{display:flex;align-items:center;gap:12px;font:500 17px var(--an-mono)}
+.calcs .bar i{display:block;height:12px;border-radius:6px;background:var(--an-accent);min-width:3px}.calcs .bar span{flex:1;min-width:0}
+.calcs .num{text-align:right;font:500 17px var(--an-mono)}.calcs .num small{font-family:var(--an-body)}
+.calcs .off{background:none;border-style:dashed}.calcs .off b,.calcs .off .bar{color:var(--an-muted)}.calcs .off .bar i{background:var(--an-bar)}.calcs .off .why{grid-column:3/-1;text-align:right}
+.calcs .eq{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;margin:18px 0 0}
+.calcs .eq>div{text-align:center;padding:14px 10px;border:1px solid var(--an-rule);border-radius:10px;align-self:stretch}
+.calcs .eq strong{display:block;font:400 34px/1.1 var(--an-display);margin-bottom:4px}.calcs .eq>span{font:400 28px var(--an-display);color:var(--an-muted)}
+.calcs .eq .res{border-color:var(--an-accent);background:var(--an-accent-soft)}
+.calcs .share{display:flex;gap:4px;margin:12px 0 6px}.calcs .share i{display:block;height:16px;border-radius:5px;background:var(--an-accent)}.calcs .share i+i{background:var(--an-muted)}
+.calcs .ends{display:flex;justify-content:space-between;gap:20px}.calcs .ends div+div{text-align:right}.calcs .ends strong{font:400 28px/1.1 var(--an-display);display:block}
+.calcs h3{margin:32px 0 10px;font:400 25px var(--an-display)}.calcs p,.calcs li{max-width:78ch}
+.calcs details{margin-top:28px;border-top:1px solid var(--an-rule);padding-top:14px}.calcs summary{cursor:pointer;font-weight:600}.calcs details h3{font-size:21px;margin-top:22px}
+.calcs .scroll{max-width:820px}.calc td,.calc th{white-space:normal}
+@media(max-width:760px){.calcs .part{grid-template-columns:minmax(0,1fr) auto auto;padding:12px 14px}.calcs .part>.bar{grid-column:1/-1;grid-row:2}.calcs .off .why{grid-column:2/-1}
+.metric-grid.m5 .metric:last-child{grid-column:1/-1}
+.calcs .eq{grid-template-columns:minmax(0,1fr);gap:4px;text-align:center}.calcs .eq>div{padding:10px}
+.calc td,.calc th{padding-left:3px;padding-right:3px}.calc th{font-size:11px;letter-spacing:0}}
+</style>"""
+
+
+def projection_tiles(match_id, home, away, c, model, prices=None):
+    """The projection at the top of the page: total and each team against the market, and the total line with its value."""
+    r = projection_row(match_id, model, prices)
+    f1 = lambda x: f"{x:.1f}"
+    tile = lambda label, big, small: f'<div class="metric"><span class="eyebrow">{label}</span><strong>{big}</strong><small>{small}</small></div>'
+    mk = lambda x: "no market price yet" if x is None else f"market {f1(x)}"
+    out = tile("Projected cards", f1(c["mu"]), mk(r["mkt_mu"])) + tile(home, f1(c["home"]), mk(r["mkt_home"])) + tile(away, f1(c["away"]), mk(r["mkt_away"]))
+    if r["main_line"]:
+        ev = lambda x: f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
+        side, odds, x = max((("Over", r["main_over"], r["ev_over"]), ("Under", r["main_under"], r["ev_under"])), key=lambda y: y[2])
+        out += (tile("Best value", f'{side} {r["main_line"]}', f"odds {odds:.2f} · value {ev(x)}") if round(100 * x) > 0
+                else tile("Total line", r["main_line"], "no value on either side"))
+    return out
+
+
+def calculation_html(match_id, home, away, ref, model=None, extra_tile="", prices=None):
+    """An upcoming game's projection (owner, 9 and 10 Dec 2026): the figures first, then "How we get to 3.8 cards" as four
+    bars, one equation and the split between the teams, with every sum folded away below. extra_tile joins the tiles at the
+    top. "" when the model has no row for the game or no referee is named yet."""
     from uefa_parts import MIN_N
     if model is None:
         model = _cache.setdefault("model", _load(MODEL_FILE))
@@ -205,15 +245,22 @@ def calculation_html(match_id, home, away, ref, model=None):
     table = lambda head, rows: ('<div class="scroll"><table class="calc"><thead><tr><th>' + head[0] + "</th>" + "".join(f'<th class="n">{h}</th>' for h in head[1:])
                                 + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
 
+    def count(k):
+        """The games behind a part: both sides' for the clubs and the countries."""
+        if k in ("team", "country"):
+            a, b = (x[2] if x else 0 for x in c[k])
+            return f"{a:,}" if k == "country" and hc == ac else f"{a:,} and {b:,}"
+        return f'{c["parts"][k]["n"]:,}' if k in c["parts"] else "0"
+
     # 1. the total
     rows = []
     for k, name in PART_NAMES.items():
         p = c["parts"].get(k)
         if not p:
-            rows.append(td(name, "–", "0", "left out", "–"))
+            rows.append(td(name, "–", count(k), "left out", "–"))
             continue
         out = f'left out, needs {MIN_N[k]}'
-        rows.append(td(name, f2(p["v"]), str(p["n"]), f'{100 * p["w"]:.0f}%' if p["w"] else out, f2(p["w"] * p["v"]) if p["w"] else "–"))
+        rows.append(td(name, f2(p["v"]), count(k), f'{100 * p["w"]:.0f}%' if p["w"] else out, f2(p["w"] * p["v"]) if p["w"] else "–"))
     used = [p for p in c["parts"].values() if p["w"]]
     rows.append(line("<b>Weighted average</b>" if used else "<b>Average of all games</b> (no part has enough games)", f'<b>{f2(c["base"])}</b>'))
     rows.append(line(f'What is at stake: {SITUATION_TEXT.get(c["situation"], "first leg still to be played")}', f'× {c["stakes"]:.3f}'))
@@ -246,9 +293,31 @@ def calculation_html(match_id, home, away, ref, model=None):
         split = ("<h3>Each team's cards</h3><p>The team and country averages above, in the same weights, give each side a figure. It is adjusted for playing at home or away, "
                  f'and each side then gets its share of the {f2(c["mu"])}.</p>'
                  + table(("Team", "From the averages", "Home or away", "Share", "Projected"), rows))
-    return (f'<style>.calcs .scroll{{max-width:820px}}.calc td,.calc th{{white-space:normal}}@media(max-width:600px){{.calc td,.calc th{{padding-left:3px;padding-right:3px}}.calc th{{font-size:11px;letter-spacing:0}}}}.calcs h3{{margin:26px 0 6px}}.calcs p,.calcs li{{max-width:78ch}}</style>'
+    # what the reader sees first: bars, one equation, the split
+    top = max([p["v"] for p in c["parts"].values()] + [1])
+    same = f"{hc} or {ac}" if ac != hc else hc
+    about = {"team": f"{home} and {away}, with their opponents", "country": f"All clubs from {hc} and {ac}" if ac != hc else f"All clubs from {hc}",
+             "ref": f"{ref}, all games", "ref_same": f"{ref}, games with clubs from {same}"}
+    bars = ""
+    for k, name in PART_NAMES.items():
+        p = c["parts"].get(k)
+        games = f"{count(k)} game{'' if count(k) == '1' else 's'}"
+        bar = f'<div class="bar"><span><i style="width:{100 * p["v"] / top:.0f}%"></i></span>{f2(p["v"])}</div>' if p else '<div class="bar"><span></span>–</div>'
+        if p and p["w"]:
+            end = f'<div class="num">{100 * p["w"]:.0f}%<small>weight</small></div><div class="num">{f2(p["w"] * p["v"])}<small>adds</small></div>'
+        else:
+            end = f'<small class="why">Left out: needs {MIN_N[k]}<br>{games}</small>'
+        bars += f'<div class="part{"" if p and p["w"] else " off"}"><div><b>{name}</b><small>{about[k]}{f" · {games}" if p and p["w"] else ""}</small></div>{bar}{end}</div>'
+    eq = (f'<div class="eq"><div><strong>{f2(c["base"])}</strong><small>{"weighted average" if used else "average of all games"}</small></div><span>×</span>'
+          f'<div><strong>{c["stakes"]:.3f}</strong><small>what is at stake: {SITUATION_TEXT.get(c["situation"], "first leg still to be played")}</small></div><span>=</span>'
+          f'<div class="res"><strong>{f2(c["mu"])}</strong><small>projected cards</small></div></div>')
+    hs = 100 * c["home"] / c["mu"]
+    share = (f'<h3>How they split between the teams</h3><div class="share" aria-hidden="true"><i style="width:{hs:.0f}%"></i><i style="width:{100 - hs:.0f}%"></i></div>'
+             f'<div class="ends"><div><strong>{f2(c["home"])}</strong><small>{home} · {hs:.0f}%</small></div><div><strong>{f2(c["away"])}</strong><small>{away} · {100 - hs:.0f}%</small></div></div>')
+    return (f'{CALC_CSS}<section class="section"><div class="metric-grid{" m5" if extra_tile else ""}">{projection_tiles(match_id, home, away, c, model, prices)}{extra_tile}</div></section>'
             f'<section class="section calcs" id="calculation"><div class="section-head"><h2>How we get to {f1(c["mu"])} cards</h2></div>'
-            f'<p>{home} {f1(c["home"])}, {away} {f1(c["away"])}. Cards are card points: yellow 1, red 2.</p>'
-            f'<h3>The total</h3>{total}<h3>Where the averages come from</h3>{source}<ul>{"".join(sums)}</ul>{split}'
+            '<p class="desc">Average cards per game from each part. Yellow counts 1, red 2.</p>'
+            f'<div class="parts">{bars}</div>{eq}{share}'
+            f'<details><summary>See every sum</summary><h3>The total</h3>{total}<h3>Where the averages come from</h3>{source}<ul>{"".join(sums)}</ul>{split}'
             '<p class="note">UEFA games since 2024–25, qualifying included. Figures are rounded, so the last digit may differ. '
-            '<a href="/football/cards-and-referees/projections/#how">How the projection is made</a></p></section>')
+            '<a href="/football/cards-and-referees/projections/#how">How the projection is made</a></p></details></section>')
