@@ -214,3 +214,18 @@ search chose 40/40/20/0, with almost the same RMSE (2.333).
 - The stakes factor and the country part do the most. Referee with the same countries adds almost nothing either way.
 - Settled clubs: 44 games, factor 0.88; every other situation has 155 or more.
 - The old model is still predicted in the private archive, for a comparison on games neither has seen.
+
+## Round 6: the fewest games each part needs (10 Dec 2026)
+
+Script `scripts/uefa_validate_r6.py`, result `_uefa/validation_round6.json`. Weights unchanged; 384 combinations of minimum
+games for the team, referee and same-countries parts. Rule fixed before the run: the best on the tuning window is adopted
+only if it also beats the current minimums on 2026–27.
+
+| Minimum games (team, referee, same countries) | Tune RMSE (1,168) | 2026–27 RMSE (698) | League phase (270) |
+|---|---|---|---|
+| 8, 3, 4 (in use) | 2.3346 | 2.1290 | 2.0960 |
+| 5, 5, 3 (best on tuning) | 2.3324 | 2.1293 | 2.1020 |
+
+- **Not adopted.** The two are level on 2026–27 (squared error +0.0015, se 0.0261), and the minimums hardly matter at all:
+  no combination near the current one moves the RMSE by more than noise.
+- A higher referee minimum (10 or more) is worse on the tuning window and in the league phase.
