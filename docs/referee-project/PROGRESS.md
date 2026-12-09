@@ -163,7 +163,11 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
-## Card lines on the Appointments page (9 Dec 2026, on request, outside the 15 steps)
+## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
+
+**Taken off the Appointments page the same day, on request.** The projections are on the Projections tab and in each
+referee's "Next appointment" panel; the Appointments page shows the game, the referee's record and the 1X2 market
+chances only. The notes below describe the first version. Method text updated.
 
 Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`, plan
 `docs/superpowers/plans/2026-12-09-card-lines-on-appointments.md`.
@@ -247,7 +251,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
   unconfirmed on the page; hidden only if the rule is found to differ. The Projections tab compares the model with the
   book's most even total-cards line and shows the value on the over and the under (model chance × odds − 1).
 - **D11** (9 Dec): the card lines (model chances, fair odds and, once the book's rule is confirmed, its prices) are
-  published on the Appointments page and referee "Next appointment" panels. Amends D3 there only.
+  published on the Appointments page and referee "Next appointment" panels. Amends D3 there only. Changed the same day
+  (owner): off the Appointments page; on the Projections tab and the "Next appointment" panels.
 - **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.
 - **Workflow:** one PR per request, and the user merges.
 
