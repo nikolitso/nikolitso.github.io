@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 .segment{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px}.segment button{border:1px solid var(--an-rule);border-radius:99px;background:transparent;color:var(--an-muted);font:14px var(--an-mono);padding:8px 13px;cursor:pointer}.segment button.on{color:var(--an-accent);border-color:var(--an-accent-line);background:var(--an-accent-soft)}
 .tag{font:13px var(--an-mono);color:var(--an-muted)}.note{color:var(--an-muted);font-size:14px;line-height:1.6;margin:12px 0 0}.how{font-size:16px;margin:0 0 14px}
 .details{border-top:1px solid var(--an-rule);padding:14px 0}.details:last-child{border-bottom:1px solid var(--an-rule)}summary{cursor:pointer;font-size:17px}details p{font-size:15.5px;color:var(--an-muted);max-width:80ch;margin:10px 0 0}
-.an-page-about{margin-top:34px}a.metric{display:block;text-decoration:none;color:inherit}a.metric:hover{border-color:var(--an-accent-line)}.view{display:none}.view.on{display:block}.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.an-page-about{margin-top:34px}a.metric{display:block;text-decoration:none;color:inherit}a.metric:hover{border-color:var(--an-accent-line)}.metric.pick{cursor:pointer}.metric.pick:hover,.metric.sel{border-color:var(--an-accent-line)}.view{display:none}.view.on{display:block}.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media(max-width:900px){.columns{grid-template-columns:1fr}}
 @media(max-width:780px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -101,7 +101,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <div class="metric-grid" id="lv-cards"></div>
 <div class="segment" id="lv-scope" style="margin-top:14px"></div>
 <div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Fair: the market's chance at the opening price.</p><div class="tw" id="lv-open"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Settled picks</h3><p class="desc">Latest first. Return per equal stake at the opening and at the closing price.</p><div class="tw" id="lv-settled"></div></div>
+<div class="panel" style="margin-top:14px"><h3>Performance</h3><p class="desc">Settled picks by bet type, equal stakes. Fair: the market's chance at the opening price. Click a bet type to see its picks below.</p><div class="tw" id="lv-perf"></div></div>
+<div class="panel" style="margin-top:14px"><h3>Settled picks</h3><p class="desc">One bet type at a time, latest first. Return per equal stake at the opening and at the closing price.</p><div class="segment" id="lv-cat"></div><div class="tw" id="lv-settled"></div></div>
+<div class="panel" style="margin-top:14px"><h3>By league</h3><p class="desc" id="lv-lgdesc"></p><div class="tw" id="lv-league"></div></div>
 </section>
 </div>
 
@@ -307,7 +309,7 @@ function lines(){
   document.querySelectorAll('#l-table th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;vsort={k,d:vsort.k===k?-vsort.d:(k==='l'||k==='r'?1:-1)};lines()});
 }
 // live test
-let lscope='all';
+let lscope='all',lcat='no';
 const NAME={no:'BTTS No',h:'Home win',a:'Away win'},dd=d=>{const [y,m,x]=d.split('-');return +x+' '+MON[m-1]};
 const lstat=S=>{const D_=S.filter(x=>x.w!==null),w=D_.filter(x=>x.w).length,C=D_.filter(x=>x.pc);return{n:D_.length,w,l:D_.length-w,o:S.filter(x=>x.st==='sched').length,
   ro:D_.length?D_.reduce((a,x)=>a+(x.w?x.po-1:-1),0)/D_.length:null,rc:C.length?C.reduce((a,x)=>a+(x.w?x.pc-1:-1),0)/C.length:null}};
@@ -325,10 +327,26 @@ function live(){
   document.getElementById('lv-scope').innerHTML=[['all','All picks'],['before','Logged before kick-off']].map(([v,l])=>'<button class="'+(v===lscope?'on':'')+'" data-ls="'+v+'">'+l+'</button>').join('');
   document.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>{lscope=b.dataset.ls;live()});
   const P=LV.filter(x=>lscope==='all'||!x.after);
-  const card=(lab,S)=>{const t=lstat(S);return '<div class="metric"><small>'+lab+'</small><strong>'+(t.n?sg(t.ro)+'<small> / '+sg(t.rc)+'</small>':'—')+'</strong><small>Record '+t.w+'–'+t.l+' · ROI open / close<br>'+t.o+' open pick'+(t.o===1?'':'s')+'</small></div>'};
-  document.getElementById('lv-cards').innerHTML=['no','h','a'].map(k=>card(NAME[k],P.filter(x=>x.mk===k))).join('')+card('All three',P);
+  const card=(k,lab,S)=>{const t=lstat(S);return '<div class="metric'+(k?' pick':'')+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><small>'+lab+'</small><strong>'+(t.n?sg(t.ro)+'<small> / '+sg(t.rc)+'</small>':'—')+'</strong><small>Record '+t.w+'–'+t.l+' · ROI open / close<br>'+t.o+' open pick'+(t.o===1?'':'s')+'</small></div>'};
+  document.getElementById('lv-cards').innerHTML=['no','h','a'].map(k=>card(k,NAME[k],P.filter(x=>x.mk===k))).join('')+card('','All three',P);
   document.getElementById('lv-open').innerHTML=openTable(P.filter(x=>x.st==='sched').sort(byDate));
-  document.getElementById('lv-settled').innerHTML=settledTable(P.filter(x=>x.w!==null).sort(byDate).reverse());
+  // performance by bet type
+  const perf=S=>{const D_=S.filter(x=>x.w!==null),t=lstat(S);return {t,fair:D_.length?D_.reduce((a,x)=>a+(x.fair||0),0)/D_.length:null,px:D_.length?D_.reduce((a,x)=>a+x.po,0)/D_.length:null}};
+  let h='<table><thead><tr><th>Bet type</th><th class="num">Settled</th><th class="num">Won–Lost</th><th class="num">Won v fair</th><th class="num">Average price</th><th class="num">ROI open</th><th class="num">ROI close</th><th class="num">Open picks</th></tr></thead><tbody>';
+  const prow=(k,lab,S,cls)=>{const q=perf(S),t=q.t;return '<tr class="'+cls+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><td>'+lab+'</td><td class="num">'+t.n+'</td><td class="num">'+(t.n?t.w+'–'+t.l:'—')+'</td><td class="num">'+(t.n?pct(t.w/t.n)+' v '+pct(q.fair):'—')+'</td><td class="num">'+(q.px?q.px.toFixed(2):'—')+'</td><td class="num">'+(t.n?sg(t.ro):'—')+'</td><td class="num">'+(t.n?sg(t.rc):'—')+'</td><td class="num">'+t.o+'</td></tr>'};
+  ['no','h','a'].forEach(k=>h+=prow(k,NAME[k],P.filter(x=>x.mk===k),'click'));
+  document.getElementById('lv-perf').innerHTML=h+prow('','All three',P,'tot')+'</tbody></table>';
+  // settled picks: one bet type at a time
+  document.getElementById('lv-cat').innerHTML=['no','h','a'].map(k=>{const n=P.filter(x=>x.mk===k&&x.w!==null).length;return '<button class="'+(k===lcat?'on':'')+'" data-cat="'+k+'">'+NAME[k]+' · '+n+'</button>'}).join('');
+  const C=P.filter(x=>x.mk===lcat&&x.w!==null);
+  document.getElementById('lv-settled').innerHTML=settledTable(C.slice().sort(byDate).reverse());
+  // the chosen bet type by league, best ROI first
+  const lg={};C.forEach(x=>(lg[x.l]=lg[x.l]||[]).push(x));
+  document.getElementById('lv-lgdesc').textContent=NAME[lcat]+': settled picks by league, best ROI at the opening price first.';
+  h='<table><thead><tr><th>League</th><th class="num">Settled</th><th class="num">Won–Lost</th><th class="num">ROI open</th><th class="num">ROI close</th></tr></thead><tbody>';
+  Object.entries(lg).map(([l,S])=>[l,lstat(S)]).sort((a,b)=>b[1].ro-a[1].ro||b[1].n-a[1].n).forEach(([l,t])=>h+='<tr><td>'+esc(l)+'</td><td class="num">'+t.n+'</td><td class="num">'+t.w+'–'+t.l+'</td><td class="num">'+sg(t.ro)+'</td><td class="num">'+sg(t.rc)+'</td></tr>');
+  document.getElementById('lv-league').innerHTML=h+(C.length?'':'<tr><td colspan="5">No settled picks yet.</td></tr>')+'</tbody></table>';
+  document.querySelectorAll('#v-live [data-cat]').forEach(e=>e.onclick=()=>{lcat=e.dataset.cat;live()});
 }
 function overview(){
   const W=window.WFL;
