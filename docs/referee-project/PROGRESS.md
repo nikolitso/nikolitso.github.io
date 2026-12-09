@@ -239,6 +239,9 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 - **Intervals:** Student t on game-level card units.
 - **Model changes** are adopted only by a rule fixed before the run: better log score in both windows, and a report gain over 2 standard errors.
 - **Never named on the site:** the data source, Flashscore, any bookmaker. No rule-change dates in page text.
+- **D12** (owner, 9 Dec): the book's card prices are shown even while its counting rule is unverified, flagged as
+  unconfirmed on the page; hidden only if the rule is found to differ. The Projections tab compares the model with the
+  book's most even total-cards line and shows the value on the over and the under (model chance × odds − 1).
 - **D11** (9 Dec): the card lines (model chances, fair odds and, once the book's rule is confirmed, its prices) are
   published on the Appointments page and referee "Next appointment" panels. Amends D3 there only.
 - **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.

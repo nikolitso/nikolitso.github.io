@@ -42,10 +42,16 @@ class Lines(unittest.TestCase):
         self.assertIn("32%", h)
         self.assertIn("The widest gap", h)
 
-    def test_html_unverified_hides_market(self):
+    def test_html_unverified_shows_market_with_label(self):
         h = cl.lines_html("m2", MODEL, PRICES)
-        self.assertNotIn("2.57", h)
-        self.assertIn("left out until the book's counting rule is confirmed", h)
+        self.assertIn("2.57", h)
+        self.assertIn("counting rule is not confirmed yet", h)
+
+    def test_html_differs_hides_market(self):
+        prices = {"m1": dict(PRICES["m1"], settlement="differs")}
+        h = cl.lines_html("m1", MODEL, prices)
+        self.assertNotIn("2.80", h)
+        self.assertIn("counts cards differently", h)
 
     def test_html_before_referee(self):
         self.assertIn("before the referee is known", cl.lines_html("m2", MODEL, PRICES))
@@ -67,9 +73,26 @@ class ProjectionRow(unittest.TestCase):
         self.assertAlmostEqual(r["mkt45"], 0.3220, places=4)
         self.assertAlmostEqual(r["gap45"], 0.50 - r["mkt45"])
 
-    def test_unverified_market_is_hidden(self):
+    def test_unverified_market_is_shown_and_flagged(self):
         r = cl.projection_row("m2", MODEL, PRICES)
-        self.assertEqual((r["mkt45"], r["gap45"], r["ref"]), (None, None, False))
+        self.assertAlmostEqual(r["mkt45"], (1 / 2.57) / (1 / 2.57 + 1 / 1.39), places=4)
+        self.assertFalse(r["confirmed"])
+        self.assertTrue(cl.projection_row("m1", MODEL, PRICES)["confirmed"])
+
+    def test_main_line_is_the_most_even(self):
+        r = cl.projection_row("m1", MODEL, PRICES)
+        self.assertEqual((r["main_line"], r["main_over"], r["main_under"], r["main_p"]), ("3.5", 1.5, 2.6, 0.68))
+        self.assertAlmostEqual(r["ev_over"], 0.68 * 1.5 - 1)
+        self.assertAlmostEqual(r["ev_under"], 0.32 * 2.6 - 1)
+
+    def test_main_line_skips_lines_without_a_model_chance(self):
+        prices = {"m2": dict(PRICES["m2"], lines={"6.5": [2.0, 1.8], "4.5": [2.57, 1.39]})}
+        self.assertEqual(cl.projection_row("m2", MODEL, prices)["main_line"], "4.5")
+
+    def test_no_market_no_main_line(self):
+        r = cl.projection_row("m2", MODEL, {})
+        self.assertIsNone(r["main_line"])
+        self.assertIsNone(r["ev_under"])
 
     def test_no_model_row(self):
         self.assertIsNone(cl.projection_row("none", MODEL, PRICES))

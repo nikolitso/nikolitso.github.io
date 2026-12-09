@@ -2,7 +2,8 @@
 
 The model's chance of over 3.5, 4.5 and 5.5 card points (_uefa/card_model_upcoming.json, written by
 uefa_forecast.py --public) beside the market's total-cards prices (_uefa/card_lines_upcoming.json). The market side is
-shown only when the book's counting rule for the market is confirmed to match ours ("settlement": "matches").
+shown unless the book's counting rule is known to differ from ours ("settlement": "differs"); while it is
+"unverified" the page says so (owner, 9 Dec 2026: show the prices, flagged, rather than hide them).
 Standard library only, like the builder.
 """
 import json
@@ -13,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MODEL_FILE = ROOT / "_uefa" / "card_model_upcoming.json"
 PRICES_FILE = ROOT / "_uefa" / "card_lines_upcoming.json"
 LINES = ("3.5", "4.5", "5.5")
-HIDDEN_NOTE = "Market card prices are left out until the book's counting rule is confirmed to match ours."
+HIDDEN_NOTE = "Market card prices are left out: the book counts cards differently from this site."
+UNCONFIRMED_NOTE = "The book's counting rule is not confirmed yet, so its prices may count cards slightly differently."
 
 
 def market_chance(over, under):
@@ -67,7 +69,7 @@ def lines_html(match_id, model=None, prices=None):
     if not m:
         return ""
     pr = prices.get(match_id) or {}
-    show = pr.get("settlement") == "matches"
+    show = bool(pr.get("lines")) and pr.get("settlement") != "differs"
     rows = line_rows(m["p_over"], pr.get("lines"), show)
     if not rows:
         return ""
@@ -82,7 +84,8 @@ def lines_html(match_id, model=None, prices=None):
     when = "" if m.get("ref") else " The model's figures are from before the referee is known."
     notes = ("Card points: yellow 1, red 2. Fair odds are 1 ÷ the model's chance."
              + (" The market's chance is its price with the margin taken out (each side's 1 ÷ odds, scaled to add up to 100%)."
-                if show else " " + HIDDEN_NOTE) + when)
+                + ("" if pr.get("settlement") == "matches" else " " + UNCONFIRMED_NOTE)
+                if show else (" " + HIDDEN_NOTE if pr.get("settlement") == "differs" else "")) + when)
     return (f'<div class="card-lines">{f"<p><b>{esc(gap, quote=False)}</b></p>" if gap else ""}'
             f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{trs}</tbody></table></div>'
             f'<p class="note">{esc(notes, quote=False)}</p></div>')
@@ -99,8 +102,16 @@ def projection_row(match_id, model=None, prices=None):
         return None
     pr = prices.get(match_id) or {}
     p = m["p_over"]
-    q = (pr.get("lines") or {}).get("4.5") if pr.get("settlement") == "matches" else None
+    lines = (pr.get("lines") or {}) if pr.get("settlement") != "differs" else {}
+    q = lines.get("4.5")
     mkt = market_chance(*q) if q else None
+    even = [(ln, ou) for ln, ou in lines.items() if ln in p]
+    main = min(even, key=lambda x: abs(1 / x[1][0] - 1 / x[1][1])) if even else None
+    mp = p[main[0]] if main else None
     return {"mu": m["mu"], "ref": bool(m.get("ref")), "p35": p.get("3.5"), "p45": p.get("4.5"), "p55": p.get("5.5"),
             "fair45": round(1 / p["4.5"], 2) if p.get("4.5") else None, "mkt45": mkt,
-            "gap45": p["4.5"] - mkt if mkt is not None and p.get("4.5") is not None else None}
+            "gap45": p["4.5"] - mkt if mkt is not None and p.get("4.5") is not None else None,
+            "confirmed": pr.get("settlement") == "matches",
+            "main_line": main[0] if main else None, "main_over": main[1][0] if main else None,
+            "main_under": main[1][1] if main else None, "main_p": mp,
+            "ev_over": mp * main[1][0] - 1 if main else None, "ev_under": (1 - mp) * main[1][1] - 1 if main else None}
