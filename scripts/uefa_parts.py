@@ -89,6 +89,24 @@ class Parts:
         return {"mu": max(base * f, 0.3), "base": base, "share": min(max(h / (h + a), 0.1), 0.9) if h + a else 0.5, "parts": p, "stakes": f,
                 "raw": (sum(w * x for w, x, _ in side), sum(w * x for w, _, x in side), sum(w for w, *_ in side))}
 
+    def explain(self, g, p, weights=WEIGHTS, min_n=MIN_N):
+        """Every step from the averages to the projection p = project(g), for the game's page. w is the weight each part
+        ends up with (0 when it is left out), so that the sum of w x v is the base."""
+        use = [k for k in PARTS if k in p["parts"] and p["parts"][k][1] >= min_n[k]]
+        tot = sum(weights[k] for k in use)
+        out = {"parts": {k: {"v": p["parts"][k][0], "n": p["parts"][k][1], "w": weights[k] / tot if k in use else 0}
+                         for k in PARTS if k in p["parts"]}}
+        for name, t, ks in (("team", self.team, (g["home"], g["away"])), ("country", self.ctry, (g["hc"], g["ac"]))):
+            # [cards it gets, cards its opponents get, games] a side
+            out[name] = [[t[k][0] / t[k][2], t[k][1] / t[k][2], t[k][2]] if k in t else None for k in ks]
+        h, a, w = p["raw"]
+        o = self.split
+        out["sides"] = [h / w, a / w] if w else None
+        out["venue"] = [o[0] / o[2], o[1] / o[3]] if min(o) > 0 else [1, 1]
+        out.update(base=p["base"], situation=situation(g), stakes=p["stakes"], mu=p["mu"], home=p["mu"] * p["share"], away=p["mu"] * (1 - p["share"]),
+                   countries=[g["hc"], g["ac"]])
+        return out
+
     def learn(self, g, p):
         base, (h, a, w) = p["base"], p["raw"]
         if w:

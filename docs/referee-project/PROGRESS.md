@@ -203,6 +203,10 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
     and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
     leads there. The Leagues section keeps its own Method.
+  - **Calculation on each game's page** (owner, 9 Dec): "How we get to N cards" on upcoming games with a referee named: the
+    parts with their weights, where the averages come from, the stakes factor and the split between the teams
+    (`calculation_html()`, from `calc` in `_uefa/card_model_upcoming.json`). A test checks that the steps add up for every
+    game. Limitation: the section goes once the game is played.
   - **New projection model** (owner's design, 9 Dec): `parts-2026-12-09` in `scripts/uefa_parts.py` replaces `m3c-r2` in the
     published projections. Team cards 30%, team countries 30%, referee 20%, referee with the same countries 20%, times a
     stakes factor; no pull to the average. Validation round 5 (`_uefa/VALIDATION.md`): report RMSE 2.130 against 2.166, tuning

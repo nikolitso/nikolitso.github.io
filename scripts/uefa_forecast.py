@@ -81,6 +81,15 @@ def add_context(gs, ms):
     return gs
 
 
+def rounded(x, n=4):
+    """The same structure with every float rounded."""
+    if isinstance(x, dict):
+        return {k: rounded(y, n) for k, y in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [rounded(y, n) for y in x]
+    return round(x, n) if isinstance(x, float) else x
+
+
 def predict_upcoming(now, old=False):
     """The model's prediction for every UEFA fixture kicking off after now (one dict per game); old: the replaced model."""
     ms, up = b.load(), []
@@ -120,14 +129,15 @@ def predict_upcoming(now, old=False):
                      "p_over": over})
         if not old:
             rows[-1]["parts"] = {k: [round(p["parts"][k][0], 2), p["parts"][k][1]] for k in uefa_parts.PARTS if k in p["parts"]}
+            rows[-1]["calc"] = rounded(st.explain(g, p))
             rows[-1]["stakes"] = [uefa_parts.situation(g), round(p["stakes"], 3)]
     return rows
 
 
 def write_public(rows, out=PUBLIC):
-    """The public file for the Projections page (decision D11): line chances only."""
+    """The public file for the Projections page (decision D11) and each game's calculation for its own page."""
     data = {r["match_id"]: {"mu": r["mu"], "home_mu": r["home_mu"], "away_mu": r["away_mu"], "q": r["q"],
-                            "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"]}
+                            "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"], "calc": r["calc"]}
             for r in rows}
     out.write_text(json.dumps(data, separators=(",", ":"), sort_keys=True), encoding="utf-8", newline="\n")
 
@@ -148,7 +158,7 @@ def main():
         key = r["match_id"] if r["model"] == OLD else f'{r["match_id"]}|{r["model"]}'      # the old model keeps its keys
         sig = [r["mu"], r["ref_id"], r["band"], r["model"]]
         if state.get(key) != sig:
-            new.append({"predicted_utc": stamp, "first": key not in state, **r})
+            new.append({"predicted_utc": stamp, "first": key not in state, **{k: x for k, x in r.items() if k != "calc"}})
             state[key] = sig
     if new:
         f = out_dir / "forecasts" / f"{now:%Y-%m}.jsonl"
