@@ -178,3 +178,77 @@ def expectations(m, pr):
     out.update(flag_total=differs(m["mu"], mk["mkt_mu"]), flag_home=differs(m.get("home_mu"), mk["mkt_home"]),
                flag_away=differs(m.get("away_mu"), mk["mkt_away"]))
     return out
+
+
+PART_NAMES = {"team": "Team cards", "country": "Team countries' cards", "ref": "Referee cards", "ref_same": "Referee with the same countries"}
+SITUATION_TEXT = {"league, both racing": "league phase, both clubs still racing for a place",
+                  "league, a club settled": "league phase, at least one club's place is settled",
+                  "second leg, open": "second leg, tie still open", "second leg, decided": "second leg, tie already decided",
+                  "first leg or single game": "first leg or single game"}
+
+
+def calculation_html(match_id, home, away, ref, model=None):
+    """"How we get to 3.8 cards" on an upcoming game's page (owner, 9 Dec 2026): every step of the projection, for the
+    total and for each team. "" when the model has no row for the game or no referee is named yet."""
+    from uefa_parts import MIN_N
+    if model is None:
+        model = _cache.setdefault("model", _load(MODEL_FILE))
+    m = model.get(match_id) or {}
+    c = m.get("calc")
+    if not c or not m.get("ref"):
+        return ""
+    f2, f1 = (lambda x: f"{x:.2f}"), (lambda x: f"{x:.1f}")
+    home, away, ref = esc(home), esc(away), esc(ref)
+    hc, ac = (esc(x or "–") for x in c["countries"])
+    td = lambda *x: "<tr><td>" + x[0] + "</td>" + "".join(f'<td class="n">{y}</td>' for y in x[1:]) + "</tr>"
+    line = lambda label, x: f'<tr><td colspan="4">{label}</td><td class="n">{x}</td></tr>'
+    table = lambda head, rows: ('<div class="scroll"><table class="calc"><thead><tr><th>' + head[0] + "</th>" + "".join(f'<th class="n">{h}</th>' for h in head[1:])
+                                + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
+
+    # 1. the total
+    rows = []
+    for k, name in PART_NAMES.items():
+        p = c["parts"].get(k)
+        if not p:
+            rows.append(td(name, "–", "0", "left out", "–"))
+            continue
+        out = f'left out, needs {MIN_N[k]}'
+        rows.append(td(name, f2(p["v"]), str(p["n"]), f'{100 * p["w"]:.0f}%' if p["w"] else out, f2(p["w"] * p["v"]) if p["w"] else "–"))
+    used = [p for p in c["parts"].values() if p["w"]]
+    rows.append(line("<b>Weighted average</b>" if used else "<b>Average of all games</b> (no part has enough games)", f'<b>{f2(c["base"])}</b>'))
+    rows.append(line(f'What is at stake: {SITUATION_TEXT.get(c["situation"], "first leg still to be played")}', f'× {c["stakes"]:.3f}'))
+    rows.append(line("<b>Projected total</b>", f'<b>{f2(c["mu"])}</b>'))
+    total = table(("Part", "Average", "Games", "Weight", "Adds"), rows)
+    if used and len(used) < len(PART_NAMES):
+        total += "<p>A part without enough games is left out, and the others share its weight.</p>"
+
+    # 2. where the team and country averages come from
+    rows, sums = [], []
+    for key, names in (("team", (home, away)), ("country", (f"All clubs from {hc}", f"All clubs from {ac}"))):
+        a, b = c[key]
+        for n, x in zip(names, (a, b)):
+            rows.append(td(n, *((f2(x[0]), f2(x[1]), f"{x[2]:,}") if x else ("–", "–", "0"))))
+        if a and b:
+            sums.append(f'<li><b>{PART_NAMES[key]}</b>: {home} ({f2(a[0])} + {f2(b[1])}) ÷ 2 = {f2((a[0] + b[1]) / 2)}; '
+                        f'{away} ({f2(b[0])} + {f2(a[1])}) ÷ 2 = {f2((b[0] + a[1]) / 2)}; together {f2(c["parts"][key]["v"])}.</li>')
+    source = table(("Club or country", "Cards they get", "Cards opponents get", "Games"), rows)
+    refs = [f"{f2(c['parts'][k]['v'])} cards a game in {c['parts'][k]['n']} game{'' if c['parts'][k]['n'] == 1 else 's'}{t}"
+            for k, t in (("ref", ""), ("ref_same", f" with clubs from {hc}" + (f" or {ac}" if ac != hc else ""))) if k in c["parts"]]
+    if refs:
+        sums.append(f'<li><b>Referee {ref}</b>: {", and ".join(refs)}.</li>')
+
+    # 3. the split between the teams
+    split = ""
+    if c["sides"]:
+        s, v = c["sides"], c["venue"]
+        adj = [s[0] * v[0], s[1] * v[1]]
+        rows = [td(n, f2(s[i]), f"× {v[i]:.3f}", f"{100 * adj[i] / sum(adj):.0f}%", f"<b>{f2(x)}</b>") for i, (n, x) in enumerate(((home, c["home"]), (away, c["away"])))]
+        split = ("<h3>Each team's cards</h3><p>The team and country averages above, in the same weights, give each side a figure. It is adjusted for playing at home or away, "
+                 f'and each side then gets its share of the {f2(c["mu"])}.</p>'
+                 + table(("Team", "From the averages", "Home or away", "Share", "Projected"), rows))
+    return (f'<style>.calcs .scroll{{max-width:820px}}.calc td,.calc th{{white-space:normal}}@media(max-width:600px){{.calc td,.calc th{{padding-left:3px;padding-right:3px}}.calc th{{font-size:11px;letter-spacing:0}}}}.calcs h3{{margin:26px 0 6px}}.calcs p,.calcs li{{max-width:78ch}}</style>'
+            f'<section class="section calcs" id="calculation"><div class="section-head"><h2>How we get to {f1(c["mu"])} cards</h2></div>'
+            f'<p>{home} {f1(c["home"])}, {away} {f1(c["away"])}. Cards are card points: yellow 1, red 2.</p>'
+            f'<h3>The total</h3>{total}<h3>Where the averages come from</h3>{source}<ul>{"".join(sums)}</ul>{split}'
+            '<p class="note">UEFA games since 2024–25, qualifying included. Figures are rounded, so the last digit may differ. '
+            '<a href="/football/cards-and-referees/projections/#how">How the projection is made</a></p></section>')

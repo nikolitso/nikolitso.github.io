@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from uefa_card_lines import lines_html, market_chance, projection_row  # noqa: E402  card lines on upcoming games (D11, 9 Dec 2026)
+from uefa_card_lines import calculation_html, lines_html, market_chance, projection_row  # noqa: E402  card lines on upcoming games (D11, 9 Dec 2026)
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "_uefa" / "raw"
@@ -1197,7 +1197,7 @@ STATIC_SORT_JS = r"""<script>
 (() => {
 const num = t => { const m = t.replace(/−/g, '-').replace(/,/g, '').match(/[-+]?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 document.querySelectorAll('main table').forEach(t => {
-  if (!t.tHead || !t.tBodies[0] || t.id === 'ct') return;
+  if (!t.tHead || !t.tBodies[0] || t.id === 'ct' || t.classList.contains('calc')) return;
   t.tHead.querySelectorAll('th').forEach((th, i) => {
     th.classList.add('sort'); th.title = th.title || 'Click to sort';
     th.addEventListener('click', () => {
@@ -1646,7 +1646,7 @@ def match_pages(rows, matches, ref_slugs, updated):
         h1 = f'{m["home"]["name"]} – {m["away"]["name"]}'
         body = f"""<section class="intro"><p class="eyebrow">{esc(comp)} · {esc(m.get("stage") or "")} · {when}</p><h2>{tlink(m["home"])} – {tlink(m["away"])}{score}</h2>
 <p class="lede">{ref_html}.{(" " + seen) if seen else ""}{(" Venue: " + esc(m["venue"]) + ".") if m.get("venue") else ""}</p></section>
-{body_played}{ctx_html}
+{body_played}{calculation_html(m["id"], m["home"]["name"], m["away"]["name"], ref["name"]) if ref and not r else ""}{ctx_html}
 <p class="foot"><a href="{URL}competitions/">← All competitions</a> · <a href="{URL}method/">How the numbers are made</a></p>"""
         title = fit(f'{h1}: cards and referee, {fdate_short(day(m))}', f'{h1}: cards, {fdate_short(day(m))}', f'{h1} cards')
         desc = (f'{h1}, {comp}, {day(m)}: ' + (f'{r["pts"]} cards ({r["hp"]}–{r["ap"]}), referee {ref["name"]}, every card and fouls.' if r
