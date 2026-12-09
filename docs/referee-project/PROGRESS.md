@@ -190,6 +190,10 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   - **Competition pills on the Projections tab** (on request, 9 Dec): All and one pill per competition with a game in
     the table, each with its number of games; the two counts in the text follow the pill (`PROJ_JS`). Checked in a
     local preview at 1200 and 375 px: filter, counts and sorting work together, no sideways scroll of the page.
+  - **Projections table simplified** (owner, 9 Dec): the whole table fits the page (no scrolling; on narrow screens each
+    game is a block), one total line per game (the book's most even one, 4.5 without prices) instead of 3.5/4.5/5.5, the
+    Largest gap and Comp. columns and the text above the table gone, the update time (UTC) shown. What the columns mean,
+    and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made".
   - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
     its recent bias (0.2–0.3 card points high on 2026–27).
 - **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in
