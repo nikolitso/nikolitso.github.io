@@ -1,4 +1,5 @@
-"""Card lines for upcoming UEFA games on the Appointments page (design of 9 Dec 2026, decision D11).
+"""Card lines for upcoming UEFA games: the Projections page and each referee's "Next appointment" panel (decision D11;
+taken off the Appointments page on 9 Dec 2026, on request).
 
 The model's chance of over 3.5, 4.5 and 5.5 card points (_uefa/card_model_upcoming.json, written by
 uefa_forecast.py --public) beside the market's total-cards prices (_uefa/card_lines_upcoming.json). The market side is
