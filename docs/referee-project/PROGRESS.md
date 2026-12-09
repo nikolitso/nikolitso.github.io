@@ -193,7 +193,7 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   - **Projections table simplified** (owner, 9 Dec): the whole table fits the page (no scrolling; on narrow screens each
     game is a block), one total line per game (the book's most even one, 4.5 without prices) instead of 3.5/4.5/5.5, the
     Largest gap and Comp. columns and the text above the table gone, the update time (UTC) shown. What the columns mean,
-    and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made".
+    and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made". Kick-off is the first column (owner).
   - **New projection model** (owner's design, 9 Dec): `parts-2026-12-09` in `scripts/uefa_parts.py` replaces `m3c-r2` in the
     published projections. Team cards 30%, team countries 30%, referee 20%, referee with the same countries 20%, times a
     stakes factor; no pull to the average. Validation round 5 (`_uefa/VALIDATION.md`): report RMSE 2.130 against 2.166, tuning

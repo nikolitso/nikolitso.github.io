@@ -889,7 +889,7 @@ PROJ_CSS = """<style>
 .proj tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;padding:14px 0;border-bottom:1px solid var(--an-rule)}
 .proj tbody tr[hidden]{display:none}
 .proj tbody tr td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0}
-.proj tbody td.w{grid-column:1/-1}.proj tbody td.h2{grid-column:span 2}
+.proj tbody td.w{grid-column:1/-1;order:-1}.proj tbody td.h2{grid-column:span 2}
 .proj tbody td.ln{grid-column:1}.proj td br{display:none}
 .proj td[data-l]::before{content:attr(data-l);display:block;font-size:12px;line-height:1.25;color:var(--an-muted);font-family:var(--an-body)}
 .proj .hot{background:none}.proj .hot span{background:rgba(240,180,40,.25)}
@@ -939,8 +939,8 @@ def projections_page(upcoming, slugs, updated):
         mkt = market_chance(r["main_over"], r["main_under"]) if r["main_line"] else None
         ncomp[m["comp"]] = ncomp.get(m["comp"], 0) + 1
         # one total line per game (owner, 9 Dec 2026): the book's most even one, 4.5 when there are no prices
-        trs.append(f'<tr data-c="{m["comp"]}"><td class="w">{game}</td>'
-                   f'<td class="h2 ko" data-l="Kick-off (UTC)" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b").replace(" 0", " ")}, <br>{ko:%H:%M}</td>'
+        trs.append(f'<tr data-c="{m["comp"]}">'
+                   f'<td class="h2 ko" data-l="Kick-off (UTC)" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b").replace(" 0", " ")}, <br>{ko:%H:%M}</td><td class="w">{game}</td>'
                    f'<td class="h2" data-l="Referee">{rname}</td>'
                    + exp_cells("Total", r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells("Home", r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells("Away", r["away_mu"], r["mkt_away"], r["flag_away"])
@@ -951,7 +951,7 @@ def projections_page(upcoming, slugs, updated):
     def th(label, tip="", cls="n"):
         return f'<th{f' class="{cls}"' if cls else ""}{f' title="{esc(tip)}"' if tip else ""}>{label}</th>'
     tip_m, tip_k = "The model's expected card points", "The market's expected card points; highlighted when the model is more than 20% away (▲ model higher, ▼ model lower)"
-    head = ('<thead><tr>' + th("Game", cls="") + th("Kick-off (UTC)", cls="") + th("Referee", cls="")
+    head = ('<thead><tr>' + th("Kick-off (UTC)", cls="") + th("Game", cls="") + th("Referee", cls="")
             + "".join(th(f"{x}, model", tip_m, "n gs") + th(f"{x}, market", tip_k) for x in ("Total", "Home", "Away"))
             + th("Line", "The total-cards line whose over and under prices are closest to even", "n gs") + th("Over, odds") + th("Under, odds")
             + th("Over, model", "The model's chance of over the line") + th("Over, market", "The market's chance of over the line, margin taken out")
