@@ -183,6 +183,9 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   - **Projections tab** (on request, 9 Dec): `/football/cards-and-referees/projections/`, one sortable table of every
     upcoming game (expected card points, over 3.5/4.5/5.5, fair odds and market at 4.5, gap in points) with a plain
     "How the projection is made" section. Rows from `projection_row()` in `scripts/uefa_card_lines.py`.
+  - **Competition pills on the Projections tab** (on request, 9 Dec): All and one pill per competition with a game in
+    the table, each with its number of games; the two counts in the text follow the pill (`PROJ_JS`). Checked in a
+    local preview at 1200 and 375 px: filter, counts and sorting work together, no sideways scroll of the page.
   - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
     its recent bias (0.2–0.3 card points high on 2026–27).
 - **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in
