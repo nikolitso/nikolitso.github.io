@@ -1,8 +1,9 @@
-"""Market ratings of the Conference League teams, for /football/conference-league/ (owner, 10 Dec 2026).
+"""Market ratings of the Champions League, Europa League and Conference League teams, for /football/european-cups/
+(owner, 10 Dec 2026; the Conference League alone, at /football/conference-league/, until the rename to European Cups).
 
 The page plots each team's season rating against the rating its next game's price gives it. Reads the games in _uefa/raw and
 the margin-free win, draw and loss chances in _uefa/market.json (average closing prices) and _uefa/market_upcoming.json
-(the last price read before kick-off), and writes football/conference-league/data.js. index.html is kept by hand.
+(the last price read before kick-off), and writes football/european-cups/data.js. index.html is kept by hand.
 
 1. Each game's three chances become the expected goals of two independent Poisson teams; the difference is the goal margin
    the price expects.
@@ -42,9 +43,10 @@ from scipy.stats import poisson
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_uefa_referees as b  # noqa: E402
 
-OUT = b.ROOT / "football" / "conference-league" / "data.js"
+OUT = b.ROOT / "football" / "european-cups" / "data.js"   # was /football/conference-league/ until the rename (11 Dec 2026)
 OPEN = b.ROOT / "_uefa" / "uecl_open.json"
 PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
+PICK_FILES = {"UCL": b.ROOT / "_uefa" / "ucl_picks.json", "UEL": b.ROOT / "_uefa" / "uel_picks.json", "UECL": PICKS}
 OPEN_OTHER = b.ROOT / "_uefa" / "uefa_open.json"   # opening prices of the Champions League and the Europa League
 COMPS = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
 MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
@@ -422,28 +424,37 @@ def backtest():
 
 
 def main():
+    """European Cups (user, 10 Dec 2026: "rename the site to European Cups and have 3 pills"): the same ratings, odds,
+    picks and match cards for each of the three competitions, one pill each on the page."""
     read = lambda f: json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    matches, upcoming, opening = b.load(), b.last_reads(), read(OPEN)
+    save = lambda f, x: f.write_text(json.dumps(x, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    matches, upcoming, opening, other = b.load(), b.last_reads(), read(OPEN), read(OPEN_OTHER)
     kept = first_prices(matches, upcoming, opening)
     if kept != opening:
-        OPEN.write_text(json.dumps(kept, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    other = read(OPEN_OTHER)
+        save(OPEN, kept)
     kept_other = first_prices(matches, upcoming, first_prices(matches, upcoming, other, "UCL"), "UEL")
     if kept_other != other or not OPEN_OTHER.exists():
-        OPEN_OTHER.write_text(json.dumps(kept_other, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    market, log = read(b.MARKET), read(PICKS)
-    d = build(matches, market, upcoming, kept)
-    if not d:
-        sys.exit("no round with enough prices: the page is left as it is")
-    new = log_picks(log, candidates(matches, market, upcoming, readings(matches, kept)), datetime.now(timezone.utc))
-    if new != log or not PICKS.exists():          # the workflow saves the file, so it is there even with no pick
-        PICKS.write_text(json.dumps(new, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    d["picks"], d["edge"] = graded(new, matches, market, upcoming), EDGE
-    d["score"] = scoreboard(matches, market, upcoming, {**kept_other, **kept})
+        save(OPEN_OTHER, kept_other)
+    market, openings, now, cups = read(b.MARKET), {**kept_other, **kept}, datetime.now(timezone.utc), {}
+    for comp in COMPS:
+        d = build(matches, market, upcoming, openings, comp)
+        if not d:
+            print(f"{comp}: no round with enough prices")
+            continue
+        f = PICK_FILES[comp]
+        log = read(f)
+        new = log_picks(log, candidates(matches, market, upcoming, readings(matches, openings, comp), comp), now)
+        if new != log or not f.exists():          # the workflow saves the file, so it is there even with no pick
+            f.write_text(json.dumps(new, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        d["picks"], d["name"] = graded(new, matches, market, upcoming), COMPS[comp]
+        cups[comp] = d
+        print(f'{comp} {d["round"]}: {len(d["teams"])} teams, {d["games"]} earlier games, home {d["ha"]}, '
+              f'normal movement {d["band"]}; lowest {d["teams"][0]["n"]} {d["teams"][0]["g"]:+.2f}; {len(new)} picks')
+    if not cups:
+        sys.exit("no competition with a round to show: the page is left as it is")
+    out = {"cups": cups, "edge": EDGE, "score": scoreboard(matches, market, upcoming, openings)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("window.CL=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
-    print(f'{d["round"]}: {len(d["teams"])} teams, {d["games"]} earlier games, home {d["ha"]}, normal movement {d["band"]}; '
-          f'lowest {d["teams"][0]["n"]} {d["teams"][0]["g"]:+.2f}')
+    OUT.write_text("window.EC=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
