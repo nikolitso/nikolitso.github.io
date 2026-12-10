@@ -231,7 +231,8 @@ def open_picks():
     (the same rules as /open-picks/, which reads the same files in the browser). Handball: main leagues only."""
     n = {}
     sl = js_object("/superleague/data.js", r"window\.SL\s*=").get("value") or {}
-    n["Super League"] = sum(b.get("ev", 0) >= 0.10 - 1e-9 for b in sl.get("bets") or [])
+    n["Super League"] = sum(b.get("ev", 0) >= 0.10 - 1e-9 for b in (sl.get("bets") or [])
+                            + ((sl.get("record") or {}).get("started") or []))   # started, waiting for the result
     live = js_object("/basketball/overs/live.js", r"window\.LIVE\s*=")
     open_ = [p for p in live.get("picks", []) if not p.get("done")]
     if open_:                                                   # the page keeps the leagues on its list
