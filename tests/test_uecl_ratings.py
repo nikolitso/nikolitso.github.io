@@ -199,5 +199,13 @@ class Cards(unittest.TestCase):
         self.assertAlmostEqual(c["pg"] - c["sg"], c["teams"][0]["now"] - c["teams"][0]["season"], places=1)
         self.assertLess(c["sg"], 0)                                       # H is worse at season level
 
+    def test_the_difference_is_the_price_margin_minus_the_season_margin(self):
+        ms, market = season()
+        market["6BH"] = list(u.chances(1.2, 1.6))
+        for t in u.build(ms, market, {})["teams"]:
+            self.assertAlmostEqual(t["mp"] - t["ms"], t["g"], places=2)
+        b = next(t for t in u.build(ms, market, {})["teams"] if t["n"] == "B")
+        self.assertAlmostEqual(b["ms"], TEAMS["B"] - TEAMS["H"] + HA, places=1)       # at home to H at season level
+
 if __name__ == "__main__":
     unittest.main()
