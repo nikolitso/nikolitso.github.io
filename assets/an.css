@@ -336,6 +336,41 @@ html[data-site] .an-project-nav a.an-navchip[aria-current="page"] {
   }
 }
 
+@media (max-width: 1080px) {   /* Home stays beside "Sports projects" when the menu is open */
+  html[data-site] .an-project-nav > div:has(> .an-project-menu) > a.an-navhome { align-self: start; margin-top: 6px; }
+}
+/* The menu on a desktop (user, 10 Dec 2026: "align, put them in order"): two fixed rows that start where the page's own
+   title starts. Row 1: Home, Football. Row 2, under Football: Basketball, Volleyball, Handball, PAOK. Every sport reads
+   the same, its name in white and its pages in grey. Narrower screens keep the fold-out menu above.
+   --an-nav-wrap: the width of the page's header when it is not --an-wrap. */
+.hb-site .an-project-nav { --an-nav-wrap: 1164px; }
+@media (min-width: 1081px) {
+  /* set from the right with the page's own box-sizing, so it starts at the title on border-box and content-box pages */
+  .an-project-nav { display: flex; justify-content: flex-end; }
+  .an-project-nav > div {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: calc(100% - clamp(0px, (100% - var(--an-nav-wrap, var(--an-wrap, 1200px))) / 2, max(0px, 100% - 960px)));
+    max-width: none;
+    margin: 0;
+    padding: 8px 0 8px 20px;
+    gap: 0 14px;
+  }
+  .an-project-nav > div::after { content: ""; order: 1; flex: 0 0 100%; height: 0; }   /* ends row 1 */
+  .an-project-nav > div > .an-navgroup ~ .an-navgroup,
+  .an-project-nav > div > .an-navgroup ~ .an-navgroup ~ * { order: 2; }
+  .an-project-nav > div > a.an-navhome { box-sizing: border-box; width: 84px; margin: 0 8px 0 0; padding: 9px 0; justify-content: center; }
+  .an-project-nav > div > .an-navgroup,
+  html[data-site] .an-project-nav > div > a.an-navchip { margin: 0 0 0 14px; font: 700 14px/1.2 var(--an-body); color: var(--an-ink); }
+  .an-project-nav > div > .an-navgroup:not(.an-navgroup ~ .an-navgroup ~ .an-navgroup) { min-width: 74px; margin-left: 0; }   /* Football, Basketball */
+  .an-project-nav > div > .an-navgroup ~ .an-navgroup:not(.an-navgroup ~ .an-navgroup ~ .an-navgroup) { margin-left: 102px; }   /* Basketball, past Home */
+  html[data-site] .an-project-nav > div > a:not(.an-navhome) {
+    min-height: 36px; padding: 2px 0 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+  }
+  html[data-site] .an-project-nav > div > a:not(.an-navhome):hover { color: var(--an-accent); }
+  html[data-site] .an-project-nav > div > a[aria-current="page"]:not(.an-navhome) { color: var(--an-ink); border-bottom-color: var(--an-accent); }
+}
+
 html[data-site] .an-head nav.an-tabs {
   flex-wrap: wrap;
   gap: 0 clamp(12px, 2vw, 22px);
