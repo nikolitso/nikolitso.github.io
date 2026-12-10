@@ -1,0 +1,66 @@
+name: Feed · UEFA closing prices
+
+# 10 Dec 2026: the market chances of every Champions League, Europa League and Conference League game, read five minutes
+# before kick-off and kept in _uefa/market_close.json (scripts/uefa_closing.py; the reader is in the private repo).
+# It follows the card odds archive, which a timer starts every hour on the hour: GitHub's own schedule can start late or
+# skip an hour. A run with no kick-off in the next 70 minutes stops at once; otherwise it waits for each one. The pages pick the prices up
+# at the next Cards and Referees refresh. A push that changes this job only tests that the feed answers and saves nothing.
+on:
+  workflow_run:
+    workflows: ["Feed · Card odds archive"]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/uefa-closing.yml", "scripts/uefa_closing.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uefa-closing-${{ github.event_name == 'push' && 'test' || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            _uefa
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Kick-offs ahead
+        id: due
+        run: |
+          python -m unittest tests.test_uefa_closing
+          DUE="$(python scripts/uefa_closing.py --due)"
+          echo "kick-offs in the next 70 minutes (UTC): ${DUE:-none}"
+          echo "times=$DUE" >> "$GITHUB_OUTPUT"
+      - name: Read the prices
+        if: ${{ steps.due.outputs.times != '' || github.event_name == 'push' }}
+        env:
+          TOKEN: ${{ secrets.SITES_TOKEN }}
+          MODE: ${{ github.event_name == 'push' && '--test' || '' }}
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${TOKEN}@github.com/nikolitso/BettingSignal.git" _bs
+          (cd _bs && git sparse-checkout set cards-referees)
+          python -u scripts/uefa_closing.py _bs/cards-referees $MODE
+      - name: Save
+        if: ${{ steps.due.outputs.times != '' && github.event_name != 'push' }}
+        run: |
+          if [ ! -f _uefa/market_close.json ]; then echo "nothing read"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _uefa/market_close.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -q -m "UEFA closing prices $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 5)); done
+          exit 1

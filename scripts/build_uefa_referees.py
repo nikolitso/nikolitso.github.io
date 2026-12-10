@@ -262,6 +262,7 @@ BAND_ODDS = ["over 2.00", "1.67–2.00", "1.43–1.67", "1.25–1.43", "up to 1.
 BAND_EDGES = (.5, .6, .7, .8)                     # the favourite's win chance
 MARKET = ROOT / "_uefa" / "market.json"
 MARKET_UPCOMING = ROOT / "_uefa" / "market_upcoming.json"
+MARKET_CLOSE = ROOT / "_uefa" / "market_close.json"      # read five minutes before kick-off (scripts/uefa_closing.py, 10 Dec 2026)
 TIE_STATES = {1: "Home side leading", 0: "Level", -1: "Home side trailing"}
 
 
@@ -310,13 +311,21 @@ def band(p_fav):
 _market = None
 
 
+def last_reads(*files):
+    """{match id: its newest reading} of the feed, from the three-hourly file and the one read just before kick-off."""
+    out = {}
+    for f in files or (MARKET_UPCOMING, MARKET_CLOSE):
+        for k, v in (json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}).items():
+            if k not in out or v["read"] > out[k]["read"]:          # same "2026-12-10T17:40Z" form in both, so text order is time order
+                out[k] = v
+    return out
+
+
 def market(mid):
     """The game's fair [home, draw, away] chances, or None: collected closing odds first, else the last feed read."""
     global _market
     if _market is None:
-        _market = {}
-        if MARKET_UPCOMING.exists():
-            _market.update({k: v["p"] for k, v in json.loads(MARKET_UPCOMING.read_text(encoding="utf-8")).items()})
+        _market = {k: v["p"] for k, v in last_reads().items()}
         if MARKET.exists():
             _market.update(json.loads(MARKET.read_text(encoding="utf-8")))
     return _market.get(mid)

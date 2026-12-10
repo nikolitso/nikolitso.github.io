@@ -177,8 +177,12 @@ and Referees section, its settlement or its models changes.
   was recovered from the site's history (first read 28 Nov, two days after matchday 4).
 - **Validation** (`uecl_ratings.py --backtest`): 828 UCL, UEL and UECL games, each from earlier rounds only. Log loss: model
   0.9549, average closing price 0.9222. 468 picks at 10%+ value: ROI −19.1% (5% margin assumed). No picks are published.
-- **Limitations:** from matchday 5 on there is one price source, read about every three hours, so the closing price can be up
-  to three hours old. No opening prices exist for past seasons.
+- **Closing prices (10 Dec, on request):** `uefa-closing.yml` reads the 1X2 chances of every UCL, UEL and UECL game five
+  minutes before kick-off into `_uefa/market_close.json` (`scripts/uefa_closing.py`). It starts after each hourly card odds
+  run. `last_reads()` in the builder gives the newer of this and the three-hourly reading, so the Cards and Referees
+  section uses the closer price too. Tests: `tests/test_uefa_closing.py`.
+- **Limitations:** from matchday 5 on there is one price source. If the reading before kick-off fails, the closing price is the
+  last three-hourly one. No opening prices exist for past seasons.
 - **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February.
 
 ## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
