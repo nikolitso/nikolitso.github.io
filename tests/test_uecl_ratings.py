@@ -1,0 +1,136 @@
+"""The Conference League market ratings (scripts/uecl_ratings.py): the price-to-goals step, the fit, and which round is shown.
+
+    python -m unittest tests.test_uecl_ratings
+"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import uecl_ratings as u  # noqa: E402
+
+TEAMS = {t: r for t, r in zip("ABCDEFGH", (1.2, .8, .4, .1, -.2, -.5, -.8, -1.0))}
+HA = .4
+PAIRS = [[("A", "B"), ("C", "D"), ("E", "F"), ("G", "H")], [("C", "A"), ("D", "B"), ("G", "E"), ("H", "F")],
+         [("A", "D"), ("B", "C"), ("E", "H"), ("F", "G")], [("E", "A"), ("B", "F"), ("G", "C"), ("H", "D")],
+         [("A", "F"), ("E", "B"), ("C", "H"), ("D", "G")], [("G", "A"), ("B", "H"), ("C", "E"), ("F", "D")]]
+
+
+def season(played=5, total=2.6):
+    """Six matchdays a week apart, priced exactly from TEAMS. The first `played` are finished."""
+    ms, market = [], {}
+    for w, pairs in enumerate(PAIRS, 1):
+        for h, a in pairs:
+            i = f"{w}{h}{a}"
+            s = TEAMS[h] - TEAMS[a] + HA
+            market[i] = list(u.chances((total + s) / 2, (total - s) / 2))
+            ms.append({"id": i, "comp": "UECL", "season": "2026-27", "stage": "League Stage", "week": str(w),
+                       "date": f"2026-10-{w * 4:02d}Z", "time": "20:00:00Z", "status": "Played" if w <= played else "Fixture",
+                       "home": {"id": h, "name": h}, "away": {"id": a, "name": a}, "scores": {"ft": {"home": 1, "away": 0}}})
+    return ms, market
+
+
+class Goals(unittest.TestCase):
+    def test_chances_turn_back_into_the_same_goals(self):
+        for h, a in ((1.5, 1.1), (3.4, .4), (.5, 2.2)):
+            x, y = u.goals(u.chances(h, a))
+            self.assertAlmostEqual(x, h, 3)
+            self.assertAlmostEqual(y, a, 3)
+
+
+class Fit(unittest.TestCase):
+    def test_ratings_and_home_advantage_are_recovered(self):
+        ms, market = season()
+        d = u.build(ms, market, {})
+        self.assertEqual(d["round"], "Matchday 6")
+        self.assertAlmostEqual(d["ha"], HA, 2)
+        for t in d["teams"]:
+            self.assertAlmostEqual(t["r"], TEAMS[t["n"]], 2)
+            self.assertAlmostEqual(t["g"], 0, 2)
+
+    def test_a_marked_down_team_gets_a_negative_gap_and_its_opponent_the_mirror(self):
+        ms, market = season()
+        s = TEAMS["B"] - TEAMS["H"] + HA - .5                     # B at home to H, priced half a goal lower
+        market["6BH"] = list(u.chances((2.6 + s) / 2, (2.6 - s) / 2))
+        t = {x["n"]: x for x in u.build(ms, market, {})["teams"]}
+        self.assertAlmostEqual(t["B"]["g"], -.5, 2)
+        self.assertAlmostEqual(t["H"]["g"], .5, 2)
+        self.assertLess(t["B"]["w"], t["B"]["e"])                 # a lower win chance than at season level
+        self.assertEqual(t["B"]["g"], min(x["g"] for x in t.values()))
+
+
+class Round(unittest.TestCase):
+    def shown(self, ms, market, up=None):
+        return u.build(ms, market, up or {})["round"]
+
+    def test_the_last_priced_round_stays_until_the_next_one_has_prices(self):
+        ms, market = season(played=5)
+        for m in ms:
+            if m["week"] == "6":
+                market.pop(m["id"])
+        self.assertEqual(self.shown(ms, market), "Matchday 5")
+
+    def test_early_prices_for_the_next_round_do_not_hide_tonights_games(self):
+        ms, market = season(played=5)
+        next(m for m in ms if m["id"] == "5DG")["status"] = "Playing"
+        self.assertEqual(self.shown(ms, market), "Matchday 5")
+
+    def test_a_game_moved_to_a_later_week_does_not_hold_the_page_back(self):
+        ms, market = season(played=5)
+        next(m for m in ms if m["id"] == "5DG").update(status="Fixture", date="2026-11-20Z")
+        self.assertEqual(self.shown(ms, market), "Matchday 6")
+
+    def test_prices_read_after_kick_off_are_not_used(self):
+        ms, market = season(played=5)
+        up = {}
+        for m in ms:
+            if m["week"] == "6":
+                up[m["id"]] = {"p": market.pop(m["id"]), "read": "2026-10-24T20:30Z"}
+        self.assertEqual(self.shown(ms, market, up), "Matchday 5")
+        for x in up.values():
+            x["read"] = "2026-10-24T18:00Z"
+        self.assertEqual(self.shown(ms, market, up), "Matchday 6")
+
+    def test_knockout_legs_are_rounds_of_their_own_and_the_final_has_no_home_side(self):
+        ms, market = season(played=6)
+        for i, (h, a, day, stage) in enumerate((("A", "B", "2027-02-18", "Semi-finals"), ("B", "A", "2027-02-25", "Semi-finals"),
+                                                ("A", "C", "2027-05-26", "Final"))):
+            s = TEAMS[h] - TEAMS[a] + (0 if stage == "Final" else HA)
+            market[f"k{i}"] = list(u.chances((2.6 + s) / 2, (2.6 - s) / 2))
+            ms.append({"id": f"k{i}", "comp": "UECL", "season": "2026-27", "stage": stage, "week": None, "date": day + "Z",
+                       "time": "20:00:00Z", "status": "Fixture", "home": {"id": h, "name": h}, "away": {"id": a, "name": a}})
+        self.assertEqual(self.shown(ms, market), "Semi-finals, first leg")
+        ms[-3]["status"] = "Played"
+        self.assertEqual(self.shown(ms, market), "Semi-finals, second leg")
+        ms[-2]["status"] = "Played"
+        d = u.build(ms, market, {})
+        self.assertEqual(d["round"], "Final")
+        self.assertTrue(all(abs(t["g"]) < .01 for t in d["teams"]))
+        self.assertTrue(all(t["v"] == "n" for t in d["teams"]))
+
+    def test_nothing_to_show_early_in_the_league_phase(self):
+        ms, market = season(played=1)
+        keep = {m["id"] for m in ms if int(m["week"]) <= 2}
+        self.assertIsNone(u.build(ms, {k: v for k, v in market.items() if k in keep}, {}))
+
+
+class Odds(unittest.TestCase):
+    def test_the_model_odds_do_not_read_the_games_own_price(self):
+        ms, market = season()
+        a = next(x for x in u.build(ms, market, {})["odds"] if x["h"] == "B")
+        market["6BH"] = [.2, .3, .5]
+        b = next(x for x in u.build(ms, market, {})["odds"] if x["h"] == "B")
+        self.assertEqual(a["m"], b["m"])
+        self.assertEqual(b["c"], [5.0, 3.33, 2.0])
+        self.assertIsNone(b["o"])
+
+    def test_the_opening_price_is_the_first_one_and_never_changes(self):
+        ms, _ = season()
+        first = u.first_prices(ms, {"6BH": {"p": [.5, .3, .2], "read": "2026-10-20T10:00Z"}}, {})
+        later = u.first_prices(ms, {"6BH": {"p": [.4, .3, .3], "read": "2026-10-21T10:00Z"}}, first)
+        self.assertEqual(later["6BH"]["p"], [.5, .3, .2])
+        self.assertEqual(u.first_prices(ms, {"5DG": {"p": [.4, .3, .3], "read": "x"}}, {}), {})   # already played
+
+
+if __name__ == "__main__":
+    unittest.main()

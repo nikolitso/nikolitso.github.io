@@ -1,0 +1,256 @@
+"""Market ratings of the Conference League teams, for /football/conference-league/ (owner, 10 Dec 2026).
+
+The page plots each team's season rating against the rating its next game's price gives it. Reads the games in _uefa/raw and
+the margin-free win, draw and loss chances in _uefa/market.json (average closing prices) and _uefa/market_upcoming.json
+(the last price read before kick-off), and writes football/conference-league/data.js. index.html is kept by hand.
+
+1. Each game's three chances become the expected goals of two independent Poisson teams; the difference is the goal margin
+   the price expects.
+2. Season ratings: least squares over every priced game of the earlier rounds, margin = home rating - away rating + home
+   advantage, ratings adding up to zero.
+3. Rating in the round shown: the one that makes the new price exactly right against the opponent's season rating. The gap is
+   that minus the season rating, so the two teams of a game always have opposite gaps.
+4. Model odds: the chances those season ratings give the game, with nothing taken from its own price, next to the opening
+   and the latest or closing market odds (all without the margin). The opening price is the first one read, kept in
+   _uefa/uecl_open.json and never overwritten.
+5. Normal movement: each earlier round left out in turn and predicted from the others; the root mean square miss.
+
+    python scripts/uecl_ratings.py          # run by cards-referees.yml after the prices are read
+    python scripts/uecl_ratings.py --backtest    # the figures in the page's "The closing price has been the better guide" section
+"""
+import json
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from math import exp, log
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import least_squares
+from scipy.stats import poisson
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_uefa_referees as b  # noqa: E402
+
+OUT = b.ROOT / "football" / "conference-league" / "data.js"
+OPEN = b.ROOT / "_uefa" / "uecl_open.json"
+MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
+KNOCKOUT = {"Knockout Round Play-offs": "Knockout play-offs", "8th Finals": "Round of 16", "Quarter-finals": "Quarter-finals",
+            "Semi-finals": "Semi-finals", "Final": "Final"}
+SHORT = {"Brighton & Hove Albion": "Brighton", "Crvena zvezda": "Red Star", "Heart of Midlothian": "Hearts",
+         "Sporting Braga": "Braga", "København": "Copenhagen", "Universitatea Craiova": "Craiova",
+         "Egnatia Rrogozhinë": "Egnatia", "Inter Club d'Escaldes": "Inter d'Escaldes", "Borac Banja Luka": "Borac"}
+K = np.arange(16)
+
+
+def chances(home, away):
+    """Win, draw and loss chances of the home side for two independent Poisson scores."""
+    m = np.outer(poisson.pmf(K, home), poisson.pmf(K, away))
+    p = np.array([np.tril(m, -1).sum(), np.trace(m), np.triu(m, 1).sum()])
+    return p / p.sum()
+
+
+def goals(p):
+    """The expected goals of each side that give these three chances."""
+    p = np.array(p, float) / sum(p)
+    r = least_squares(lambda x: chances(exp(x[0]), exp(x[1])) - p, [log(1.35) + p[0] - p[2], log(1.35) - p[0] + p[2]],
+                      xtol=1e-12, ftol=1e-12, gtol=1e-12)
+    return exp(r.x[0]), exp(r.x[1])
+
+
+def price(m, market, upcoming):
+    """(chances, time read or None) of a game: the collected closing average first, else the last read before kick-off."""
+    if m["id"] in market:
+        return market[m["id"]], None
+    x = upcoming.get(m["id"])
+    ko = b.kickoff(m)
+    if not x or not ko:
+        return None
+    read = datetime.fromisoformat(x["read"].replace("Z", "+00:00"))
+    # midnight is the feed's "no time yet": the game can start at any hour of that day
+    start = ko if ko.hour or ko.minute else ko + timedelta(days=1)
+    return (x["p"], read) if read <= start else None
+
+
+def rounds(ms):
+    """[(label, stage, games)] in order of play: the league matchdays, then each leg of each knockout round."""
+    by, ties = defaultdict(list), defaultdict(list)
+    for m in ms:
+        if m.get("stage") == "League Stage" and m.get("week"):
+            by[f'Matchday {int(m["week"])}', "League Stage"].append(m)
+        elif m.get("stage") in KNOCKOUT and m.get("home") and m.get("away"):
+            ties[m["stage"], frozenset((m["home"]["id"], m["away"]["id"]))].append(m)
+    for (stage, _), legs in ties.items():
+        for leg, m in zip(("first", "second"), sorted(legs, key=b.day)):
+            by[KNOCKOUT[stage] + ("" if stage == "Final" else f", {leg} leg"), stage].append(m)
+    return sorted(((lab, stage, gs) for (lab, stage), gs in by.items()), key=lambda r: middle(r[2]))
+
+
+def middle(gs):
+    """The round's usual date: a game moved to another week does not change it."""
+    return sorted(b.day(m) for m in gs)[len(gs) // 2]
+
+
+def pending(gs):
+    """True while a game of the round is still to finish in its own week."""
+    mid = datetime.fromisoformat(middle(gs))
+    return any(m.get("status") in ("Fixture", "Playing") and abs((datetime.fromisoformat(b.day(m)) - mid).days) <= 4 for m in gs)
+
+
+def design(games, ix):
+    x = np.zeros((len(games), len(ix) + 1))
+    for row, g in zip(x, games):
+        row[ix[g["h"]]], row[ix[g["a"]]], row[-1] = 1, -1, g["home"]
+    return x
+
+
+def fit(games, ix):
+    """Ratings (adding up to zero) and home advantage, or None if the games do not link every team."""
+    x = np.vstack([design(games, ix), np.r_[np.ones(len(ix)), 0]])
+    if np.linalg.matrix_rank(x) < len(ix) + 1:
+        return None
+    return np.linalg.lstsq(x, np.r_[[g["s"] for g in games], 0], rcond=None)[0]
+
+
+def fit_totals(games):
+    """Expected total goals = a + b x the size of the margin, from the same games: mismatches have more goals. On 828 past
+    games this missed the market's total by 0.27 goals, against 0.37 for a plain average and 0.40 for a number per team."""
+    x = np.array([[1, abs(g["s"])] for g in games])
+    return np.linalg.lstsq(x, np.array([g["t"] for g in games]), rcond=None)[0]
+
+
+def own_chances(g, ix, beta, tot):
+    """(win, draw, loss chances, expected margin) of a game from the earlier games only: nothing of its own price."""
+    want = float((design([g], ix) @ beta)[0])
+    t = float(tot[0] + tot[1] * abs(want))
+    return chances(max((t + want) / 2, .05), max((t - want) / 2, .05)), want
+
+
+def build_season(ms, market, upcoming, opening):
+    rs = []
+    for label, stage, gs in rounds(ms):
+        priced = []
+        for m in gs:
+            p = price(m, market, upcoming)
+            if p:
+                h, a = goals(p[0])
+                priced.append({"m": m, "h": m["home"]["id"], "a": m["away"]["id"], "home": 0 if stage == "Final" else 1,
+                               "p": p[0], "read": p[1], "s": h - a, "t": h + a})
+        rs.append((label, stage, gs, priced))
+    # the round shown: the first one still being played with prices for half its games, else the last one with prices
+    ok = [i for i, (_, _, gs, pr) in enumerate(rs) if i >= MIN_ROUNDS and 2 * len(pr) >= len(gs)]
+    if not ok:
+        return None
+    at = next((i for i in ok if pending(rs[i][2])), ok[-1])
+    label, stage, gs, now = rs[at]
+    past = [g for r in rs[:at] for g in r[3]]
+    ix = {t: i for i, t in enumerate(sorted({g[k] for g in past for k in "ha"}))}
+    beta = fit(past, ix)
+    if beta is None:
+        return None
+    miss = []
+    for i in range(at):
+        rest = fit([g for j, r in enumerate(rs[:at]) if j != i for g in r[3]], ix)
+        if rest is not None and rs[i][3]:
+            miss.extend(np.array([g["s"] for g in rs[i][3]]) - design(rs[i][3], ix) @ rest)
+    if not miss:
+        return None
+    tot = fit_totals(past)
+    teams, table = [], []
+    for g in now:
+        if g["h"] not in ix or g["a"] not in ix:
+            continue
+        m = g["m"]
+        fair, want = own_chances(g, ix, beta, tot)
+        ft = (m.get("scores") or {}).get("ft") or {}
+        score = f'{ft["home"]}–{ft["away"]}' if m.get("status") == "Played" and ft.get("home") is not None else ""
+        first = opening.get(m["id"])
+        table.append({"h": short(m["home"]), "a": short(m["away"]), "k": b.greek(b.kickoff(m), label=""), "s": score,
+                      "t": b.kickoff(m).isoformat(), "m": odds(fair), "o": odds(first["p"]) if first else None, "c": odds(g["p"])})
+        for me, opp, sign, k in (("home", "away", 1, 0), ("away", "home", -1, 2)):
+            r, gap = float(beta[ix[m[me]["id"]]]), sign * (g["s"] - want)
+            teams.append({"n": short(m[me]), "o": short(m[opp]), "v": "n" if not g["home"] else me[0], "r": round(r, 3),
+                          "x": round(r + gap, 3), "g": round(gap, 3), "e": round(float(fair[k]), 3), "w": round(g["p"][k], 3),
+                          "k": b.greek(b.kickoff(m), label=""), "s": score})
+    last = int(rs[at - 1][0].split()[-1]) if rs[at - 1][1] == "League Stage" else 0
+    reads = [g["read"] for g in now if g["read"]]
+    return {"season": ms[0]["season"].replace("-", "–"), "round": label,
+            "before": f"matchdays 1 to {last}" if last else "the league phase and earlier knockout games",
+            "over": not pending(gs), "games": len(past), "missing": len(gs) - len(now), "ha": round(float(beta[-1]), 2),
+            "band": round(float(np.sqrt(np.mean(np.square(miss)))), 2), "read": b.greek(max(reads)) if reads else "",
+            "teams": sorted(teams, key=lambda t: (t["g"], t["n"])), "odds": sorted(table, key=lambda t: (t["t"], t["h"]))}
+
+
+def odds(p):
+    """Margin-free decimal odds of the three chances."""
+    return [round(sum(p) / float(x), 2) for x in p]
+
+
+def first_prices(matches, upcoming, opening, comp="UECL"):
+    """The opening prices with any game priced for the first time added; a stored one never changes."""
+    new = {m["id"]: {"p": upcoming[m["id"]]["p"], "read": upcoming[m["id"]]["read"]} for m in matches
+           if m.get("comp") == comp and m.get("status") == "Fixture" and m["id"] in upcoming and m["id"] not in opening}
+    return {**opening, **new}
+
+
+def short(team):
+    return SHORT.get(team["name"], team["name"])
+
+
+def build(matches, market, upcoming, opening=None, comp="UECL"):
+    """The newest season with a round to show, or None."""
+    by = defaultdict(list)
+    for m in matches:
+        if m.get("comp") == comp:
+            by[m["season"]].append(m)
+    return next((d for s in sorted(by, reverse=True) if (d := build_season(by[s], market, upcoming, opening or {}))), None)
+
+
+def backtest():
+    """The page's test: model odds of every past game in the three UEFA competitions, from earlier games only, against the
+    average closing price. Picks: every outcome with 10% or more value at that price with a 5% margin put back."""
+    market, by, rows = json.loads(b.MARKET.read_text(encoding="utf-8")), defaultdict(list), []
+    for m in b.load():
+        by[m["comp"], m["season"]].append(m)
+    for (comp, _), ms in by.items():
+        rs = []
+        for _, stage, gs in rounds(ms):
+            rs.append([])
+            for m in gs:
+                ft = (m.get("scores") or {}).get("ft") or {}
+                if m["id"] in market and m.get("status") == "Played" and ft.get("home") is not None:
+                    h, a = goals(market[m["id"]])
+                    rs[-1].append({"h": m["home"]["id"], "a": m["away"]["id"], "home": 0 if stage == "Final" else 1, "s": h - a,
+                                   "t": h + a, "p": np.array(market[m["id"]]) / sum(market[m["id"]]),
+                                   "y": 0 if ft["home"] > ft["away"] else 1 if ft["home"] == ft["away"] else 2})
+        for i in range(MIN_ROUNDS, len(rs)):
+            past = [g for r in rs[:i] for g in r]
+            ix = {t: k for k, t in enumerate(sorted({g[k] for g in past for k in "ha"}))}
+            beta = fit(past, ix)
+            if beta is not None:
+                tot = fit_totals(past)
+                rows += [(comp, own_chances(g, ix, beta, tot)[0], g["p"], g["y"]) for g in rs[i] if g["h"] in ix and g["a"] in ix]
+    for name in ("all", "UECL", "UEL", "UCL"):
+        z = [r for r in rows if name in ("all", r[0])]
+        won = [(y == j) / (p[j] * 1.05) - 1 for _, q, p, y in z for j in range(3) if q[j] / (p[j] * 1.05) >= 1.1]
+        print(f"{name}: {len(z)} games, log loss model {-np.mean([log(q[y]) for _, q, p, y in z]):.4f}, "
+              f"closing {-np.mean([log(p[y]) for _, q, p, y in z]):.4f}; {len(won)} picks, ROI {np.mean(won):+.1%}")
+
+
+def main():
+    read = lambda f: json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    matches, upcoming, opening = b.load(), read(b.MARKET_UPCOMING), read(OPEN)
+    kept = first_prices(matches, upcoming, opening)
+    if kept != opening:
+        OPEN.write_text(json.dumps(kept, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    d = build(matches, read(b.MARKET), upcoming, kept)
+    if not d:
+        sys.exit("no round with enough prices: the page is left as it is")
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text("window.CL=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
+    print(f'{d["round"]}: {len(d["teams"])} teams, {d["games"]} earlier games, home {d["ha"]}, normal movement {d["band"]}; '
+          f'lowest {d["teams"][0]["n"]} {d["teams"][0]["g"]:+.2f}')
+
+
+if __name__ == "__main__":
+    backtest() if "--backtest" in sys.argv else main()
