@@ -225,7 +225,7 @@ class Scoreboard(unittest.TestCase):
         conf = next(r for r in sb if r["n"] == "Conference League")
         self.assertEqual(conf["games"], 1)
         self.assertAlmostEqual(conf["open"], 0.6931, places=3)        # the home win had 50% at opening
-        self.assertEqual(next(r for r in sb if r["n"] == "Champions League")["games"], 0)
+        self.assertEqual([r["n"] for r in sb], ["Conference League"])
 
 if __name__ == "__main__":
     unittest.main()

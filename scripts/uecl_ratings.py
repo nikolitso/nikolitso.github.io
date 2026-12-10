@@ -1,4 +1,4 @@
-"""Market ratings of the Champions League, Europa League and Conference League teams, for /football/european-cups/
+"""Market ratings of the Conference League teams, for /football/european-cups/ (Champions League and Europa League too on 11 Dec 2026 only)
 (owner, 10 Dec 2026; the Conference League alone, at /football/conference-league/, until the rename to European Cups).
 
 The page plots each team's season rating against the rating its next game's price gives it. Reads the games in _uefa/raw and
@@ -23,8 +23,8 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    5% margin put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
    The Live test grades it at the opening price and at the closing price (both with the 5% margin), and shows its closing
    line value = fair opening odds / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
-8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Champions League,
-   Europa League and Conference League game with an opening price read before kick-off, scored by log loss for the model
+8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Conference League
+   game with an opening price read before kick-off, scored by log loss for the model
    (rated from the rounds before the game's own), the opening price and the closing price. Opening prices of the other two
    competitions are kept in _uefa/uefa_open.json the same way (first reading, never overwritten).
 
@@ -48,9 +48,9 @@ import build_uefa_referees as b  # noqa: E402
 OUT = b.ROOT / "football" / "european-cups" / "data.js"   # was /football/conference-league/ until the rename (11 Dec 2026)
 OPEN = b.ROOT / "_uefa" / "uecl_open.json"
 PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
-PICK_FILES = {"UCL": b.ROOT / "_uefa" / "ucl_picks.json", "UEL": b.ROOT / "_uefa" / "uel_picks.json", "UECL": PICKS}
-OPEN_OTHER = b.ROOT / "_uefa" / "uefa_open.json"   # opening prices of the Champions League and the Europa League
-COMPS = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
+# Conference League only (owner, 11 Dec 2026: "remove Champions League and Europa"; they ran 11 Dec, PR 324)
+PICK_FILES = {"UECL": PICKS}
+COMPS = {"UECL": "Conference League"}
 MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
 EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
 MAX_ODDS = 2.00                      # ...priced under 2.00 at opening, margin put back (owner, 11 Dec 2026)
@@ -361,7 +361,7 @@ def scoreboard(matches, market, upcoming, openings):
             games.append((comp, log([h, 1 - h - a, a][y]), log(op[y] / op.sum()),
                           log(cl[0][y] / sum(cl[0])) if cl else None))
     out = []
-    for name, comps in [("All three", tuple(COMPS))] + [(v, (k,)) for k, v in COMPS.items()]:
+    for name, comps in [(v, (k,)) for k, v in COMPS.items()]:
         z = [g for g in games if g[0] in comps]
         if not z:
             out.append({"n": name, "games": 0})
@@ -436,14 +436,11 @@ def main():
     picks and match cards for each of the three competitions, one pill each on the page."""
     read = lambda f: json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     save = lambda f, x: f.write_text(json.dumps(x, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    matches, upcoming, opening, other = b.load(), b.last_reads(), read(OPEN), read(OPEN_OTHER)
+    matches, upcoming, opening = b.load(), b.last_reads(), read(OPEN)
     kept = first_prices(matches, upcoming, opening)
     if kept != opening:
         save(OPEN, kept)
-    kept_other = first_prices(matches, upcoming, first_prices(matches, upcoming, other, "UCL"), "UEL")
-    if kept_other != other or not OPEN_OTHER.exists():
-        save(OPEN_OTHER, kept_other)
-    market, openings, now, cups = read(b.MARKET), {**kept_other, **kept}, datetime.now(timezone.utc), {}
+    market, openings, now, cups = read(b.MARKET), kept, datetime.now(timezone.utc), {}
     for comp in COMPS:
         d = build(matches, market, upcoming, openings, comp)
         if not d:

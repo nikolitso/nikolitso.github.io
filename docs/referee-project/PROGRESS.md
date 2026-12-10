@@ -223,6 +223,13 @@ and Referees section, its settlement or its models changes.
 - **Odds cap (11 Dec, owner: "Picks are favs at opening line under 2.00 with edge 5% plus"):** a pick must also be priced
   under 2.00 at opening (5% margin put back). Logged picks rescored once: dropped Feyenoord (2.38, UCL); Milan (2.02),
   Salzburg (2.03), Lech Poznań (2.59) (UEL); Craiova (2.43), Gent (2.19) (UECL). Kept 4 UCL, 2 UEL, 4 UECL. Tests: 21 pass.
+- **Conference League only again (11 Dec, owner: "remove Champions League and Europa and test Conference League from the
+  first year"):** UCL and UEL pills, picks logs and `uefa_open.json` removed; name and address stay European Cups. History
+  test from the odds-history site's results pages (all six seasons, average closing odds, file kept outside the repo): 447
+  main-competition games since 2021-22, model from earlier rounds only (group stage rated per group). Log loss model 0.983 v
+  closing 0.955; 2021-22 the only season the model was better (0.954 v 0.981). Favourites 5%+ edge at close: under 2.00
+  55 bets +0.1%, 2.00-2.50 42 bets +9.4% (se 17%), 2.50-3.00 17 bets -8.2%; every favourite under 2.00 -7.2%. Nothing
+  significant; rule unchanged (under 2.00). Live scoreboard, Conference League: 18 games, model v opening +0.036 ± 0.027.
 - **Next:** check the switch to the next matchday when its prices appear, and to the knockout play-offs in February. Judge
   the rule on CLV first, ROI later; the scoreboard decides whether the model beats the opening line.
 
