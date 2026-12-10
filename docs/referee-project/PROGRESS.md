@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 10 Dec 2026
+- **Last updated:** 11 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -163,7 +163,7 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
-## Conference League market ratings (10 Dec 2026, on request, outside the 15 steps)
+## European Cups market ratings (Conference League page 10 Dec 2026, European Cups from 11 Dec; on request, outside the 15 steps)
 
 A page of its own, `/football/conference-league/`, that reuses this project's games and 1X2 chances. Nothing in the Cards
 and Referees section, its settlement or its models changes.
@@ -206,8 +206,22 @@ and Referees section, its settlement or its models changes.
   season rating, rating now; matchup gap at season level and in the price now; a "check team news" note when they differ
   by more than normal movement. Checked against the screenshot: Atalanta MD1-4 0.80/1.10/1.12/1.06, season 1.02 (theirs
   0.87/1.14/1.05/0.99, 1.00). Tests: 18 pass.
-- **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February. Judge the
-  rule on CLV first, ROI later.
+- **Clearer tables (10 Dec, owner):** Rating table = season rating, expected goal margin in this game (season level, price,
+  difference) and chance to win (season level, price), with a worked example; Projections = Model, Opening, Closing and
+  Edge v opening, home and away only. Match-card note names the favourite and the direction (Codex). PRs 321, 322.
+- **Model v opening line scoreboard (10 Dec, owner: "check if the model beats the opening line"):** top of the Live test;
+  every played UCL/UEL/UECL game with an opening price read before kick-off, log loss of model, opening and closing; model
+  minus opening per game with its standard error. `_uefa/uefa_open.json` keeps UCL and UEL opening prices (back-filled
+  from git history since 28 Nov). First reading: 37 games, model 1.025, opening 1.007, closing 0.972, model v opening
+  −0.018 ± 0.026: no clear winner; Conference League alone +0.060 ± 0.028 on 10 games. PR 323. Tests: 20 pass.
+- **Renamed European Cups (11 Dec, owner: "rename the site to European Cups and have 3 pills"):** `/football/european-cups/`,
+  with Champions League, Europa League and Conference League pills that switch every tab (`#cup=ucl|uel|uecl&view=…`);
+  each competition rated on its own games, with its own picks log (`_uefa/ucl_picks.json`, `uel_picks.json`,
+  `uecl_picks.json`). `/football/conference-league/` redirects to the Conference League pill. Menu, homepage card
+  (Record · ROI · open picks over all three), sitemap, llms.txt and the workflow step renamed. First build: UCL and UEL
+  matchday 6, 5 picks each, all worked out after kick-off from opening prices read before it. PR 324.
+- **Next:** check the switch to the next matchday when its prices appear, and to the knockout play-offs in February. Judge
+  the rule on CLV first, ROI later; the scoreboard decides whether the model beats the opening line.
 
 ## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
 
