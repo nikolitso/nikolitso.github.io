@@ -909,7 +909,8 @@ PROJ_CSS = """<style>
 .proj td.hot span{background:rgba(240,180,40,.22)}
 .proj td.val span{background:color-mix(in srgb,var(--an-positive) 32%,transparent)}
 .proj .band td{padding:20px 7px 8px;font-size:16px;font-weight:700;color:var(--an-positive)}.proj .band span{color:var(--an-muted);font-weight:500;margin-left:6px}
-.metric-grid.live{grid-template-columns:repeat(3,minmax(0,1fr));max-width:820px;margin-bottom:18px}.byv{max-width:560px;margin-bottom:18px}
+.metric-grid.live{grid-template-columns:repeat(3,minmax(0,1fr));max-width:820px;margin-bottom:18px}.byv{margin-bottom:18px}.byv table{width:100%;max-width:560px}
+@media(max-width:560px){.metric-grid.live{gap:8px}.metric-grid.live .metric{padding:12px 10px}.metric-grid.live strong{font-size:26px}.metric-grid.live .eyebrow{letter-spacing:.02em}}
 .proj .won{color:var(--an-positive)}.proj .lost{color:var(--an-negative)}
 .picks td.n,.picks th.n{text-align:center}.picks td.val span{margin:-3px 0;min-width:62px}
 @media(max-width:1420px){.proj th,.proj td{padding-left:4px;padding-right:4px}.proj .gs{padding-left:7px}.proj td{font-size:14px}.proj td.n{font-size:13.5px}.proj th{font-size:11px;letter-spacing:0}.proj td.ko b{margin-left:4px}.proj{padding-left:6px;padding-right:6px}
