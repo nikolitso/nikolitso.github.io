@@ -239,7 +239,7 @@ def backtest():
 
 def main():
     read = lambda f: json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    matches, upcoming, opening = b.load(), read(b.MARKET_UPCOMING), read(OPEN)
+    matches, upcoming, opening = b.load(), b.last_reads(), read(OPEN)
     kept = first_prices(matches, upcoming, opening)
     if kept != opening:
         OPEN.write_text(json.dumps(kept, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
