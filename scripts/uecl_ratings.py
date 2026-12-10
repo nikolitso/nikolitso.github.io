@@ -16,11 +16,10 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
 5. Normal movement: each earlier round left out in turn and predicted from the others; the root mean square miss.
 6. Edge (owner, 10 Dec 2026): model chance x the odds of a price reading with a 5% margin put back, minus 1, for the home
    and the away side; the Projections table shows it v the opening and v the latest reading.
-7. Picks (owner, 10 Dec 2026, after a test of drifted prices on 54 UEFA games): the FAVOURITE of a price reading (home or
-   away, the higher chance) with 10% or more edge at that reading, at the opening or at any later reading before kick-off.
-   The first reading that qualifies is the price taken. Kept in _uefa/uecl_picks.json and never changed. The Live test
-   grades it at the price taken and at the closing price (both with the 5% margin), and shows its closing line value =
-   fair odds taken / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
+7. Picks (owner, 10 Dec 2026, revised the same evening): the FAVOURITE at the opening price (home or away, the higher
+   chance) with 5% or more edge at that price; later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
+   The Live test grades it at the opening price and at the closing price (both with the 5% margin), and shows its closing
+   line value = fair opening odds / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
 
     python scripts/uecl_ratings.py          # run by cards-referees.yml after the prices are read
     python scripts/uecl_ratings.py --backtest    # the figures in the page's "The closing price has been the better guide" section
@@ -43,7 +42,7 @@ OUT = b.ROOT / "football" / "conference-league" / "data.js"
 OPEN = b.ROOT / "_uefa" / "uecl_open.json"
 PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
 MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
-EDGE = 0.10                          # the pick rule: the favourite with 10% or more edge at a price reading
+EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
 KNOCKOUT = {"Knockout Round Play-offs": "Knockout play-offs", "8th Finals": "Round of 16", "Quarter-finals": "Quarter-finals",
             "Semi-finals": "Semi-finals", "Final": "Final"}
@@ -198,17 +197,13 @@ def edge(model, market, k):
     return float(model[k]) / (market[k] / sum(market) * MARGIN) - 1
 
 
-def readings(matches, opening, upcoming, comp="UECL"):
-    """{game: [{read, p}] in time order}: the opening price and the latest reading, each read before kick-off."""
+def readings(matches, opening, comp="UECL"):
+    """{game: [its opening price]}, read before kick-off: the only price the pick rule looks at."""
     out = {}
     for m in matches:
-        ko = b.kickoff(m)
-        if m.get("comp") != comp or not ko:
-            continue
-        rs = [x for x in (opening.get(m["id"]), upcoming.get(m["id"])) if x
-              and datetime.fromisoformat(x["read"].replace("Z", "+00:00")) < ko]
-        if rs:
-            out[m["id"]] = sorted({x["read"]: x for x in rs}.values(), key=lambda x: x["read"])
+        ko, x = b.kickoff(m), opening.get(m["id"])
+        if m.get("comp") == comp and ko and x and datetime.fromisoformat(x["read"].replace("Z", "+00:00")) < ko:
+            out[m["id"]] = [x]
     return out
 
 
@@ -352,7 +347,7 @@ def main():
     d = build(matches, market, upcoming, kept)
     if not d:
         sys.exit("no round with enough prices: the page is left as it is")
-    new = log_picks(log, candidates(matches, market, upcoming, readings(matches, kept, upcoming)), datetime.now(timezone.utc))
+    new = log_picks(log, candidates(matches, market, upcoming, readings(matches, kept)), datetime.now(timezone.utc))
     if new != log or not PICKS.exists():          # the workflow saves the file, so it is there even with no pick
         PICKS.write_text(json.dumps(new, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     d["picks"], d["edge"] = graded(new, matches, market, upcoming), EDGE

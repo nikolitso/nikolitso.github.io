@@ -152,22 +152,21 @@ class Picks(unittest.TestCase):
         self.assertEqual(again, before)
         self.assertTrue(before["6BH:1"]["before"])
         self.assertFalse(u.log_picks({}, [c], datetime(2026, 10, 25, tzinfo=timezone.utc))["6BH:1"]["before"])
-        self.assertEqual(u.log_picks({}, [{**c, "e": .09}], datetime(2026, 10, 22, tzinfo=timezone.utc)), {})
+        self.assertEqual(u.log_picks({}, [{**c, "e": .049}], datetime(2026, 10, 22, tzinfo=timezone.utc)), {})
 
     def test_only_the_favourite_is_picked_at_its_first_qualifying_reading(self):
         c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": False, "read": "2026-10-20T10:00Z"}
         now = datetime(2026, 10, 22, tzinfo=timezone.utc)
         self.assertEqual(u.log_picks({}, [c], now), {})                              # an underdog, however big the edge
-        later = {**c, "fav": True, "e": .12, "read": "2026-10-21T10:00Z"}
+        later = {**c, "fav": True, "e": .06, "read": "2026-10-21T10:00Z"}
         first = {**c, "fav": True, "e": .15, "read": "2026-10-20T16:00Z"}
         self.assertEqual(u.log_picks({}, [later, first], now)["6BH:1"]["read"], "2026-10-20T16:00Z")
 
-    def test_readings_are_the_opening_and_the_latest_before_kick_off(self):
+    def test_the_only_reading_is_the_opening_price_before_kick_off(self):
         ms, _ = season()
-        op = {"6BH": {"p": [.5, .3, .2], "read": "2026-10-20T10:00Z"}}
-        up = {"6BH": {"p": [.6, .2, .2], "read": "2026-10-23T10:00Z"}, "6CE": {"p": [.6, .2, .2], "read": "2026-10-25T10:00Z"}}
-        r = u.readings(ms, op, up)
-        self.assertEqual([x["read"] for x in r["6BH"]], ["2026-10-20T10:00Z", "2026-10-23T10:00Z"])
+        op = {"6BH": {"p": [.5, .3, .2], "read": "2026-10-20T10:00Z"}, "6CE": {"p": [.6, .2, .2], "read": "2026-10-25T10:00Z"}}
+        r = u.readings(ms, op)
+        self.assertEqual(r["6BH"], [op["6BH"]])
         self.assertNotIn("6CE", r)                                                     # read after kick-off
 
     def test_picks_come_from_earlier_rounds_and_are_graded_with_clv(self):
