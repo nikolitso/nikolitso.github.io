@@ -207,5 +207,19 @@ class Cards(unittest.TestCase):
         b = next(t for t in u.build(ms, market, {})["teams"] if t["n"] == "B")
         self.assertAlmostEqual(b["ms"], TEAMS["B"] - TEAMS["H"] + HA, places=1)       # at home to H at season level
 
+
+class Scoreboard(unittest.TestCase):
+    def test_a_game_is_scored_only_with_an_opening_price_and_a_result(self):
+        ms, market = season(played=5)
+        nxt = [m for m in ms if m["status"] != "Played"]
+        for m in nxt:
+            m.update(status="Played", scores={"ft": {"home": 1, "away": 0}})
+        opening = {nxt[0]["id"]: {"p": [.5, .3, .2], "read": "2026-01-01T00:00Z"}}
+        sb = u.scoreboard(ms, market, {}, opening)
+        conf = next(r for r in sb if r["n"] == "Conference League")
+        self.assertEqual(conf["games"], 1)
+        self.assertAlmostEqual(conf["open"], 0.6931, places=3)        # the home win had 50% at opening
+        self.assertEqual(next(r for r in sb if r["n"] == "Champions League")["games"], 0)
+
 if __name__ == "__main__":
     unittest.main()
