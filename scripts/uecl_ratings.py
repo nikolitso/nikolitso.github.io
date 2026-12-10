@@ -183,7 +183,8 @@ def build_season(ms, market, upcoming, opening):
             r, gap = float(beta[ix[m[me]["id"]]]), sign * (g["s"] - want)
             teams.append({"n": short(m[me]), "o": short(m[opp]), "v": "n" if not g["home"] else me[0], "r": round(r, 3),
                           "x": round(r + gap, 3), "g": round(gap, 3), "e": round(float(fair[k]), 3), "w": round(g["p"][k], 3),
-                          "k": b.greek(b.kickoff(m), label=""), "s": score})
+                          "k": b.greek(b.kickoff(m), label=""), "s": score,
+                          "ms": round(sign * want, 3), "mp": round(sign * g["s"], 3)})   # goal margin: season level, price
         cards.append(card(g, m, ix, beta, ha, hist, fair, score))
     last = int(rs[at - 1][0].split()[-1]) if rs[at - 1][1] == "League Stage" else 0
     reads = [g["read"] for g in now if g["read"]]
