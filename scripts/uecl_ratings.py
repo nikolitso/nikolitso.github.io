@@ -165,7 +165,8 @@ def build_season(ms, market, upcoming, opening):
     if not miss:
         return None
     tot = fit_totals(past)
-    teams, table = [], []
+    teams, table, cards = [], [], []
+    hist, ha = history(rs[:at], ix, beta), float(beta[-1])
     for g in now:
         if g["h"] not in ix or g["a"] not in ix:
             continue
@@ -183,13 +184,56 @@ def build_season(ms, market, upcoming, opening):
             teams.append({"n": short(m[me]), "o": short(m[opp]), "v": "n" if not g["home"] else me[0], "r": round(r, 3),
                           "x": round(r + gap, 3), "g": round(gap, 3), "e": round(float(fair[k]), 3), "w": round(g["p"][k], 3),
                           "k": b.greek(b.kickoff(m), label=""), "s": score})
+        cards.append(card(g, m, ix, beta, ha, hist, fair, score))
     last = int(rs[at - 1][0].split()[-1]) if rs[at - 1][1] == "League Stage" else 0
     reads = [g["read"] for g in now if g["read"]]
     return {"season": ms[0]["season"].replace("-", "–"), "round": label,
             "before": f"matchdays 1 to {last}" if last else "the league phase and earlier knockout games",
             "over": not pending(gs), "games": len(past), "missing": len(gs) - len(now), "ha": round(float(beta[-1]), 2),
             "band": round(float(np.sqrt(np.mean(np.square(miss)))), 2), "read": b.greek(max(reads)) if reads else "",
-            "teams": sorted(teams, key=lambda t: (t["g"], t["n"])), "odds": sorted(table, key=lambda t: (t["t"], t["h"]))}
+            "teams": sorted(teams, key=lambda t: (t["g"], t["n"])), "odds": sorted(table, key=lambda t: (t["t"], t["h"])),
+            "cards": sorted(cards, key=lambda c: (c["t"], c["h"]))}
+
+
+def history(rs, ix, beta):
+    """{team: [its rating in each earlier priced game]}: the game's price margin with the opponent's season rating and home
+    advantage taken out, so every game is on the same neutral scale as the season rating."""
+    ha, out = float(beta[-1]), defaultdict(list)
+    for i, (label, _, _, pr) in enumerate(rs):              # i: the round's place in the order of play
+        for x in pr:
+            m = x["m"]
+            if x["h"] not in ix or x["a"] not in ix:
+                continue
+            ft = (m.get("scores") or {}).get("ft") or {}
+            sc = f'{ft["home"]}–{ft["away"]}' if m.get("status") == "Played" and ft.get("home") is not None else ""
+            rh, ra, lab = float(beta[ix[x["h"]]]), float(beta[ix[x["a"]]]), label.replace("Matchday ", "MD")
+            out[x["h"]].append({"r": lab, "i": i, "o": short(m["away"]), "v": "h" if x["home"] else "n", "s": sc,
+                                "x": round(x["s"] + ra - ha * x["home"], 2)})
+            out[x["a"]].append({"r": lab, "i": i, "o": short(m["home"]), "v": "a" if x["home"] else "n", "s": sc,
+                                "x": round(rh + ha * x["home"] - x["s"], 2)})
+    return out
+
+
+def card(g, m, ix, beta, ha, hist, fair, score):
+    """A game's match card: both teams' earlier games, season level and rating now, favourite first, and the matchup gap
+    (favourite minus underdog, neutral pitch) at season level and in the price."""
+    k = 0 if g["p"][0] >= g["p"][2] else 2
+    sides = ("home", "away") if k == 0 else ("away", "home")
+    sign = 1 if k == 0 else -1
+    want = float((design([g], ix) @ beta)[0])
+    gap = sign * (g["s"] - want)                                 # the favourite's gap; the underdog's is the opposite
+    teams = []
+    for i, side in enumerate(sides):
+        t = m[side]["id"]
+        r = float(beta[ix[t]])
+        teams.append({"n": short(m[side]), "v": "n" if not g["home"] else side[0], "season": round(r, 2),
+                      "now": round(r + (gap if i == 0 else -gap), 2), "hist": hist.get(t, [])})
+    rf, rd = teams[0]["season"], teams[1]["season"]
+    q = np.array(g["p"], float) / sum(g["p"])
+    return {"id": m["id"], "h": short(m["home"]), "a": short(m["away"]), "t": b.kickoff(m).isoformat(),
+            "k": b.greek(b.kickoff(m), label=""), "s": score, "fav": "h" if k == 0 else "a", "teams": teams,
+            "sg": round(float(beta[ix[m[sides[0]]["id"]]] - beta[ix[m[sides[1]]["id"]]]), 2),
+            "pg": round(sign * (g["s"] - ha * g["home"]), 2), "fm": round(1 / float(fair[k]), 2), "fp": round(1 / float(q[k]), 2)}
 
 
 def edge(model, market, k):

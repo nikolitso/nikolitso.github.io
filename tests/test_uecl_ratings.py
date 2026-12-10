@@ -182,5 +182,22 @@ class Picks(unittest.TestCase):
         self.assertGreater(row["clv"], 0)                                               # the fair close is shorter
         self.assertGreater(row["po"], row["pc"])
 
+
+class Cards(unittest.TestCase):
+    def test_each_earlier_game_gives_the_teams_true_rating_and_the_gaps_add_up(self):
+        ms, market = season()
+        market["6BH"] = list(u.chances(1.2, 1.6))                       # B, the better side, priced as the underdog at home
+        d = u.build(ms, market, {})
+        mean = sum(TEAMS.values()) / len(TEAMS)
+        c = next(c for c in d["cards"] if c["h"] == "B")
+        for t in c["teams"]:
+            self.assertEqual(len(t["hist"]), 5)
+            for x in t["hist"]:
+                self.assertAlmostEqual(x["x"], TEAMS[t["n"]] - mean, places=1)
+            self.assertEqual([x["i"] for x in t["hist"]], sorted(x["i"] for x in t["hist"]))   # in the order of play
+        self.assertEqual(c["fav"], "a")                                   # favourite by the price: H
+        self.assertAlmostEqual(c["pg"] - c["sg"], c["teams"][0]["now"] - c["teams"][0]["season"], places=1)
+        self.assertLess(c["sg"], 0)                                       # H is worse at season level
+
 if __name__ == "__main__":
     unittest.main()

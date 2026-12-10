@@ -201,6 +201,11 @@ and Referees section, its settlement or its models changes.
   readings never make or change a pick. Matchday 5 rescored: Craiova, Freiburg, Red Star, Brighton, Twente, Gent (all
   marked after kick-off); CLV +3.4% on 6. `data.js` is committed with the change (Codex on PR 318), so the page never shows
   picks of an old rule. Tests: 17 pass.
+- **Match cards (10 Dec, owner, after the PropsData screenshots):** on Projections, one card per game, favourite first:
+  each team's rating in each earlier game (price margin with the opponent's season rating and home advantage taken out),
+  season rating, rating now; matchup gap at season level and in the price now; a "check team news" note when they differ
+  by more than normal movement. Checked against the screenshot: Atalanta MD1-4 0.80/1.10/1.12/1.06, season 1.02 (theirs
+  0.87/1.14/1.05/0.99, 1.00). Tests: 18 pass.
 - **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February. Judge the
   rule on CLV first, ROI later.
 
