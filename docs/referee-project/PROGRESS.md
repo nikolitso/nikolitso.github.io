@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 3 Dec 2026
+- **Last updated:** 10 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -125,6 +125,118 @@ pull request as this note. For this section it changes presentation only:
 
 Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no text under 14px.
 
+## Presentation changes (1-8 Dec 2026, outside the 15 steps)
+
+- **Stopped referees** (1 Dec, `scripts/build_league_cards.py`): the domestic league rankings and referee profiles mark a
+  referee "Stopped" when he has no league game this season and no appointment, and every league he worked in has 50+
+  played games this season. 32 referees marked at the time.
+- **Countries page by region** (8 Dec, on request, `scripts/build_uefa_referees.py`): the country table is grouped into
+  seven regions (British Isles, Northern Europe, Western Europe, Central Europe, Balkans, Mediterranean, Eastern Europe
+  and Caucasus), each with a row adding up its listed countries; an "All countries" button gives the flat table back.
+  The region list is written out in the page's method text. Grouping only; no figures change.
+- **Monaco counts as French** (8 Dec, on request): a club's country is the country of its league, so Monaco's games now
+  count for France on the Countries page, team pages and the same-country flag (`LEAGUE_COUNTRY` in the builder).
+
+- **Referee profiles by the clubs' region** (8 Dec, on request): a table of the referee's games with a club from each
+  region (cards per game, competition average, cards to the region's clubs and to their opponents, YC and RC). A game
+  between two regions counts in both rows (`region_panel`).
+- **Sortable referee tables and the * note** (8 Dec, on request): every table on a referee profile sorts by a click on
+  its heading (dates sort as dates through `data-v`; the shared sort script now sorts every tbody). The note under
+  "Every game" now explains the * fully: a card not counted (staff, unused or substituted player, after the whistle).
+- **Countries page by UEFA ranking** (8 Dec, on request): a third layout groups countries by the UEFA association
+  ranking (five-season coefficient): Top 5, High (6–15), Middle (16–30), Low (31–55), rank shown by each country.
+  `UEFA_RANK` is a fixed list taken from the ranking of late Nov 2026; refresh it at the end of each season.
+
+- **Referee profiles by the clubs' UEFA ranking** (8 Dec, on request): a second table next to the region one, the same
+  figures by UEFA association ranking tier (Top 5, High 6–15, Middle 16–30, Low 31–55); `region_panel(..., tiers=True)`.
+
+- **Three regions** (8 Dec, the owner's split): the seven regions are replaced by Southern-Mediterranean, Central-East
+  and Northern, on the Countries page and referee profiles. Kosovo and Gibraltar, not in the owner's list, are placed in
+  Southern-Mediterranean.
+
+- **League referees: In Europe by region** (8 Dec, on request, `scripts/build_league_cards.py`): the In Europe block on a
+  domestic league referee's page gets the same region table for the referee's UEFA games (47 of 135 league referees
+  have UEFA games). League games are not split by region: both clubs are from one country. Method updated.
+
+- **Clickable region and tier rows** (8 Dec, on request): on UEFA and league referee pages a click on a region or tier row
+  opens that group's games (date, clubs, score link, cards) under it; sorting keeps them under their row (`REGION_JS`).
+
+Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
+
+## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
+
+**Taken off the Appointments page the same day, on request.** The projections are on the Projections tab and in each
+referee's "Next appointment" panel; the Appointments page shows the game, the referee's record and the 1X2 market
+chances only. The notes below describe the first version. Method text updated.
+
+Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`, plan
+`docs/superpowers/plans/2026-12-09-card-lines-on-appointments.md`.
+
+- **D11 (owner, 9 Dec):** predictions for upcoming games and card-market prices are published, on the Appointments
+  page and each referee's "Next appointment" panel. Amends D3 for those two places only. No book is named; no pick,
+  stake or bet wording.
+- **Done and tested:**
+  - `BettingSignal/cards-referees/card_lines.py` (private) writes `_uefa/card_lines_upcoming.json`: the "Total Cards"
+    over/under prices per game, keyed by match id, with the book's counting rule status and no book name. Offline
+    check on the archived 9–10 Dec prices: 45 of 45 UEFA games matched to the right fixture. The live feed could not
+    be reached from the build sandbox, so the first Actions run is the live test.
+  - `scripts/uefa_forecast.py --public` writes `_uefa/card_model_upcoming.json` (over 3.5, 4.5, 5.5 chances of the
+    production model `m3c-r2-2026-11-28`); identical to the private archive on 81 shared games.
+  - `scripts/uefa_card_lines.py` renders the table (model chance, fair odds; over, under and margin-free market chance;
+    the widest gap). Tests: `tests/test_uefa_card_lines.py`, `tests/test_uefa_forecast.py`.
+  - **Projections tab** (on request, 9 Dec): `/football/cards-and-referees/projections/`, one sortable table of every
+    upcoming game (expected card points, over 3.5/4.5/5.5, fair odds and market at 4.5, gap in points) with a plain
+    "How the projection is made" section. Rows from `projection_row()` in `scripts/uefa_card_lines.py`.
+  - **Competition pills on the Projections tab** (on request, 9 Dec): All and one pill per competition with a game in
+    the table, each with its number of games; the two counts in the text follow the pill (`PROJ_JS`). Checked in a
+    local preview at 1200 and 375 px: filter, counts and sorting work together, no sideways scroll of the page.
+  - **Projections table simplified** (owner, 9 Dec): the whole table fits the page (no scrolling; on narrow screens each
+    game is a block), one total line per game (the book's most even one, 4.5 without prices) instead of 3.5/4.5/5.5, the
+    Largest gap and Comp. columns and the text above the table gone, the update time (UTC) shown. What the columns mean,
+    and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made". Kick-off is the first column (owner).
+  - **Value highlight and picks** (owner, 9 Dec): value of 15% or more is highlighted, and "Picks by value" above the table
+    lists those overs and unders in four bands (15, 20, 25, 30%+, by the rounded figure shown). The competition pills filter
+    both. Limitation: no record against these prices yet, said on the page; picks are not logged or graded.
+  - **Matches tab removed** (owner, 9 Dec): the UEFA matches list is gone and its address leads to Competitions. Every game
+    keeps its own page, linked from the referee, club, competition and Projections pages. The Leagues section is unchanged.
+  - **Method rebuilt** (owner, 9 Dec): its own page, `/football/cards-and-referees/method/` (`method_page()`), instead of the
+    long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
+    and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
+    leads there. The Leagues section keeps its own Method.
+  - **Team cards count from 4 games per club** (owner's rule, 10 Dec; was 8). Model version `parts-2026-12-10`. On 2026–27 the RMSE is
+    2.132 against 2.129 with 8 games, and on the tuning window 2.334 against 2.335: no real difference, so the owner's choice stands.
+    This supersedes the team minimum in the round 6 note below.
+  - **Projections look and Greek time** (owner, 10 Dec): the Projections page is wider (1560px) with grouped headings, so each game
+    stays on one line from 1366px up. Every time shown in the section, Leagues included, is Greek time (`greek()` in
+    `build_uefa_referees.py`); the stored data stays in UTC.
+  - **Game page presentation** (owner, 10 Dec): the projection comes first (total and each team against the market, the side
+    of the line with the best value), then bars for the four parts, one equation and the split between the teams. The tables with every sum
+    are folded away under "See every sum".
+  - **Minimum games tested** (10 Dec, validation round 6): 384 combinations, none adopted; the minimums stay at 8 for teams,
+    3 for the referee and 4 for the referee with the same countries. The differences are within noise.
+  - **Calculation on each game's page** (owner, 9 Dec): "How we get to N cards" on upcoming games with a referee named: the
+    parts with their weights, where the averages come from, the stakes factor and the split between the teams
+    (`calculation_html()`, from `calc` in `_uefa/card_model_upcoming.json`). A test checks that the steps add up for every
+    game. Limitation: the section goes once the game is played.
+  - **New projection model** (owner's design, 9 Dec): `parts-2026-12-09` in `scripts/uefa_parts.py` replaces `m3c-r2` in the
+    published projections. Team cards 30%, team countries 30%, referee 20%, referee with the same countries 20%, times a
+    stakes factor; no pull to the average. Validation round 5 (`_uefa/VALIDATION.md`): report RMSE 2.130 against 2.166, tuning
+    window 2.335 against 2.325, differences within noise; better in qualifying, slightly behind in the league phase.
+    Limitations: settled-club games are few (44); the match odds are not used. Both models go to the private archive.
+    Next: compare them on new games once a few hundred are scored. Tests: `tests/test_uefa_parts.py`.
+  - Method section: the "Three kinds of numbers" note now describes the one published prediction, its validation and
+    its recent bias (0.2–0.3 card points high on 2026–27).
+- **Partial: the market side is hidden.** The book's "Total Cards" rule is still `unverified` (`SETTLEMENT` in
+  `card_odds.py`). It matters: of 9 games played 8–9 Dec, 2 differ between our points and a plain card count
+  (AEK–Galatasaray 8 v 7, Villarreal–Sabah 7 v 5). Betting guides describe this book's rule as yellow 1, red 2, at most
+  3 per player (ours), but its own rules page has not been checked for staff cards and timing. When it is, set
+  `SETTLEMENT = {"Total Cards": "matches"}` and the market columns appear.
+- **Round 4 (`_uefa/VALIDATION.md`):** stakes (`scripts/uefa_stakes.py`: a club "settled" when it can no longer cross
+  8th or 24th place) and a country prior for club factors were tested. Neither adopted. Stakes is not testable yet:
+  41 games with a settled club in the tuning window, none in 2026–27 so far.
+- Not checked: a browser preview of the page (the session refused the local screenshot); the table uses the existing
+  `.scroll` wrapper.
+
 ## Outstanding tasks
 
 1. CR-08: after the 8 Dec matchday, score the archived pre-match predictions on unseen games and join card prices to settled results.
@@ -133,7 +245,10 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 4. Recheck the club block (model E) of the expected-cards model with more data.
 5. Step 9 recheck on UEFA season pairs when 2026–27 ends (the domestic test is done).
 6. Step 15: the roadmap's full model table by competition, season, band and stage, on the prospective games.
-7. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
+7. Card lines: confirm the book's "Total Cards" counting rule (staff cards, timing, second yellow) and set
+   `SETTLEMENT` in `card_odds.py`; until then the page shows the model side only.
+8. Card lines: rerun `scripts/uefa_validate_r4.py` after the 2026–27 league phase (January 2027) for the stakes input.
+9. One game has no closing 1X2 odds (Rijeka v Sparta Praha, 24 Oct 2025, not in the collected odds file): coverage 2,595 of 2,596.
 
 ## Domestic leagues (added 29 Nov 2026, outside the 15 steps)
 
@@ -165,6 +280,18 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 - **Intervals:** Student t on game-level card units.
 - **Model changes** are adopted only by a rule fixed before the run: better log score in both windows, and a report gain over 2 standard errors.
 - **Never named on the site:** the data source, Flashscore, any bookmaker. No rule-change dates in page text.
+- **Expected cards, model v market** (on request, 9 Dec): the Projections tab shows the market's expected card points,
+  in total and for each team, read from the book's total-cards and team total-cards lines (least-squares fit of the
+  model's card-point distribution to the margin-free over chances), beside the model's. A difference of more than 20%
+  of the market's figure is highlighted. Team totals come from `card_lines.py` (private, "home" and "away").
+- **D13** (9 Dec, owner): the published projection is the five-part model without pulls to the average, adopted by the
+  owner's choice although it does not meet the rounds 2–4 adoption rule.
+- **D12** (owner, 9 Dec): the book's card prices are shown even while its counting rule is unverified, flagged as
+  unconfirmed on the page; hidden only if the rule is found to differ. The Projections tab compares the model with the
+  book's most even total-cards line and shows the value on the over and the under (model chance × odds − 1).
+- **D11** (9 Dec): the card lines (model chances, fair odds and, once the book's rule is confirmed, its prices) are
+  published on the Appointments page and referee "Next appointment" panels. Amends D3 there only. Changed the same day
+  (owner): off the Appointments page; on the Projections tab and the "Next appointment" panels.
 - **D10** (29 Nov): referee CAx stays off the site, because it duplicates the Card Index (r 0.98). It is kept in `_uefa/cax.json`.
 - **Workflow:** one PR per request, and the user merges.
 
@@ -188,6 +315,8 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 | Referee weighting on model D, 2026–27 | raw −0.175; fixed k=20 +0.0064 (1.4 se); decay 365d +0.0059 (2.2 se); rule verdict: no added value |
 | Level-bias fixes, 2026–27 | bias +0.29 down to +0.01–0.06, log score unchanged: not adopted |
 | Market term shape (Step 5), tuning | linear +0.0116 v A; quadratic, spline, bands, +draw and +qualifying slope all within 2 se of linear |
+| Round 4: stakes | not testable yet: 41 settled-club games (tune), 0 (report); observed 4.07 v model 4.38 |
+| Round 4: country prior (k 160) | report gain +0.0013 (se 0.0023): not adopted |
 | Season to season, 8+ games each | benchmark gap r −0.02 [−0.38, +0.36] over 21 referee-seasons: not measurable yet |
 
 ## Known limitations

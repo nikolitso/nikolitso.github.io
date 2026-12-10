@@ -414,9 +414,9 @@ def overview(matches, rows, seasons, updated):
 
 <section class="section method" id="method"><div class="section-head"><h2>Methodology</h2></div>
 <h3>Which games</h3><p>Every league game of the Premier League, LaLiga, Serie A and Bundesliga since {first}: the regular season only, without play-offs or cup games. Only the referee in charge counts; assistants, fourth officials and VAR are not credited with cards. Games not played out are left out. A referee is marked <b>Stopped</b> when they have no game in any of the four leagues this season and no appointment, once each league they worked in has played at least {STOP_MIN} games this season; their past games still count everywhere. The domestic leagues are kept apart from the UEFA games: no average on these pages mixes the two.</p>
-<h3>How cards are counted</h3><p>Exactly as for the UEFA games: a yellow card counts 1 and a red card 2, a second yellow only as its red, so one player adds at most 3. Only players on the pitch count, not managers or staff, not substitutes who never come on and not players already substituted off. Only the 90 minutes and stoppage time count, plus the half-time break; cards after the full-time whistle do not. The same automatic tests and the same card-by-card record apply. <a href="{b.URL}#method">The full counting rules →</a></p>
+<h3>How cards are counted</h3><p>Exactly as for the UEFA games: a yellow card counts 1 and a red card 2, a second yellow only as its red, so one player adds at most 3. Only players on the pitch count, not managers or staff, not substitutes who never come on and not players already substituted off. Only the 90 minutes and stoppage time count, plus the half-time break; cards after the full-time whistle do not. The same automatic tests and the same card-by-card record apply. <a href="{b.URL}method/#cards">The full counting rules →</a></p>
 <details><summary>Technical detail: a second count</summary><p>A second, independent source of each game's yellow and red cards agrees with the match data's own card events on 96% of team-sides. The differences go both ways and are mostly a single yellow card.</p></details>
-<h3>Comparing</h3><p>Leagues differ in how many cards their referees show, and each league changes from season to season, so v average compares a group of games with the average game of the same league and season. Each referee page sets the referee's cards per game against the average game of the same leagues and seasons, weighted by the referee's games there; the <b>Referee Card Index</b> is 100 × the referee's cards per game ÷ that average, read as on the UEFA profiles, with the same 90% range and sample labels. It allows for league and season only, not for the teams or how evenly matched the games were. A referee who also works in Europe has an In Europe block with the UEFA figures against the UEFA average, and the UEFA profile a domestic-league block: the two are never added together.</p>
+<h3>Comparing</h3><p>Leagues differ in how many cards their referees show, and each league changes from season to season, so v average compares a group of games with the average game of the same league and season. Each referee page sets the referee's cards per game against the average game of the same leagues and seasons, weighted by the referee's games there; the <b>Referee Card Index</b> is 100 × the referee's cards per game ÷ that average, read as on the UEFA profiles, with the same 90% range and sample labels. It allows for league and season only, not for the teams or how evenly matched the games were. A referee who also works in Europe has an In Europe block with the UEFA figures against the UEFA average, and the UEFA profile a domestic-league block: the two are never added together, and the In Europe block splits the UEFA games by the clubs' region (Southern-Mediterranean, Central-East, Northern), as on the UEFA profiles and the <a href="{b.URL}countries/">Countries</a> page. League games are not split this way: both clubs come from the same country.</p>
 <h3>How evenly matched the teams were</h3><p>From the betting market, as for the UEFA games: each game's average closing odds for home, draw and away are turned into chances, with the bookmaker margin taken out in proportion, and the favourite's chance places the game in a band: balanced (under 50%), slight favourite (50–60%), clear favourite (60–70%), strong favourite (70–80%) and heavy favourite (80% or more). The latest games use the latest pre-match odds until the closing odds arrive.</p>
 <h3>Why cards are shown</h3><p>The match data records a reason with each card: a foul, dissent, time-wasting and so on. The four groups put the rarer reasons together; anything outside the first three groups is Other.</p>
 <h3>Data and updates</h3><p>Match data for every game: referee, every card with its type, minute, player and reason, substitutions, line-ups, fouls and period times. The site checks for new results and referee appointments every three hours. Corrections at the source are picked up: a game read again replaces the older copy, and older copies are never deleted.</p>
@@ -490,7 +490,7 @@ def appointments_page(matches, rows, market, updated):
     def card(ko, m):
         ref = b.main_ref(m)
         head = f'<p class="eyebrow">{LNAME.get(m["comp"], m["comp"])}{f" · Matchday {m.get("week")}" if m.get("week") else ""}</p><h3>{a(match_url(m["id"]), m["home"]["name"] + " – " + m["away"]["name"])}</h3>'
-        when = ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")
+        when = b.greek(ko)
         mk = market.get(m["id"])
         clubs = []
         for side in ("home", "away"):
@@ -517,7 +517,7 @@ def appointments_page(matches, rows, market, updated):
         seen = ""
         if e and not e.get("first_run"):
             t = datetime.fromisoformat(e["first_seen_utc"].replace("Z", "+00:00"))
-            seen = f'<div class="facts"><span>Referee first seen {t.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")}</span></div>'
+            seen = f'<div class="facts"><span>Referee first seen {b.greek(t)}</span></div>'
         return (f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {a(ref_url(ref["id"]), ref["name"])}</p>'
                 f'<div class="facts"><span>{when}</span>{facts}</div>{extra}{seen}</article>')
 
@@ -585,7 +585,10 @@ def europe_block(rid, eu):
             f'<div class="metric"><span class="eyebrow">Cards per game</span><strong>{b.f1(s["avg"])}</strong><small>competition average {b.f1(s["exp"])}</small></div>'
             f'<div class="metric"><span class="eyebrow">Referee Card Index</span><strong>{"–" if idx is None else idx}</strong><small>100 = competition average</small></div>'
             f'<div class="metric"><span class="eyebrow">Yellows · reds</span><strong>{b.f2(s["yc"])} · {b.f2(s["rc"])}</strong><small>per game · over 4.5 in {b.pct(s["over"][4.5])}</small></div></div>'
-            f'<p class="note"><a href="{b.URL}{eu["slugs"][rid]}/">The full UEFA record →</a></p></section>')
+            f'<p class="note"><a href="{b.URL}{eu["slugs"][rid]}/">The full UEFA record →</a></p></section>'
+            # the UEFA games by the clubs' region, as on the UEFA profile (8 Dec 2026, on request); league games are all one country
+            + b.region_panel(rs, eu["base"]).replace("<h2>By the clubs' region</h2>", "<h2>In Europe by the clubs' region</h2>")
+            .replace("The referee's games with a club", "The referee's UEFA games with a club"))
 
 
 def game_row(r, with_ref=False):
@@ -651,7 +654,7 @@ def ref_profiles(rows, matches, base, updated, eu):
         if rid in nxt:
             ko, m = nxt[rid]
             nxt_html = (f'<div class="panel" style="margin-top:18px"><p class="eyebrow">Next appointment</p><h3>{a(match_url(m["id"]), m["home"]["name"] + " – " + m["away"]["name"])}</h3>'
-                        f'<p class="muted" style="margin:0">{LNAME[m["comp"]]} · {ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ")}</p></div>')
+                        f'<p class="muted" style="margin:0">{LNAME[m["comp"]]} · {b.greek(ko, year=True)}</p></div>')
         seasons_rows = ""
         for se_ in sorted({r["season"] for r in rs}):
             for lg in [c for c, _ in LEAGUES if any(r["lg"] == c and r["season"] == se_ for r in rs)]:
@@ -794,14 +797,14 @@ def match_pages(rows, matches, market):
     for ko, m in todo:
         r = by_id.get(m["id"])
         ko = ko or b.kickoff(m)
-        when = ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ") if ko else b.day(m)
+        when = b.greek(ko, year=True) if ko else b.day(m)
         ref = b.main_ref(m)
         ref_html = f"Referee {a(ref_url(ref['id']), ref['name'])}" if ref else "Referee not named yet"
         e = log.get(m["id"])
         seen = ""
         if ref and e and not e.get("first_run"):
             t = datetime.fromisoformat(e["first_seen_utc"].replace("Z", "+00:00"))
-            seen = f' First seen named {t.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")}.'
+            seen = f' First seen named {b.greek(t)}.'
         mk = market.get(m["id"])
         mk_html = ""
         if mk:
@@ -866,7 +869,7 @@ def main():
     market = market_file()
     rows = build_rows(matches, market)
     seasons = sorted({r["season"] for r in rows})
-    updated = datetime.now(timezone.utc).strftime("%d %b %Y").lstrip("0")
+    updated = datetime.now(b.ATHENS).strftime("%d %b %Y").lstrip("0")
     assign_slugs(matches, rows)
     find_stopped(matches, rows)
     data_js(rows)

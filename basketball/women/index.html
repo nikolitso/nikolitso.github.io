@@ -214,6 +214,7 @@ a.tile:hover{border-color:var(--gold)}
 <a href="/football/greek-cup/">Greek Cup</a>
 <a href="/football/cups/">Cups</a>
 <a href="/football/cards-and-referees/">Cards and Referees</a>
+<a href="/football/women/">Women Football</a>
 <span class="an-navgroup">Basketball</span>
 <a href="/basketball/">Greek League</a>
 <a href="/basketball/overs/">Men Basketball</a>
@@ -223,13 +224,13 @@ a.tile:hover{border-color:var(--gold)}
 <span class="an-navgroup">PAOK</span>
 <a href="/paok-hub/">Football Hub</a>
 <a href="/paok-basketball/">Basketball</a>
-<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/">Cards and Referees</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/">Men Basketball</a></li><li><a href="/basketball/women/" aria-current="page">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
+<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/">Cards and Referees</a></li><li><a href="/football/women/">Women Football</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/">Men Basketball</a></li><li><a href="/basketball/women/" aria-current="page">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
 <header class="an-head"><div><a class="an-home" href="/basketball/women/"><h1>Women Basketball</h1></a>
   <a class="an-brand" href="/basketball/women/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#basketball"/></svg><span><small class="an-kicker">Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
-    <a href="#view=home" data-view="home" class="on">Home</a>
+    <a href="#view=home" data-view="home">Home</a>
     <a href="#view=h1" data-view="h1">1H live test</a>
-    <a href="#view=projections" data-view="projections">Projections</a>
+    <a href="#view=projections" data-view="projections" class="on">Projections</a>
     <a href="#view=h1bt" data-view="h1bt">Backtest</a>
     <a href="#view=data" data-view="data">Lines vs Results</a>
     <a href="#view=pricing" data-view="pricing">Pricing</a>
@@ -279,7 +280,7 @@ const BTY = () => (DATA.h1bt && DATA.h1bt.seasons) || [2022, 2023, 2024, 2025]; 
 const BTS = () => { const y = BTY(), f = v => `${v}–${String(v + 1).slice(2)}`; return `${f(y[0])} to ${f(y[y.length - 1])}`; };
 const BTN = () => ((DATA.h1bt && DATA.h1bt.base) || []).length || NLG();   // the backtest's leagues: the base leagues
 const sn = s => s.replace('-', '–');
-let view = 'home', lg = 'all', open = null;
+let view = 'projections', lg = 'all', open = null;
 const ALLG = [...DATA.leagues, ...(DATA.past || [])];   // past: on the list in an earlier season, not now
 const LG = Object.fromEntries(ALLG.map(l => [l.key, l]));
 const OLDLG = DATA.oldlg || {};   // names only, for logged picks from leagues no longer on the page
@@ -660,8 +661,8 @@ function h1Tables(list){
 function h1Proj(){
   const H = LIVE.h1;
   if (!H) return '';
-  let h = '<h2 id="h1proj">Next 7 days</h2>';
-  const note = `<p class="note">Games in the next 7 days with <b>Model 1H</b>, the first-half projection built only from earlier first halves (the league's first-half average and each team's first halves this season, ), next to the market's first-half line. It never sees the full-game line. Over chance from the points between the projection and the line, against how widely first halves spread in each league, corrected on earlier seasons. Model vs Line: Model 1H minus the first-half line; the 1H picks are the overs with a gap of ${H.gap ?? 3} points or more. Highlighted games have a 1H test pick, listed under Open first-half picks above, at the line and price shown when it was taken, on a .5 line. Regular season only. Greyed: no pick possible (whole-number line, or a team under ${H1GP()[0]} games). Last seen: no first-half line on offer now; the last line and prices the feed showed, and no pick is taken from them. Each match page shows the projection part by part.</p>`;
+  let h = `<p class="sub an-meta-strip" style="margin:0 0 4px">Updated ${LIVE.updated} (Athens) · every hour</p><h2 id="h1proj">Next 7 days</h2>`;   // the update time, the meta line being off on Projections (9 Dec 2026, owner)
+  const note = `<p class="note">Games in the next 7 days with <b>Model 1H</b>, the first-half projection built only from earlier first halves (the league's first-half average and each team's first halves this season, ), next to the market's first-half line. It never sees the full-game line. Over chance from the points between the projection and the line, against how widely first halves spread in each league, corrected on earlier seasons. Model vs Line: Model 1H minus the first-half line; the 1H picks are the overs with a gap of ${H.gap ?? 3} points or more. Highlighted games have a 1H test pick, listed under Open first-half picks on the <a href="#view=h1">1H live test</a> tab, at the line and price shown when it was taken, on a .5 line. Regular season only. Greyed: no pick possible (whole-number line, or a team under ${H1GP()[0]} games). Last seen: no first-half line on offer now; the last line and prices the feed showed, and no pick is taken from them. Each match page shows the projection part by part.</p>`;
   const fx = H.rows.filter(inLg);
   if (!fx.length) return h + '<p class="empty">No games in the next 7 days.</p>' + note;
   const byDay = {};
@@ -1163,17 +1164,17 @@ function render(){
   else if (view === 'h1' || view === 'projections') keys = ALL10.filter(k => ((LIVE.h1 || {}).rows || []).some(g => g.lg === k));
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
-  $('top').style.display = $('sub').style.display = view === 'h1bt' || view === 'checks' || view === 'data' || view === 'pricing' ? 'none' : '';
+  $('top').style.display = $('sub').style.display = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? 'none' : '';
   $('top').innerHTML = TOP_H1;
   $('ftop').innerHTML = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? '' : TOP_FT;   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
   (view === 'h1bt' ? $('btop') : $('out')).before($('chips'));   // league chips above the 1H backtest's tiles (3 Dec 2026, owner: as the handball backtest)
   $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() + (lg === 'all' ? BT_FT() : '') : '';
   $('out').innerHTML = RENDER[view]();
-}
+}   // Projections starts with the projections: no record tiles above them (9 Dec 2026, owner)
 function fromHash(){
   const m = location.hash.match(/view=(\w+)/), l = location.hash.match(/lg=([\w-]+)/);
   const old = {leagues: 'home', live: 'h1', picks: 'h1', findings: 'home', h1live: 'h1', picksover: 'h1', picksunder: 'h1', overs: 'h1bt', unders: 'h1bt', testing: 'h1bt', livetest: 'h1', backtest: 'h1bt'}, v = m && (old[m[1]] || m[1]);   // old links: Live test is part of Picks, Findings is Home
-  view = RENDER[v] ? v : 'home';
+  view = RENDER[v] ? v : 'projections';   // the page opens on Projections (9 Dec 2026, owner)
   lg = l && LG[l[1]] ? l[1] : 'all';
   render();
 }
