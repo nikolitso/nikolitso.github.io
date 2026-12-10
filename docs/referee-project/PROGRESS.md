@@ -183,7 +183,15 @@ and Referees section, its settlement or its models changes.
   section uses the closer price too. Tests: `tests/test_uefa_closing.py`.
 - **Limitations:** from matchday 5 on there is one price source. If the reading before kick-off fails, the closing price is the
   last three-hourly one. No opening prices exist for past seasons.
-- **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February.
+- **Tabs, edge and picks (10 Dec, on request):** the page has Rating, Projections, Picks, Live test and How it works tabs.
+  Projections shows home and away edge v opening = model chance x opening odds with a 5% margin put back - 1. Picks: home
+  or away at 10%+ (the backtest's cut-off, so the owner can change it). The model for a game uses only the rounds before
+  its own, so a pick shows as soon as its opening price is read. Picks are logged once in `_uefa/uecl_picks.json`
+  (saved by cards-referees.yml) and never changed; the Live test settles them on the 90-minute score at the opening and the
+  closing price, both with the 5% margin. Picks first worked out after kick-off (matchday 5) are marked. Tests: 15 pass.
+  Unproven: the closing-price backtest was −19%, and the opening-price test has 18 games so far.
+- **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February. Read the
+  Live test at the opening and closing price as rounds are added.
 
 ## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
 

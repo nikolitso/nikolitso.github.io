@@ -43,10 +43,17 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .odds td{border:0!important;padding:3px 4px}.odds td.game{grid-column:1/-1}.odds td.first::before{content:none}
 .odds td.lbl{display:block!important;color:var(--an-muted);font-size:14px}}
 .odds td.lbl{display:none}
+:root{--win:var(--an-positive);--loss:var(--an-negative)}
+.view{display:none}.view.on{display:block}.an-tabs{margin-bottom:26px}
+.an-pills{margin:14px 0 18px}.val{color:var(--win);font-weight:700}.neg{color:var(--an-muted)}.W{color:var(--win);font-weight:700}.L{color:var(--loss);font-weight:700}
+.empty{color:var(--an-muted);font-size:16px}
+@media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
+.pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:13px var(--an-body)}
+.odds td.e2{grid-column:4}}
 /* on a phone the win chances are read from the odds table above: same model, same market price */
 @media(max-width:480px){#t th:nth-child(n+5),#t td:nth-child(n+5){display:none}}
 </style>
-<script src="data.js?v=1"></script>
+<script src="data.js?v=2"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Conference League ratings: what the market thinks of each team">
@@ -85,32 +92,66 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 
 <main class="wrap">
 <div class="topline"><span class="eyebrow" id="round">Market ratings</span><span class="status" id="read">Loading…</span></div>
+<nav class="an-tabs" id="tabs" aria-label="Sections">
+<a href="#view=rating" data-view="rating" class="on">Rating</a>
+<a href="#view=projections" data-view="projections">Projections</a>
+<a href="#view=picks" data-view="picks">Picks</a>
+<a href="#view=live" data-view="live">Live test</a>
+<a href="#view=method" data-view="method">How it works</a>
+</nav>
+
+<div class="view on" id="v-rating">
 <section class="intro"><h2 id="find">Who is priced above or below their season level</h2>
 <p class="lede">Each dot is a team. Further right means the market rated it better <span id="before">earlier this season</span>. Higher means the price of the game shown rates it better. Teams right of the diagonal are priced below their season level.</p>
 <div class="key"><span><i class="dot" style="background:var(--dn)"></i>Clearly below season level</span><span><i class="dot" style="background:var(--up)"></i>Clearly above season level</span><span><i class="dot" style="background:var(--mid)"></i>Normal movement (shaded, <span id="band"></span>)</span></div>
 <div class="fig"><svg id="s" role="group" aria-label="Season rating against the rating in the game shown. The table of teams below has every value."></svg><div id="tip" hidden></div></div></section>
 
-<section class="section"><h2>Model odds against the market</h2>
-<p class="lede">The model odds use only the teams' season ratings and home advantage. All odds are shown without the margin, so the three columns compare like with like. The last market column is the closing price once a game has started, and the latest price before that.</p>
-<table class="odds"><thead><tr><th rowspan="2">Game</th><th class="grp first" colspan="3">Model</th><th class="grp first" colspan="3">Opening</th><th class="grp first" colspan="3">Latest or closing</th></tr><tr><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th></tr></thead><tbody id="odds"></tbody></table></section>
-
 <section class="section"><h2>Every team</h2>
 <p class="lede">Ratings are goals better or worse than the average team, on neutral ground. A negative gap means the team is priced below its season level.</p>
 <table id="t"><thead><tr><th><button data-k="n">Team and game</button></th><th class="num"><button data-k="r">Season<span class="wide"> rating</span></button></th><th class="num"><button data-k="x"><span class="wide">Rating </span>now</button></th><th class="num" aria-sort="ascending"><button data-k="g">Gap</button></th><th class="num"><button data-k="e"><span class="wide">Win, </span>model</button></th><th class="num"><button data-k="w"><span class="wide">Win, </span>market</button></th></tr></thead><tbody></tbody></table></section>
+</div>
+
+<div class="view" id="v-projections">
+<section><h2>Model odds against the market</h2>
+<p class="lede">The model odds use only the teams' season ratings and home advantage. Odds are shown without the margin, so the columns compare like with like. The last market column is the closing price once a game has started, and the latest price before that.</p>
+<p class="lede"><b>Edge v opening</b> is the model's chance times the opening odds with a 5% margin put back, minus 1: roughly the value on offer when the price first appeared. <span id="rule1"></span></p>
+<table class="odds"><thead><tr><th rowspan="2">Game</th><th class="grp first" colspan="3">Model</th><th class="grp first" colspan="3">Opening</th><th class="grp first" colspan="3">Latest or closing</th><th class="grp first" colspan="2">Edge v opening</th></tr><tr><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">2</th></tr></thead><tbody id="odds"></tbody></table></section>
+</div>
+
+<div class="view" id="v-picks">
+<section><h2>Open picks</h2>
+<div class="an-pills" id="pk-pills"></div>
+<p class="lede" id="rule2"></p>
+<table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Opening price</th><th class="num">Edge</th><th class="num">Latest price</th></tr></thead><tbody id="open"></tbody></table>
+<p class="empty" id="open-none" hidden>No open picks. Picks show here as soon as a game's opening price gives the home or the away side enough edge, and stay until they are settled.</p></section>
+</div>
+
+<div class="view" id="v-live">
+<section><h2>Live test</h2>
+<div class="an-pills" id="lt-pills"></div>
+<p class="lede">Every pick of the rule, kept with the numbers it had when it first showed and never changed. Profit is worked out at the opening price and at the closing price, both with a 5% margin put back, with equal stakes. <span id="late"></span></p>
+<table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Opening price</th><th class="num">Closing price</th><th class="num">Result</th></tr></thead><tbody id="done"></tbody></table>
+<p class="empty" id="done-none" hidden>No pick has been made yet.</p></section>
 
 <section class="section how"><h2>The closing price has been the better guide</h2>
 <p>The same method was run on 828 Champions League, Europa League and Conference League games since 2024–25, each rated from earlier games only. <b>The closing price predicted the results better than the model odds.</b></p>
 <p>Taking every outcome where the model odds showed 10% or more value at the closing price gave 468 picks and an ROI of −19% with equal stakes, assuming a 5% margin. In the Conference League alone it was 128 picks and −27%. Opening prices were not stored for those games, so that comparison is not possible yet.</p>
-<p><b>So a gap is a question, not a pick.</b> When a price moves away from a team's season level, there is usually a reason: injuries, rotation or what the game means in the table.</p></section>
+<p><b>So a gap is a question, not a pick.</b> When a price moves away from a team's season level, there is usually a reason: injuries, rotation or what the game means in the table. The live test above checks the same idea at the opening price.</p></section>
+</div>
 
-<section class="section how"><h2>How it works</h2>
+<div class="view" id="v-method">
+<section class="how"><h2>How it works</h2>
 <p><b>From odds to goals.</b> The win, draw and loss chances in a price, without the margin, are turned into the goal difference the market expects.</p>
 <p><b>Season rating.</b> The set of ratings that best fits every earlier game of the season from the first matchday (<span id="n"></span>), allowing for the opponent and for home advantage, now worth <span id="ha"></span> goals. Qualifying games are left out.</p>
 <p><b>Rating now.</b> The rating that would make the new price exactly right against the opponent's season rating. A price only says how far apart two teams are, so the two teams in a game always have opposite gaps, and the price cannot say which of them has changed.</p>
 <p><b>Normal movement.</b> Each earlier round is left out and predicted from the others. The shaded band is the typical miss.</p>
 <p><b>Model odds.</b> The expected goal difference comes from the season ratings. The expected total comes from how totals rise with mismatches in the earlier games. Nothing is taken from the game's own price.</p>
 <p><b>Prices.</b> Earlier games use the average closing price across the market where it has been collected, otherwise a single market price read before kick-off. The opening price is the first one read for a game, which can be some time after the market opened. The closing price is read about five minutes before kick-off. If that reading is missing, it is the last one before it, up to about three hours earlier. All times are Greek time.</p>
-<p><b>Which games are shown.</b> The current round stays until its games are over and the next round has prices.</p></section>
+<p><b>Edge v opening.</b> The model's chance of a home or an away win times the opening odds with a 5% margin put back, minus 1. The opening odds are stored without the margin, so the margin is put back as a typical figure. A price on offer can be better or worse than that.</p>
+<p><b>Picks.</b> A home or an away win with 10% or more edge v opening, the same cut-off as the test on past games. Draws are not picked. The model for a game uses only the rounds before its own, so a pick can show as soon as its opening price is read, often days before the round on the Rating tab. A pick is kept with the numbers it first had and is never changed or dropped, even if the price moves.</p>
+<p><b>Live test.</b> Each pick is settled on the score after 90 minutes. Profit is shown at the opening price and at the closing price, each with a 5% margin put back, with equal stakes. A pick first worked out after kick-off, from an opening price read before it, is marked.</p>
+<p><b>Which games are shown.</b> The Rating and Projections tabs show the current round until its games are over and the next round has prices.</p></section>
+</div>
 </main>
 <script>
 (function(){
@@ -159,8 +200,28 @@ function draw(){
     g.addEventListener('pointerenter',show);g.addEventListener('pointerleave',hide);g.addEventListener('focus',show);g.addEventListener('blur',hide)})}
 new ResizeObserver(draw).observe(s);if(document.fonts)document.fonts.ready.then(draw);
 const cell=(tr,t,c)=>{const x=tr.insertCell();if(c)x.className=c;x.textContent=t;return x},small=(c,t)=>{const x=document.createElement('small');x.textContent=t;c.append(x)};
+const E=C.edge||.1,ep=v=>v==null?'–':(v<0?'−':'+')+Math.abs(Math.round(v*100))+'%',ec=v=>v==null?'':v>=E?' val':v<0?' neg':'';
 C.odds.forEach(g=>{const tr=$('odds').insertRow();small(cell(tr,g.h+' – '+g.a,'game'),g.s?g.k+' · '+g.s:g.k);
-  [['Model',g.m],['Opening',g.o],[Date.parse(g.t)<=Date.now()?'Closing':'Latest',g.c]].forEach(q=>{cell(tr,q[0],'lbl');[0,1,2].forEach(i=>cell(tr,q[1]?q[1][i].toFixed(2):'–','num'+(i?'':' first')))})});
+  [['Model',g.m],['Opening',g.o],[Date.parse(g.t)<=Date.now()?'Closing':'Latest',g.c]].forEach(q=>{cell(tr,q[0],'lbl');[0,1,2].forEach(i=>cell(tr,q[1]?q[1][i].toFixed(2):'–','num'+(i?'':' first')))});
+  cell(tr,'Edge','lbl');cell(tr,ep(g.e&&g.e[0]),'num first'+ec(g.e&&g.e[0]));cell(tr,ep(g.e&&g.e[1]),'num e2'+ec(g.e&&g.e[1]))});
+const rule='A pick is a home or an away win with '+Math.round(E*100)+'% or more edge v opening, highlighted in green.';$('rule1').textContent=rule;
+const P=C.picks||[],pick=p=>p.side==='1'?p.h:p.a,pill=(id,ts)=>$(id).replaceChildren(...ts.map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
+const lc=(tr,t,l,c)=>{const x=cell(tr,t,c);if(l)x.dataset.l=l;return x},o2=v=>v==null?'–':v.toFixed(2);
+const open=P.filter(p=>!p.r),done=P.filter(p=>p.r),gone=p=>Date.parse(p.t)<=Date.now();
+open.forEach(p=>{const tr=$('open').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(gone(p)?' · under way, waiting for the result':''));lc(tr,pick(p)+' to win','Pick');
+  lc(tr,o2(p.model),'Model odds','num');lc(tr,o2(p.open),'Opening price','num');lc(tr,ep(p.e),'Edge','num val');lc(tr,o2(p.close),'Latest price','num')});
+$('open-none').hidden=open.length>0;$('open').closest('table').hidden=!open.length;
+pill('pk-pills',[open.length+' open pick'+(open.length===1?'':'s')]);
+$('rule2').textContent=rule.replace(', highlighted in green','')+' The opening price has a 5% margin put back; the latest price is the newest one read, on the same basis, so a price that has shortened shows the edge going.';
+const W=done.filter(p=>p.r==='W').length,roi=k=>{const z=done.filter(p=>p[k]!=null);return z.length?z.reduce((a,p)=>a+p[k],0)/z.length:null},rs=v=>v==null?'–':(v<0?'−':'+')+Math.abs(v*100).toFixed(1)+'%';
+pill('lt-pills',['Record '+W+'–'+(done.length-W)+' · ROI '+rs(roi('po'))+' at opening','ROI '+rs(roi('pc'))+' at closing',open.length+' open pick'+(open.length===1?'':'s')]);
+P.slice().reverse().forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(p.before?'':' · worked out after kick-off'));lc(tr,pick(p)+' to win','Pick');
+  lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');lc(tr,o2(p.open),'Opening price','num');lc(tr,o2(p.close),'Closing price','num');lc(tr,p.r?(p.r==='W'?'Won ':'Lost ')+p.s:'Waiting','Result','num '+(p.r||'neg'))});
+$('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
+const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
+const views=['rating','projections','picks','live','method'];
+function show(v){if(!views.includes(v))v='rating';views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));if(v==='rating')draw()}
+const fromHash=()=>{const m=location.hash.match(/view=([a-z]+)/);show(m?m[1]:'rating')};window.addEventListener('hashchange',fromHash);fromHash();
 const tb=document.querySelector('#t tbody');let key='g',dir=1;
 function rows(){tb.replaceChildren(...D.slice().sort((a,b)=>dir*(key==='n'?a.n.localeCompare(b.n):a[key]-b[key])).map(d=>{
   const tr=document.createElement('tr'),c=tr.insertCell(),i=document.createElement('i');i.className='dot';i.style.background=col(d);c.append(i,d.n);small(c,game(d));

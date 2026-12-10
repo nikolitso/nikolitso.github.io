@@ -4,6 +4,7 @@
 """
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -130,6 +131,40 @@ class Odds(unittest.TestCase):
         later = u.first_prices(ms, {"6BH": {"p": [.4, .3, .3], "read": "2026-10-21T10:00Z"}}, first)
         self.assertEqual(later["6BH"]["p"], [.5, .3, .2])
         self.assertEqual(u.first_prices(ms, {"5DG": {"p": [.4, .3, .3], "read": "x"}}, {}), {})   # already played
+
+
+
+class Picks(unittest.TestCase):
+    def test_edge_is_the_model_chance_times_the_opening_odds_with_the_margin_put_back(self):
+        self.assertAlmostEqual(u.edge([.5, .3, .2], [.4, .3, .3], 0), .5 / (.4 * 1.05) - 1)
+        self.assertAlmostEqual(u.edge([.5, .3, .2], [.8, .6, .6], 2), .2 / (.3 * 1.05) - 1)    # chances are scaled to 1
+
+    def test_projections_carry_home_and_away_edge_only_with_an_opening_price(self):
+        ms, market = season()
+        row = next(x for x in u.build(ms, market, {}, {"6BH": {"p": [.2, .3, .5], "read": "x"}})["odds"] if x["h"] == "B")
+        self.assertEqual(len(row["e"]), 2)
+        self.assertIsNone(next(x for x in u.build(ms, market, {})["odds"] if x["h"] == "B")["e"])
+
+    def test_a_logged_pick_never_changes_and_one_after_kick_off_is_marked(self):
+        c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2}
+        before = u.log_picks({}, [c], datetime(2026, 10, 22, tzinfo=timezone.utc))
+        again = u.log_picks(before, [{**c, "e": .5}], datetime(2026, 10, 23, tzinfo=timezone.utc))
+        self.assertEqual(again, before)
+        self.assertTrue(before["6BH:1"]["before"])
+        self.assertFalse(u.log_picks({}, [c], datetime(2026, 10, 25, tzinfo=timezone.utc))["6BH:1"]["before"])
+        self.assertEqual(u.log_picks({}, [{**c, "e": .09}], datetime(2026, 10, 22, tzinfo=timezone.utc)), {})
+
+    def test_picks_come_from_earlier_rounds_and_are_graded_at_both_prices(self):
+        ms, market = season(played=6)
+        opening = {"6BH": {"p": [.2, .3, .5], "read": "2026-10-20T10:00Z"}}
+        cands = u.candidates(ms, market, {}, opening)
+        self.assertEqual({c["side"] for c in cands}, {"1", "2"})
+        log = u.log_picks({}, cands, datetime(2026, 10, 20, tzinfo=timezone.utc))
+        self.assertEqual(list(log), ["6BH:1"])                         # B is the better side, priced as the outsider
+        row = u.graded(log, ms, market, {})[0]
+        self.assertEqual(row["r"], "W")                                 # every test game ends 1-0 to the home side
+        self.assertAlmostEqual(row["po"], round(1 / (.2 * 1.05), 2) - 1, places=3)
+        self.assertGreater(row["po"], row["pc"])                        # the fair closing price is shorter
 
 
 if __name__ == "__main__":
