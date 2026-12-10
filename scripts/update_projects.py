@@ -218,7 +218,57 @@ def basketball_totals(folder):
         pills.append(f"{len(h1['rows'])} first halves projected")
     return pills
 
+def women_football():
+    """Women Football live test (9 Dec 2026): every logged pick, as the page's Overview counts them."""
+    picks = js_object("/football/women/live.js", r"window\.WFL\s*=").get("picks", [])
+    done = [p for p in picks if p.get("w") is not None]
+    return record(sum(bool(p["w"]) for p in done), sum(not p["w"] for p in done),
+                  sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks))
+
+
+def greek_league_picks(h):
+    """The Greek League page's Next games: the model's side 70%+ to cover at the opening and the current line, same side."""
+    done, now, out = {g["id"] for g in h.get("played", [])}, datetime.now(timezone.utc).timestamp(), []
+    for g in h.get("fixtures", []):
+        if (g["lg"] != "greece-basket-league" or g["id"] in done or (g.get("ts") and g["ts"] < now - 5400) or not g.get("ok")
+                or any(g.get(k) is None for k in ("mu", "line", "open", "p", "po_")) or g["mu"] in (g["line"], g["open"])):
+            continue
+        home = g["mu"] > g["line"]
+        if home == (g["mu"] > g["open"]) and all((g[k] if home else 1 - g[k]) >= 0.7 for k in ("p", "po_")):
+            out.append(g)
+    return out
+
+
+def open_picks():
+    """The Open picks card (user, 8 Dec 2026): every open pick of the sports models, counted as each page counts them
+    (the same rules as /open-picks/, which reads the same files in the browser). Handball: main leagues only."""
+    n = {}
+    sl = js_object("/superleague/data.js", r"window\.SL\s*=").get("value") or {}
+    n["Super League"] = sum(b.get("ev", 0) >= 0.10 - 1e-9 for b in (sl.get("bets") or [])
+                            + ((sl.get("record") or {}).get("started") or []))   # started, waiting for the result
+    n["Greek Basketball League"] = len(greek_league_picks(js_object("/basketball/handicap/live.js", r"(?:const|window\.)\s*LIVE\s*=")))
+    live = js_object("/basketball/overs/live.js", r"window\.LIVE\s*=")
+    open_ = [p for p in live.get("picks", []) if not p.get("done")]
+    if open_:                                                   # the page keeps the leagues on its list
+        keys = {l["key"] for l in js_object("/basketball/overs/data.js", r"(?:const|window\.)\s*DATA\s*=").get("leagues", [])}
+        open_ = [p for p in open_ if p.get("lg") in keys]
+    n["Men Basketball"] = len(open_)
+    women = js_object("/basketball/women/live.js", r"window\.LIVE\s*=")
+    n["Women Basketball"] = sum(not p.get("done") for p in (women.get("h1") or {}).get("picks") or [])
+    wf = js_object("/football/women/live.js", r"window\.WFL\s*=")
+    n["Women Football"] = sum(p.get("st") == "sched" for p in wf.get("picks") or [])
+    v = js_object("/volleyball/data.js", r"(?:const|window\.)\s*DATA\s*=")
+    t = v.get("test") or {}                                     # women's leagues the page adds to its own lists when it loads
+    n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
+                          + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
+    n["Handball"] = sum(x.get("status") == "open" for x in page_data("handball", "/handball/live-test/overs/")["sig"]["signals"])
+    total = sum(n.values())
+    return [f"{total} open pick{'s' if total != 1 else ''}" if total else "No open picks"] + \
+           [f"{k} {c}" for k, c in sorted(n.items(), key=lambda kv: -kv[1]) if c][:4]
+
+
 CARDS = {                    # slug -> (card href on the homepage, reader)
+    "open-picks": ("/open-picks/", open_picks),
     "superleague": ("/superleague/", superleague),
     "greek-cup": ("/football/greek-cup/", greek_cup),
     # EuroCup and FIBA Europe Cup: cards taken off the homepage on 22 Nov 2026 (sections hidden, still online).
@@ -229,6 +279,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "basketball": ("/basketball/", basketball),
     "basketball-overs": ("/basketball/overs/", lambda: basketball_totals("overs")),
     "basketball-women": ("/basketball/women/", lambda: basketball_totals("women")),
+    "women-football": ("/football/women/", women_football),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }

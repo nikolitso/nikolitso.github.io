@@ -61,6 +61,7 @@ input[type=search]{min-width:min(340px,100%)}
 .appt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
 .appt .panel h3{font-size:23px}.appt .facts{display:flex;flex-wrap:wrap;gap:6px 16px;font:15px var(--an-mono);color:var(--an-muted);margin-top:8px}.appt .facts b{color:var(--an-ink);font-weight:500}
 .exp{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left}.crow{cursor:pointer}.crow:hover td{background:color-mix(in srgb,var(--an-soft) 80%,transparent)}
+.rrow td{font-weight:700;border-top:2px solid var(--an-rule)}
 .club td{font-size:15.5px;color:var(--an-muted);background:var(--an-soft)}.club td:first-child{padding-left:26px}
 .nextlist{margin:0;padding-left:20px}.nextlist li{padding:4px 0}
 .foot{margin-top:50px;color:var(--an-muted);font-size:15px;border-top:1px solid var(--an-rule);padding-top:16px}
@@ -86,6 +87,7 @@ input[type=search]{min-width:min(340px,100%)}
 <a href="/football/greek-cup/">Greek Cup</a>
 <a href="/football/cups/">Cups</a>
 <a href="/football/cards-and-referees/" aria-current="page">Cards and Referees</a>
+<a href="/football/women/">Women Football</a>
 <span class="an-navgroup">Basketball</span>
 <a href="/basketball/">Greek League</a>
 <a href="/basketball/overs/">Men Basketball</a>
@@ -95,10 +97,10 @@ input[type=search]{min-width:min(340px,100%)}
 <span class="an-navgroup">PAOK</span>
 <a href="/paok-hub/">Football Hub</a>
 <a href="/paok-basketball/">Basketball</a>
-<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/" aria-current="page">Cards and Referees</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/">Men Basketball</a></li><li><a href="/basketball/women/">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
+<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/" aria-current="page">Cards and Referees</a></li><li><a href="/football/women/">Women Football</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/">Men Basketball</a></li><li><a href="/basketball/women/">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
 <header class="an-head"><div><a class="an-home" href="/football/cards-and-referees/">Cards and Referees</a><a class="an-brand" href="/football/cards-and-referees/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#football"/></svg><span><small class="an-kicker">Football · Domestic leagues</small></span></a><nav class="an-tabs" aria-label="Sections"><a href="/football/cards-and-referees/">UEFA</a><a href="/football/cards-and-referees/leagues/">Overview</a><a href="/football/cards-and-referees/leagues/appointments/">Appointments</a><a class="on" href="/football/cards-and-referees/leagues/matches/">Matches</a><a href="/football/cards-and-referees/leagues/teams/">Teams</a><a href="/football/cards-and-referees/leagues/rankings/">Referees Rankings</a><a href="/football/cards-and-referees/leagues/#method">Method</a></nav></div></header>
 <main class="wrap">
-<section class="intro"><p class="eyebrow">Serie A · Matchday 31 · Sat 4 Apr 2026, 13:00 UTC</p><h1><a href="/football/cards-and-referees/leagues/teams/sassuolo/">Sassuolo</a> – <a href="/football/cards-and-referees/leagues/teams/cagliari/">Cagliari</a> <span class="muted">2–1</span></h1>
+<section class="intro"><p class="eyebrow">Serie A · Matchday 31 · Sat 4 Apr 2026, 16:00 Greek time</p><h1><a href="/football/cards-and-referees/leagues/teams/sassuolo/">Sassuolo</a> – <a href="/football/cards-and-referees/leagues/teams/cagliari/">Cagliari</a> <span class="muted">2–1</span></h1>
 <p class="lede">Referee <a href="/football/cards-and-referees/leagues/referees/daniele-chiffi/">Daniele Chiffi</a>. Venue: MAPEI Stadium - Città del Tricolore.</p></section>
 <section class="section"><div class="metric-grid">
 <div class="metric"><span class="eyebrow">Cards</span><strong>2</strong><small>Sassuolo 2 · Cagliari 0</small></div>
@@ -116,15 +118,18 @@ input[type=search]{min-width:min(340px,100%)}
 (() => {
 const num = t => { const m = t.replace(/−/g, '-').replace(/,/g, '').match(/[-+]?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 document.querySelectorAll('main table').forEach(t => {
-  if (!t.tHead || !t.tBodies[0]) return;
-  t.tHead.querySelectorAll('th').forEach((th, i) => {
+  if (!t.tHead || !t.tBodies[0] || t.id === 'ct' || t.classList.contains('calc')) return;
+  t.tHead.querySelectorAll('th:not(.grp)').forEach((th, i) => {
     th.classList.add('sort'); th.title = th.title || 'Click to sort';
     th.addEventListener('click', () => {
       const d = th.getAttribute('aria-sort') === 'descending' ? 1 : (th.getAttribute('aria-sort') === 'ascending' ? -1 : (i === 0 ? 1 : -1));
-      const tb = t.tBodies[0], rows = [...tb.rows], vals = rows.map(r => (r.cells[i] ? r.cells[i].textContent.trim() : ''));
-      const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
-      rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : d * a[1].localeCompare(b[1]))
-        .forEach(([r]) => tb.appendChild(r));
+      [...t.tBodies].forEach(tb => {
+        const subs = [...tb.rows].filter(r => r.classList.contains('sub'));
+        const rows = [...tb.rows].filter(r => !r.classList.contains('sub')), vals = rows.map(r => (r.cells[i] ? (r.cells[i].dataset.v ?? r.cells[i].textContent.trim()) : ''));
+        const numeric = vals.every(v => v === '–' || v === '' || num(v) != null);
+        rows.map((r, k) => [r, vals[k]]).sort((a, b) => numeric ? d * ((num(a[1]) ?? -Infinity) - (num(b[1]) ?? -Infinity)) : d * a[1].localeCompare(b[1]))
+          .forEach(([r]) => { tb.appendChild(r); subs.filter(x => x.dataset.of === r.dataset.id).forEach(x => tb.appendChild(x)); });
+      });
       t.tHead.querySelectorAll('th').forEach(x => x === th ? x.setAttribute('aria-sort', d < 0 ? 'descending' : 'ascending') : x.removeAttribute('aria-sort'));
     });
   });
