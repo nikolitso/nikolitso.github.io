@@ -123,7 +123,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <div class="an-pills" id="pk-pills"></div>
 <p class="lede" id="rule2"></p>
 <table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Opening price</th><th class="num">Edge</th><th class="num">Latest price</th></tr></thead><tbody id="open"></tbody></table>
-<p class="empty" id="open-none" hidden>No open picks. Picks show here as soon as a game's opening price gives the home or the away side enough edge.</p></section>
+<p class="empty" id="open-none" hidden>No open picks. Picks show here as soon as a game's opening price gives the home or the away side enough edge, and stay until they are settled.</p></section>
 </div>
 
 <div class="view" id="v-live">
@@ -131,7 +131,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <div class="an-pills" id="lt-pills"></div>
 <p class="lede">Every pick of the rule, kept with the numbers it had when it first showed and never changed. Profit is worked out at the opening price and at the closing price, both with a 5% margin put back, with equal stakes. <span id="late"></span></p>
 <table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Opening price</th><th class="num">Closing price</th><th class="num">Result</th></tr></thead><tbody id="done"></tbody></table>
-<p class="empty" id="done-none" hidden>No pick has been settled yet.</p></section>
+<p class="empty" id="done-none" hidden>No pick has been made yet.</p></section>
 
 <section class="section how"><h2>The closing price has been the better guide</h2>
 <p>The same method was run on 828 Champions League, Europa League and Conference League games since 2024–25, each rated from earlier games only. <b>The closing price predicted the results better than the model odds.</b></p>
@@ -207,17 +207,17 @@ C.odds.forEach(g=>{const tr=$('odds').insertRow();small(cell(tr,g.h+' – '+g.a,
 const rule='A pick is a home or an away win with '+Math.round(E*100)+'% or more edge v opening, highlighted in green.';$('rule1').textContent=rule;
 const P=C.picks||[],pick=p=>p.side==='1'?p.h:p.a,pill=(id,ts)=>$(id).replaceChildren(...ts.map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
 const lc=(tr,t,l,c)=>{const x=cell(tr,t,c);if(l)x.dataset.l=l;return x},o2=v=>v==null?'–':v.toFixed(2);
-const open=P.filter(p=>!p.r&&Date.parse(p.t)>Date.now()),done=P.filter(p=>p.r);
-open.forEach(p=>{const tr=$('open').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k);lc(tr,pick(p)+' to win','Pick');
+const open=P.filter(p=>!p.r),done=P.filter(p=>p.r),gone=p=>Date.parse(p.t)<=Date.now();
+open.forEach(p=>{const tr=$('open').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(gone(p)?' · under way, waiting for the result':''));lc(tr,pick(p)+' to win','Pick');
   lc(tr,o2(p.model),'Model odds','num');lc(tr,o2(p.open),'Opening price','num');lc(tr,ep(p.e),'Edge','num val');lc(tr,o2(p.close),'Latest price','num')});
 $('open-none').hidden=open.length>0;$('open').closest('table').hidden=!open.length;
 pill('pk-pills',[open.length+' open pick'+(open.length===1?'':'s')]);
 $('rule2').textContent=rule.replace(', highlighted in green','')+' The opening price has a 5% margin put back; the latest price is the newest one read, on the same basis, so a price that has shortened shows the edge going.';
 const W=done.filter(p=>p.r==='W').length,roi=k=>{const z=done.filter(p=>p[k]!=null);return z.length?z.reduce((a,p)=>a+p[k],0)/z.length:null},rs=v=>v==null?'–':(v<0?'−':'+')+Math.abs(v*100).toFixed(1)+'%';
 pill('lt-pills',['Record '+W+'–'+(done.length-W)+' · ROI '+rs(roi('po'))+' at opening','ROI '+rs(roi('pc'))+' at closing',open.length+' open pick'+(open.length===1?'':'s')]);
-done.slice().reverse().forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(p.before?'':' · worked out after kick-off'));lc(tr,pick(p)+' to win','Pick');
-  lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');lc(tr,o2(p.open),'Opening price','num');lc(tr,o2(p.close),'Closing price','num');lc(tr,(p.r==='W'?'Won ':'Lost ')+p.s,'Result','num '+p.r)});
-$('done-none').hidden=done.length>0;$('done').closest('table').hidden=!done.length;
+P.slice().reverse().forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(p.before?'':' · worked out after kick-off'));lc(tr,pick(p)+' to win','Pick');
+  lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');lc(tr,o2(p.open),'Opening price','num');lc(tr,o2(p.close),'Closing price','num');lc(tr,p.r?(p.r==='W'?'Won ':'Lost ')+p.s:'Waiting','Result','num '+(p.r||'neg'))});
+$('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 const views=['rating','projections','picks','live','method'];
 function show(v){if(!views.includes(v))v='rating';views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));if(v==='rating')draw()}
