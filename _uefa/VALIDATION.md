@@ -229,3 +229,5 @@ only if it also beats the current minimums on 2026–27.
 - **Not adopted.** The two are level on 2026–27 (squared error +0.0015, se 0.0261), and the minimums hardly matter at all:
   no combination near the current one moves the RMSE by more than noise.
 - A higher referee minimum (10 or more) is worse on the tuning window and in the league phase.
+- **Afterwards (10 Dec 2026):** the owner set the team minimum to 4 games per club. It is level with 8 (tuning window 2.334 v 2.335,
+  2026–27 2.132 v 2.129, league phase 2.099 v 2.096).

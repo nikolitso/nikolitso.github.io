@@ -29,7 +29,7 @@ import uefa_parts  # noqa: E402
 import uefa_stakes  # noqa: E402
 import uefa_validate as v  # noqa: E402
 
-MODEL = "parts-2026-12-09"
+MODEL = "parts-2026-12-10"
 OLD = "m3c-r2-2026-11-28"
 K_TEAM, K_REF, LAM = 40, 20, 0.8
 
