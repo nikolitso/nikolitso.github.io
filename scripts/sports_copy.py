@@ -9,7 +9,7 @@ import head_nav
 READING_KEY = re.compile(r'(<div class="an-data-key"[^>]*>.*?</div>)', re.DOTALL)
 GUIDE = '<details class="an-reading-guide"><summary>How to read the numbers</summary>'
 SPORTS_PAGES = (
-    "index.html", "superleague", "football/greek-cup", "football/cups", "football/women",
+    "index.html", "superleague", "football/greek-cup", "football/cups", "football/women", "football/conference-league",
     "football/cards-and-referees", "basketball", "volleyball", "handball",
     "paok-hub", "paok-basketball",
 )

@@ -231,6 +231,13 @@ def women_football():
                   sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks))
 
 
+def conference_league():
+    """Conference League market ratings (10 Dec 2026): the round shown and the team priced furthest below its season level."""
+    d = js_object("/football/conference-league/data.js", r"window\.CL\s*=")
+    low = d["teams"][0]
+    return [d["round"], f'{len(d["teams"])} teams'] + ([f'Most marked down: {low["n"]}'] if low["g"] < -d["band"] else [])
+
+
 def greek_league_picks(h):
     """The Greek League page's Next games: the model's side 70%+ to cover at the opening and the current line, same side."""
     done, now, out = {g["id"] for g in h.get("played", [])}, datetime.now(timezone.utc).timestamp(), []
@@ -285,6 +292,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "basketball-overs": ("/basketball/overs/", lambda: basketball_totals("overs")),
     "basketball-women": ("/basketball/women/", lambda: basketball_totals("women")),
     "women-football": ("/football/women/", women_football),
+    "conference-league": ("/football/conference-league/", conference_league),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }

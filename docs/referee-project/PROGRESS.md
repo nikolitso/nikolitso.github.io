@@ -163,6 +163,24 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
 
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
 
+## Conference League market ratings (10 Dec 2026, on request, outside the 15 steps)
+
+A page of its own, `/football/conference-league/`, that reuses this project's games and 1X2 chances. Nothing in the Cards
+and Referees section, its settlement or its models changes.
+
+- **Code:** `scripts/uecl_ratings.py` writes `football/conference-league/data.js`; `index.html` there is kept by hand.
+  `cards-referees.yml` runs it after the build (`continue-on-error`, so it can never stop this section's refresh).
+  Tests: `tests/test_uecl_ratings.py`.
+- **What it shows:** each team's season rating (least squares on the goal margins in earlier prices) against the rating in
+  the round shown, and model odds next to the opening and the latest or closing odds, all without the margin.
+- **Opening prices:** `_uefa/uecl_open.json` keeps the first price read for each game and never overwrites it. Matchday 5
+  was recovered from the site's history (first read 28 Nov, two days after matchday 4).
+- **Validation** (`uecl_ratings.py --backtest`): 828 UCL, UEL and UECL games, each from earlier rounds only. Log loss: model
+  0.9549, average closing price 0.9222. 468 picks at 10%+ value: ROI −19.1% (5% margin assumed). No picks are published.
+- **Limitations:** from matchday 5 on there is one price source, read about every three hours, so the closing price can be up
+  to three hours old. No opening prices exist for past seasons.
+- **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February.
+
 ## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
 
 **Taken off the Appointments page the same day, on request.** The projections are on the Projections tab and in each
