@@ -259,7 +259,7 @@ def calculation_html(match_id, home, away, ref, model=None, extra_tile="", price
         if not p:
             rows.append(td(name, "–", count(k), "left out", "–"))
             continue
-        out = f'left out, needs {MIN_N[k]}'
+        out = f'left out, needs {MIN_N[k]}{" per team" if k == "team" else ""}'
         rows.append(td(name, f2(p["v"]), count(k), f'{100 * p["w"]:.0f}%' if p["w"] else out, f2(p["w"] * p["v"]) if p["w"] else "–"))
     used = [p for p in c["parts"].values() if p["w"]]
     rows.append(line("<b>Weighted average</b>" if used else "<b>Average of all games</b> (no part has enough games)", f'<b>{f2(c["base"])}</b>'))
@@ -306,7 +306,7 @@ def calculation_html(match_id, home, away, ref, model=None, extra_tile="", price
         if p and p["w"]:
             end = f'<div class="num">{100 * p["w"]:.0f}%<small>weight</small></div><div class="num">{f2(p["w"] * p["v"])}<small>adds</small></div>'
         else:
-            end = f'<small class="why">Left out: needs {MIN_N[k]}<br>{games}</small>'
+            end = f'<small class="why">Left out: needs {MIN_N[k]} games{" per team" if k == "team" else ""}<br>has {games}</small>'
         bars += f'<div class="part{"" if p and p["w"] else " off"}"><div><b>{name}</b><small>{about[k]}{f" · {games}" if p and p["w"] else ""}</small></div>{bar}{end}</div>'
     eq = (f'<div class="eq"><div><strong>{f2(c["base"])}</strong><small>{"weighted average" if used else "average of all games"}</small></div><span>×</span>'
           f'<div><strong>{c["stakes"]:.3f}</strong><small>what is at stake: {SITUATION_TEXT.get(c["situation"], "first leg still to be played")}</small></div><span>=</span>'

@@ -203,6 +203,9 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
     and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
     leads there. The Leagues section keeps its own Method.
+  - **Team cards count from 4 games per club** (owner's rule, 10 Dec; was 8). Model version `parts-2026-12-10`. On 2026–27 the RMSE is
+    2.132 against 2.129 with 8 games, and on the tuning window 2.334 against 2.335: no real difference, so the owner's choice stands.
+    This supersedes the team minimum in the round 6 note below.
   - **Projections look and Greek time** (owner, 10 Dec): the Projections page is wider (1560px) with grouped headings, so each game
     stays on one line from 1366px up. Every time shown in the section, Leagues included, is Greek time (`greek()` in
     `build_uefa_referees.py`); the stored data stays in UTC.

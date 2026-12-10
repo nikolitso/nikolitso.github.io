@@ -19,7 +19,7 @@ from collections import defaultdict
 PARTS = ("team", "country", "ref", "ref_same")
 # chosen on 2025-01-01 to 2026-06-30 (uefa_validate_r5.py): the best weights in steps of 10% with every part at 20% or more
 WEIGHTS = {"team": 3, "country": 3, "ref": 2, "ref_same": 2}
-MIN_N = {"team": 8, "country": 1, "ref": 3, "ref_same": 4}
+MIN_N = {"team": 4, "country": 1, "ref": 3, "ref_same": 4}      # team: 4 games per club, owner, 10 Dec 2026 (was 8)
 MIN_STAKES = 30
 
 
