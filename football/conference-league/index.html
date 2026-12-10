@@ -42,6 +42,12 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .view{display:none}.view.on{display:block}.an-tabs{margin-bottom:26px}
 .an-pills{margin:14px 0 18px}.val{color:var(--win);font-weight:700}.neg{color:var(--an-muted)}.W{color:var(--win);font-weight:700}.L{color:var(--loss);font-weight:700}
 .empty{color:var(--an-muted);font-size:16px}
+.mc{border:1px solid var(--an-rule);border-radius:12px;padding:16px 18px 12px;margin:0 0 18px}
+.mc header{display:flex;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}
+.mc h3{font:600 19px var(--an-body);margin:0}.mc h3 small,.mc .fo{color:var(--an-muted);font:400 14px var(--an-body)}.mc .fo b{color:var(--an-ink);font-weight:600}
+.mc table td{font-size:15px}.mc td.num small{font-family:var(--an-body);white-space:normal}.mc .gaps{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;margin:10px 0 2px}
+.mc .gaps span{color:var(--an-muted)}.mc .gaps b{font-family:var(--an-mono);font-weight:500;color:var(--an-ink)}.mc .note{font-size:15px;color:var(--an-muted);margin:6px 0 0}.mc .note.flag{color:var(--an-ink)}
+@media(max-width:700px){.mc{padding:12px 10px 10px}.mc .old{display:none}.mc table{table-layout:fixed}.mc th:first-child{width:30%}.mc td,.mc th{padding:6px 4px;overflow-wrap:break-word}.mc td small{font-size:12.5px}}
 @media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:13px var(--an-body)}
 .odds td.e2{grid-column:4}}
@@ -108,6 +114,11 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p class="lede">The model odds use only the teams' season ratings and home advantage. Odds are shown without the margin, so the columns compare like with like. The last market column is the closing price once a game has started, and the latest price before that.</p>
 <p class="lede"><b>Edge</b> is the model's chance times the market odds with a 5% margin put back, minus 1: roughly the value on offer at that price. <span id="rule1"></span></p>
 <table class="odds"><thead><tr><th rowspan="2">Game</th><th class="grp first" colspan="3">Model</th><th class="grp first" colspan="3">Opening</th><th class="grp first" colspan="3">Latest or closing</th><th class="grp first" colspan="2">Edge v opening, and now</th></tr><tr><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">2</th></tr></thead><tbody id="odds"></tbody></table></section>
+
+<section class="section"><h2>Match cards</h2>
+<p class="lede">Each game, favourite first. For both teams: the rating in each earlier game, from its price with the opponent's season rating and home advantage taken out; the season rating; and the rating the game's price gives it now, if the opponent plays at its season level. Below, the gap between the two teams (favourite minus underdog, on a neutral pitch) at season level and in the price now.</p>
+<p class="lede">When the price puts the teams further apart or closer together than their season levels by more than normal movement (<span id="band2"></span>), the card says so. Something about the game may be priced in, so check team news before betting.</p>
+<div id="cards"></div></section>
 </div>
 
 <div class="view" id="v-picks">
@@ -143,6 +154,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p><b>Picks.</b> The favourite of the game at the opening price, home or away, with 5% or more edge at that price. Only the opening price counts: later prices are shown but never make or change a pick. Underdogs and draws are not picked. The model for a game uses only the rounds before its own, so a pick can show as soon as the opening price is read, often days before the round reaches the Rating tab. A pick is kept with its opening price and is never changed or dropped, even if the price moves.</p>
 <p><b>Why favourites only.</b> On the prices stored for 54 Champions League, Europa League and Conference League games, favourites with value against the model tended to close at a shorter price, while underdogs priced below their season level kept drifting. That was one matchday, so the live test decides.</p>
 <p><b>Live test.</b> Each pick is settled on the score after 90 minutes. CLV compares the opening price with the closing price, both without the margin. Profit is shown at the opening price and at the closing price, each with a 5% margin put back, with equal stakes. Picks first worked out after kick-off, from opening prices read before it, are marked.</p>
+<p><b>Match cards.</b> A team's rating in an earlier game is the goal margin its price expected, with the opponent's season rating and home advantage taken out, so every game sits on the same scale as the season rating. The model odds come from the season ratings, so the model gives no third gap of its own.</p>
 <p><b>Which games are shown.</b> The Rating and Projections tabs show the current round until its games are over and the next round has prices.</p></section>
 </div>
 </main>
@@ -178,6 +190,23 @@ P.slice().reverse().forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h
   lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');small(lc(tr,o2(p.open),'Opening price','num'),p.taken);lc(tr,o2(p.close),gone(p)?'Closing price':'Latest price','num');lc(tr,cv(p.clv),'CLV','num'+cc(p.clv));lc(tr,p.r?(p.r==='W'?'Won ':'Lost ')+p.s:'Waiting','Result','num '+(p.r||'neg'))});
 $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
+$('band2').textContent='±'+B.toFixed(2)+' goals';
+(C.cards||[]).forEach(c=>{const card=document.createElement('article');card.className='mc';
+  const hd=document.createElement('header'),h3=document.createElement('h3');h3.textContent=c.h+' – '+c.a+' ';small(h3,c.s?c.k+' · '+c.s:c.k);h3.querySelector('small').style.display='inline';
+  const fav=c.teams[0].n,fo=document.createElement('span');fo.className='fo';fo.append('Fair odds, '+fav+': market ');const b1=document.createElement('b');b1.textContent=c.fp.toFixed(2);const b2=document.createElement('b');b2.textContent=c.fm.toFixed(2);fo.append(b1,' · model ',b2);hd.append(h3,fo);card.append(hd);
+  const rds=[];c.teams.forEach(t=>t.hist.forEach(x=>{if(!rds.includes(x.r))rds.push(x.r)}));const show=rds.slice(-5);
+  const tbl=document.createElement('table'),th=tbl.createTHead().insertRow();
+  [['Team',''],...show.map((r,i)=>[r,'num'+(i<show.length-1?' old':'')]),['Season','num'],['Now','num']].forEach(q=>{const x=document.createElement('th');x.textContent=q[0];if(q[1])x.className=q[1];th.append(x)});
+  const tb=tbl.createTBody();
+  c.teams.forEach((t,i)=>{const tr=tb.insertRow(),n=cell(tr,t.n);small(n,i?'Underdog':'Favourite');
+    show.forEach((r,j)=>{const x=t.hist.find(h=>h.r===r),td=cell(tr,x?f(x.x):'–','num'+(j<show.length-1?' old':''));if(x)small(td,x.o+' · '+(x.v==='h'?'H':x.v==='a'?'A':'N')+(x.s?' '+x.s:''))});
+    cell(tr,f(t.season),'num');const nw=cell(tr,f(t.now),'num'),g=t.now-t.season;nw.style.color=Math.abs(g)<=B?'':g<0?'var(--dn)':'var(--up)'});
+  card.append(tbl);
+  const d=c.pg-c.sg,gp=document.createElement('div');gp.className='gaps';
+  [['Gap at season level',c.sg],['Gap in the price now',c.pg],['Difference',d]].forEach(q=>{const x=document.createElement('span'),v=document.createElement('b');v.textContent=(q[0]==='Difference'?f(q[1]):q[1].toFixed(2))+' goals';x.append(q[0]+' ',v);gp.append(x)});card.append(gp);
+  const note=document.createElement('p'),big=Math.abs(d)>B;note.className='note'+(big?' flag':'');
+  note.textContent=big?'The price puts the teams '+Math.abs(d).toFixed(2)+' goals '+(d<0?'closer together':'further apart')+' than their season levels, more than normal movement. Something about this game may be priced in: check team news.':'The price is within normal movement of the two season levels.';
+  card.append(note);$('cards').append(card)});
 const views=['rating','projections','picks','live','method'];
 function show(v){if(!views.includes(v))v='rating';views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v))}
 const fromHash=()=>{const m=location.hash.match(/view=([a-z]+)/);show(m?m[1]:'rating')};window.addEventListener('hashchange',fromHash);fromHash();
