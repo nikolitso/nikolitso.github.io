@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open picks: every sport in one list</title>
-<meta name="description" content="Every open pick from the sports models in one list: Greek Super League, Women Football, Men Basketball, Women Basketball, Volleyball and Handball, soonest game first.">
+<meta name="description" content="Every open pick from the sports models in one list: Greek Super League, Women Football, Greek Basketball League, Men Basketball, Women Basketball, Volleyball and Handball, soonest game first.">
 <link rel="canonical" href="https://antonisnikolitsopoulos.com/open-picks/">
 <meta property="og:title" content="Open picks: every sport in one list">
 <meta property="og:description" content="Every open pick from the sports models in one list, soonest game first.">
@@ -74,10 +74,10 @@ a.gm:hover{color:var(--an-accent);text-decoration-color:currentColor}
   <a class="an-brand" href="/open-picks/"><span><small class="an-kicker">Every sport</small><h1>Open picks</h1></span></a>
 </div></header>
 <main class="wrap">
-<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>The open picks of every sports model on the site in one list, soonest game first: Greek Super League, Women Football, Men Basketball, Women Basketball, Volleyball and Handball (main leagues). Each pick is the one on its own page, where the record, the rules and the settled picks are.</span></div>
+<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>The open picks of every sports model on the site in one list, soonest game first: Greek Super League, Women Football, Greek Basketball League, Men Basketball, Women Basketball, Volleyball and Handball (main leagues). Each pick is the one on its own page, where the record, the rules and the settled picks are.</span></div>
 <div class="sub an-meta-strip" id="sub">Loading the picks…</div>
 <div id="out"></div>
-<p class="note">Price: the price when the pick was logged. Model: the model's own number for the pick. Edge: the model's chance times the price, minus 1, as each page shows it; Handball picks come from the gap between the model's total and the line, so they show no edge. Picks leave this list once they are settled.</p>
+<p class="note">Price: the price when the pick was logged. Model: the model's own number for the pick. Edge: the model's chance times the price, minus 1, as each page shows it; Handball picks come from the gap between the model's total and the line, so they show no edge. Greek Basketball League picks show the current line and price and no edge; as on their own page, a game can join or leave the list as the line moves. Other picks leave this list once they are settled.</p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -117,6 +117,20 @@ const SPORTS = [
     return {updated: L.updated, picks: (L.picks || []).filter(b => b.st === 'sched').map(b => ({
       dt: `${b.d} ${b.t || ''}`.trim(), league: b.l, home: b.h.replace(/ W$/, ''), away: b.a.replace(/ W$/, ''),
       pick: bet[b.mk], px: b.po, model: `Chance ${pct(b.p)}`, edge: b.e}))};
+  }},
+  {sport: 'Greek Basketball League', href: '/basketball/', async read() {
+    // the page's Next games: the model's side 70%+ to cover at the opening AND the current line, same side at both;
+    // lines are home margins (home favourite by 5.5 = 5.5), p and po_ the home side's chance at the current and opening line
+    const H = await load('/basketball/handicap/live.js', 'LIVE'), done = new Set((H.played || []).map(g => g.id));
+    const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
+    const picks = (H.fixtures || []).filter(g => g.lg === 'greece-basket-league' && !(g.ts && g.ts * 1000 < Date.now() - 5400e3) && !done.has(g.id)
+      && g.ok && [g.mu, g.line, g.open, g.p, g.po_].every(x => x != null)).flatMap(g => {
+      const home = g.mu > g.line, p = home ? g.p : 1 - g.p, po = home ? g.po_ : 1 - g.po_;
+      if (g.mu === g.line || g.mu === g.open || home !== g.mu > g.open || p < .7 || po < .7) return [];
+      return [{dt: g.when, league: '', home: g.home, away: g.away, pick: `${home ? g.home : g.away} ${hc(home ? -g.line : g.line)}`,
+        px: home ? g.hpx : g.apx, model: `Cover ${pct(p)}`, edge: null}];
+    });
+    return {updated: String(H.updated || '').replace(/^[A-Z][a-z]{2} (?=\d)/, ''), picks};
   }},
   {sport: 'Men Basketball', href: '/basketball/overs/#view=livetest', async read() {
     const L = await load('/basketball/overs/live.js', 'LIVE'), open = (L.picks || []).filter(b => !b.done);

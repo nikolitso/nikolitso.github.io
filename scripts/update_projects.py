@@ -226,6 +226,19 @@ def women_football():
                   sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks))
 
 
+def greek_league_picks(h):
+    """The Greek League page's Next games: the model's side 70%+ to cover at the opening and the current line, same side."""
+    done, now, out = {g["id"] for g in h.get("played", [])}, datetime.now(timezone.utc).timestamp(), []
+    for g in h.get("fixtures", []):
+        if (g["lg"] != "greece-basket-league" or g["id"] in done or (g.get("ts") and g["ts"] < now - 5400) or not g.get("ok")
+                or any(g.get(k) is None for k in ("mu", "line", "open", "p", "po_")) or g["mu"] in (g["line"], g["open"])):
+            continue
+        home = g["mu"] > g["line"]
+        if home == (g["mu"] > g["open"]) and all((g[k] if home else 1 - g[k]) >= 0.7 for k in ("p", "po_")):
+            out.append(g)
+    return out
+
+
 def open_picks():
     """The Open picks card (user, 8 Dec 2026): every open pick of the sports models, counted as each page counts them
     (the same rules as /open-picks/, which reads the same files in the browser). Handball: main leagues only."""
@@ -233,6 +246,7 @@ def open_picks():
     sl = js_object("/superleague/data.js", r"window\.SL\s*=").get("value") or {}
     n["Super League"] = sum(b.get("ev", 0) >= 0.10 - 1e-9 for b in (sl.get("bets") or [])
                             + ((sl.get("record") or {}).get("started") or []))   # started, waiting for the result
+    n["Greek Basketball League"] = len(greek_league_picks(js_object("/basketball/handicap/live.js", r"(?:const|window\.)\s*LIVE\s*=")))
     live = js_object("/basketball/overs/live.js", r"window\.LIVE\s*=")
     open_ = [p for p in live.get("picks", []) if not p.get("done")]
     if open_:                                                   # the page keeps the leagues on its list
