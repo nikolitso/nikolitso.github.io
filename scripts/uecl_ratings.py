@@ -19,6 +19,8 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    and the away side; the Projections table shows it v the opening and v the latest reading.
 7. Picks (owner, 10 Dec 2026, revised the same evening): the FAVOURITE at the opening price (home or away, the higher
    chance) with 5% or more edge at that price; later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
+   Odds cap (owner, 11 Dec 2026: "Picks are favs at opening line under 2.00 with edge 5% plus"): the opening price, with the
+   5% margin put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
    The Live test grades it at the opening price and at the closing price (both with the 5% margin), and shows its closing
    line value = fair opening odds / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
 8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Champions League,
@@ -51,6 +53,7 @@ OPEN_OTHER = b.ROOT / "_uefa" / "uefa_open.json"   # opening prices of the Champ
 COMPS = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
 MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
 EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
+MAX_ODDS = 2.00                      # ...priced under 2.00 at opening, margin put back (owner, 11 Dec 2026)
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
 KNOCKOUT = {"Knockout Round Play-offs": "Knockout play-offs", "8th Finals": "Round of 16", "Quarter-finals": "Quarter-finals",
             "Semi-finals": "Semi-finals", "Final": "Final"}
@@ -301,12 +304,17 @@ def candidates(ms, market, upcoming, reads, comp="UECL"):
     return out
 
 
+def qualifies(c):
+    """The pick rule: the favourite at the opening price, priced under 2.00 there with the margin put back, 5%+ edge."""
+    return c["fav"] and c["e"] >= EDGE and 1 / (c["q"] * MARGIN) < MAX_ODDS
+
+
 def log_picks(log, cands, now):
     """The pick log with every new pick of the rule added at its first qualifying reading; one already logged never changes."""
     new = {}
     for c in sorted(cands, key=lambda c: c["read"]):
         key = f'{c["id"]}:{c["side"]}'
-        if c["fav"] and c["e"] >= EDGE and key not in log and key not in new:
+        if qualifies(c) and key not in log and key not in new:
             new[key] = {**c, "logged": now.strftime("%Y-%m-%dT%H:%MZ"), "before": now < datetime.fromisoformat(c["t"])}
     return {**log, **new}
 
@@ -452,7 +460,7 @@ def main():
               f'normal movement {d["band"]}; lowest {d["teams"][0]["n"]} {d["teams"][0]["g"]:+.2f}; {len(new)} picks')
     if not cups:
         sys.exit("no competition with a round to show: the page is left as it is")
-    out = {"cups": cups, "edge": EDGE, "score": scoreboard(matches, market, upcoming, openings)}
+    out = {"cups": cups, "edge": EDGE, "max": MAX_ODDS, "score": scoreboard(matches, market, upcoming, openings)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("window.EC=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
 

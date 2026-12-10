@@ -146,7 +146,7 @@ class Picks(unittest.TestCase):
         self.assertIsNone(next(x for x in u.build(ms, market, {})["odds"] if x["h"] == "B")["e"])
 
     def test_a_logged_pick_never_changes_and_one_after_kick_off_is_marked(self):
-        c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": True, "read": "2026-10-20T10:00Z"}
+        c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": True, "q": .6, "read": "2026-10-20T10:00Z"}
         before = u.log_picks({}, [c], datetime(2026, 10, 22, tzinfo=timezone.utc))
         again = u.log_picks(before, [{**c, "e": .5, "read": "2026-10-21T10:00Z"}], datetime(2026, 10, 23, tzinfo=timezone.utc))
         self.assertEqual(again, before)
@@ -155,12 +155,18 @@ class Picks(unittest.TestCase):
         self.assertEqual(u.log_picks({}, [{**c, "e": .049}], datetime(2026, 10, 22, tzinfo=timezone.utc)), {})
 
     def test_only_the_favourite_is_picked_at_its_first_qualifying_reading(self):
-        c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": False, "read": "2026-10-20T10:00Z"}
+        c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": False, "q": .6, "read": "2026-10-20T10:00Z"}
         now = datetime(2026, 10, 22, tzinfo=timezone.utc)
         self.assertEqual(u.log_picks({}, [c], now), {})                              # an underdog, however big the edge
         later = {**c, "fav": True, "e": .06, "read": "2026-10-21T10:00Z"}
         first = {**c, "fav": True, "e": .15, "read": "2026-10-20T16:00Z"}
         self.assertEqual(u.log_picks({}, [later, first], now)["6BH:1"]["read"], "2026-10-20T16:00Z")
+
+    def test_a_favourite_priced_2_00_or_more_at_opening_is_not_picked(self):
+        c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": True, "read": "2026-10-20T10:00Z"}
+        now = datetime(2026, 10, 22, tzinfo=timezone.utc)
+        self.assertEqual(u.log_picks({}, [{**c, "q": 1 / (2.00 * u.MARGIN)}], now), {})          # exactly 2.00
+        self.assertIn("6BH:1", u.log_picks({}, [{**c, "q": 1 / (1.99 * u.MARGIN)}], now))
 
     def test_the_only_reading_is_the_opening_price_before_kick_off(self):
         ms, _ = season()
@@ -171,14 +177,14 @@ class Picks(unittest.TestCase):
 
     def test_picks_come_from_earlier_rounds_and_are_graded_with_clv(self):
         ms, market = season(played=6)
-        # B (rated .8) at home to H (-1.0) priced as a slight favourite: the model's chance is far higher
-        cands = u.candidates(ms, market, {}, {"6BH": [{"p": [.45, .3, .25], "read": "2026-10-20T10:00Z"}]})
+        # B (rated .8) at home to H (-1.0) priced as a favourite under 2.00: the model's chance is far higher
+        cands = u.candidates(ms, market, {}, {"6BH": [{"p": [.55, .25, .2], "read": "2026-10-20T10:00Z"}]})
         self.assertEqual({c["side"] for c in cands}, {"1", "2"})
         log = u.log_picks({}, cands, datetime(2026, 10, 20, tzinfo=timezone.utc))
         self.assertEqual(list(log), ["6BH:1"])
         row = u.graded(log, ms, market, {})[0]
         self.assertEqual(row["r"], "W")                                                 # every test game ends 1-0 at home
-        self.assertAlmostEqual(row["po"], round(1 / (.45 * 1.05), 2) - 1, places=3)
+        self.assertAlmostEqual(row["po"], round(1 / (.55 * 1.05), 2) - 1, places=3)
         self.assertGreater(row["clv"], 0)                                               # the fair close is shorter
         self.assertGreater(row["po"], row["pc"])
 
