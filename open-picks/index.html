@@ -34,7 +34,7 @@ td.wr{white-space:normal}
 table.opl td.an-opcall,table.opl td.pk{white-space:normal}
 table.opl td.dt{white-space:normal;min-width:7.5em}
 @media(max-width:640px){table.opl thead{display:none}table.opl,table.opl tbody,table.opl tr,table.opl td{display:block;width:100%}
-  table.opl tr{display:grid;grid-template-columns:auto auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--an-rule)}
+  table.opl tr{display:grid;grid-template-columns:auto auto 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--an-rule)}table.opl tr[hidden]{display:none}
   table.opl tbody td{border:0;padding:0;text-align:left;min-width:0}table.opl td.n{text-align:left}
   table.opl td.dt{grid-column:1/-1;color:var(--an-muted)}table.opl td.wr{grid-column:1/-1}table.opl td.pk{grid-column:1/-1;font-size:17px}
   table.opl td.px::before{content:'Price ';color:var(--an-muted)}table.opl td.ed::before{content:'Edge ';color:var(--an-muted)}table.opl td.ed{text-align:right}}
@@ -106,7 +106,8 @@ const SPORTS = [
   {sport: 'Super League', href: '/superleague/#view=picks', async read() {
     const S = await load('/superleague/data.js', 'SL'), v = S.value || {}, min = 0.10 - 1e-9;   // the page's rule: EV 10%+
     const lab = S.labels || {};
-    return {updated: S.updated, picks: (v.bets || []).filter(b => (b.ev || 0) >= min).map(b => ({
+    // a pick moves to record.started at kick-off and stays there until its result is in
+    return {updated: S.updated, picks: [...(v.bets || []), ...((v.record || {}).started || [])].filter(b => (b.ev || 0) >= min).map(b => ({
       dt: b.kickoff.replace('T', ' ').slice(0, 16), league: 'Greek Super League', home: b.home, away: b.away,
       pick: b.stat === 'result' ? `1X2: ${b.side}` : `${lab[b.stat] || b.stat} ${b.side[0].toUpperCase() + b.side.slice(1)} ${b.line}`,
       px: b.odds, model: b.ours != null ? `Chance ${pct(b.ours)}` : '–', edge: b.ev}))};
@@ -123,7 +124,7 @@ const SPORTS = [
     if (open.length) { const D = await load('/basketball/overs/data.js', 'DATA'); LG = Object.fromEntries((D.leagues || []).map(l => [l.key, l])); }
     return {updated: L.updated, picks: open.filter(b => LG[b.lg]).map(b => ({   // the page keeps the leagues on its list
       dt: b.dt, league: `${LG[b.lg].country} · ${LG[b.lg].name}`, home: b.home, away: b.away,
-      pick: `${b.side === 'u' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: `Total ${b.mu.toFixed(1)}`, edge: b.edge}))};
+      pick: `${b.side === 'u' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: `Total ${(b.ma ?? b.mu).toFixed(1)}`, edge: b.edge}))};
   }},
   {sport: 'Women Basketball', href: '/basketball/women/#view=h1', async read() {
     const L = await load('/basketball/women/live.js', 'LIVE'), open = ((L.h1 || {}).picks || []).filter(b => !b.done);
@@ -159,7 +160,7 @@ const SPORTS = [
     const name = s => (s || '').replace(/^(Women|Men) · ([^·]*?)( · .*)?$/, (m, sex, lg) => lg.trim() + (sex === 'Women' ? ' (W)' : ' (M)'));
     const team = t => t.replace(/ W$/, '');
     return {updated: D.scraped, picks: sig.filter(s => s.status === 'open').map(s => ({
-      dt: `${s.date} ${s.time || ''}`.trim(), league: name(s.leagueName), home: team(s.home), away: team(s.away),
+      dt: `${s.date} ${s.time || ''}`.trim(), league: name(s.leagueName), home: team(s.home), away: team(s.away), href: s.side === 'under' ? '/handball/live-test/unders/' : undefined,
       pick: `${s.side[0].toUpperCase() + s.side.slice(1)} ${s.line}`, px: s.odds, model: s.ours != null ? `Total ${s.ours.toFixed(1)}` : '–', edge: null}))};
   }},
 ];
@@ -167,7 +168,7 @@ const SPORTS = [
 async function main() {
   const res = await Promise.all(SPORTS.map(s => s.read().then(r => ({...s, ...r}), e => { console.error(s.sport, e); return {...s, failed: true, picks: []}; })));
   const now = athensNow();
-  const rows = res.flatMap(s => s.picks.map(p => ({...p, sport: s.sport, href: s.href}))).sort((a, b) => a.dt.localeCompare(b.dt) || a.sport.localeCompare(b.sport));
+  const rows = res.flatMap(s => s.picks.map(p => ({...p, sport: s.sport, href: p.href || s.href}))).sort((a, b) => a.dt.localeCompare(b.dt) || a.sport.localeCompare(b.sport));
   $('sub').innerHTML = `<b>${rows.length} open pick${rows.length === 1 ? '' : 's'}</b>` + res.map(s => s.failed
     ? `<span class="stale">${esc(s.sport)}: could not be read</span>`
     : `<span>${esc(s.sport)} ${s.picks.length} · updated ${esc(upd(s.updated))}</span>`).join('');
