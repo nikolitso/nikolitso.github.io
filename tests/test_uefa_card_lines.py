@@ -149,5 +149,16 @@ class Expectations(unittest.TestCase):
         self.assertFalse(r["flag_home"])
 
 
+class GreekTime(unittest.TestCase):
+    def test_greek(self):
+        from datetime import datetime, timezone
+        from build_uefa_referees import greek
+        u = lambda *x: datetime(*x, tzinfo=timezone.utc)
+        self.assertEqual(greek(u(2026, 12, 10, 17, 45)), "Thu 10 Dec, 19:45 Greek time")
+        self.assertEqual(greek(u(2026, 7, 8, 18, 0), year=True), "Wed 8 Jul 2026, 21:00 Greek time")      # summer time
+        self.assertEqual(greek(datetime(2026, 12, 9, 22, 30)), "Thu 10 Dec, 00:30 Greek time")            # past midnight in Greece
+        self.assertEqual(greek(u(2026, 12, 10)), "Thu 10 Dec")                                            # no time yet
+
+
 if __name__ == "__main__":
     unittest.main()
