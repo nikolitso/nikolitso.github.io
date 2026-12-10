@@ -203,6 +203,9 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     long section under the Overview: seven short sections with small tables, checks and data coverage folded away. New: value
     and picks, regions and ranking groups. Weights, bands, labels and regions are read from the code. `#method` on the Overview
     leads there. The Leagues section keeps its own Method.
+  - **Projections look and Greek time** (owner, 10 Dec): the Projections page is wider (1560px) with grouped headings, so each game
+    stays on one line from 1366px up. Every time shown in the section, Leagues included, is Greek time (`greek()` in
+    `build_uefa_referees.py`); the stored data stays in UTC.
   - **Game page presentation** (owner, 10 Dec): the projection comes first (total and each team against the market, the side
     of the line with the best value), then bars for the four parts, one equation and the split between the teams. The tables with every sum
     are folded away under "See every sum".

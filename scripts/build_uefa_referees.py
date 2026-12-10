@@ -22,6 +22,7 @@ import sys
 import unicodedata
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -225,6 +226,19 @@ def kickoff(m):
         return datetime.fromisoformat(f"{day(m)}T{t}").replace(tzinfo=timezone.utc)
     except ValueError:
         return None
+
+
+ATHENS = ZoneInfo("Europe/Athens")
+
+
+def greek(t, year=False, time=True, label=" Greek time"):
+    """'Thu 10 Dec, 19:45 Greek time': every time on the site is Greek time (owner, 10 Dec 2026). A naive t is UTC. Midnight
+    UTC is the feed's "no time yet", so only the date is shown."""
+    t = t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    u = t.astimezone(timezone.utc)
+    known = bool(u.hour or u.minute)
+    g = t.astimezone(ATHENS) if known else u
+    return f'{g:%a} {g.day} {g:%b}{f" {g.year}" if year else ""}' + (f", {g:%H:%M}{label}" if time and known else "")
 
 
 # ---------------------------------------------------------------- numbers
@@ -768,7 +782,8 @@ def build(matches):
                 slugs.setdefault(ref["id"], slugify(ref["name"]))
 
     seasons = sorted({r["season"] for r in rows})
-    updated = now.strftime("%d %b %Y").lstrip("0")
+    local = now.astimezone(ATHENS)
+    updated = local.strftime("%d %b %Y").lstrip("0")
     written = []
 
     # ---- teams and matches (first: the referee profiles link to them)
@@ -784,7 +799,7 @@ def build(matches):
 
     # ---- appointments
     written.append(appointments_page(upcoming, by_ref, base, slugs, updated))
-    written.append(projections_page(upcoming, slugs, f'{updated}, {now:%H:%M} UTC'))
+    written.append(projections_page(upcoming, slugs, f'{updated}, {local:%H:%M} Greek time'))
 
     # ---- clubs by country
     written.append(countries_page(rows, seasons, updated))
@@ -816,13 +831,13 @@ def appt_seen(mid):
         return ""
     t = datetime.strptime(e["first_seen_utc"], "%Y-%m-%dT%H:%MZ")
     changed = f' · changed {len(e["history"]) - 1}×' if len(e.get("history") or []) > 1 else ""
-    return f'<span title="When this site first saw the referee named (it checks every few hours)">Named by {t.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")}{changed}</span>'
+    return f'<span title="When this site first saw the referee named (it checks every few hours)">Named by {greek(t)}{changed}</span>'
 
 
 def appt_card(ko, m, ref, by_ref, base, slugs):
     comp = COMPS.get(m["comp"], m["comp"])
     head = f'<p class="eyebrow">{comp} · {esc(m.get("stage") or "")}</p><h3>{f'<a href="{match_url(m["id"])}">' if match_url(m["id"]) else ""}{esc(m["home"]["name"])} – {esc(m["away"]["name"])}{"</a>" if match_url(m["id"]) else ""}</h3>'
-    when = ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")
+    when = greek(ko)
     mk = market(m["id"])
     mk_html = (f'<div class="facts"><span>Market: home <b>{pct(mk[0])}</b> · draw <b>{pct(mk[1])}</b> · away <b>{pct(mk[2])}</b></span></div>'
                if mk else "")
@@ -879,25 +894,34 @@ PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2
 
 # the whole Projections table fits the page (owner, 9 Dec 2026: no scrolling); on narrow screens each game is a block
 PROJ_CSS = """<style>
-.intro .controls{margin-top:18px}
+:root{--an-wrap:1560px}.wrap{max-width:1560px}
+.intro .controls{margin-top:18px}.desc{max-width:none}
+.proj{background:var(--an-soft);border:1px solid var(--an-rule);border-radius:12px;padding:4px 10px 8px}
 .proj table{width:100%;table-layout:auto}
-.proj th{white-space:normal;font-size:11px;letter-spacing:.02em;line-height:1.25;vertical-align:bottom;padding:8px 4px}
-.proj td{font-size:14.5px;padding:8px 4px;line-height:1.3}
-.proj td.n,.proj td.ko{white-space:nowrap}
-.proj .gs{border-left:1px solid var(--an-rule);padding-left:8px}
-.proj .hot{background:rgba(240,180,40,.25)}
-.proj .val{background:rgba(80,190,130,.28)}
-.proj .band td{padding-top:20px;font-weight:700;color:var(--an-positive)}
-@media(max-width:1000px){
-.proj table,.proj tbody{display:block}.proj thead{display:none}
-.proj tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;padding:14px 0;border-bottom:1px solid var(--an-rule)}
+.proj th{font-size:12px;letter-spacing:.04em;line-height:1.25;vertical-align:bottom;padding:9px 7px}
+.proj th.grp{text-align:center;color:var(--an-ink);border-bottom:0;padding-bottom:2px}
+.proj td{font-size:15.5px;padding:11px 7px;line-height:1.3;white-space:nowrap}
+.proj td.n{font-size:15px}.proj td.ko{color:var(--an-muted)}.proj td.ko b{color:var(--an-ink);margin-left:8px}
+.proj td.w{font-weight:600}.proj td.w a{border-bottom-color:transparent}.proj td.w a:hover{border-bottom-color:currentColor}
+.proj tbody tr:last-child td{border-bottom:0}.proj tbody tr:not(.band):hover td{background:color-mix(in srgb,var(--an-accent) 7%,transparent)}
+.proj .gs{border-left:1px solid var(--an-rule);padding-left:12px}
+.proj td.hot span,.proj td.val span{display:inline-block;border-radius:6px;padding:3px 7px;margin:-3px -7px -3px 0}
+.proj td.hot span{background:rgba(240,180,40,.22)}
+.proj td.val span{background:color-mix(in srgb,var(--an-positive) 32%,transparent)}
+.proj .band td{padding:20px 7px 8px;font-size:16px;font-weight:700;color:var(--an-positive)}.proj .band span{color:var(--an-muted);font-weight:500;margin-left:6px}
+.picks td.n,.picks th.n{text-align:center}.picks td.val span{margin:-3px 0;min-width:62px}
+@media(max-width:1420px){.proj th,.proj td{padding-left:4px;padding-right:4px}.proj .gs{padding-left:7px}.proj td{font-size:14px}.proj td.n{font-size:13.5px}.proj th{font-size:11px;letter-spacing:0}.proj td.ko b{margin-left:4px}.proj{padding-left:6px;padding-right:6px}
+.all th.n,.all td.n{padding-left:3px;padding-right:3px}.all .n.gs{padding-left:6px}.all td.hot span,.all td.val span{padding:3px 4px;margin:-3px -4px}.all tr>:last-child.n{padding-right:6px}}
+@media(max-width:1340px){.all td.w,.all td.rf{white-space:normal}}
+@media(max-width:1080px){
+.proj{padding:0 14px}.proj table,.proj tbody{display:block}.proj thead{display:none}
+.proj tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;padding:16px 0;border-bottom:1px solid var(--an-rule)}
 .proj tbody tr[hidden]{display:none}
-.proj tbody tr td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0}
-.proj tbody td.w{grid-column:1/-1;order:-1}.proj tbody td.h2{grid-column:span 2}
-.proj tbody td.ln{grid-column:1}.proj td br{display:none}
-.proj td[data-l]::before{content:attr(data-l);display:block;font-size:12px;line-height:1.25;color:var(--an-muted);font-family:var(--an-body)}
-.proj .hot{background:none}.proj .hot span{background:rgba(240,180,40,.25)}
-.proj .val{background:none}.proj .val span{background:rgba(80,190,130,.28)}
+.proj tbody tr td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0;white-space:normal}
+.proj tbody td.w{grid-column:1/-1;order:-1;font-size:17px}.proj tbody td.h2{grid-column:span 2}.proj tbody td.ln{grid-column:1}
+.proj td[data-l]::before{content:attr(data-l);display:block;font-size:12px;line-height:1.25;color:var(--an-muted);font-family:var(--an-body);font-weight:400}
+.proj.proj td.hot span,.proj.proj td.val span{margin:2px 0 0;min-width:0;padding:2px 6px}
+.picks tbody tr{grid-template-columns:1.6fr repeat(4,minmax(0,1fr))}.picks tbody td.rf{grid-column:span 3}
 .proj tbody tr.band{display:block;padding:18px 0 6px}
 }
 </style>"""
@@ -957,8 +981,8 @@ def projections_page(upcoming, slugs, updated):
         mkt = market_chance(r["main_over"], r["main_under"]) if r["main_line"] else None
         ncomp[m["comp"]] = ncomp.get(m["comp"], 0) + 1
         # one total line per game (owner, 9 Dec 2026): the book's most even one, 4.5 when there are no prices
-        lead = (f'<td class="h2 ko" data-l="Kick-off (UTC)" data-v="{ko.strftime("%Y%m%d%H%M")}">{ko.strftime("%a %d %b").replace(" 0", " ")}, <br>{ko:%H:%M}</td><td class="w">{game}</td>'
-                f'<td class="h2" data-l="Referee">{rname}</td>')
+        lead = (f'<td class="h2 ko" data-l="Kick-off (GR)" data-v="{ko.strftime("%Y%m%d%H%M")}">{re.sub(r", (.+)", r" <b>\1</b>", greek(ko, label=""))}</td><td class="w">{game}</td>'
+                f'<td class="h2 rf" data-l="Referee">{rname}</td>')
         for side, o, p, k, ev in (("Over", r["main_over"], r["main_p"], mkt, r["ev_over"]),
                                   ("Under", r["main_under"], None if r["main_p"] is None else 1 - r["main_p"], None if mkt is None else 1 - mkt, r["ev_under"])):
             b = value_band(ev)
@@ -969,19 +993,21 @@ def projections_page(upcoming, slugs, updated):
                    + exp_cells("Total", r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells("Home", r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells("Away", r["away_mu"], r["mkt_away"], r["flag_away"])
                    + cell("Line", f'<b>{r["main_line"] or "4.5"}</b>', " gs ln") + cell("Over, odds", odds(r["main_over"])) + cell("Under, odds", odds(r["main_under"]))
-                   + cell("Over, model", pct0(r["main_p"] if r["main_line"] else r["p45"])) + cell("Over, market", pct0(mkt))
-                   + cell("Value, over", value(r["ev_over"]), " val" if value_band(r["ev_over"]) else "")
+                   + cell("Over, model", pct0(r["main_p"] if r["main_line"] else r["p45"]), " gs") + cell("Over, market", pct0(mkt))
+                   + cell("Value, over", value(r["ev_over"]), " gs val" if value_band(r["ev_over"]) else " gs")
                    + cell("Value, under", value(r["ev_under"]), " val" if value_band(r["ev_under"]) else "") + '</tr>')
 
     def th(label, tip="", cls="n"):
         return f'<th{f' class="{cls}"' if cls else ""}{f' title="{esc(tip)}"' if tip else ""}>{label}</th>'
     tip_m, tip_k = "The model's expected card points", "The market's expected card points; highlighted when the model is more than 20% away (▲ model higher, ▼ model lower)"
-    head = ('<thead><tr>' + th("Kick-off (UTC)", cls="") + th("Game", cls="") + th("Referee", cls="")
-            + "".join(th(f"{x}, model", tip_m, "n gs") + th(f"{x}, market", tip_k) for x in ("Total", "Home", "Away"))
-            + th("Line", "The total-cards line whose over and under prices are closest to even", "n gs") + th("Over, odds") + th("Under, odds")
-            + th("Over, model", "The model's chance of over the line") + th("Over, market", "The market's chance of over the line, margin taken out")
-            + th("Value, over", "Model chance × odds − 1; highlighted from 15%") + th("Value, under", "Model chance × odds − 1; highlighted from 15%") + '</tr></thead>')
-    table = (f'<div class="proj"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
+    lead2 = "".join(f'<th rowspan="2">{x}</th>' for x in ("Kick-off (GR)", "Game", "Referee"))
+    grp = lambda label, n: f'<th class="grp gs" colspan="{n}">{label}</th>'
+    head = (f'<thead><tr>{lead2}{grp("Total cards", 2)}{grp("Home cards", 2)}{grp("Away cards", 2)}{grp("Total line", 3)}{grp("Over chance", 2)}{grp("Value", 2)}</tr><tr>'
+            + (th("Model", tip_m, "n gs") + th("Market", tip_k)) * 3
+            + th("Line", "The total-cards line whose over and under prices are closest to even", "n gs") + th("Over") + th("Under")
+            + th("Model", "The model's chance of over the line", "n gs") + th("Market", "The market's chance of over the line, margin taken out")
+            + th("Over", "Model chance × odds − 1; highlighted from 15%", "n gs") + th("Under", "Model chance × odds − 1; highlighted from 15%") + '</tr></thead>')
+    table = (f'<div class="proj all"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
              '<p class="desc">No upcoming game has a referee named yet. UEFA usually names them two or three days before kick-off.</p>')
     # one pill per competition that has a game in the table (owner, 9 Dec 2026)
     pills = ('<div class="controls"><div class="seg" role="group" aria-label="Competition">'
@@ -992,11 +1018,11 @@ def projections_page(upcoming, slugs, updated):
     bands = ""
     for lo, label in VALUE_BANDS:
         x = sorted((y for y in picks if y[0] == lo), key=lambda y: -y[1])
-        bands += (f'<tbody><tr class="band"><td colspan="8">Value {label} · <span data-band="{lo}">{len(x)} pick{"" if len(x) == 1 else "s"}</span></td></tr></tbody>'
+        bands += (f'<tbody><tr class="band"><td colspan="8">Value {label} <span data-band="{lo}">{len(x)} pick{"" if len(x) == 1 else "s"}</span></td></tr></tbody>'
                   f'<tbody>{"".join(y[2] for y in x)}</tbody>')
     picks_html = (f'<section class="section" id="picks"><div class="section-head"><h2>Picks by value</h2></div>'
                   '<p class="desc">Overs and unders where the model gives 15% value or more. The model has no record against these prices yet.</p>'
-                  f'<div class="proj"><table><thead><tr>{th("Kick-off (UTC)", cls="")}{th("Game", cls="")}{th("Referee", cls="")}{th("Pick", cls="n gs")}{th("Odds")}'
+                  f'<div class="proj picks"><table><thead><tr>{th("Kick-off (GR)", cls="")}{th("Game", cls="")}{th("Referee", cls="")}{th("Pick", cls="n gs")}{th("Odds")}'
                   f'{th("Model")}{th("Market")}{th("Value", "Model chance × odds − 1")}</tr></thead>{bands}</table></div></section>') if trs else ""
     body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>{pills}</section>
 {picks_html}
@@ -1198,7 +1224,7 @@ STATIC_SORT_JS = r"""<script>
 const num = t => { const m = t.replace(/−/g, '-').replace(/,/g, '').match(/[-+]?\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
 document.querySelectorAll('main table').forEach(t => {
   if (!t.tHead || !t.tBodies[0] || t.id === 'ct' || t.classList.contains('calc')) return;
-  t.tHead.querySelectorAll('th').forEach((th, i) => {
+  t.tHead.querySelectorAll('th:not(.grp)').forEach((th, i) => {
     th.classList.add('sort'); th.title = th.title || 'Click to sort';
     th.addEventListener('click', () => {
       const d = th.getAttribute('aria-sort') === 'descending' ? 1 : (th.getAttribute('aria-sort') === 'ascending' ? -1 : (i === 0 ? 1 : -1));
@@ -1315,7 +1341,7 @@ def team_pages(rows, matches, ref_slugs, names, updated):
         for ko, m in sorted(upcoming.get(tid, []), key=lambda x: x[0])[:4]:
             ref = main_ref(m)
             opp_side = "away" if m["home"]["id"] == tid else "home"
-            nxt += (f'<li>{ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")} · {COMPS.get(m["comp"], m["comp"])} · '
+            nxt += (f'<li>{greek(ko)} · {COMPS.get(m["comp"], m["comp"])} · '
                     f'{"home" if opp_side == "away" else "away"} v {tlink(m[opp_side]["id"], m[opp_side]["name"])} · '
                     f'{("referee " + rlink(ref["id"], ref["name"])) if ref else "referee not announced yet"}</li>')
         nxt_html = f'<section class="section"><div class="section-head"><h2>Next games</h2></div><ul class="nextlist">{nxt}</ul></section>' if nxt else ""
@@ -1466,7 +1492,7 @@ def comp_pages(rows, matches, ref_slugs, base, updated):
                 ref = main_ref(m)
                 mu = match_url(m["id"])
                 fixture = f'{esc(m["home"]["name"])} v {esc(m["away"]["name"])}'
-                items += (f'<li>{ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")} · '
+                items += (f'<li>{greek(ko)} · '
                           f'{linked(mu, fixture)} · '
                           f'{("referee " + rlink(ref["id"], ref["name"])) if ref else "referee not announced yet"}</li>')
             nxt_html = f'<section class="section"><div class="section-head"><h2>Next games</h2></div><ul class="nextlist">{items}</ul></section>'
@@ -1585,7 +1611,7 @@ def match_pages(rows, matches, ref_slugs, updated):
             continue
         r = by_id.get(m["id"])
         ko = kickoff(m)
-        when = ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ") if ko else day(m)
+        when = greek(ko, year=True) if ko else day(m)
         comp = COMPS.get("QUAL" if is_qualifying(m.get("stage")) else m["comp"], m["comp"])
         if is_qualifying(m.get("stage")):
             comp = f'{COMPS[m["comp"]]} qualifying'
@@ -1922,7 +1948,7 @@ def profile(rid, name, slug, rs, base, nxt, seasons, updated, sit_avg, sides_all
     if nxt:
         ko, m = nxt
         nxt_html = (f'<div class="panel" style="margin-top:18px"><p class="eyebrow">Next appointment</p><h3>{esc(m["home"]["name"])} – {esc(m["away"]["name"])}</h3>'
-                    f'<p class="muted" style="margin:0">{COMPS[m["comp"]]} · {esc(m.get("stage") or "")} · {ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ")}</p>{lines_html(m["id"])}</div>')
+                    f'<p class="muted" style="margin:0">{COMPS[m["comp"]]} · {esc(m.get("stage") or "")} · {greek(ko, year=True)}</p>{lines_html(m["id"])}</div>')
     first = s["first"]
     med_first = first[len(first) // 2] if first else None
     body = f"""<section class="intro"><p class="eyebrow">Referee profile · Updated {updated}</p><h2>{with_country(name, rid)}</h2>
@@ -2077,7 +2103,7 @@ function applySort(t) {
 }
 document.querySelectorAll('main table').forEach(t => {
   if (t.id === 'rank' || !t.tHead) return;
-  t.tHead.querySelectorAll('th').forEach((th, i) => {
+  t.tHead.querySelectorAll('th:not(.grp)').forEach((th, i) => {
     th.classList.add('sort'); th.title = th.title || 'Click to sort';
     th.addEventListener('click', () => { const st = SORT.get(t); SORT.set(t, {i, d: st && st.i === i ? -st.d : (i === 0 ? 1 : -1)}); applySort(t); });
   });
@@ -2295,7 +2321,7 @@ def update_home(rows, n_refs, upcoming):
         last = max(last, max(g["date"] for g in lg))
     spans = [f"Last: {fdate_short(last)}", f"{len(rows):,} UEFA games"] + ([f"{len(lg):,} league games"] if lg else []) + [f"{len(refs)} referees"]
     if nxt:
-        spans.append(f"Next UEFA: {nxt.strftime('%a %d %b').replace(' 0', ' ')}")      # the leagues play every week
+        spans.append(f"Next UEFA: {greek(nxt, time=False)}")      # the leagues play every week
     meta = '<div class="meta">' + "".join(f"<span>{esc(s)}</span>" for s in spans) + "</div>"
     new = LIVE.sub(lambda m: m.group(1) + meta + m.group(2), text)
     if new != text:

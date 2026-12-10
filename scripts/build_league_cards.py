@@ -490,7 +490,7 @@ def appointments_page(matches, rows, market, updated):
     def card(ko, m):
         ref = b.main_ref(m)
         head = f'<p class="eyebrow">{LNAME.get(m["comp"], m["comp"])}{f" · Matchday {m.get("week")}" if m.get("week") else ""}</p><h3>{a(match_url(m["id"]), m["home"]["name"] + " – " + m["away"]["name"])}</h3>'
-        when = ko.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")
+        when = b.greek(ko)
         mk = market.get(m["id"])
         clubs = []
         for side in ("home", "away"):
@@ -517,7 +517,7 @@ def appointments_page(matches, rows, market, updated):
         seen = ""
         if e and not e.get("first_run"):
             t = datetime.fromisoformat(e["first_seen_utc"].replace("Z", "+00:00"))
-            seen = f'<div class="facts"><span>Referee first seen {t.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")}</span></div>'
+            seen = f'<div class="facts"><span>Referee first seen {b.greek(t)}</span></div>'
         return (f'<article class="panel">{head}<p style="margin:6px 0 0">Referee {a(ref_url(ref["id"]), ref["name"])}</p>'
                 f'<div class="facts"><span>{when}</span>{facts}</div>{extra}{seen}</article>')
 
@@ -654,7 +654,7 @@ def ref_profiles(rows, matches, base, updated, eu):
         if rid in nxt:
             ko, m = nxt[rid]
             nxt_html = (f'<div class="panel" style="margin-top:18px"><p class="eyebrow">Next appointment</p><h3>{a(match_url(m["id"]), m["home"]["name"] + " – " + m["away"]["name"])}</h3>'
-                        f'<p class="muted" style="margin:0">{LNAME[m["comp"]]} · {ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ")}</p></div>')
+                        f'<p class="muted" style="margin:0">{LNAME[m["comp"]]} · {b.greek(ko, year=True)}</p></div>')
         seasons_rows = ""
         for se_ in sorted({r["season"] for r in rs}):
             for lg in [c for c, _ in LEAGUES if any(r["lg"] == c and r["season"] == se_ for r in rs)]:
@@ -797,14 +797,14 @@ def match_pages(rows, matches, market):
     for ko, m in todo:
         r = by_id.get(m["id"])
         ko = ko or b.kickoff(m)
-        when = ko.strftime("%a %d %b %Y, %H:%M UTC").replace(" 0", " ") if ko else b.day(m)
+        when = b.greek(ko, year=True) if ko else b.day(m)
         ref = b.main_ref(m)
         ref_html = f"Referee {a(ref_url(ref['id']), ref['name'])}" if ref else "Referee not named yet"
         e = log.get(m["id"])
         seen = ""
         if ref and e and not e.get("first_run"):
             t = datetime.fromisoformat(e["first_seen_utc"].replace("Z", "+00:00"))
-            seen = f' First seen named {t.strftime("%a %d %b, %H:%M UTC").replace(" 0", " ")}.'
+            seen = f' First seen named {b.greek(t)}.'
         mk = market.get(m["id"])
         mk_html = ""
         if mk:
@@ -869,7 +869,7 @@ def main():
     market = market_file()
     rows = build_rows(matches, market)
     seasons = sorted({r["season"] for r in rows})
-    updated = datetime.now(timezone.utc).strftime("%d %b %Y").lstrip("0")
+    updated = datetime.now(b.ATHENS).strftime("%d %b %Y").lstrip("0")
     assign_slugs(matches, rows)
     find_stopped(matches, rows)
     data_js(rows)
