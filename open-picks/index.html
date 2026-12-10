@@ -135,9 +135,12 @@ const SPORTS = [
       pick: `First half ${b.side === 'under' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: b.m1 != null ? `1H total ${b.m1.toFixed(1)}` : '–', edge: b.edge}))};
   }},
   {sport: 'Volleyball', href: '/volleyball/#view=picks&to=allopen', async read() {
-    const V = await load('/volleyball/data.js', 'DATA');
+    const V = await load('/volleyball/data.js', 'DATA'), T = V.test || {};
+    // the page adds the women's leagues kept under `test` to its own lists when it loads, so their picks count here too
+    const totals = (V.picks || []).concat((T.games || []).filter(g => g.pick && g.line != null).map(g => { const p = {...g}; if (!('profit' in p)) delete p.won; return p; }));
+    const hcap = [...((V.hcap || {}).picks || []), ...(T.hpicks || []), ...((V.hcapx || {}).picks || [])];
     const LG = {};
-    [V.leagues, (V.test || {}).leagues, (V.hcapx || {}).leagues].forEach(a => (a || []).forEach(l => { LG[l.key] = l; }));
+    [V.leagues, (T.leagues || []).map(l => ({...l, women: true})), (V.hcapx || {}).leagues].forEach(a => (a || []).forEach(l => { LG[l.key] = l; }));
     const women = k => LG[k] && 'women' in LG[k] ? !!LG[k].women : /women/.test(k);
     const name = k => { const l = LG[k]; return (l ? `${l.country} · ${l.name}` : k) + (women(k) ? ' (W)' : ''); };
     const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
@@ -145,8 +148,8 @@ const SPORTS = [
     const row = (p, pick, model, edge) => ({dt: p.dt, league: name(p.lg), home: p.home, away: p.away, pick, px: p.px, model, edge});
     // as the page's own Open picks: totals, points handicap (live and handicap-only leagues), match winner
     return {updated: V.updated, picks: [
-      ...open(V.picks).map(p => row(p, `Over ${p.line}`, `Over ${pct(p.p)}`, p.p * p.px - 1)),
-      ...open((V.hcap || {}).picks).concat(open((V.hcapx || {}).picks)).map(p => row(p, `${p.team} ${hc(p.line)}`, `Cover ${pct(p.p)}`, p.p * p.px - 1)),
+      ...open(totals).map(p => row(p, `Over ${p.line}`, `Over ${pct(p.p)}`, p.p * p.px - 1)),
+      ...open(hcap).map(p => row(p, `${p.team} ${hc(p.line)}`, `Cover ${pct(p.p)}`, p.p * p.px - 1)),
       ...open(V.mlshadow).map(p => row(p, `${p.team} to win`, `Win ${pct(p.p)}`, p.edge))]};
   }},
   {sport: 'Handball', href: '/handball/live-test/overs/', async read() {
