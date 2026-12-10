@@ -34,7 +34,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .how p{font-size:16px;max-width:80ch;margin:0 0 12px;color:var(--an-muted)}.how b{color:var(--an-ink)}
 @media(max-width:700px){
 .wrap{padding:20px 14px 60px}.intro h2{font-size:32px}h2{font-size:27px}td{font-size:14px;padding:8px 4px}th{padding:7px 4px}
-.wide{display:none}#t th,#t td.num{font-family:var(--an-body)}#t button{display:inline-block}#t button::first-letter{text-transform:uppercase}.odds thead{display:none}.odds tr{display:grid;grid-template-columns:5.5em repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
+.wide{display:none}#t th,#t td.num{font-family:var(--an-body)}#t button{display:inline-block}#t button::first-letter{text-transform:uppercase}.odds thead{display:none}.odds tr{display:grid;grid-template-columns:5.5em repeat(2,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .odds td{border:0!important;padding:3px 4px}.odds td.game{grid-column:1/-1}.odds td.first::before{content:none}
 .odds td.lbl{display:block!important;color:var(--an-muted);font-size:14px}}
 .odds td.lbl{display:none}
@@ -50,7 +50,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 @media(max-width:700px){.mc{padding:12px 10px 10px}.mc .old{display:none}.mc table{table-layout:fixed}.mc th:first-child{width:30%}.mc td,.mc th{padding:6px 4px;overflow-wrap:break-word}.mc td small{font-size:12.5px}}
 @media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:13px var(--an-body)}
-.odds td.e2{grid-column:4}}
+.odds td.e2{grid-column:3}}
 /* on a phone the win chances are read from the odds table above: same model, same market price */
 .tt th.grp{text-align:center}.tt .first{border-left:1px solid var(--an-rule)}
 @media(max-width:480px){#t .ch{display:none}}
@@ -116,9 +116,9 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 
 <div class="view" id="v-projections">
 <section><h2>Model odds against the market</h2>
-<p class="lede">The model odds use only the teams' season ratings and home advantage. Odds are shown without the margin, so the columns compare like with like. The last market column is the closing price once a game has started, and the latest price before that.</p>
+<p class="lede">The model odds use only the teams' season ratings and home advantage. Odds are shown without the margin, so the columns compare like with like. Closing is the closing price once a game has started, and the latest price before that. Draws are left out: picks are home or away only.</p>
 <p class="lede"><b>Edge</b> is the model's chance times the market odds with a 5% margin put back, minus 1: roughly the value on offer at that price. <span id="rule1"></span></p>
-<table class="odds"><thead><tr><th rowspan="2">Game</th><th class="grp first" colspan="3">Model</th><th class="grp first" colspan="3">Opening</th><th class="grp first" colspan="3">Latest or closing</th><th class="grp first" colspan="2">Edge v opening, and now</th></tr><tr><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">X</th><th class="num">2</th><th class="num first">1</th><th class="num">2</th></tr></thead><tbody id="odds"></tbody></table></section>
+<table class="odds"><thead><tr><th rowspan="2">Game</th><th class="grp first" colspan="2">Model</th><th class="grp first" colspan="2">Opening</th><th class="grp first" colspan="2">Closing</th><th class="grp first" colspan="2">Edge v opening</th></tr><tr><th class="num first">Home</th><th class="num">Away</th><th class="num first">Home</th><th class="num">Away</th><th class="num first">Home</th><th class="num">Away</th><th class="num first">Home</th><th class="num">Away</th></tr></thead><tbody id="odds"></tbody></table></section>
 
 <section class="section"><h2>Match cards</h2>
 <p class="lede">Each game, favourite first. For both teams: the rating in each earlier game, from its price with the opponent's season rating and home advantage taken out; the season rating; and the rating the game's price gives it now, if the opponent plays at its season level. Below, the gap between the two teams (favourite minus underdog, on a neutral pitch) at season level and in the price now.</p>
@@ -178,12 +178,12 @@ $('find').textContent=L.length?(L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.
 const cell=(tr,t,c)=>{const x=tr.insertCell();if(c)x.className=c;x.textContent=t;return x},small=(c,t)=>{const x=document.createElement('small');x.textContent=t;c.append(x)};
 const E=C.edge||.1,ep=v=>v==null?'–':(v<0?'−':'+')+Math.abs(Math.round(v*100))+'%',ec=v=>v==null?'':v>=E?' val':v<0?' neg':'';
 const P=C.picks||[],pick=p=>p.side==='1'?p.h:p.a,picked=new Set(P.map(p=>p.id+':'+p.side)),pill=(id,ts)=>$(id).replaceChildren(...ts.map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
-const ecell=(tr,g,i,c)=>{const v=g.e&&g.e[i],x=cell(tr,ep(v),'num'+c+(picked.has(g.id+':'+(i?'2':'1'))?' val':v!=null&&v<0?' neg':''));if(g.el)small(x,'now '+ep(g.el[i]));return x};
+const ecell=(tr,g,i,c)=>{const v=g.e&&g.e[i],x=cell(tr,ep(v),'num'+c+(picked.has(g.id+':'+(i?'2':'1'))?' val':v!=null&&v<0?' neg':''));return x};
 C.odds.forEach(g=>{const tr=$('odds').insertRow();small(cell(tr,g.h+' – '+g.a,'game'),g.s?g.k+' · '+g.s:g.k);
-  [['Model',g.m],['Opening',g.o],[Date.parse(g.t)<=Date.now()?'Closing':'Latest',g.c]].forEach(q=>{cell(tr,q[0],'lbl');[0,1,2].forEach(i=>cell(tr,q[1]?q[1][i].toFixed(2):'–','num'+(i?'':' first')))});
+  [['Model',g.m],['Opening',g.o],[Date.parse(g.t)<=Date.now()?'Closing':'Latest',g.c]].forEach(q=>{cell(tr,q[0],'lbl');[0,2].forEach(i=>cell(tr,q[1]?q[1][i].toFixed(2):'–','num'+(i?' e2':' first')))});
   cell(tr,'Edge','lbl');ecell(tr,g,0,' first');ecell(tr,g,1,' e2')});
 const rule='A pick is the favourite at the opening price, home or away, with '+Math.round(E*100)+'% or more edge at that price.';
-$('rule1').textContent='Each edge cell shows the edge v opening, with the edge v the latest price under it. A side in green is a pick: '+rule.charAt(0).toLowerCase()+rule.slice(1);
+$('rule1').textContent='Edge v opening uses the opening price. A side in green is a pick: '+rule.charAt(0).toLowerCase()+rule.slice(1);
 const lc=(tr,t,l,c)=>{const x=cell(tr,t,c);if(l)x.dataset.l=l;return x},o2=v=>v==null?'–':v.toFixed(2),cv=v=>v==null?'–':(v<0?'−':'+')+Math.abs(v*100).toFixed(1)+'%',cc=v=>v==null?'':v>0?' W':v<0?' L':'';
 const open=P.filter(p=>!p.r),done=P.filter(p=>p.r),gone=p=>Date.parse(p.t)<=Date.now();
 open.forEach(p=>{const tr=$('open').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(gone(p)?' · under way, waiting for the result':''));lc(tr,pick(p)+' to win','Pick');
