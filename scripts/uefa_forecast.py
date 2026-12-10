@@ -134,11 +134,19 @@ def predict_upcoming(now, old=False):
     return rows
 
 
-def write_public(rows, out=PUBLIC):
-    """The public file for the Projections page (decision D11) and each game's calculation for its own page."""
+def started(now, matches=None):
+    """Ids of the games that kicked off in the last two hours: their projections stay online (owner, 10 Dec 2026)."""
+    return {m["id"] for m in (b.load() if matches is None else matches) if b.kickoff(m) and b.kickoff(m) <= now < b.kickoff(m) + b.KEEP_AFTER}
+
+
+def write_public(rows, out=PUBLIC, keep=()):
+    """The public file for the Projections page (decision D11) and each game's calculation for its own page. keep: started
+    games whose row stays as it was last written before kick-off."""
+    old = json.loads(out.read_text(encoding="utf-8")) if keep and out.exists() else {}
     data = {r["match_id"]: {"mu": r["mu"], "home_mu": r["home_mu"], "away_mu": r["away_mu"], "q": r["q"],
                             "p_over": r["p_over"], "ref": bool(r["ref_id"]), "model": r["model"], "calc": r["calc"]}
             for r in rows}
+    data = {**{k: x for k, x in old.items() if k in keep}, **data}
     out.write_text(json.dumps(data, separators=(",", ":"), sort_keys=True), encoding="utf-8", newline="\n")
 
 
@@ -146,7 +154,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     rows = predict_upcoming(now)
     if "--public" in sys.argv:
-        write_public(rows)
+        write_public(rows, keep=started(now))
         print(f"{len(rows)} upcoming games: line chances written to {PUBLIC.relative_to(ROOT)}")
         return
     out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "_forecasts_local"

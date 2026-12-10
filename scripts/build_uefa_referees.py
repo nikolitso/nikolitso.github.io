@@ -21,7 +21,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -799,7 +799,9 @@ def build(matches):
 
     # ---- appointments
     written.append(appointments_page(upcoming, by_ref, base, slugs, updated))
-    written.append(projections_page(upcoming, slugs, f'{updated}, {local:%H:%M} Greek time'))
+    shown = sorted(((kickoff(m), m, main_ref(m)) for m in matches if m.get("status") in ("Fixture", "Playing", "Played") and kickoff(m) and kickoff(m) + KEEP_AFTER > now),
+                   key=lambda x: x[0])
+    written.append(projections_page(shown, slugs, f'{updated}, {local:%H:%M} Greek time'))
 
     # ---- clubs by country
     written.append(countries_page(rows, seasons, updated))
@@ -887,7 +889,7 @@ PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2
 </ol>
 <p>These are plain averages: nothing is pulled toward the average game. When a part has too few games it is left out and the others share its weight. That includes both referee parts until the referee is named. The home and away figures split the total by the clubs' and countries' averages, adjusted for hosts getting fewer cards than visitors.</p>
 <p><b>From an average to chances.</b> The expected total is split into yellows and reds (reds at their share in earlier games) and each is treated as a random count. That gives the chance of every total, and so of over the line.</p>
-<p><b>Reading the table.</b> Total, Home and Away set the model's expected card points against the market's, worked out from the book's card lines. The market figure is highlighted when the model is more than 20% away (▲ model higher, ▼ model lower). Line is the total-cards line whose over and under prices are closest to even. Value is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); it is highlighted from 15%. The first time a game reaches that, its over or under is logged as a pick in the Live test and stays there at that line and those odds, even if the value later falls. Picks are graded on this site's card count. The book's counting rule is not confirmed yet, so its prices may count cards slightly differently from this site.</p>
+<p><b>Reading the table.</b> A game stays in the table for two hours after kick-off, with its figures from before the game. Total, Home and Away set the model's expected card points against the market's, worked out from the book's card lines. The market figure is highlighted when the model is more than 20% away (▲ model higher, ▼ model lower). Line is the total-cards line whose over and under prices are closest to even. Value is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); it is highlighted from 15%. The first time a game reaches that, its over or under is logged as a pick in the Live test and stays there at that line and those odds, even if the value later falls. Picks are graded on this site's card count. The book's counting rule is not confirmed yet, so its prices may count cards slightly differently from this site.</p>
 <p><b>How it was tested.</b> The weights were set on games from January 2025 to June 2026, and every game was projected using only games played before it. On the 698 games of 2026–27 up to 9 December, the typical miss (root mean square error) was 2.13 card points, against 2.17 for the model used before, which pulled its figures toward the average. The gain came from the qualifying rounds. In the league phase the new model was slightly behind (2.10 against 2.08). Overall, the difference between the two is too small to rule out chance.</p>
 <p><b>Known weaknesses.</b> On those 2026–27 games it ran 0.15 card points high on average, all of it in qualifying. Small samples count in full, so a referee with a few wild games moves the figure a lot. Only 44 past games had a club whose place was settled. It does not use the match odds, line-ups, injuries, derbies or a club's form outside Europe. The market's chance is its price with the margin taken out. These are estimates, not advice.</p></div></section>"""
 
@@ -933,19 +935,34 @@ PROJ_CSS = """<style>
 PROJ_JS = r"""<script>
 (() => {
 const rows = [...document.querySelectorAll('.proj tr[data-c]')], btns = [...document.querySelectorAll('[data-pc]')];
-btns.forEach(b => b.addEventListener('click', () => {
-  const c = b.dataset.pc;
-  btns.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-  rows.forEach(r => { r.hidden = c !== 'all' && r.dataset.c !== c; });
+let c = 'all';
+// a game leaves the All games table two hours after kick-off (data-end), also between two refreshes of the page
+const over = r => r.dataset.end && Date.now() / 1000 >= +r.dataset.end;
+const show = () => {
+  rows.forEach(r => { r.hidden = over(r) || (c !== 'all' && r.dataset.c !== c); });
+  btns.forEach(b => {
+    const n = rows.filter(r => r.dataset.end && !over(r) && (b.dataset.pc === 'all' || r.dataset.c === b.dataset.pc)).length;
+    b.textContent = b.textContent.replace(/\d+$/, n);
+  });
+  const none = document.getElementById('none');
+  if (none) none.hidden = rows.some(r => r.dataset.end && !over(r));
   document.querySelectorAll('[data-band]').forEach(x => {
     const n = rows.filter(r => r.dataset.b === x.dataset.band && !r.hidden).length;
     x.textContent = `${n} pick${n === 1 ? '' : 's'}`;
   });
+};
+btns.forEach(b => b.addEventListener('click', () => {
+  c = b.dataset.pc;
+  btns.forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+  show();
 }));
+show();
+setInterval(show, 60000);
 })();
 </script>"""
 
 
+KEEP_AFTER = timedelta(hours=2)      # a game stays on the Projections page this long after kick-off (owner, 10 Dec 2026)
 VALUE_BANDS = ((30, "30% or more"), (25, "25% to 29%"), (20, "20% to 24%"), (15, "15% to 19%"))      # owner, 9 Dec 2026
 
 
@@ -1041,7 +1058,7 @@ def projections_page(upcoming, slugs, updated):
         ncomp[m["comp"]] = ncomp.get(m["comp"], 0) + 1
         # one total line per game (owner, 9 Dec 2026): the book's most even one, 4.5 when there are no prices
         lead = proj_lead(ko, m["id"], m["home"]["name"], m["away"]["name"], ref["id"], ref["name"], slugs)
-        trs.append(f'<tr data-c="{m["comp"]}">{lead}'
+        trs.append(f'<tr data-c="{m["comp"]}" data-end="{int((ko + KEEP_AFTER).timestamp())}">{lead}'
                    + exp_cells("Total", r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells("Home", r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells("Away", r["away_mu"], r["mkt_away"], r["flag_away"])
                    + cell("Line", f'<b>{r["main_line"] or "4.5"}</b>', " gs ln") + cell("Over, odds", odds(r["main_over"])) + cell("Under, odds", odds(r["main_under"]))
@@ -1059,8 +1076,9 @@ def projections_page(upcoming, slugs, updated):
             + th("Line", "The total-cards line whose over and under prices are closest to even", "n gs") + th("Over") + th("Under")
             + th("Model", "The model's chance of over the line", "n gs") + th("Market", "The market's chance of over the line, margin taken out")
             + th("Over", "Model chance × odds − 1; highlighted from 15%", "n gs") + th("Under", "Model chance × odds − 1; highlighted from 15%") + '</tr></thead>')
-    table = (f'<div class="proj all"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
-             '<p class="desc">No upcoming game has a referee named yet. UEFA usually names them two or three days before kick-off.</p>')
+    none = "No upcoming game has a referee named yet. UEFA usually names them two or three days before kick-off."
+    table = (f'<p class="desc" id="none" hidden>{none}</p><div class="proj all"><table>{head}<tbody>{"".join(trs)}</tbody></table></div>' if trs else
+             f'<p class="desc">{none}</p>')
     # one pill per competition that has a game in the table (owner, 9 Dec 2026)
     pills = ('<div class="controls"><div class="seg" role="group" aria-label="Competition">'
              f'<button class="chip on" data-pc="all" aria-pressed="true">All {len(trs)}</button>'

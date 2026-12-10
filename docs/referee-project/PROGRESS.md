@@ -205,6 +205,9 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     The Projections page shows the record, ROI and open picks first, and the settled picks below the games. Tests:
     `tests/test_uefa_card_picks.py`, run before every build. Limitations: the book's counting rule is unconfirmed, so a pick
     may be graded differently from the book; picks are not on the homepage card, Open picks or Track record.
+  - **Projections stay two hours after kick-off** (owner, 10 Dec): `uefa_forecast.py --public` keeps a started game's row as
+    last written before kick-off (`KEEP_AFTER`), so the Projections table and the game's own page keep it. The page hides the
+    row itself at two hours, because the refresh runs only every three. Open picks stay until they are graded.
   - **Matches tab removed** (owner, 9 Dec): the UEFA matches list is gone and its address leads to Competitions. Every game
     keeps its own page, linked from the referee, club, competition and Projections pages. The Leagues section is unchanged.
   - **Method rebuilt** (owner, 9 Dec): its own page, `/football/cards-and-referees/method/` (`method_page()`), instead of the
