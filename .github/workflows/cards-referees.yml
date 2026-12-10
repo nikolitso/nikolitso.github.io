@@ -66,7 +66,7 @@ jobs:
         # the card-counting rules (Phase 1, 29 Nov 2026): a failing rule stops the run before anything is published
         env:
           PYTHONIOENCODING: utf-8
-        run: python -m unittest tests.test_uefa_settlement
+        run: python -m unittest tests.test_uefa_settlement tests.test_uefa_card_picks
       - name: Market chances for upcoming games
         # the reader lives in the private repo (decision D5, 28 Nov 2026: no book named in public code)
         env:
@@ -91,6 +91,7 @@ jobs:
         run: |
           python -u scripts/uefa_ref_influence.py
           python -u scripts/uefa_forecast.py --public || echo "card-line chances not refreshed this run"  # Appointments page (D11, 9 Dec 2026)
+          python -u scripts/uefa_card_picks.py         # the live test: new picks logged and kept, played ones graded (10 Dec 2026)
           python -u scripts/build_league_cards.py      # the domestic leagues' pages first, so the sitemap lists them
           python -u scripts/build_uefa_referees.py
           python scripts/seo_meta.py football/cards-and-referees index.html
@@ -129,6 +130,7 @@ jobs:
                   _uefa/card_ledger.json _uefa/match_context.json _uefa/integrity.json \
                   football/cards-and-referees football/uefa-referees index.html sitemap.xml
           git add _uefa/raw/uefa_opta_backfill_*.json 2>/dev/null || true
+          git add _uefa/card_picks.json
           git add _uefa/card_lines_upcoming.json _uefa/card_model_upcoming.json 2>/dev/null || true   # missing if their step failed
           git add _leagues 2>/dev/null || true
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
