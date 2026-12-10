@@ -14,10 +14,13 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    and the latest or closing market odds (all without the margin). The opening price is the first one read, kept in
    _uefa/uecl_open.json and never overwritten.
 5. Normal movement: each earlier round left out in turn and predicted from the others; the root mean square miss.
-6. Edge v opening (owner, 10 Dec 2026): model chance x the opening odds with a 5% margin put back, minus 1, for the home
-   and the away side. Picks: home or away at 10% or more, the backtest's rule. A pick is kept in _uefa/uecl_picks.json the
-   first time it shows, with that moment's numbers, and never changed; the Live test grades it at the opening price and at
-   the closing price, both with the 5% margin put back. A pick first worked out after kick-off is marked as such.
+6. Edge (owner, 10 Dec 2026): model chance x the odds of a price reading with a 5% margin put back, minus 1, for the home
+   and the away side; the Projections table shows it v the opening and v the latest reading.
+7. Picks (owner, 10 Dec 2026, after a test of drifted prices on 54 UEFA games): the FAVOURITE of a price reading (home or
+   away, the higher chance) with 10% or more edge at that reading, at the opening or at any later reading before kick-off.
+   The first reading that qualifies is the price taken. Kept in _uefa/uecl_picks.json and never changed. The Live test
+   grades it at the price taken and at the closing price (both with the 5% margin), and shows its closing line value =
+   fair odds taken / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
 
     python scripts/uecl_ratings.py          # run by cards-referees.yml after the prices are read
     python scripts/uecl_ratings.py --backtest    # the figures in the page's "The closing price has been the better guide" section
@@ -40,7 +43,7 @@ OUT = b.ROOT / "football" / "conference-league" / "data.js"
 OPEN = b.ROOT / "_uefa" / "uecl_open.json"
 PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
 MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
-EDGE = 0.10                          # the pick rule: home or away with 10% or more edge at the opening price
+EDGE = 0.10                          # the pick rule: the favourite with 10% or more edge at a price reading
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
 KNOCKOUT = {"Knockout Round Play-offs": "Knockout play-offs", "8th Finals": "Round of 16", "Quarter-finals": "Quarter-finals",
             "Semi-finals": "Semi-finals", "Final": "Final"}
@@ -174,7 +177,8 @@ def build_season(ms, market, upcoming, opening):
         first = opening.get(m["id"])
         table.append({"h": short(m["home"]), "a": short(m["away"]), "k": b.greek(b.kickoff(m), label=""), "s": score,
                       "t": b.kickoff(m).isoformat(), "m": odds(fair), "o": odds(first["p"]) if first else None, "c": odds(g["p"]),
-                      "e": [round(edge(fair, first["p"], k), 3) for k in (0, 2)] if first else None})
+                      "e": [round(edge(fair, first["p"], k), 3) for k in (0, 2)] if first else None,
+                      "el": [round(edge(fair, g["p"], k), 3) for k in (0, 2)], "id": m["id"]})
         for me, opp, sign, k in (("home", "away", 1, 0), ("away", "home", -1, 2)):
             r, gap = float(beta[ix[m[me]["id"]]]), sign * (g["s"] - want)
             teams.append({"n": short(m[me]), "o": short(m[opp]), "v": "n" if not g["home"] else me[0], "r": round(r, 3),
@@ -194,8 +198,22 @@ def edge(model, market, k):
     return float(model[k]) / (market[k] / sum(market) * MARGIN) - 1
 
 
-def candidates(ms, market, upcoming, opening, comp="UECL"):
-    """Home and away edge of every game with an opening price, the model rated from the rounds before its own."""
+def readings(matches, opening, upcoming, comp="UECL"):
+    """{game: [{read, p}] in time order}: the opening price and the latest reading, each read before kick-off."""
+    out = {}
+    for m in matches:
+        ko = b.kickoff(m)
+        if m.get("comp") != comp or not ko:
+            continue
+        rs = [x for x in (opening.get(m["id"]), upcoming.get(m["id"])) if x
+              and datetime.fromisoformat(x["read"].replace("Z", "+00:00")) < ko]
+        if rs:
+            out[m["id"]] = sorted({x["read"]: x for x in rs}.values(), key=lambda x: x["read"])
+    return out
+
+
+def candidates(ms, market, upcoming, reads, comp="UECL"):
+    """Home and away edge at every price reading of a game, the model rated from the rounds before its own."""
     by = defaultdict(list)
     for m in ms:
         if m.get("comp") == comp:
@@ -214,7 +232,7 @@ def candidates(ms, market, upcoming, opening, comp="UECL"):
             rs.append((label, stage, gs, priced))
         for i in range(MIN_ROUNDS, len(rs)):
             label, stage, gs, _ = rs[i]
-            games = [m for m in gs if m["id"] in opening and m.get("home") and m.get("away")]
+            games = [m for m in gs if m["id"] in reads and m.get("home") and m.get("away")]
             past = [g for r in rs[:i] for g in r[3]]
             ix = {t: k for k, t in enumerate(sorted({g[k] for g in past for k in "ha"}))}
             beta = fit(past, ix) if games and past else None
@@ -225,36 +243,41 @@ def candidates(ms, market, upcoming, opening, comp="UECL"):
                 g = {"h": m["home"]["id"], "a": m["away"]["id"], "home": 0 if stage == "Final" else 1}
                 if g["h"] in ix and g["a"] in ix:
                     fair = own_chances(g, ix, beta, tot)[0]
-                    first = opening[m["id"]]
-                    for k, side in ((0, "1"), (2, "2")):
-                        out.append({"id": m["id"], "side": side, "round": label, "h": short(m["home"]), "a": short(m["away"]),
-                                    "t": b.kickoff(m).isoformat(), "m": round(float(fair[k]), 4),
-                                    "o": round(first["p"][k] / sum(first["p"]), 4), "read": first["read"],
-                                    "e": round(edge(fair, first["p"], k), 4)})
+                    for x in reads[m["id"]]:
+                        q = np.array(x["p"], float) / sum(x["p"])
+                        for k, side in ((0, "1"), (2, "2")):
+                            out.append({"id": m["id"], "side": side, "round": label, "h": short(m["home"]),
+                                        "a": short(m["away"]), "t": b.kickoff(m).isoformat(), "m": round(float(fair[k]), 4),
+                                        "q": round(float(q[k]), 4), "read": x["read"], "fav": bool(q[k] > q[2 - k]),
+                                        "e": round(edge(fair, q, k), 4)})
     return out
 
 
 def log_picks(log, cands, now):
-    """The pick log with every new pick of the rule added; one already logged never changes."""
-    new = {f'{c["id"]}:{c["side"]}': {**c, "logged": now.strftime("%Y-%m-%dT%H:%MZ"),
-                                       "before": now < datetime.fromisoformat(c["t"])}
-           for c in cands if c["e"] >= EDGE and f'{c["id"]}:{c["side"]}' not in log}
+    """The pick log with every new pick of the rule added at its first qualifying reading; one already logged never changes."""
+    new = {}
+    for c in sorted(cands, key=lambda c: c["read"]):
+        key = f'{c["id"]}:{c["side"]}'
+        if c["fav"] and c["e"] >= EDGE and key not in log and key not in new:
+            new[key] = {**c, "logged": now.strftime("%Y-%m-%dT%H:%MZ"), "before": now < datetime.fromisoformat(c["t"])}
     return {**log, **new}
 
 
 def graded(log, matches, market, upcoming):
-    """The logged picks for the page: price, model odds, edge, result and profit at the opening and the closing price."""
+    """The logged picks for the page: price taken, model odds, edge, closing line value, and profit at both prices."""
     by, out = {m["id"]: m for m in matches}, []
     for p in sorted(log.values(), key=lambda p: (p["t"], p["h"], p["side"])):
         m, k = by.get(p["id"]), 0 if p["side"] == "1" else 2
         ft = ((m or {}).get("scores") or {}).get("ft") or {}
         done = m is not None and m.get("status") == "Played" and ft.get("home") is not None
         last = price(m, market, upcoming) if m else None
-        close = 1 / (last[0][k] / sum(last[0]) * MARGIN) if last else None
-        row = {"h": p["h"], "a": p["a"], "side": p["side"], "round": p["round"], "t": p["t"],
+        c = last[0][k] / sum(last[0]) if last else None
+        close = 1 / (c * MARGIN) if c else None
+        row = {"id": p["id"], "h": p["h"], "a": p["a"], "side": p["side"], "round": p["round"], "t": p["t"],
                "k": b.greek(datetime.fromisoformat(p["t"]), label=""), "before": p["before"],
-               "model": round(1 / p["m"], 2), "open": round(1 / (p["o"] * MARGIN), 2), "e": p["e"],
-               "close": round(close, 2) if close else None, "r": None}
+               "taken": b.greek(datetime.fromisoformat(p["read"].replace("Z", "+00:00")), label=""),
+               "model": round(1 / p["m"], 2), "open": round(1 / (p["q"] * MARGIN), 2), "e": p["e"],
+               "close": round(close, 2) if close else None, "clv": round(c / p["q"] - 1, 4) if c else None, "r": None}
         if done:
             won = (ft["home"] > ft["away"]) if k == 0 else (ft["away"] > ft["home"])
             row.update(s=f'{ft["home"]}–{ft["away"]}', r="W" if won else "L",
@@ -329,7 +352,7 @@ def main():
     d = build(matches, market, upcoming, kept)
     if not d:
         sys.exit("no round with enough prices: the page is left as it is")
-    new = log_picks(log, candidates(matches, market, upcoming, kept), datetime.now(timezone.utc))
+    new = log_picks(log, candidates(matches, market, upcoming, readings(matches, kept, upcoming)), datetime.now(timezone.utc))
     if new != log or not PICKS.exists():          # the workflow saves the file, so it is there even with no pick
         PICKS.write_text(json.dumps(new, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     d["picks"], d["edge"] = graded(new, matches, market, upcoming), EDGE
