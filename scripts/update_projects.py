@@ -78,10 +78,12 @@ def upcoming(items, key):
 
 def record(won, lost, profit, n_open, word="pick", show_units=False):
     """The three pills every card with picks shares, in this order: past record, its ROI (flat stakes), open picks.
-    show_units is kept for the callers but adds nothing: no profit in units on the cards (user, 7 Dec 2026)."""
+    show_units is kept for the callers but adds nothing: no profit in units on the cards (user, 7 Dec 2026).
+    profit None = the page gives no ROI, so the card shows none."""
     n = won + lost
-    roi = f"ROI {profit / n * 100:+.1f}%" if n else ""
-    pills = [f"Record {won}–{lost} · n={n}", roi] if n else [f"No settled {word}s yet"]
+    pills = [f"Record {won}–{lost} · n={n}"] if n else [f"No settled {word}s yet"]
+    if n and profit is not None:
+        pills.append(f"ROI {profit / n * 100:+.1f}%")
     return pills + [f"{n_open} open {word}{'s' if n_open != 1 else ''}" if n_open else f"No open {word}s"]
 
 
@@ -187,13 +189,16 @@ def handball():
 
 
 def basketball():
-    d = page_data("basketball", "/basketball/")
-    rec = d.get("record") or {}
-    won, lost, open_, units = (sum(r.get(k, 0) for r in rec.values()) for k in ("won", "lost", "open", "units"))
-    if won or lost or open_:
-        return record(won, lost, units, open_, show_units=True)
-    games = sum(L.get("nResults") or 0 for L in d.get("leagues", []))
-    return [f"{games} games this season"] if games else []
+    """The Greek League page's own picks (user, 10 Dec 2026): model's side 70%+ to cover at the opening AND the closing
+    line, same side. Won or lost at the opening line, as its "Covered at opening" tile; the page gives no ROI."""
+    h = js_object("/basketball/handicap/live.js", r"(?:const|window\.)\s*LIVE\s*=")
+    done = []
+    for g in h.get("played", []):
+        side = g.get("so")
+        if (g["lg"] == "greece-basket-league" and side and side == g.get("sc") and g.get("co") is not None
+                and all(g.get(k) is not None and (g[k] if side == "home" else 1 - g[k]) >= 0.7 for k in ("p", "po_"))):
+            done.append(g["co"])
+    return record(sum(map(bool, done)), sum(not c for c in done), None, len(greek_league_picks(h)))
 
 
 def basketball_totals(folder):
