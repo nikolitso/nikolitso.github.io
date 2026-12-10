@@ -243,8 +243,9 @@ def open_picks():
     wf = js_object("/football/women/live.js", r"window\.WFL\s*=")
     n["Women Football"] = sum(p.get("st") == "sched" for p in wf.get("picks") or [])
     v = js_object("/volleyball/data.js", r"(?:const|window\.)\s*DATA\s*=")
+    t = v.get("test") or {}                                     # women's leagues the page adds to its own lists when it loads
     n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
-                          + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))
+                          + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
     n["Handball"] = sum(x.get("status") == "open" for x in page_data("handball", "/handball/live-test/overs/")["sig"]["signals"])
     total = sum(n.values())
     return [f"{total} open pick{'s' if total != 1 else ''}" if total else "No open picks"] + \
