@@ -887,7 +887,7 @@ PROJ_METHOD = """<section class="section" id="how"><div class="section-head"><h2
 </ol>
 <p>These are plain averages: nothing is pulled toward the average game. When a part has too few games it is left out and the others share its weight. That includes both referee parts until the referee is named. The home and away figures split the total by the clubs' and countries' averages, adjusted for hosts getting fewer cards than visitors.</p>
 <p><b>From an average to chances.</b> The expected total is split into yellows and reds (reds at their share in earlier games) and each is treated as a random count. That gives the chance of every total, and so of over the line.</p>
-<p><b>Reading the table.</b> Total, Home and Away set the model's expected card points against the market's, worked out from the book's card lines. The market figure is highlighted when the model is more than 20% away (▲ model higher, ▼ model lower). Line is the total-cards line whose over and under prices are closest to even. Value is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); it is highlighted from 15%, and those overs and unders are listed under Picks by value. The book's counting rule is not confirmed yet, so its prices may count cards slightly differently from this site.</p>
+<p><b>Reading the table.</b> Total, Home and Away set the model's expected card points against the market's, worked out from the book's card lines. The market figure is highlighted when the model is more than 20% away (▲ model higher, ▼ model lower). Line is the total-cards line whose over and under prices are closest to even. Value is what 1 staked would return on average if the model's chance were right (model chance × odds − 1); it is highlighted from 15%. The first time a game reaches that, its over or under is logged as a pick in the Live test and stays there at that line and those odds, even if the value later falls. Picks are graded on this site's card count. The book's counting rule is not confirmed yet, so its prices may count cards slightly differently from this site.</p>
 <p><b>How it was tested.</b> The weights were set on games from January 2025 to June 2026, and every game was projected using only games played before it. On the 698 games of 2026–27 up to 9 December, the typical miss (root mean square error) was 2.13 card points, against 2.17 for the model used before, which pulled its figures toward the average. The gain came from the qualifying rounds. In the league phase the new model was slightly behind (2.10 against 2.08). Overall, the difference between the two is too small to rule out chance.</p>
 <p><b>Known weaknesses.</b> On those 2026–27 games it ran 0.15 card points high on average, all of it in qualifying. Small samples count in full, so a referee with a few wild games moves the figure a lot. Only 44 past games had a club whose place was settled. It does not use the match odds, line-ups, injuries, derbies or a club's form outside Europe. The market's chance is its price with the margin taken out. These are estimates, not advice.</p></div></section>"""
 
@@ -909,6 +909,8 @@ PROJ_CSS = """<style>
 .proj td.hot span{background:rgba(240,180,40,.22)}
 .proj td.val span{background:color-mix(in srgb,var(--an-positive) 32%,transparent)}
 .proj .band td{padding:20px 7px 8px;font-size:16px;font-weight:700;color:var(--an-positive)}.proj .band span{color:var(--an-muted);font-weight:500;margin-left:6px}
+.metric-grid.live{grid-template-columns:repeat(3,minmax(0,1fr));max-width:820px;margin-bottom:18px}.byv{max-width:560px;margin-bottom:18px}
+.proj .won{color:var(--an-positive)}.proj .lost{color:var(--an-negative)}
 .picks td.n,.picks th.n{text-align:center}.picks td.val span{margin:-3px 0;min-width:62px}
 @media(max-width:1420px){.proj th,.proj td{padding-left:4px;padding-right:4px}.proj .gs{padding-left:7px}.proj td{font-size:14px}.proj td.n{font-size:13.5px}.proj th{font-size:11px;letter-spacing:0}.proj td.ko b{margin-left:4px}.proj{padding-left:6px;padding-right:6px}
 .all th.n,.all td.n{padding-left:3px;padding-right:3px}.all .n.gs{padding-left:6px}.all td.hot span,.all td.val span{padding:3px 4px;margin:-3px -4px}.all tr>:last-child.n{padding-right:6px}}
@@ -951,20 +953,80 @@ def value_band(x):
     return None if x is None else next((b for b, _ in VALUE_BANDS if round(100 * x) >= b), None)
 
 
+def proj_pct(x):
+    return "–" if x is None else f"{round(100 * x)}%"
+
+
+def proj_odds(x):
+    return "–" if x is None else f"{x:.2f}"
+
+
+def proj_value(x):
+    if x is None:
+        return "–"
+    s = f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
+    return f"<b>{s}</b>" if x > 0 else s
+
+
+def proj_cell(label, html, cls="", v=None):
+    return f'<td class="n{cls}" data-l="{label}"{"" if v is None else f' data-v="{v}"'}><span>{html}</span></td>'
+
+
+def proj_lead(ko, mid, home, away, rid, rname, slugs):
+    """The first three cells of a game's row: kick-off, game and referee."""
+    game = f"{esc(home)} – {esc(away)}"
+    if match_url(mid):
+        game = f'<a href="{match_url(mid)}">{game}</a>'
+    rname = f'<a href="{URL}{slugs[rid]}/">{esc(rname)}</a>' if rid in slugs else esc(rname)
+    return (f'<td class="h2 ko" data-l="Kick-off (GR)" data-v="{ko.strftime("%Y%m%d%H%M")}">{re.sub(r", (.+)", r" <b>\1</b>", greek(ko, label=""))}</td><td class="w">{game}</td>'
+            f'<td class="h2 rf" data-l="Referee">{rname}</td>')
+
+
+def picks_sections(slugs, log=None):
+    """The live test (owner, 10 Dec 2026): the record and the open picks by value, then the settled ones. All from the pick
+    log (uefa_card_picks.py), so a pick stays at the line and odds it was logged at whatever the prices do."""
+    import uefa_card_picks as cp
+    log = cp.load() if log is None else log
+    roi = lambda r: "–" if r["roi"] is None else f'{"+" if r["roi"] > 0 else "−" if r["roi"] < 0 else ""}{abs(100 * r["roi"]):.1f}%'
+    ko = lambda x: datetime.strptime(x["ko"], cp.STAMP).replace(tzinfo=timezone.utc)
+
+    def row(mid, x, end="", attrs=""):
+        return (f'<tr data-c="{x["comp"]}"{attrs}>' + proj_lead(ko(x), mid, x["home"], x["away"], x["ref_id"], x["ref"], slugs)
+                + proj_cell("Pick", f'<b>{x["side"].capitalize()} {x["line"]}</b>', " gs") + proj_cell("Odds", proj_odds(x["odds"])) + proj_cell("Model", proj_pct(x["p"]))
+                + proj_cell("Market", proj_pct(x["mkt"])) + proj_cell("Value", proj_value(x["ev"]), "" if end else " val") + end + "</tr>")
+    head = ('<th>Kick-off (GR)</th><th>Game</th><th>Referee</th><th class="n gs">Pick</th><th class="n" title="The odds when the pick was logged">Odds</th><th class="n">Model</th>'
+            '<th class="n">Market</th><th class="n" title="Model chance × odds − 1, when the pick was logged">Value</th>')
+    opened = [(mid, x) for mid, x in log.items() if not x.get("result")]
+    r = cp.record(log.values())
+    tile = lambda label, big, small: f'<div class="metric"><span class="eyebrow">{label}</span><strong>{big}</strong><small>{small}</small></div>'
+    tiles = ('<div class="metric-grid live">' + tile("Record", f'{r["won"]}–{r["lost"]}' if r["n"] else "–", f'{r["n"]} settled pick{"" if r["n"] == 1 else "s"}' if r["n"] else "no settled picks yet")
+             + tile("ROI", roi(r), "equal stakes, at the logged odds") + tile("Open picks", len(opened), "waiting for a result") + "</div>")
+    bands = ""
+    for lo, label in VALUE_BANDS:
+        xs = sorted(((mid, x) for mid, x in opened if value_band(x["ev"]) == lo), key=lambda y: -y[1]["ev"])
+        if xs:
+            bands += (f'<tbody><tr class="band"><td colspan="8">Value {label} <span data-band="{lo}">{len(xs)} pick{"" if len(xs) == 1 else "s"}</span></td></tr></tbody>'
+                      f'<tbody>{"".join(row(mid, x, attrs=f" data-b=\"{lo}\"") for mid, x in xs)}</tbody>')
+    open_html = (f'<section class="section" id="picks"><div class="section-head"><h2>Live test</h2></div>{tiles}'
+                 f'<p class="desc">A pick is logged the first time the model gives {VALUE_BANDS[-1][0]}% value or more. It keeps that line and those odds, whatever the prices do later. One pick per game.</p>'
+                 + (f'<div class="proj picks"><table><thead><tr>{head}</tr></thead>{bands}</table></div>' if bands else '<p class="desc">No open picks now.</p>') + "</section>")
+    done = sorted(((mid, x) for mid, x in log.items() if x.get("result")), key=lambda y: (y[1]["ko"], y[1]["home"]), reverse=True)
+    if not done:
+        return open_html, ""
+    by = ""
+    for lo, label in VALUE_BANDS:
+        b = cp.record(x for _, x in done if value_band(x["ev"]) == lo)
+        if b["n"]:
+            by += f'<tr><td>{label}</td><td class="n">{b["n"]}</td><td class="n">{b["won"]}–{b["lost"]}</td><td class="n">{roi(b)}</td></tr>'
+    rows = "".join(row(mid, x, proj_cell("Cards", x.get("cards", "–"), " gs") + proj_cell("Result", f'<b class="{x["result"]}">{x["result"].capitalize()}</b>')) for mid, x in done)
+    return open_html, (f'<section class="section" id="results"><div class="section-head"><h2>Settled picks</h2></div>'
+                       + (f'<div class="scroll byv"><table><thead><tr><th>Value</th><th class="n">Picks</th><th class="n">Won–lost</th><th class="n">ROI</th></tr></thead><tbody>{by}</tbody></table></div>' if by else "")
+                       + f'<div class="proj picks"><table><thead><tr>{head}<th class="n gs">Cards</th><th class="n">Result</th></tr></thead><tbody>{rows}</tbody></table></div></section>')
+
+
 def projections_page(upcoming, slugs, updated):
-    pct0 = lambda x: "–" if x is None else f"{round(100 * x)}%"
-    odds = lambda x: "–" if x is None else f"{x:.2f}"
-
-    def value(x):
-        if x is None:
-            return "–"
-        s = f'{"+" if x > 0 else "−" if x < 0 else ""}{abs(round(100 * x))}%'
-        return f"<b>{s}</b>" if x > 0 else s
-
-    trs, ncomp, picks = [], {}, []
-
-    def cell(label, html, cls="", v=None):
-        return f'<td class="n{cls}" data-l="{label}"{"" if v is None else f' data-v="{v}"'}><span>{html}</span></td>'
+    trs, ncomp = [], {}
+    cell, value, pct0, odds = proj_cell, proj_value, proj_pct, proj_odds
 
     def exp_cells(name, model, market, flag):
         arrow = "" if not flag else " ▲" if model > market else " ▼"
@@ -974,21 +1036,10 @@ def projections_page(upcoming, slugs, updated):
         r = projection_row(m["id"]) if ref else None      # only games with a referee named (owner, 9 Dec 2026)
         if not r:
             continue
-        game = f'{esc(m["home"]["name"])} – {esc(m["away"]["name"])}'
-        if match_url(m["id"]):
-            game = f'<a href="{match_url(m["id"])}">{game}</a>'
-        rname = f'<a href="{URL}{slugs[ref["id"]]}/">{esc(ref["name"])}</a>' if ref["id"] in slugs else esc(ref["name"])
         mkt = market_chance(r["main_over"], r["main_under"]) if r["main_line"] else None
         ncomp[m["comp"]] = ncomp.get(m["comp"], 0) + 1
         # one total line per game (owner, 9 Dec 2026): the book's most even one, 4.5 when there are no prices
-        lead = (f'<td class="h2 ko" data-l="Kick-off (GR)" data-v="{ko.strftime("%Y%m%d%H%M")}">{re.sub(r", (.+)", r" <b>\1</b>", greek(ko, label=""))}</td><td class="w">{game}</td>'
-                f'<td class="h2 rf" data-l="Referee">{rname}</td>')
-        for side, o, p, k, ev in (("Over", r["main_over"], r["main_p"], mkt, r["ev_over"]),
-                                  ("Under", r["main_under"], None if r["main_p"] is None else 1 - r["main_p"], None if mkt is None else 1 - mkt, r["ev_under"])):
-            b = value_band(ev)
-            if b:
-                picks.append((b, ev, f'<tr data-c="{m["comp"]}" data-b="{b}">{lead}' + cell("Pick", f'<b>{side} {r["main_line"]}</b>', " gs") + cell("Odds", odds(o))
-                              + cell("Model", pct0(p)) + cell("Market", pct0(k)) + cell("Value", value(ev), " val") + '</tr>'))
+        lead = proj_lead(ko, m["id"], m["home"]["name"], m["away"]["name"], ref["id"], ref["name"], slugs)
         trs.append(f'<tr data-c="{m["comp"]}">{lead}'
                    + exp_cells("Total", r["mu"], r["mkt_mu"], r["flag_total"]) + exp_cells("Home", r["home_mu"], r["mkt_home"], r["flag_home"])
                    + exp_cells("Away", r["away_mu"], r["mkt_away"], r["flag_away"])
@@ -1014,19 +1065,11 @@ def projections_page(upcoming, slugs, updated):
              f'<button class="chip on" data-pc="all" aria-pressed="true">All {len(trs)}</button>'
              + "".join(f'<button class="chip" data-pc="{c}" aria-pressed="false">{COMPS[c]} {ncomp[c]}</button>' for c in COMP_ORDER if c in ncomp)
              + '</div></div>') if trs else ""
-    # the picks: every over or under worth 15% or more, best value first, in four bands (owner, 9 Dec 2026)
-    bands = ""
-    for lo, label in VALUE_BANDS:
-        x = sorted((y for y in picks if y[0] == lo), key=lambda y: -y[1])
-        bands += (f'<tbody><tr class="band"><td colspan="8">Value {label} <span data-band="{lo}">{len(x)} pick{"" if len(x) == 1 else "s"}</span></td></tr></tbody>'
-                  f'<tbody>{"".join(y[2] for y in x)}</tbody>')
-    picks_html = (f'<section class="section" id="picks"><div class="section-head"><h2>Picks by value</h2></div>'
-                  '<p class="desc">Overs and unders where the model gives 15% value or more. The model has no record against these prices yet.</p>'
-                  f'<div class="proj picks"><table><thead><tr>{th("Kick-off (GR)", cls="")}{th("Game", cls="")}{th("Referee", cls="")}{th("Pick", cls="n gs")}{th("Odds")}'
-                  f'{th("Model")}{th("Market")}{th("Value", "Model chance × odds − 1")}</tr></thead>{bands}</table></div></section>') if trs else ""
+    open_html, results_html = picks_sections(slugs)
     body = f"""{PROJ_CSS}<section class="intro"><p class="eyebrow">Updated {updated}</p><h2>Card projections</h2>{pills}</section>
-{picks_html}
+{open_html}
 <section class="section"><div class="section-head"><h2>All games</h2></div>{table}</section>
+{results_html}
 {PROJ_METHOD}
 <p class="foot">Card counts: yellow 1, red 2, a second yellow counts only as its red. Normal time only. These are estimates, not advice.</p>"""
     return write("projections", page(path=URL + "projections/", title="UEFA card projections: expected cards and over/under chances",
@@ -2190,7 +2233,7 @@ def method_page(rows, updated):
              ("What is at stake", "Multiplier", "League-phase race or settled place, first or single game, second leg open or decided")])
          + f'<p>A part with too few games is left out and the others share its weight. <a href="{URL}projections/#how">Full explanation and test results →</a></p>'),
         ("value", "Value and picks", "<p><b>Value</b> is the model's chance × the odds − 1. A 60% chance at odds of 2.00 is 0.60 × 2.00 − 1 = +20%.</p>"
-         f'<p><a href="{URL}projections/#picks">Picks by value</a> lists every over and under worth {VALUE_BANDS[-1][0]}% or more, at the total-cards line whose two prices are closest to even. The model has no record against these prices yet, and a very large value can mean that the model is wrong. The book\'s counting rule is not confirmed yet either. These are estimates, not advice.</p>'),
+         f'<p><a href="{URL}projections/#picks">The Live test</a> logs a pick the first time an over or under is worth {VALUE_BANDS[-1][0]}% or more, at the total-cards line whose two prices are closest to even. Only games with a named referee count, with one pick per game. A pick is never changed or removed: it keeps its line and odds until the game is played, then is graded on this site\'s card count. ROI is the profit divided by the total staked, with the same stake on every pick. Games that are awarded, abandoned or cancelled are left out.</p><p>A very large value can mean that the model is wrong. The book\'s counting rule is not confirmed yet either. These are estimates, not advice.</p>'),
         ("referees", "Referee figures", "<p><b>Referee Card Index</b> = 100 × the referee's cards per game ÷ the average of the competitions and seasons the referee worked in. 100 is average, 110 is 10% above. It does not allow for which teams played, so it describes the referee's games and does not prove a referee strict or lenient.</p>"
          "<p><b>90% range</b>: where the referee's true average probably lies. The fewer the games, the wider it is. Two referees a few tenths of a card apart are not meaningfully different.</p>"
          + tb(("Sample label", "Games"), samples)

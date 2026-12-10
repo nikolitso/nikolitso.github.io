@@ -196,7 +196,15 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     and the note that the book's counting rule is unconfirmed (D12), moved to "How the projection is made". Kick-off is the first column (owner).
   - **Value highlight and picks** (owner, 9 Dec): value of 15% or more is highlighted, and "Picks by value" above the table
     lists those overs and unders in four bands (15, 20, 25, 30%+, by the rounded figure shown). The competition pills filter
-    both. Limitation: no record against these prices yet, said on the page; picks are not logged or graded.
+    both. Since 10 Dec the picks are logged and kept (live test, below).
+  - **Live test** (owner, 10 Dec: "we keep the picks in our live test"): `scripts/uefa_card_picks.py` logs a pick in
+    `_uefa/card_picks.json` the first time a game reaches 15% value, at least 15 minutes before kick-off. Line, side, odds and chance are
+    then fixed; one pick per game. Graded on our card count; awarded, abandoned and cancelled games are void. The last price
+    read before kick-off is stored for a later closing-price check and not shown. The log starts with the 11 picks the page
+    published for 10 Dec, at their first published odds (read from the site's history); 5 of them had dropped off the page.
+    The Projections page shows the record, ROI and open picks first, and the settled picks below the games. Tests:
+    `tests/test_uefa_card_picks.py`, run before every build. Limitations: the book's counting rule is unconfirmed, so a pick
+    may be graded differently from the book; picks are not on the homepage card, Open picks or Track record.
   - **Matches tab removed** (owner, 9 Dec): the UEFA matches list is gone and its address leads to Competitions. Every game
     keeps its own page, linked from the referee, club, competition and Projections pages. The Leagues section is unchanged.
   - **Method rebuilt** (owner, 9 Dec): its own page, `/football/cards-and-referees/method/` (`method_page()`), instead of the
