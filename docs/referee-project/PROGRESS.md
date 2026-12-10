@@ -190,8 +190,15 @@ and Referees section, its settlement or its models changes.
   (saved by cards-referees.yml) and never changed; the Live test settles them on the 90-minute score at the opening and the
   closing price, both with the 5% margin. Picks first worked out after kick-off (matchday 5) are marked. Tests: 15 pass.
   Unproven: the closing-price backtest was −19%, and the opening-price test has 18 games so far.
-- **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February. Read the
-  Live test at the opening and closing price as rounds are added.
+- **Pick rule changed (10 Dec, owner, after the PropsData-style drift test):** the FAVOURITE of a price reading with 10%+
+  edge at the opening or any later reading before kick-off; first qualifying reading = price taken. Live test shows CLV
+  (fair odds taken / fair close - 1) with ROI at price taken and at close. Drift test on the git history of
+  `_uefa/market_upcoming.json` (54 UCL/UEL/UECL games, one matchday): favourites at 10%+ edge CLV +2.2% (se 2.0%), underdogs
+  priced 0.2+ goals below form −5.4% (se 2.5%): direction only. The matchday 5 log was rescored from every saved reading
+  (all marked "worked out after kick-off"): KuPS, Lugano and Pafos dropped (not favourites), Gent kept; Craiova, Red
+  Star, Trabzonspor, Brighton and Twente added. Tests: 17 pass.
+- **Next:** check the switch to matchday 6 when its prices appear, and to the knockout play-offs in February. Judge the
+  rule on CLV first, ROI later.
 
 ## Card lines and projections (9 Dec 2026, on request, outside the 15 steps)
 
