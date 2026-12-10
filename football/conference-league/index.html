@@ -117,7 +117,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 
 <section class="section"><h2>Match cards</h2>
 <p class="lede">Each game, favourite first. For both teams: the rating in each earlier game, from its price with the opponent's season rating and home advantage taken out; the season rating; and the rating the game's price gives it now, if the opponent plays at its season level. Below, the gap between the two teams (favourite minus underdog, on a neutral pitch) at season level and in the price now.</p>
-<p class="lede">When the price puts the teams further apart or closer together than their season levels by more than normal movement (<span id="band2"></span>), the card says so. Something about the game may be priced in, so check team news before betting.</p>
+<p class="lede">When the price rates the favourite better or worse against its opponent than their season levels say, by more than normal movement (<span id="band2"></span>), the card says so. Something about the game may be priced in, so check team news before betting.</p>
 <div id="cards"></div></section>
 </div>
 
@@ -205,7 +205,8 @@ $('band2').textContent='±'+B.toFixed(2)+' goals';
   const d=c.pg-c.sg,gp=document.createElement('div');gp.className='gaps';
   [['Gap at season level',c.sg],['Gap in the price now',c.pg],['Difference',d]].forEach(q=>{const x=document.createElement('span'),v=document.createElement('b');v.textContent=(q[0]==='Difference'?f(q[1]):q[1].toFixed(2))+' goals';x.append(q[0]+' ',v);gp.append(x)});card.append(gp);
   const note=document.createElement('p'),big=Math.abs(d)>B;note.className='note'+(big?' flag':'');
-  note.textContent=big?'The price puts the teams '+Math.abs(d).toFixed(2)+' goals '+(d<0?'closer together':'further apart')+' than their season levels, more than normal movement. Something about this game may be priced in: check team news.':'The price is within normal movement of the two season levels.';
+  const fn=c.teams[0].n,dn=c.teams[1].n,rev=c.sg<0?' At season level '+dn+' is the stronger side.':'';
+  note.textContent=(big?'The price rates '+fn+' '+Math.abs(d).toFixed(2)+' goals '+(d<0?'worse':'better')+' against '+dn+' than their season levels say, more than normal movement. Something about this game may be priced in: check team news.':'The price is within normal movement of the two season levels.')+rev;
   card.append(note);$('cards').append(card)});
 const views=['rating','projections','picks','live','method'];
 function show(v){if(!views.includes(v))v='rating';views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v))}
