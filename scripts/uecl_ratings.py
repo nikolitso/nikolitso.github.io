@@ -20,6 +20,10 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    chance) with 5% or more edge at that price; later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
    The Live test grades it at the opening price and at the closing price (both with the 5% margin), and shows its closing
    line value = fair opening odds / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
+8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Champions League,
+   Europa League and Conference League game with an opening price read before kick-off, scored by log loss for the model
+   (rated from the rounds before the game's own), the opening price and the closing price. Opening prices of the other two
+   competitions are kept in _uefa/uefa_open.json the same way (first reading, never overwritten).
 
     python scripts/uecl_ratings.py          # run by cards-referees.yml after the prices are read
     python scripts/uecl_ratings.py --backtest    # the figures in the page's "The closing price has been the better guide" section
@@ -41,6 +45,8 @@ import build_uefa_referees as b  # noqa: E402
 OUT = b.ROOT / "football" / "conference-league" / "data.js"
 OPEN = b.ROOT / "_uefa" / "uecl_open.json"
 PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
+OPEN_OTHER = b.ROOT / "_uefa" / "uefa_open.json"   # opening prices of the Champions League and the Europa League
+COMPS = {"UCL": "Champions League", "UEL": "Europa League", "UECL": "Conference League"}
 MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
 EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
@@ -326,6 +332,39 @@ def graded(log, matches, market, upcoming):
     return out
 
 
+def scoreboard(matches, market, upcoming, openings):
+    """Model v opening v closing on every played game with an opening price read before kick-off: [{group, games, log loss of
+    each, model minus opening log score per game and its standard error}] for all three competitions and each one."""
+    games = []
+    for comp in COMPS:
+        by = defaultdict(dict)
+        for c in candidates(matches, market, upcoming, readings(matches, openings, comp), comp):
+            by[c["id"]][c["side"]] = c["m"]
+        for m in matches:
+            ft = (m.get("scores") or {}).get("ft") or {}
+            if m.get("comp") != comp or m["id"] not in by or m.get("status") != "Played" or ft.get("home") is None:
+                continue
+            y = 0 if ft["home"] > ft["away"] else 1 if ft["home"] == ft["away"] else 2
+            h, a = by[m["id"]]["1"], by[m["id"]]["2"]
+            op = np.array(openings[m["id"]]["p"], float)
+            cl = price(m, market, upcoming)
+            games.append((comp, log([h, 1 - h - a, a][y]), log(op[y] / op.sum()),
+                          log(cl[0][y] / sum(cl[0])) if cl else None))
+    out = []
+    for name, comps in [("All three", tuple(COMPS))] + [(v, (k,)) for k, v in COMPS.items()]:
+        z = [g for g in games if g[0] in comps]
+        if not z:
+            out.append({"n": name, "games": 0})
+            continue
+        d = np.array([g[1] - g[2] for g in z])
+        cl = [g[3] for g in z if g[3] is not None]
+        out.append({"n": name, "games": len(z), "model": round(-np.mean([g[1] for g in z]), 4),
+                    "open": round(-np.mean([g[2] for g in z]), 4), "close": round(-np.mean(cl), 4) if cl else None,
+                    "diff": round(float(d.mean()), 4), "se": round(float(d.std(ddof=1) / np.sqrt(len(d))), 4) if len(d) > 1 else None,
+                    "better": round(float(np.mean(d > 0)), 3)})
+    return out
+
+
 def odds(p):
     """Margin-free decimal odds of the three chances."""
     return [round(sum(p) / float(x), 2) for x in p]
@@ -388,6 +427,10 @@ def main():
     kept = first_prices(matches, upcoming, opening)
     if kept != opening:
         OPEN.write_text(json.dumps(kept, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    other = read(OPEN_OTHER)
+    kept_other = first_prices(matches, upcoming, first_prices(matches, upcoming, other, "UCL"), "UEL")
+    if kept_other != other or not OPEN_OTHER.exists():
+        OPEN_OTHER.write_text(json.dumps(kept_other, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     market, log = read(b.MARKET), read(PICKS)
     d = build(matches, market, upcoming, kept)
     if not d:
@@ -396,6 +439,7 @@ def main():
     if new != log or not PICKS.exists():          # the workflow saves the file, so it is there even with no pick
         PICKS.write_text(json.dumps(new, ensure_ascii=False, indent=0, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     d["picks"], d["edge"] = graded(new, matches, market, upcoming), EDGE
+    d["score"] = scoreboard(matches, market, upcoming, {**kept_other, **kept})
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("window.CL=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
     print(f'{d["round"]}: {len(d["teams"])} teams, {d["games"]} earlier games, home {d["ha"]}, normal movement {d["band"]}; '
