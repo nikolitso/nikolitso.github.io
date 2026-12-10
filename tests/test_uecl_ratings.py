@@ -194,6 +194,7 @@ class Cards(unittest.TestCase):
             self.assertEqual(len(t["hist"]), 5)
             for x in t["hist"]:
                 self.assertAlmostEqual(x["x"], TEAMS[t["n"]] - mean, places=1)
+            self.assertEqual([x["i"] for x in t["hist"]], sorted(x["i"] for x in t["hist"]))   # in the order of play
         self.assertEqual(c["fav"], "a")                                   # favourite by the price: H
         self.assertAlmostEqual(c["pg"] - c["sg"], c["teams"][0]["now"] - c["teams"][0]["season"], places=1)
         self.assertLess(c["sg"], 0)                                       # H is worse at season level

@@ -199,7 +199,7 @@ def history(rs, ix, beta):
     """{team: [its rating in each earlier priced game]}: the game's price margin with the opponent's season rating and home
     advantage taken out, so every game is on the same neutral scale as the season rating."""
     ha, out = float(beta[-1]), defaultdict(list)
-    for label, _, _, pr in rs:
+    for i, (label, _, _, pr) in enumerate(rs):              # i: the round's place in the order of play
         for x in pr:
             m = x["m"]
             if x["h"] not in ix or x["a"] not in ix:
@@ -207,9 +207,9 @@ def history(rs, ix, beta):
             ft = (m.get("scores") or {}).get("ft") or {}
             sc = f'{ft["home"]}–{ft["away"]}' if m.get("status") == "Played" and ft.get("home") is not None else ""
             rh, ra, lab = float(beta[ix[x["h"]]]), float(beta[ix[x["a"]]]), label.replace("Matchday ", "MD")
-            out[x["h"]].append({"r": lab, "o": short(m["away"]), "v": "h" if x["home"] else "n", "s": sc,
+            out[x["h"]].append({"r": lab, "i": i, "o": short(m["away"]), "v": "h" if x["home"] else "n", "s": sc,
                                 "x": round(x["s"] + ra - ha * x["home"], 2)})
-            out[x["a"]].append({"r": lab, "o": short(m["home"]), "v": "a" if x["home"] else "n", "s": sc,
+            out[x["a"]].append({"r": lab, "i": i, "o": short(m["home"]), "v": "a" if x["home"] else "n", "s": sc,
                                 "x": round(rh + ha * x["home"] - x["s"], 2)})
     return out
 
