@@ -635,10 +635,10 @@ function calibTable(bs){
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   const row = (name, g, cls = '') => {
     const m = mean(g.map(b => b.ours)), hit = g.filter(b => b.result === 'won').length / g.length;
-    const op = mean(g.map(b => b.fair)), d = hit - m;
-    return `<tr class="${cls}"><td>${name}</td><td class="n">${g.length}</td><td class="n tot">${pct(m)}</td><td class="n">${pct(op)}</td><td class="n"><b>${pct(hit)}</b></td><td class="n ${d >= 0 ? 'w' : 'l'}">${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pts</td></tr>`;
+    const op = mean(g.map(b => b.fair)), d = hit - m, roi = summary(g).roi;   // ROI column (user, 11 Dec 2026)
+    return `<tr class="${cls}"><td>${name}</td><td class="n">${g.length}</td><td class="n tot">${pct(m)}</td><td class="n">${pct(op)}</td><td class="n"><b>${pct(hit)}</b></td><td class="n ${d >= 0 ? 'w' : 'l'}">${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pts</td><td class="n ${roi >= 0 ? 'w' : 'l'}">${evPct(roi)}</td></tr>`;
   };
-  let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 60% should win about 60% of the time. The market's chance is shown at the odds taken. Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th></tr></thead><tbody>`;
+  let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 60% should win about 60% of the time. The market's chance is shown at the odds taken, and ROI is the profit at those odds (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n" title="Profit ÷ total staked, equal stakes">ROI</th></tr></thead><tbody>`;
   for (const [lo, hi, name] of bins){ const g = bs.filter(b => b.ours >= lo && b.ours < hi); if (g.length) h += row(name, g); }
   return h + row('All', bs, 'sum') + '</tbody></table></div>';
 }
