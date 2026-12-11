@@ -115,7 +115,7 @@ def replay(games):
                     po, won = float(best[k]), y == k
                     pc = 1 / (c[k] * u.MARGIN)
                     kind = "fav" if q[k] > q[2 - k] else "dog"
-                    sides.append({"g": gi, "k": k, "t": kind, "odds": round(po, 2), "e": round(float(fair[k]) * po - 1, 4),
+                    sides.append({"g": gi, "k": k, "t": kind, "odds": round(po, 2), "co": round(pc, 2), "e": round(float(fair[k]) * po - 1, 4),
                                   "w": int(won), "po": round(po - 1 if won else -1, 3), "pc": round(pc - 1 if won else -1, 3),
                                   "clv": round(float(c[k] / q[k] - 1), 4)})
     return rows, sides

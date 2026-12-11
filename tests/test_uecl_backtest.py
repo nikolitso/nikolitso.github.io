@@ -68,6 +68,7 @@ class Backtest(unittest.TestCase):
             self.assertEqual(s["w"], int(won))
             self.assertAlmostEqual(s["po"], s["odds"] - 1 if won else -1, delta=0.006)
             close = 1 / (g["c"][s["k"]] * u.MARGIN)
+            self.assertEqual(s["co"], round(close, 2))                            # closing odds, margin put back
             self.assertAlmostEqual(s["pc"], close - 1 if won else -1, delta=0.006)
             self.assertAlmostEqual(s["clv"], g["c"][s["k"]] / g["o"][s["k"]] - 1, delta=0.001)
 
