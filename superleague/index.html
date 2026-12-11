@@ -600,6 +600,9 @@ function recordTable(title, groups, note, byEv){
 
 // Value picks in two tabs: Open picks (coming games and started ones waiting for a result) and Settled picks
 // (every settled pick and the record). Both use the EV 10% rule.
+// odds range of a set of picks, for the Odds range pill: lowest–highest, with the average
+const oddsRange = bs => bs.length ? {lo: Math.min(...bs.map(b => b.odds)), hi: Math.max(...bs.map(b => b.odds)), avg: bs.reduce((t, b) => t + b.odds, 0) / bs.length} : null;
+const oddsPill = (bs, lbl) => { const r = oddsRange(bs); return `<div class="metric"><div class="lbl">${lbl}${r ? ` · average ${r.avg.toFixed(2)}` : ''}</div><div class="big">${r ? `${r.lo.toFixed(2)}–${r.hi.toFixed(2)}` : '–'}</div></div>`; };
 function renderValue(){
   const V = D.value, R = V.record;
   // coming picks in kick-off order, biggest EV first within a game
@@ -612,7 +615,8 @@ function renderValue(){
   <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>, <b>unders only</b>, and <b>no cards or fouls</b>. Every table on this tab, the record and the calibration use that one rule, so earlier overs, cards and fouls picks are left out.</p>`;
   h += `<div class="metrics">
     <div class="metric"><div class="lbl">Value picks coming up</div><div class="big">${bets.length}</div></div>
-    <div class="metric"><div class="lbl">Started, waiting for result</div><div class="big">${started.length}</div></div></div>`;
+    <div class="metric"><div class="lbl">Started, waiting for result</div><div class="big">${started.length}</div></div>
+    ${oddsPill([...bets, ...started, ...settled], 'Odds range, every pick')}</div>`;
   if (!bets.length) h += `<p class="empty">No picks at EV 10% or more for the coming games.</p>`;
   else {
     h += `<h2>Open picks</h2><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n">Market odds</th><th class="n">Model odds</th><th class="n">Market %</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
@@ -657,7 +661,8 @@ function renderSettled(settled, all){
   h += `<div class="metrics">
     <div class="metric"><div class="lbl">Settled so far</div><div class="big">${all.n}</div></div>
     <div class="metric"><div class="lbl">Hit rate</div><div class="big">${all.n ? pct(all.hit) : '–'}</div></div>
-    <div class="metric"><div class="lbl">ROI</div><div class="big">${all.n ? evPct(all.roi) : '–'}</div></div></div>`;
+    <div class="metric"><div class="lbl">ROI</div><div class="big">${all.n ? evPct(all.roi) : '–'}</div></div>
+    ${oddsPill(settled, 'Odds range')}</div>`;
   if (settled.length) h += calibTable(settled);
   if (!settled.length) return h + `<p class="muted" style="margin-top:18px">No settled picks yet: the record starts once results for logged picks are in the data.</p>`;
   const group = key => settled.reduce((g, b) => ((g[key(b)] ||= []).push(b), g), {});
