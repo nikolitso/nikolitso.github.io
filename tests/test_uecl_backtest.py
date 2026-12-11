@@ -42,21 +42,21 @@ class Backtest(unittest.TestCase):
         self.assertIn("Sparta Prague", md5)
 
     def test_every_side_is_a_bet_at_the_best_opening_odds(self):
-        self.assertEqual(len(self.sides), 3 * len(self.games))
+        self.assertEqual(len(self.sides), 2 * len(self.games))
+        self.assertEqual({s["k"] for s in self.sides}, {0, 2})                  # draws are never bet
         for s in self.sides:
             g = self.games[s["g"]]
             self.assertEqual(s["odds"], round(g["b"][s["k"]], 2))
             self.assertAlmostEqual(s["e"], g["m"][s["k"]] * s["odds"] - 1, delta=0.001 + 1e-4 * s["odds"])   # m is rounded
 
-    def test_one_favourite_one_underdog_and_the_draw(self):
+    def test_one_favourite_and_one_underdog(self):
         kinds = {}
         for s in self.sides:
             kinds.setdefault(s["g"], []).append(s["t"])
-            if s["t"] != "draw":
-                g = self.games[s["g"]]
-                self.assertEqual(s["t"] == "fav", g["o"][s["k"]] > g["o"][2 - s["k"]])
+            g = self.games[s["g"]]
+            self.assertEqual(s["t"] == "fav", g["o"][s["k"]] > g["o"][2 - s["k"]])
         for k in kinds.values():
-            self.assertEqual(sorted(k), ["dog", "draw", "fav"])
+            self.assertEqual(sorted(k), ["dog", "fav"])
 
     def test_settled_on_the_90_minute_result_at_both_prices(self):
         for s in self.sides:
