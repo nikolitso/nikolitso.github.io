@@ -26,7 +26,7 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
 8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Conference League
    game with an opening price read before kick-off, scored by log loss for the model
    (rated from the rounds before the game's own), the opening price and the closing price. Opening prices of the other two
-   competitions are kept in _uefa/uefa_open.json the same way (first reading, never overwritten).
+   competitions are no longer read (Conference League only since 11 Dec 2026).
 
     python scripts/uecl_ratings.py          # run by cards-referees.yml after the prices are read
     python scripts/uecl_ratings.py --backtest    # the figures in the page's "The closing price has been the better guide" section
