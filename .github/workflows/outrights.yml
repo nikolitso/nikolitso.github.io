@@ -1,0 +1,31 @@
+name: Site · Outrights
+
+# /football/outrights/: league-winner chances from the match market (10,000 simulated seasons after every completed
+# round) v the bookmakers' winner prices; logs the opening and closing outright readings of each round.
+# Scripts and data in nikolitso/BettingSignal (outrights/). Every 3 hours.
+on:
+  schedule:
+    - cron: "15 */3 * * *"
+  workflow_dispatch:         # Run workflow button: Actions tab, or the GitHub mobile app
+
+permissions:
+  contents: write
+
+concurrency:
+  group: outrights
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/pipeline
+        with:
+          dir: outrights
+          requirements: -r _bs/outrights/requirements.txt
+          browser: "true"
+          run: python -u outrights.py
+          pages: football/outrights
+          label: Outrights
+          token: ${{ secrets.SITES_TOKEN }}

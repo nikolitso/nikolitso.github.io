@@ -31,7 +31,8 @@ SPORTS = [
                   ("/football/cups/", "Cups"),                                  # user, 1 Dec 2026
                   ("/football/cards-and-referees/", "Cards and Referees"),     # user, 28 Nov 2026 (renamed: "Cards and Referees, as it will expand beyond UEFA")
                   ("/football/women/", "Women Football"),                      # user, 8 Dec 2026
-                  ("/football/conference-league/", "Conference League")]),      # user, 11 Dec 2026: "rename it to Conference League" (European Cups 10-11 Dec)
+                  ("/football/conference-league/", "Conference League"),       # user, 11 Dec 2026: "rename it to Conference League" (European Cups 10-11 Dec)
+                  ("/football/outrights/", "Outrights")]),                     # user, 11 Dec 2026
     ("Basketball", [("/basketball/", "Greek League"), ("/basketball/overs/", "Men Basketball"),
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
@@ -43,7 +44,7 @@ SPORTS = [
 NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek Cup", "/paok-hub/": "PAOK Hub",
          "/football/cards-and-referees/": "Cards and Referees",
          "/football/cups/": "Cups", "/football/women/": "Women Football",
-         "/football/conference-league/": "Conference League",
+         "/football/conference-league/": "Conference League", "/football/outrights/": "Outrights",
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
          "/volleyball/": "Volleyball", "/handball/": "Handball"}
