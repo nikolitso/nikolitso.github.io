@@ -668,7 +668,8 @@ function renderSettled(settled, all){
   if (settled.length) h += calibTable(settled);
   if (!settled.length) return h + `<p class="muted" style="margin-top:18px">No settled picks yet: the record starts once results for logged picks are in the data.</p>`;
   const group = key => settled.reduce((g, b) => ((g[key(b)] ||= []).push(b), g), {});
-  const band = b => b.ev >= .3 ? '30%+' : `${Math.floor(b.ev * 10) * 10}–${Math.floor(b.ev * 10) * 10 + 10}%`;
+  // 5-point EV bands, 10–15% up to 30%+ (user, 11 Dec 2026)
+  const band = b => { const lo = Math.floor(b.ev * 20 + 1e-9) * 5; return lo >= 30 ? '30%+' : `${lo}–${lo + 5}%`; };
   h += recordTable('Record by market', group(b => b.stat === 'result' ? 'Result' : L[b.stat]),
     'A few dozen picks per market is still mostly luck: treat differences as a lead, not a verdict, until each market has 100 or more.');
   // unders only (user, 29 Nov 2026): the by-side tables went, every pick is an under
