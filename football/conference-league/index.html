@@ -104,15 +104,9 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 </nav>
 
 <div class="view on" id="v-rating">
-<section class="intro"><h2>Season ratings</h2>
-<p class="lede"><b>Season rating:</b> how many goals better (+) or worse (−) than an average team the market has rated the team <span id="before">earlier this season</span>, on a neutral pitch.</p>
-<p class="lede"><b>Expected goal margin in this game:</b> how many goals the team should win (+) or lose (−) this round's game by. <b>Season level</b> works it out from the two teams' season ratings and home advantage. <b>Price</b> reads it from the game's price. <b>Difference</b> is price minus season level: below zero, the market rates the team lower than its season level for this game.</p>
-<p class="lede"><b>Chance to win:</b> the same comparison as a winning chance, at season level (the model) and in the price, without the margin.</p>
-<p class="lede" id="eg"></p>
-<p class="lede" id="find"></p>
-<div class="key"><span><i class="dot" style="background:var(--dn)"></i>Clearly below season level</span><span><i class="dot" style="background:var(--up)"></i>Clearly above season level</span><span><i class="dot" style="background:var(--mid)"></i>Normal movement (difference within <span id="band"></span>)</span></div>
-<table id="t" class="tt"><thead><tr><th rowspan="2"><button data-k="n">Team and game</button></th><th class="num" rowspan="2" aria-sort="descending"><button data-k="r">Season rating</button></th><th class="grp first" colspan="3">Expected goal margin in this game</th><th class="grp first ch" colspan="2">Chance to win</th></tr>
-<tr><th class="num first"><button data-k="ms">Season level</button></th><th class="num"><button data-k="mp">Price</button></th><th class="num"><button data-k="g">Difference</button></th><th class="num first ch"><button data-k="e">Season level</button></th><th class="num ch"><button data-k="w">Price</button></th></tr></thead><tbody></tbody></table></section>
+<section class="intro"><h2>Market ratings</h2>
+<p class="lede"><b>Market rating:</b> how many goals better (+) or worse (−) than an average team the market has rated the team <span id="before">earlier this season</span>, on a neutral pitch.</p>
+<table id="t" class="tt"><thead><tr><th><button data-k="n">Team</button></th><th class="num" aria-sort="descending"><button data-k="r">Market rating</button></th></tr></thead><tbody></tbody></table></section>
 </div>
 
 <div class="view" id="v-projections">
@@ -157,7 +151,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <div class="view" id="v-method">
 <section class="how"><h2>How it works</h2>
 <p><b>From odds to goals.</b> The win, draw and loss chances in a price, without the margin, are turned into the goal difference the market expects.</p>
-<p><b>Season rating.</b> The set of ratings that best fits every earlier game of the season from the first matchday (<span id="n"></span>), allowing for the opponent and for home advantage, now worth <span id="ha"></span> goals. Qualifying games are left out.</p>
+<p><b>Market rating</b> (the season level on the match cards). The set of ratings that best fits every earlier game of the season from the first matchday (<span id="n"></span>), allowing for the opponent and for home advantage, now worth <span id="ha"></span> goals. Qualifying games are left out.</p>
 <p><b>Expected goal margin and difference.</b> At season level, the margin is the team's season rating minus the opponent's, plus home advantage for the home side. In the price, it is the goal difference the game's price expects. The difference is price minus season level. A price only says how far apart two teams are, so the two teams in a game always have opposite differences, and the price cannot say which of them has changed. On the match cards, <b>rating now</b> is the season rating plus the difference: the rating that makes the price exactly right if the opponent plays at its season level.</p>
 <p><b>Normal movement.</b> Each earlier round is left out and predicted from the others. The typical miss sets the colours: a gap beyond it is clear.</p>
 <p><b>Model odds.</b> The expected goal difference comes from the season ratings. The expected total comes from how totals rise with mismatches in the earlier games. Nothing is taken from the game's own price.</p>
@@ -182,11 +176,7 @@ D=C.teams;const B=C.band;document.querySelectorAll('.cup-name').forEach(x=>x.tex
 const f=v=>Math.abs(v)<.005?'0.00':(v<0?'−':'+')+Math.abs(v).toFixed(2),pc=v=>Math.round(v*100)+'%',col=d=>Math.abs(d.g)<=B?'var(--mid)':d.g<0?'var(--dn)':'var(--up)';
 const game=d=>(d.v==='h'?'Home to ':d.v==='a'?'Away at ':'Against ')+d.o;
 $('round').textContent=C.name+' · '+C.round+' · '+C.season;$('read').textContent=C.read?(C.over?'Last prices ':'Prices read ')+C.read:C.round;
-$('before').textContent='over '+C.before;$('band').textContent='±'+B.toFixed(2)+' goals';$('n').textContent=C.games+' games';$('ha').textContent=C.ha.toFixed(2);
-const X=D.filter(d=>d.ms!=null).sort((a,b)=>a.g-b.g)[0],wb=v=>(v<0?'lose by ':'win by ')+Math.abs(v).toFixed(2);
-if(X)$('eg').textContent='Example: at season level '+X.n+' should '+wb(X.ms)+' goals '+(X.v==='h'?'at home to ':X.v==='a'?'away at ':'against ')+X.o+'. The price says '+wb(X.mp)+'. Difference '+f(X.g)+': the market rates '+X.n+' '+Math.abs(X.g).toFixed(2)+' goals '+(X.g<0?'below':'above')+' its season level for this game, and gives it a '+pc(X.w)+' chance to win against '+pc(X.e)+' at season level.';
-const low=D.filter(d=>d.g<-B).map(d=>d.n),L=low.length>4?low.slice(0,3).concat((low.length-3)+' others'):low;
-$('find').textContent=L.length?(L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]+(C.over?' were':' are'):L[0]+(C.over?' was':' is'))+' priced well below '+(L.length>1?'their':'its')+' season level.':'No team '+(C.over?'was':'is')+' priced well below its season level.';
+$('before').textContent='over '+C.before;$('n').textContent=C.games+' games';$('ha').textContent=C.ha.toFixed(2);
 const cell=(tr,t,c)=>{const x=tr.insertCell();if(c)x.className=c;x.textContent=t;return x},small=(c,t)=>{const x=document.createElement('small');x.textContent=t;c.append(x)};
 const E=C.edge||.1,ep=v=>v==null?'–':(v<0?'−':'+')+Math.abs(Math.round(v*100))+'%',ec=v=>v==null?'':v>=E?' val':v<0?' neg':'';
 const P=C.picks||[],pick=p=>p.side==='1'?p.h:p.a,picked=new Set(P.map(p=>p.id+':'+p.side)),pill=(id,ts)=>$(id).replaceChildren(...ts.map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
@@ -234,8 +224,7 @@ $('band2').textContent='±'+B.toFixed(2)+' goals';
   card.append(note);$('cards').append(card)});
 const tb=document.querySelector('#t tbody');
 rows=function(){tb.replaceChildren(...D.slice().sort((a,b)=>dir*(key==='n'?a.n.localeCompare(b.n):a[key]-b[key])).map(d=>{
-  const tr=document.createElement('tr'),c=tr.insertCell(),i=document.createElement('i');i.className='dot';i.style.background=col(d);c.append(i,d.n);small(c,game(d));
-  cell(tr,f(d.r),'num');cell(tr,d.ms==null?'–':f(d.ms),'num first');cell(tr,d.mp==null?'–':f(d.mp),'num');cell(tr,f(d.g),'num');cell(tr,pc(d.e),'num first ch');cell(tr,pc(d.w),'num ch');return tr}))};rows()}
+  const tr=document.createElement('tr');cell(tr,d.n);cell(tr,f(d.r),'num');return tr}))};rows()}
 let key='r',dir=-1;
 const views=['rating','projections','picks','live','method'];
 function go(){const m=location.hash.match(/view=([a-z]+)/),c=location.hash.match(/cup=([a-z]+)/);
