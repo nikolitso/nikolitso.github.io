@@ -49,6 +49,15 @@ class Fit(unittest.TestCase):
             self.assertAlmostEqual(t["r"], TEAMS[t["n"]], 2)
             self.assertAlmostEqual(t["g"], 0, 2)
 
+    def test_a_team_whose_game_has_no_price_yet_still_has_its_rating(self):
+        ms, market = season()
+        del market["6BH"]                                         # B v H not priced yet
+        t = {x["n"]: x for x in u.build(ms, market, {})["teams"]}
+        self.assertEqual(sorted(t), list("ABCDEFGH"))
+        for n in "BH":
+            self.assertAlmostEqual(t[n]["r"], TEAMS[n], 2)
+            self.assertIsNone(t[n]["g"])
+
     def test_a_marked_down_team_gets_a_negative_gap_and_its_opponent_the_mirror(self):
         ms, market = season()
         s = TEAMS["B"] - TEAMS["H"] + HA - .5                     # B at home to H, priced half a goal lower

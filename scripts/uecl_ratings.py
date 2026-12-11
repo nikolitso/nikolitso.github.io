@@ -202,13 +202,23 @@ def build_season(ms, market, upcoming, opening):
                           "k": b.greek(b.kickoff(m), label=""), "s": score,
                           "ms": round(sign * want, 3), "mp": round(sign * g["s"], 3)})   # goal margin: season level, price
         cards.append(card(g, m, ix, beta, ha, hist, fair, score))
+    # a team whose game has no price yet still has a season rating: listed with it, the price fields empty (Twente, Kairat,
+    # Borac and Riga were missing on 11 Dec 2026 while their matchday 6 games had no price)
+    shown = {t["n"] for t in teams}
+    for m in gs:
+        for me, opp in (("home", "away"), ("away", "home")):
+            if m.get(me) and m.get(opp) and m[me]["id"] in ix and short(m[me]) not in shown:
+                shown.add(short(m[me]))
+                teams.append({"n": short(m[me]), "o": short(m[opp]), "v": "n" if stage == "Final" else me[0],
+                              "r": round(float(beta[ix[m[me]["id"]]]), 3), "x": None, "g": None, "e": None, "w": None,
+                              "k": b.greek(b.kickoff(m), label="") if b.kickoff(m) else "", "s": "", "ms": None, "mp": None})
     last = int(rs[at - 1][0].split()[-1]) if rs[at - 1][1] == "League Stage" else 0
     reads = [g["read"] for g in now if g["read"]]
     return {"season": ms[0]["season"].replace("-", "–"), "round": label,
             "before": f"matchdays 1 to {last}" if last else "the league phase and earlier knockout games",
             "over": not pending(gs), "games": len(past), "missing": len(gs) - len(now), "ha": round(float(beta[-1]), 2),
             "band": round(float(np.sqrt(np.mean(np.square(miss)))), 2), "read": b.greek(max(reads)) if reads else "",
-            "teams": sorted(teams, key=lambda t: (t["g"], t["n"])), "odds": sorted(table, key=lambda t: (t["t"], t["h"])),
+            "teams": sorted(teams, key=lambda t: (t["g"] is None, t["g"] or 0, t["n"])), "odds": sorted(table, key=lambda t: (t["t"], t["h"])),
             "cards": sorted(cards, key=lambda c: (c["t"], c["h"]))}
 
 
