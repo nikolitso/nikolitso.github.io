@@ -208,7 +208,7 @@ th{font-size:14px}
   <a class="an-brand" href="/superleague/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#football"/></svg><span><small class="an-kicker">Football · Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
     <a href="#view=projections" data-view="projections" class="on">Projections</a>
-    <a href="#view=picks" data-view="picks">Picks</a>
+    <a href="#view=picks" data-view="picks">Live test</a>
     <a href="#view=teams" data-view="teams">Teams</a>
     <a href="#view=refs" data-view="refs">Referees</a>
     <a href="#view=experts" data-view="experts">Expert view</a>
@@ -481,7 +481,7 @@ function renderMethod(){
     <p>${c.proj.total.toFixed(1)} is what this game would average if it could be played many times over. Any single game lands above or below. I measured how widely real totals have spread around their projections in more than 1,000 past games, and used that spread to get the chance of going over the line:</p>
     <div class="calc">${lines(c.proj.lines)}</div>
     <p>The line is the half-point next to the projected total: ${c.proj.total.toFixed(1)} corners gives over ${Math.floor(c.proj.total) + .5}, and 25.1 shots would give over 25.5. Goals always use 2.5, in every match.</p>
-    <p><b>Team shots and team shots on target</b> (on the Picks tab only) are priced from that side's own projection, the Home or Away number in the Shots and SoT rows, against the market's line for that team. A single team's count spreads more than Poisson, so its chances use the spread measured on every team in past games.</p>
+    <p><b>Team shots and team shots on target</b> (on the Live test tab only) are priced from that side's own projection, the Home or Away number in the Shots and SoT rows, against the market's line for that team. A single team's count spreads more than Poisson, so its chances use the spread measured on every team in past games.</p>
 
     <h3><span class="num">5</span>Cards: who is the favourite</h3>
     <p>Cards are counted the way the bookmaker settles them: every yellow and red shown, so a player sent off for a second yellow counts as 3 cards (both yellows and the red). Cards start the same way, from each team's ratings:</p>
@@ -515,7 +515,7 @@ function renderMethod(){
       ${H} goals = ${g.mu_home.toFixed(2)} × ${g.home_for.toFixed(2)} × ${g.away_against.toFixed(2)} = <b>${E.model_goals[0].toFixed(2)}</b><br>
       ${W} goals = ${g.mu_away.toFixed(2)} × ${g.away_for.toFixed(2)} × ${g.home_against.toFixed(2)} = <b>${E.model_goals[1].toFixed(2)}</b>
     </div>
-    ${E.market_goals ? `<p>For comparison, the market's odds imply ${H} <b>${E.market_goals[0].toFixed(2)}</b> and ${W} <b>${E.market_goals[1].toFixed(2)}</b> goals. We keep our own numbers so they can be compared with the market (see Picks), but on goals the market has been the more accurate of the two in testing, so treat goal and result differences with caution.</p>` : ''}
+    ${E.market_goals ? `<p>For comparison, the market's odds imply ${H} <b>${E.market_goals[0].toFixed(2)}</b> and ${W} <b>${E.market_goals[1].toFixed(2)}</b> goals. We keep our own numbers so they can be compared with the market (see Live test), but on goals the market has been the more accurate of the two in testing, so treat goal and result differences with caution.</p>` : ''}
     <p>Goals are rare, random events. A team expected to score ${g.proj.home.toFixed(2)} scores 0 in ${pct(ph[0])} of games, 1 in ${pct(ph[1])} and 2 in ${pct(ph[2])}. Doing this for both teams gives a chance for every score, and the most likely is <b>${best[0]}–${best[1]}</b> (${pct(best[2])}). Adding up all the scores: <b>${H} win ${pct(E.result.home)}</b>, <b>draw ${pct(E.result.draw)}</b>, <b>${W} win ${pct(E.result.away)}</b>.</p>
 
     <h3><span class="num">8</span>The other stats</h3>
@@ -562,7 +562,7 @@ function renderMethod(){
   <p>Over chances have held up: when the page said 60%, it happened about 60% of the time. Cards went over a few points more often than shown.</p>
 
   <h2>Value picks</h2>
-  <p>A pick is listed on the Picks tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. Only <b>unders</b> are picked: shots, shots on target, saves, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are not picked at all; the record leaves out earlier overs, cards and fouls picks, so it shows only what the rule would have picked. Every pick is fixed at the line and odds it had when it first reached 10%, and the Picks tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. There are no closing-line figures: the picks are on match stats, where the closing line says little.</p>
+  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. Only <b>unders</b> are picked: shots, shots on target, saves, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are not picked at all; the record leaves out earlier overs, cards and fouls picks, so it shows only what the rule would have picked. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. There are no closing-line figures: the picks are on match stats, where the closing line says little.</p>
 
   <h2>Referee insights</h2>
   <p>When a Greek referee takes a game with exactly one Big-4 side (Olympiakos, Panathinaikos, AEK or PAOK), the Projections tab flags him if his card record in such games since 2024–25 leans hard one way: <b>8 or more games</b>, and the opponent got more cards in <b>80% or more</b> of them, or the Big-4 side in <b>50% or more</b>. Across all Greek referees the opponent gets more cards in about 57% of these games and the Big-4 side in about 19%. The insight is context only: the model does not use it.</p>
