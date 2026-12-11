@@ -179,6 +179,20 @@ class Picks(unittest.TestCase):
         cands = u.candidates(ms, market, {}, {"6BH": [{"p": [.55, .25, .2], "read": "2026-10-20T10:00Z"}]})
         self.assertTrue(cands and all(c["n"] >= u.PICK_GAMES for c in cands))
 
+    def test_a_priced_but_postponed_game_does_not_count_as_played(self):
+        ms, market = season(played=6)
+        for m in ms:                                                    # B's round-4 game postponed, still priced (Codex, PR 336)
+            if m["week"] == "4" and "B" in (m["home"]["id"], m["away"]["id"]):
+                m["status"] = "Fixture"
+        cands = u.candidates(ms, market, {}, {"6BH": [{"p": [.55, .25, .2], "read": "2026-10-20T10:00Z"}]})
+        self.assertTrue(cands and all(c["n"] == 4 for c in cands))
+        for m in ms:
+            if m["week"] == "5" and "B" in (m["home"]["id"], m["away"]["id"]):
+                m["status"] = "Fixture"
+        cands = u.candidates(ms, market, {}, {"6BH": [{"p": [.55, .25, .2], "read": "2026-10-20T10:00Z"}]})
+        self.assertTrue(cands and all(c["n"] == 3 for c in cands))
+        self.assertEqual(u.log_picks({}, cands, datetime(2026, 10, 20, tzinfo=timezone.utc)), {})
+
     def test_the_only_reading_is_the_opening_price_before_kick_off(self):
         ms, _ = season()
         op = {"6BH": {"p": [.5, .3, .2], "read": "2026-10-20T10:00Z"}, "6CE": {"p": [.6, .2, .2], "read": "2026-10-25T10:00Z"}}

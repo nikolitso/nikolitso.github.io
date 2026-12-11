@@ -35,7 +35,7 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
 """
 import json
 import sys
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from math import exp, log
 from pathlib import Path
@@ -268,6 +268,13 @@ def readings(matches, opening, comp="UECL"):
     return out
 
 
+def games_played(season, team, before):
+    """Games of the season the team has actually finished before this time (a priced but postponed game does not count)."""
+    return sum(m.get("status") == "Played" and (m.get("stage") == "League Stage" or m.get("stage") in KNOCKOUT)
+               and team in ((m.get("home") or {}).get("id"), (m.get("away") or {}).get("id"))
+               and (b.kickoff(m) or before) < before for m in season)
+
+
 def candidates(ms, market, upcoming, reads, comp="UECL"):
     """Home and away edge at every price reading of a game, the model rated from the rounds before its own."""
     by = defaultdict(list)
@@ -295,15 +302,16 @@ def candidates(ms, market, upcoming, reads, comp="UECL"):
             if beta is None:
                 continue
             tot = fit_totals(past)
-            played = Counter(g[k] for g in past for k in "ha")
             for m in games:
                 g = {"h": m["home"]["id"], "a": m["away"]["id"], "home": 0 if stage == "Final" else 1}
                 if g["h"] in ix and g["a"] in ix:
                     fair = own_chances(g, ix, beta, tot)[0]
+                    t0 = b.kickoff(m)
+                    n = min(games_played(season, g["h"], t0), games_played(season, g["a"], t0)) if t0 else 0
                     for x in reads[m["id"]]:
                         q = np.array(x["p"], float) / sum(x["p"])
                         for k, side in ((0, "1"), (2, "2")):
-                            out.append({"id": m["id"], "side": side, "round": label, "n": min(played[g["h"]], played[g["a"]]), "h": short(m["home"]),
+                            out.append({"id": m["id"], "side": side, "round": label, "n": n, "h": short(m["home"]),
                                         "a": short(m["away"]), "t": b.kickoff(m).isoformat(), "m": round(float(fair[k]), 4),
                                         "q": round(float(q[k]), 4), "read": x["read"], "fav": bool(q[k] > q[2 - k]),
                                         "e": round(edge(fair, q, k), 4)})
