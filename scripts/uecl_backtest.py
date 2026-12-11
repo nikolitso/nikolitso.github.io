@@ -1,20 +1,19 @@
-"""Conference League backtest over every past season (owner, 11 Dec 2026: "I also want a Backtest for all seasons, this is
-the most important part").
+"""Conference League backtest, the study for setting the pick rules (owner, 11 Dec 2026: "Let start from 2024-25 that the
+League phase started. Let's have projection on all matches in Round 5,6 and then in the knockouts also. I want section per
+odds range, per round, per edge, so that we decide what rules to set").
 
-Reads _uefa/uecl_history.json (2021-22 to 2025-26, main competition: opening and closing chances without the margin and
+Reads _uefa/uecl_history.json (opening and closing chances without the margin, the best of three books' opening odds and
 the 90-minute result of each game; a fixed history) and writes football/conference-league/backtest.js (window.BT).
 
-Each season is replayed week by week. A game's model uses only the closing prices of the season's earlier weeks, exactly
-as the live page does: least-squares ratings on the goal margins in those prices, with home advantage, from
-uecl_ratings.MIN_ROUNDS weeks on. Until 2023-24 the group stage has eight groups that never meet, so each connected set of
-teams is rated on its own (ratings adding up to zero within it) and only games inside one set are scored. The pick rule is
-the live one at the best opening price (owner, 11 Dec 2026: "use the best opening price"): the favourite at the opening
-price, the best of the three books' opening odds under MAX_ODDS, and EDGE or more edge at those odds, once both teams
-have played PICK_GAMES games of the season (owner, 11 Dec 2026). A pick is settled on
-the 90-minute score (a draw loses) at those best opening odds and at the closing price with MARGIN (the best-price margin)
-put back, as the live test does; equal stakes.
+Seasons from FIRST_SEASON (the league phase). Each season is replayed week by week: a game's model uses only the closing
+prices of the season's earlier weeks, exactly as the live page does (least-squares ratings on the goal margins in those
+prices, with home advantage). A game is in the study once both teams have played uecl_ratings.PICK_GAMES games of the
+season: matchdays 5 and 6 and every knockout game. Every side of every such game (home, draw, away) is a bet at the best
+opening odds, with its edge (model chance x those odds - 1), settled on the 90-minute score at those odds and at the
+closing price with MARGIN put back; equal stakes. No pick rule is applied: the page splits the bets by odds range, round
+and edge so the rules can be set from them.
 
-    python scripts/uecl_backtest.py      # rerun only if the history file or the pick rule changes
+    python scripts/uecl_backtest.py      # rerun only if the history file changes
 """
 import json
 import sys
@@ -32,12 +31,15 @@ ROOT = Path(__file__).resolve().parent.parent
 HIST = ROOT / "_uefa" / "uecl_history.json"
 OUT = ROOT / "football" / "conference-league" / "backtest.js"
 Y = {"H": 0, "D": 1, "A": 2}
+FIRST_SEASON = "2024-25"             # the first league-phase season (owner, 11 Dec 2026)
+KO = ("Knockout play-off", "Round of 16", "Quarter-finals", "Semi-finals", "Final")
+ROUNDS = ("Matchday 5", "Matchday 6") + KO
 
 
 def prepare(g):
     """The game with the goal margin and total of its closing price."""
-    h, a = u.goals(g["c"])
-    return dict(g, home=g["n"], s=h - a, t=h + a, wk=date.fromisoformat(g["d"]).isocalendar()[:2])
+    h, a = u.goals(g["c"]) if g["c"] else (None, None)          # a game with no prices on record counts only as played
+    return dict(g, home=g["n"], s=h - a if g["c"] else None, t=h + a if g["c"] else None, wk=date.fromisoformat(g["d"]).isocalendar()[:2])
 
 
 def fit_sets(past):
@@ -69,83 +71,81 @@ def fit_sets(past):
     return ix, beta, {t: root(ix[t]) for t in teams}
 
 
+def round_names(gs):
+    """The round of each week of a season: league-phase matchdays in order, then two legs per knockout round."""
+    lp = sorted({g["wk"] for g in gs if g["st"] != "Play Offs"})
+    ko = sorted({g["wk"] for g in gs if g["st"] == "Play Offs"})
+    names = {w: f"Matchday {i + 1}" for i, w in enumerate(lp)}
+    names.update({w: KO[min(i // 2, len(KO) - 1)] for i, w in enumerate(ko)})
+    return names
+
+
 def replay(games):
-    """(scored games, picks): every game the model can rate from earlier weeks, and the rule's picks among them."""
-    scored, picks = [], []
+    """(games, sides): every game of the study with the model's chances, and every side of it as a bet."""
+    rows, sides = [], []
     by = defaultdict(list)
     for g in games:
-        by[g["s"]].append(prepare(g))
+        if g["s"] >= FIRST_SEASON:
+            by[g["s"]].append(prepare(g))
     for season, gs in sorted(by.items()):
+        names = round_names(gs)
         weeks = sorted({g["wk"] for g in gs})
         rounds = [[g for g in gs if g["wk"] == w] for w in weeks]
         for i in range(u.MIN_ROUNDS, len(rounds)):
-            past = [g for r in rounds[:i] for g in r]
+            played = Counter(g[k] for r in rounds[:i] for g in r for k in "ha")
+            past = [g for r in rounds[:i] for g in r if g["c"]]
             fitted = fit_sets(past)
             if fitted is None:
                 continue
             ix, beta, group = fitted
             tot = u.fit_totals(past)
-            played = Counter(g[k] for g in past for k in "ha")
-            for g in rounds[i]:
+            for g in sorted(rounds[i], key=lambda g: (g["d"], g["h"])):
                 if g["h"] not in ix or g["a"] not in ix or group[g["h"]] != group[g["a"]]:
                     continue
-                fair = u.own_chances(g, ix, beta, tot)[0]
-                y = Y[g["r"]]
-                row = {"season": season, "model": log(fair[y]), "close": log(g["c"][y])}
-                if g["o"]:
-                    row["open"] = log(g["o"][y])
-                scored.append(row)
-                if not g["o"] or min(played[g["h"]], played[g["a"]]) < u.PICK_GAMES:   # the live rule's four games
+                if not g["o"] or not g["c"] or min(played[g["h"]], played[g["a"]]) < u.PICK_GAMES:
                     continue
-                q, c, best = np.array(g["o"]), np.array(g["c"]), g["b"]
-                for k, side in ((0, "1"), (2, "2")):
-                    po = float(best[k])
-                    cand = {"fav": bool(q[k] > q[2 - k]), "e": float(fair[k]) * po - 1}
-                    if not (cand["fav"] and cand["e"] >= u.EDGE and po < u.MAX_ODDS):
-                        continue
-                    won = y == k
+                fair = u.own_chances(g, ix, beta, tot)[0]
+                y, q, c, best = Y[g["r"]], np.array(g["o"]), np.array(g["c"]), g["b"]
+                gi = len(rows)
+                rows.append({"season": season, "d": g["d"], "rd": names[g["wk"]], "h": g["h"], "a": g["a"],
+                             "m": [round(float(x), 4) for x in fair], "o": g["o"], "b": best, "c": g["c"], "r": g["r"],
+                             "sc": g["sc"], "ll": [log(fair[y]), log(q[y]), log(c[y])]})
+                for k in range(3):
+                    po, won = float(best[k]), y == k
                     pc = 1 / (c[k] * u.MARGIN)
-                    picks.append({"season": season, "d": g["d"], "st": g["st"], "h": g["h"], "a": g["a"], "side": side,
-                                  "model": round(1 / float(fair[k]), 2), "open": round(po, 2), "close": round(pc, 2),
-                                  "e": round(cand["e"], 4), "clv": round(float(c[k] / q[k] - 1), 4), "sc": g["sc"],
-                                  "r": "W" if won else "L", "po": round(po - 1 if won else -1, 3),
-                                  "pc": round(pc - 1 if won else -1, 3)})
-    return scored, picks
+                    kind = "draw" if k == 1 else "fav" if q[k] > q[2 - k] else "dog"
+                    sides.append({"g": gi, "k": k, "t": kind, "odds": round(po, 2), "e": round(float(fair[k]) * po - 1, 4),
+                                  "w": int(won), "po": round(po - 1 if won else -1, 3), "pc": round(pc - 1 if won else -1, 3),
+                                  "clv": round(float(c[k] / q[k] - 1), 4)})
+    return rows, sides
 
 
-def summary(name, picks, scored):
-    """One row of the season table: picks, record, ROI at both prices, CLV, and log loss of model, opening and closing."""
-    row = {"n": name, "bets": len(picks), "w": sum(p["r"] == "W" for p in picks)}
-    if picks:
-        po = np.array([p["po"] for p in picks])
-        row.update(roi_o=round(float(po.mean()), 4), roi_c=round(float(np.mean([p["pc"] for p in picks])), 4),
-                   se=round(float(po.std(ddof=1) / np.sqrt(len(po))), 4) if len(po) > 1 else None,
-                   clv=round(float(np.mean([p["clv"] for p in picks])), 4))
-    both = [s for s in scored if "open" in s]
-    if both:
-        d = np.array([s["model"] - s["open"] for s in both])
-        row.update(games=len(both), ll_m=round(-float(np.mean([s["model"] for s in both])), 4),
-                   ll_o=round(-float(np.mean([s["open"] for s in both])), 4),
-                   ll_c=round(-float(np.mean([s["close"] for s in both])), 4),
-                   diff=round(float(d.mean()), 4), dse=round(float(d.std(ddof=1) / np.sqrt(len(d))), 4))
-    return row
+def scores(name, rows):
+    """Log loss of model, opening and closing over these games, and model v opening per game with its standard error."""
+    out = {"n": name, "games": len(rows)}
+    if rows:
+        ll = np.array([r["ll"] for r in rows])
+        d = ll[:, 0] - ll[:, 1]
+        out.update(ll_m=round(-float(ll[:, 0].mean()), 4), ll_o=round(-float(ll[:, 1].mean()), 4),
+                   ll_c=round(-float(ll[:, 2].mean()), 4), diff=round(float(d.mean()), 4),
+                   dse=round(float(d.std(ddof=1) / np.sqrt(len(d))), 4) if len(d) > 1 else None)
+    return out
 
 
 def main():
-    games = json.loads(HIST.read_text(encoding="utf-8"))["games"]
-    scored, picks = replay(games)
-    seasons = sorted({g["s"] for g in games})
-    rows = [summary(s, [p for p in picks if p["season"] == s], [x for x in scored if x["season"] == s]) for s in seasons]
-    out = {"edge": u.EDGE, "max": u.MAX_ODDS, "margin": u.MARGIN, "start": u.PICK_GAMES, "first": seasons[0], "last": seasons[-1],
-           "all": summary("All seasons", picks, scored), "seasons": rows, "picks": picks}
+    games, sides = replay(json.loads(HIST.read_text(encoding="utf-8"))["games"])
+    seasons = sorted({g["season"] for g in games})
+    out = {"margin": u.MARGIN, "start": u.PICK_GAMES, "first": seasons[0], "last": seasons[-1], "rounds": ROUNDS,
+           "ll": [scores(s, [g for g in games if g["season"] == s]) for s in seasons] + [scores("All seasons", games)],
+           "games": [{k: v for k, v in g.items() if k != "ll"} for g in games], "sides": sides}
     OUT.write_text("window.BT=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8",
                    newline="\n")
-    a = out["all"]
-    print(f'{a["games"]} games scored, {a["bets"]} picks, record {a["w"]}-{a["bets"] - a["w"]}, ROI {a["roi_o"]:+.1%} at '
-          f'opening (se {a["se"]:.1%}), {a["roi_c"]:+.1%} at closing, CLV {a["clv"]:+.1%}; log loss model {a["ll_m"]}, '
-          f'opening {a["ll_o"]}, closing {a["ll_c"]}')
-    for r in rows:
-        print(" ", r["n"], r["bets"], r.get("roi_o"), r.get("clv"), r.get("ll_m"), r.get("ll_o"))
+    a = out["ll"][-1]
+    print(f'{len(games)} games, {len(sides)} sides; log loss model {a["ll_m"]}, opening {a["ll_o"]}, closing {a["ll_c"]}')
+    for t in ("fav", "dog", "draw"):
+        z = [x for x in sides if x["t"] == t]
+        print(f'  {t}: {len(z)} bets, ROI {np.mean([x["po"] for x in z]):+.1%} at opening, '
+              f'{np.mean([x["pc"] for x in z]):+.1%} at closing, CLV {np.mean([x["clv"] for x in z]):+.1%}')
 
 
 if __name__ == "__main__":
