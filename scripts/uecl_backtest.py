@@ -32,7 +32,8 @@ HIST = ROOT / "_uefa" / "uecl_history.json"
 OUT = ROOT / "football" / "conference-league" / "backtest.js"
 Y = {"H": 0, "D": 1, "A": 2}
 FIRST_SEASON = "2024-25"             # the first league-phase season (owner, 11 Dec 2026)
-KO = ("Knockout play-off", "Round of 16", "Quarter-finals", "Semi-finals", "Final")
+TIES = ("Knockout play-off", "Round of 16", "Quarter-finals", "Semi-finals")
+KO = tuple(f"{t} Leg {k}" for t in TIES for k in (1, 2)) + ("Final",)   # each leg on its own (owner, 11 Dec 2026)
 ROUNDS = ("Matchday 5", "Matchday 6") + KO
 
 
@@ -72,11 +73,11 @@ def fit_sets(past):
 
 
 def round_names(gs):
-    """The round of each week of a season: league-phase matchdays in order, then two legs per knockout round."""
+    """The round of each week of a season: league-phase matchdays in order, then each leg of each knockout round."""
     lp = sorted({g["wk"] for g in gs if g["st"] != "Play Offs"})
     ko = sorted({g["wk"] for g in gs if g["st"] == "Play Offs"})
     names = {w: f"Matchday {i + 1}" for i, w in enumerate(lp)}
-    names.update({w: KO[min(i // 2, len(KO) - 1)] for i, w in enumerate(ko)})
+    names.update({w: KO[min(i, len(KO) - 1)] for i, w in enumerate(ko)})   # one week per leg, the final last
     return names
 
 
