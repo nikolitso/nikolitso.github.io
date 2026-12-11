@@ -294,8 +294,9 @@ const KIND={fd:s=>s.t!=='draw',fav:s=>s.t==='fav',dog:s=>s.t==='dog',draw:s=>s.t
 const ODDS=[['Under 1.50',0,1.5],['1.50 to 1.99',1.5,2],['2.00 to 2.99',2,3],['3.00 to 4.99',3,5],['5.00 and over',5,1e9]];
 const EDGE=[['Under −20%',-1e9,-.2],['−20% to −10%',-.2,-.1],['−10% to −5%',-.1,-.05],['−5% to 0%',-.05,0],['0% to 5%',0,.05],['5% to 10%',.05,.1],['10% to 20%',.1,.2],['20% and over',.2,1e9]];
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
-function agg(z){if(!z.length)return{n:0};const po=z.map(s=>s.po),m=mean(po),sd=z.length>1?Math.sqrt(po.reduce((x,y)=>x+(y-m)**2,0)/(z.length-1)):null;
-  return{n:z.length,w:z.filter(s=>s.w).length,avg:mean(z.map(s=>s.odds)),roi_o:m,se:sd==null?null:sd/Math.sqrt(z.length),roi_c:mean(z.map(s=>s.pc)),clv:mean(z.map(s=>s.clv))}}
+function agg(z){if(!z.length)return{n:0};const m=mean(z.map(s=>s.po)),by={};z.forEach(s=>{by[s.g]=(by[s.g]||0)+s.po-m});
+  const d=Object.values(by),k=d.length,se=k>1?Math.sqrt(k/(k-1)*d.reduce((x,y)=>x+y*y,0))/z.length:null;   // bets on the same game are not independent: clustered by game
+  return{n:z.length,w:z.filter(s=>s.w).length,avg:mean(z.map(s=>s.odds)),roi_o:m,se,roi_c:mean(z.map(s=>s.pc)),clv:mean(z.map(s=>s.clv))}}
 function fill(id,groups,all){const tb=$(id).tBodies[0];tb.replaceChildren();groups.concat([['All',all,1]]).forEach(([lab,z,tot])=>{const r=agg(z),tr=tb.insertRow();if(tot)tr.className='tot';
   cell(tr,lab);cell(tr,String(r.n),'num');if(!r.n){for(let i=0;i<5;i++)cell(tr,'–','num');return}
   cell(tr,r.w+'–'+(r.n-r.w),'num');cell(tr,o2(r.avg),'num');const x=cell(tr,pc(r.roi_o),'num'+cls(r.roi_o));if(r.se)small(x,'± '+(r.se*100).toFixed(1)+'%');
