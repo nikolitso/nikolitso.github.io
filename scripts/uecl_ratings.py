@@ -18,7 +18,7 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
 6. Edge (owner, 10 Dec 2026): model chance x the odds of a price reading with the best-price margin (MARGIN) put back, minus 1, for the home
    and the away side; the Projections table shows it v the opening and v the latest reading.
 7. Picks (owner, 10 Dec 2026, revised the same evening): the FAVOURITE at the opening price (home or away, the higher
-   chance) with 5% or more edge at that price; later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
+   chance) with an edge of 0% or more at that price (owner, 11 Dec 2026: "Bring matches with edge 0% +"; was 5%); later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
    Odds cap (owner, 11 Dec 2026: "Picks are favs at opening line under 2.00 with edge 5% plus"): the opening price, with the
    MARGIN put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
    Start (owner, 11 Dec 2026: "Start after 4 matches"): only once both teams have played PICK_GAMES games of the season;
@@ -56,7 +56,7 @@ COMPS = {"UECL": "Conference League"}
 MARGIN = 1.036                       # the margin of the BEST opening price, put back on the margin-free prices to price a bet:
                                      # the median over 726 Conference League games 2021-22 to 2025-26 of the best of three books'
                                      # first prices (owner, 11 Dec 2026: "use the best opening price"; was a typical 5%)
-EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
+EDGE = 0.0                           # the pick rule: the favourite with 0% or more edge at the opening price (was 5%)
 MAX_ODDS = 2.00                      # ...priced under 2.00 at opening, margin put back (owner, 11 Dec 2026)
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
 PICK_GAMES = 4                       # a pick only once both teams have played four games of the season (owner, 11 Dec 2026)
@@ -320,7 +320,7 @@ def candidates(ms, market, upcoming, reads, comp="UECL"):
 
 def qualifies(c):
     """The pick rule: both teams with four games played, the favourite at the opening price, priced under 2.00 there with the
-    margin put back, 5%+ edge."""
+    margin put back, 0%+ edge."""
     return c["n"] >= PICK_GAMES and c["fav"] and c["e"] >= EDGE and 1 / (c["q"] * MARGIN) < MAX_ODDS
 
 

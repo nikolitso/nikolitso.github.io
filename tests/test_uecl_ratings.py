@@ -152,7 +152,8 @@ class Picks(unittest.TestCase):
         self.assertEqual(again, before)
         self.assertTrue(before["6BH:1"]["before"])
         self.assertFalse(u.log_picks({}, [c], datetime(2026, 10, 25, tzinfo=timezone.utc))["6BH:1"]["before"])
-        self.assertEqual(u.log_picks({}, [{**c, "e": .049}], datetime(2026, 10, 22, tzinfo=timezone.utc)), {})
+        self.assertEqual(u.log_picks({}, [{**c, "e": -.001}], datetime(2026, 10, 22, tzinfo=timezone.utc)), {})   # a negative edge
+        self.assertIn("6BH:1", u.log_picks({}, [{**c, "e": .0}], datetime(2026, 10, 22, tzinfo=timezone.utc)))     # 0% is enough
 
     def test_only_the_favourite_is_picked_at_its_first_qualifying_reading(self):
         c = {"id": "6BH", "side": "1", "t": "2026-10-24T20:00:00+00:00", "e": .2, "fav": False, "q": .6, "read": "2026-10-20T10:00Z", "n": 4}
