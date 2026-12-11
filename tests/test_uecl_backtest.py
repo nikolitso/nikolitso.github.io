@@ -31,6 +31,9 @@ class Backtest(unittest.TestCase):
             self.assertEqual(n[season, "Matchday 6"], 18)
             self.assertEqual(sum(n[season, r] for r in bt.KO), 45)
             self.assertEqual(n[season, "Final"], 1)
+            for tie, games in (("Knockout play-off", 8), ("Round of 16", 8), ("Quarter-finals", 4), ("Semi-finals", 2)):
+                self.assertEqual(n[season, tie + " Leg 1"], games)
+                self.assertEqual(n[season, tie + " Leg 2"], games)
 
     def test_both_teams_have_played_four_games_including_one_with_no_prices(self):
         for g in self.games:
