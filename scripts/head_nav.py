@@ -31,7 +31,7 @@ SPORTS = [
                   ("/football/cups/", "Cups"),                                  # user, 1 Dec 2026
                   ("/football/cards-and-referees/", "Cards and Referees"),     # user, 28 Nov 2026 (renamed: "Cards and Referees, as it will expand beyond UEFA")
                   ("/football/women/", "Women Football"),                      # user, 8 Dec 2026
-                  ("/football/european-cups/", "European Cups")]),              # user, 10 Dec 2026 (Conference League until 11 Dec: "rename the site to European Cups")
+                  ("/football/conference-league/", "Conference League")]),      # user, 11 Dec 2026: "rename it to Conference League" (European Cups 10-11 Dec)
     ("Basketball", [("/basketball/", "Greek League"), ("/basketball/overs/", "Men Basketball"),
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
@@ -43,7 +43,7 @@ SPORTS = [
 NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek Cup", "/paok-hub/": "PAOK Hub",
          "/football/cards-and-referees/": "Cards and Referees",
          "/football/cups/": "Cups", "/football/women/": "Women Football",
-         "/football/european-cups/": "European Cups",
+         "/football/conference-league/": "Conference League",
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
          "/volleyball/": "Volleyball", "/handball/": "Handball"}

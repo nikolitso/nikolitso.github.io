@@ -231,10 +231,10 @@ def women_football():
                   sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks))
 
 
-def european_cups():
-    """European Cups (Conference League page until 11 Dec 2026): the picks of all three competitions, record at the
+def conference_league():
+    """Conference League (European Cups on 11 Dec 2026 only): the picks of every competition on the page, record at the
     opening price and open picks, the pills every model card shares."""
-    d = js_object("/football/european-cups/data.js", r"window\.EC\s*=")
+    d = js_object("/football/conference-league/data.js", r"window\.EC\s*=")
     picks = [p for c in d["cups"].values() for p in c.get("picks", [])]
     done = [p for p in picks if p.get("r")]
     return record(sum(p["r"] == "W" for p in done), sum(p["r"] == "L" for p in done),
@@ -295,7 +295,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "basketball-overs": ("/basketball/overs/", lambda: basketball_totals("overs")),
     "basketball-women": ("/basketball/women/", lambda: basketball_totals("women")),
     "women-football": ("/football/women/", women_football),
-    "european-cups": ("/football/european-cups/", european_cups),
+    "conference-league": ("/football/conference-league/", conference_league),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }
