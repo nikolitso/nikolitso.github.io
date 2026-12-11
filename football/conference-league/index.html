@@ -58,7 +58,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 @media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:13px var(--an-body)}
 .odds td.e2{grid-column:3}}
-.flt{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px}.flt>span{color:var(--an-muted);font:14px var(--an-mono);min-width:8em}.flt button{cursor:pointer;font-family:inherit;font-size:15px;padding:5px 12px}.flt button:hover{color:var(--an-ink)}.flt button.on{color:var(--an-ink);border-color:var(--an-accent);font-weight:600}.flt button:focus-visible{outline:2px solid var(--an-accent)}.bk td:first-child{white-space:nowrap}.bk td small{display:block;font-weight:400;color:var(--an-muted)}.bk button.lk{all:unset;cursor:pointer;color:var(--an-accent);text-decoration:underline;text-underline-offset:3px}.bk button.lk:hover{color:var(--an-ink)}.bk button.lk:focus-visible{outline:2px solid var(--an-accent)}.bk tr.sel td{background:color-mix(in srgb,var(--an-accent) 12%,transparent)}#bt-all{cursor:pointer;font-family:inherit;font-size:15px;padding:5px 12px;margin:0 0 10px}
+.flt{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px}.flt>span{color:var(--an-muted);font:14px var(--an-mono);min-width:8em}.flt button{cursor:pointer;font-family:inherit;font-size:15px;padding:5px 12px}.flt button:hover{color:var(--an-ink)}.flt button.on{color:var(--an-ink);border-color:var(--an-accent);font-weight:600}.flt button:focus-visible{outline:2px solid var(--an-accent)}.bk td:first-child{white-space:nowrap}.bk td small{display:block;font-weight:400;color:var(--an-muted)}.bk button.lk{all:unset;cursor:pointer;color:var(--an-accent);text-decoration:underline;text-underline-offset:3px}.bk button.lk:hover{color:var(--an-ink)}.bk button.lk:focus-visible{outline:2px solid var(--an-accent)}.bk tr.sel td{background:color-mix(in srgb,var(--an-accent) 12%,transparent)}#bt-all,#lt-all{cursor:pointer;font-family:inherit;font-size:15px;padding:5px 12px;margin:0 0 10px}
 @media(max-width:480px){.bk th:nth-child(4),.bk td:nth-child(4),.bk th:nth-child(5),.bk td:nth-child(5){display:none}.bk td,.bk th{padding-left:3px;padding-right:3px}.bk td:first-child{white-space:normal}}
 @media(max-width:700px){.pk.gm tr{grid-template-columns:repeat(2,minmax(0,1fr))}.gm td.num{white-space:normal}}
 /* on a phone the win chances are read from the odds table above: same model, same market price */
@@ -174,6 +174,20 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <section><h2>Live test</h2>
 <div class="an-pills" id="lt-pills"></div>
 <p class="lede">Every pick of the rule, kept with its opening price and never changed. <b>CLV</b> (closing line value) is the opening price against the closing price, both without the margin: above zero means the market moved towards the pick, the best early sign that the picks are good. Profit is worked out at the opening price and at the closing price, both with a 3.6% margin put back (the typical margin of the best opening price), with equal stakes. <span id="late"></span></p>
+<div class="flt" role="group" aria-label="Odds"><span>Odds</span><button type="button" class="an-pill" data-o="a">All odds</button><button type="button" class="an-pill" data-o="0">Under 1.50</button><button type="button" class="an-pill" data-o="1">1.50 to 1.99</button><button type="button" class="an-pill" data-o="2">2.00 to 2.99</button><button type="button" class="an-pill" data-o="3">3.00 to 4.99</button><button type="button" class="an-pill" data-o="4">5.00 and over</button></div>
+<div class="flt" role="group" aria-label="Edge at least"><span>Edge at least</span><button type="button" class="an-pill" data-e="0">0%</button><button type="button" class="an-pill" data-e="0.05">5%</button><button type="button" class="an-pill" data-e="0.1">10%</button><button type="button" class="an-pill" data-e="0.15">15%</button><button type="button" class="an-pill" data-e="0.2">20%</button></div>
+<p class="lede">Every pick is a favourite: the rule never picks an underdog. The tables count settled picks only.</p></section>
+<section><h2>By odds range</h2>
+<p class="lede">The opening price of the pick. This table shows every odds range, whatever odds are chosen above.</p>
+<table class="bk" id="lt-odds"><thead><tr><th>Odds</th><th class="num">Bets</th><th class="num">Record</th><th class="num">Average opening odds</th><th class="num">Average closing odds</th><th class="num">ROI at opening</th><th class="num">ROI at closing</th><th class="num">CLV</th></tr></thead><tbody></tbody></table></section>
+<section><h2>By round</h2>
+<table class="bk" id="lt-round"><thead><tr><th>Round</th><th class="num">Bets</th><th class="num">Record</th><th class="num">Average opening odds</th><th class="num">Average closing odds</th><th class="num">ROI at opening</th><th class="num">ROI at closing</th><th class="num">CLV</th></tr></thead><tbody></tbody></table></section>
+<section><h2>By edge</h2>
+<p class="lede">The edge at the opening price. This table shows every edge, whatever edge is chosen above.</p>
+<table class="bk" id="lt-edge"><thead><tr><th>Edge</th><th class="num">Bets</th><th class="num">Record</th><th class="num">Average opening odds</th><th class="num">Average closing odds</th><th class="num">ROI at opening</th><th class="num">ROI at closing</th><th class="num">CLV</th></tr></thead><tbody></tbody></table></section>
+<section id="lt-bets"><h2>The picks</h2>
+<p class="lede">Choose a number of bets in the tables above to list those picks here.</p>
+<p class="lede" id="lt-sel"></p><button type="button" class="an-pill" id="lt-all" hidden>Show every pick</button>
 <table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Opening price</th><th class="num">Closing price</th><th class="num">CLV</th><th class="num">Result</th></tr></thead><tbody id="done"></tbody></table>
 <p class="empty" id="done-none" hidden>No pick has been made yet.</p></section>
 <section><h2>Model v opening line</h2>
@@ -234,10 +248,36 @@ if(A&&A.games){const z=A.diff/(A.se||1);pill('sb-pills',[A.games+' games','Model
   $('sb-note').textContent=z>2||z<-2?'':'The difference is within about two standard errors of zero, so the games so far do not say which is better.'}}
 pill('pk-pills',[open.length+' open pick'+(open.length===1?'':'s')]);
 $('rule2').textContent=rule+' Prices have a 3.6% margin put back, the typical margin of the best opening price. CLV so far compares the opening price with the latest price, both without the margin: above zero means the market has moved towards the pick.';
-const W=done.filter(p=>p.r==='W').length,avg=(z,k)=>{z=z.filter(p=>p[k]!=null);return z.length?z.reduce((a,p)=>a+p[k],0)/z.length:null},clvs=P.filter(p=>gone(p)||p.r);
-pill('lt-pills',['Record '+W+'–'+(done.length-W)+' · ROI '+cv(avg(done,'po'))+' at opening','ROI '+cv(avg(done,'pc'))+' at closing','CLV '+cv(avg(clvs,'clv'))+' on '+clvs.filter(p=>p.clv!=null).length+' picks',open.length+' open pick'+(open.length===1?'':'s')]);
-P.slice().reverse().forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(p.before?'':' · worked out after kick-off'));lc(tr,pick(p)+' to win','Pick');
-  lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');small(lc(tr,o2(p.open),'Opening price','num'),p.taken);lc(tr,o2(p.close),gone(p)?'Closing price':'Latest price','num');lc(tr,cv(p.clv),'CLV','num'+cc(p.clv));lc(tr,p.r?(p.r==='W'?'Won ':'Lost ')+p.s:'Waiting','Result','num '+(p.r||'neg'))});
+const LT=render.lt||(render.lt={odd:'a',emin:0,sel:null}),mn=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,
+  ODDS=[['Under 1.50',0,1.5],['1.50 to 1.99',1.5,2],['2.00 to 2.99',2,3],['3.00 to 4.99',3,5],['5.00 and over',5,1e9]],
+  EDGE=[['0% to 5%',0,.05],['5% to 10%',.05,.1],['10% to 15%',.1,.15],['15% to 20%',.15,.2],['20% to 30%',.2,.3],['30% and over',.3,1e9]],
+  RDS=[...new Set(P.slice().sort((x,y)=>x.t.localeCompare(y.t)).map(p=>p.round))],TN={'lt-odds':'By odds range','lt-round':'By round','lt-edge':'By edge'},GR={};
+function agg(z){z=z.filter(p=>p.r);if(!z.length)return{n:0};const m=mn(z.map(p=>p.po)),n=z.length;     // one pick a game, so no clustering is needed
+  return{n,w:z.filter(p=>p.r==='W').length,avg:mn(z.map(p=>p.open)),avc:mn(z.filter(p=>p.close!=null).map(p=>p.close)),roi_o:m,
+    se:n>1?Math.sqrt(z.reduce((x,p)=>x+(p.po-m)**2,0)/(n-1)/n):null,roi_c:mn(z.filter(p=>p.pc!=null).map(p=>p.pc)),clv:mn(z.filter(p=>p.clv!=null).map(p=>p.clv))}}
+function fill(id,groups,all){const tb=$(id).tBodies[0];tb.replaceChildren();GR[id]=groups.concat([['All',all,1]]);GR[id].forEach(([lab,z,tot])=>{const r=agg(z),tr=tb.insertRow();if(tot)tr.className='tot';
+  if(LT.sel&&LT.sel[0]===id&&LT.sel[1]===lab)tr.classList.add('sel');
+  cell(tr,lab);const n=cell(tr,r.n?'':'0','num');if(!r.n){for(let i=0;i<6;i++)cell(tr,'–','num');return}
+  const bt=document.createElement('button');bt.type='button';bt.className='lk';bt.textContent=r.n;bt.setAttribute('aria-label','List the '+r.n+' picks: '+TN[id]+', '+lab);
+  bt.onclick=()=>{LT.sel=[id,lab];lt();$('lt-bets').scrollIntoView({behavior:'smooth',block:'start'})};n.append(bt);
+  cell(tr,r.w+'–'+(r.n-r.w),'num');cell(tr,o2(r.avg),'num');cell(tr,o2(r.avc),'num');const x=cell(tr,cv(r.roi_o),'num'+cc(r.roi_o));if(r.se)small(x,'± '+(r.se*100).toFixed(1)+'%');
+  cell(tr,cv(r.roi_c),'num'+cc(r.roi_c));cell(tr,cv(r.clv),'num'+cc(r.clv))})}
+function lt(){const inO=(p,i)=>p.open>=ODDS[i][1]&&p.open<ODDS[i][2],pos=P.filter(p=>p.e>=-1e-9),base=LT.odd==='a'?pos:pos.filter(p=>inO(p,+LT.odd)),
+    z=base.filter(p=>p.e>=LT.emin-1e-9),zo=pos.filter(p=>p.e>=LT.emin-1e-9),r=agg(z),op=z.filter(p=>!p.r).length,cl=z.filter(p=>(gone(p)||p.r)&&p.clv!=null);
+  document.querySelectorAll('#v-live .flt [data-o]').forEach(b=>{const on=b.dataset.o===LT.odd;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.onclick=()=>{LT.odd=b.dataset.o;lt()}});
+  document.querySelectorAll('#v-live .flt [data-e]').forEach(b=>{const on=+b.dataset.e===LT.emin;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.onclick=()=>{LT.emin=+b.dataset.e;lt()}});
+  pill('lt-pills',(r.n?[r.n+' bets · '+r.w+'–'+(r.n-r.w),'ROI '+cv(r.roi_o)+' at opening','ROI '+cv(r.roi_c)+' at closing']:['No settled pick'])
+    .concat(cl.length?['CLV '+cv(mn(cl.map(p=>p.clv)))+' on '+cl.length+' pick'+(cl.length===1?'':'s')]:[],[op+' open pick'+(op===1?'':'s')]));
+  fill('lt-odds',ODDS.map(([l,a,b])=>[l,zo.filter(p=>p.open>=a&&p.open<b)]),zo);
+  fill('lt-round',RDS.map(l=>[l,z.filter(p=>p.round===l)]),z);
+  fill('lt-edge',EDGE.map(([l,a,b])=>[l,base.filter(p=>p.e>=a-1e-9&&p.e<b-1e-9)]),base);
+  const g=LT.sel&&(GR[LT.sel[0]]||[]).find(x=>x[0]===LT.sel[1]),list=(g?g[1].filter(p=>p.r):z).slice().sort((x,y)=>y.t.localeCompare(x.t)),
+    em=LT.sel&&LT.sel[0]==='lt-edge'?'every edge':'edge at least '+Math.round(LT.emin*100)+'%',om=LT.sel&&LT.sel[0]==='lt-odds'||LT.odd==='a'?'':' · odds '+ODDS[+LT.odd][0].replace(/^U/,'u');
+  $('lt-sel').textContent=(g?TN[LT.sel[0]]+': '+LT.sel[1]+' · settled picks':'Every pick')+om+' · '+em+' · '+list.length+(list.length===1?' pick':' picks');$('lt-all').hidden=!g;$('lt-all').onclick=()=>{LT.sel=null;lt()};
+  $('done').replaceChildren();
+  list.forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(p.before?'':' · worked out after kick-off'));lc(tr,pick(p)+' to win','Pick');
+  lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');small(lc(tr,o2(p.open),'Opening price','num'),p.taken);lc(tr,o2(p.close),gone(p)?'Closing price':'Latest price','num');lc(tr,cv(p.clv),'CLV','num'+cc(p.clv));lc(tr,p.r?(p.r==='W'?'Won ':'Lost ')+p.s:'Waiting','Result','num '+(p.r||'neg'))})}
+lt();
 $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 $('band2').textContent='±'+B.toFixed(2)+' goals';
@@ -312,9 +352,9 @@ function fill(id,groups,all){const tb=$(id).tBodies[0];tb.replaceChildren();GR[i
 let side='fd',emin=0,odd='a';                // only bets with a positive edge (owner, 11 Dec 2026)
 const inOdd=(s,i)=>s.odds>=ODDS[i][1]&&s.odds<ODDS[i][2];
 function render(){const pos=S.filter(KIND[side]).filter(s=>s.e>=-1e-9),base=odd==='a'?pos:pos.filter(s=>inOdd(s,+odd)),z=base.filter(s=>s.e>=emin-1e-9),zo=pos.filter(s=>s.e>=emin-1e-9),r=agg(z);
-  document.querySelectorAll('.flt [data-o]').forEach(b=>{const on=b.dataset.o===odd;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  document.querySelectorAll('.flt [data-side]').forEach(b=>{const on=b.dataset.side===side;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  document.querySelectorAll('.flt [data-e]').forEach(b=>{const on=+b.dataset.e===emin;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll('#v-backtest .flt [data-o]').forEach(b=>{const on=b.dataset.o===odd;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll('#v-backtest .flt [data-side]').forEach(b=>{const on=b.dataset.side===side;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll('#v-backtest .flt [data-e]').forEach(b=>{const on=+b.dataset.e===emin;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('bt-pills').replaceChildren(...(r.n?[r.n+' bets · '+r.w+'–'+(r.n-r.w),'ROI '+pc(r.roi_o)+' at opening','ROI '+pc(r.roi_c)+' at closing','CLV '+pc(r.clv)]:['No bets']).concat([verdict]).map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
   fill('bt-odds',ODDS.map(([l,a,b])=>[l,zo.filter(s=>s.odds>=a&&s.odds<b)]),zo);
   fill('bt-round',T.rounds.map(l=>[l,z.filter(s=>G[s.g].rd===l)]),z);
@@ -327,9 +367,9 @@ function list(z){const g=sel&&(GR[sel[0]]||[]).find(x=>x[0]===sel[1]),bets=(g?g[
     const b=cell(tr,(s.k?x.a:x.h)+' to win',null,'Bet');small(b,(s.k?'Away':'Home')+' · '+(s.t==='fav'?'favourite':'underdog'));
     cell(tr,o2(s.odds),'num','Opening odds');cell(tr,o2(s.co),'num','Closing odds');cell(tr,pc(s.e),'num','Edge');cell(tr,(s.w?'Won ':'Lost ')+x.sc,'num'+(s.w?' W':' L'),'Result')})}
 $('bt-all').addEventListener('click',()=>{sel=null;render()});
-document.querySelectorAll('.flt [data-side]').forEach(b=>b.addEventListener('click',()=>{side=b.dataset.side;render()}));
-document.querySelectorAll('.flt [data-e]').forEach(b=>b.addEventListener('click',()=>{emin=+b.dataset.e;render()}));
-document.querySelectorAll('.flt [data-o]').forEach(b=>b.addEventListener('click',()=>{odd=b.dataset.o;render()}));
+document.querySelectorAll('#v-backtest .flt [data-side]').forEach(b=>b.addEventListener('click',()=>{side=b.dataset.side;render()}));
+document.querySelectorAll('#v-backtest .flt [data-e]').forEach(b=>b.addEventListener('click',()=>{emin=+b.dataset.e;render()}));
+document.querySelectorAll('#v-backtest .flt [data-o]').forEach(b=>b.addEventListener('click',()=>{odd=b.dataset.o;render()}));
 $('bt-span').textContent=sn(T.first)+' to '+sn(T.last);render();
 const tl=$('bt-ll').tBodies[0],dv=r=>(r.diff>0?'+':r.diff<0?'−':'')+Math.abs(r.diff).toFixed(3);
 T.ll.forEach(r=>{const all=r===A,t2=tl.insertRow();if(all)t2.className='tot';cell(t2,all?r.n:sn(r.n));cell(t2,String(r.games),'num');const m=cell(t2,l3(r.ll_m),'num');if(r.ll_m<r.ll_o)m.classList.add('val');cell(t2,l3(r.ll_o),'num');cell(t2,l3(r.ll_c),'num');
