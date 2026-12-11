@@ -562,7 +562,7 @@ function renderMethod(){
   <p>Over chances have held up: when the page said 60%, it happened about 60% of the time. Cards went over a few points more often than shown.</p>
 
   <h2>Value picks</h2>
-  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. Only <b>unders</b> are picked: shots, shots on target, saves, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are not picked at all; the record leaves out earlier overs, cards and fouls picks, so it shows only what the rule would have picked. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. There are no closing-line figures: the picks are on match stats, where the closing line says little.</p>
+  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. Only <b>unders</b> are picked: shots, shots on target, saves, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are not picked at all; the record leaves out earlier overs, cards and fouls picks, so it shows only what the rule would have picked. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>at the opening price</b>, the line and odds the pick was fixed at, and <b>at the closing price</b>, the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
 
   <h2>Referee insights</h2>
   <p>When a Greek referee takes a game with exactly one Big-4 side (Olympiakos, Panathinaikos, AEK or PAOK), the Projections tab flags him if his card record in such games since 2024–25 leans hard one way: <b>8 or more games</b>, and the opponent got more cards in <b>80% or more</b> of them, or the Big-4 side in <b>50% or more</b>. Across all Greek referees the opponent gets more cards in about 57% of these games and the Big-4 side in about 19%. The insight is context only: the model does not use it.</p>
@@ -637,7 +637,7 @@ function renderValue(){
   return h + renderSettled(settled, all) + `<h2>About these picks</h2>${notes}`;
 }
 // Calibration: settled picks grouped by the model's chance; does the model's % match how often the picks won?
-// The market's chance is shown at the odds taken. No closing lines on this page: the picks are on stats (user, 23 Nov 2026).
+// The market's chance is shown at the odds taken. ROI at the closing price is a pill above the table (user, 11 Dec 2026).
 function calibTable(bs){
   const bins = [[0, .60, 'Under 60%'], [.60, .65, '60–65%'], [.65, .70, '65–70%'], [.70, 2, '70%+']];   // 5-point bands where the picks sit, each with enough picks
   const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
@@ -662,10 +662,13 @@ function renderSettled(settled, all){
   let h = `<h2>Settled</h2><p class="note">Every value pick that has been settled, with what happened, and the running record (equal stakes). ROI = profit ÷ total staked. Only picks at EV 10% or more; the market you pick filters everything below.</p>
   <div class="chips" id="stmk" style="margin:0 0 18px">${[['all', `All ${Object.values(counts).reduce((a, b) => a + b, 0)}`], ...mkts.map(m => [m, `${mktName(m)} ${counts[m]}`])]
     .map(([m, t]) => `<button class="chip${m === stMkt ? ' on' : ''}" data-s="${m}">${t}</button>`).join('')}</div>`;
+  // opening and closing ROI pills (user, 11 Dec 2026): closing = the market's last price before kick-off at the pick's line
+  const closed = settled.filter(b => b.close), closeRoi = closed.length ? closed.reduce((t, b) => t + (b.result === 'won' ? b.close - 1 : -1), 0) / closed.length : null;
   h += `<div class="metrics">
     <div class="metric"><div class="lbl">Settled so far</div><div class="big">${all.n}</div></div>
     <div class="metric"><div class="lbl">Hit rate</div><div class="big">${all.n ? pct(all.hit) : '–'}</div></div>
-    <div class="metric"><div class="lbl">ROI</div><div class="big">${all.n ? evPct(all.roi) : '–'}</div></div>
+    <div class="metric" title="Profit at the price each pick was fixed at, when it first reached EV 10%"><div class="lbl">ROI at opening price</div><div class="big">${all.n ? evPct(all.roi) : '–'}</div></div>
+    <div class="metric" title="The same picks settled at the market's last price before kick-off; picks with no closing price are left out"><div class="lbl">ROI at closing price${closed.length ? ` · ${closed.length} of ${all.n} picks` : ''}</div><div class="big">${closed.length ? evPct(closeRoi) : '–'}</div></div>
     ${oddsPill(settled, 'Odds range')}</div>`;
   if (settled.length) h += calibTable(settled);
   if (!settled.length) return h + `<p class="muted" style="margin-top:18px">No settled picks yet: the record starts once results for logged picks are in the data.</p>`;
