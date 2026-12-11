@@ -8,7 +8,7 @@ the 90-minute result of each game; a fixed history) and writes football/conferen
 Seasons from FIRST_SEASON (the league phase). Each season is replayed week by week: a game's model uses only the closing
 prices of the season's earlier weeks, exactly as the live page does (least-squares ratings on the goal margins in those
 prices, with home advantage). A game is in the study once both teams have played uecl_ratings.PICK_GAMES games of the
-season: matchdays 5 and 6 and every knockout game. Every side of every such game (home, draw, away) is a bet at the best
+season: matchdays 5 and 6 and every knockout game. The home win and the away win of every such game are bets (draws are never bet; owner, 11 Dec 2026) at the best
 opening odds, with its edge (model chance x those odds - 1), settled on the 90-minute score at those odds and at the
 closing price with MARGIN put back; equal stakes. No pick rule is applied: the page splits the bets by odds range, round
 and edge so the rules can be set from them.
@@ -110,10 +110,10 @@ def replay(games):
                 rows.append({"season": season, "d": g["d"], "rd": names[g["wk"]], "h": g["h"], "a": g["a"],
                              "m": [round(float(x), 4) for x in fair], "o": g["o"], "b": best, "c": g["c"], "r": g["r"],
                              "sc": g["sc"], "ll": [log(fair[y]), log(q[y]), log(c[y])]})
-                for k in range(3):
+                for k in (0, 2):                                # home and away: draws are never bet
                     po, won = float(best[k]), y == k
                     pc = 1 / (c[k] * u.MARGIN)
-                    kind = "draw" if k == 1 else "fav" if q[k] > q[2 - k] else "dog"
+                    kind = "fav" if q[k] > q[2 - k] else "dog"
                     sides.append({"g": gi, "k": k, "t": kind, "odds": round(po, 2), "e": round(float(fair[k]) * po - 1, 4),
                                   "w": int(won), "po": round(po - 1 if won else -1, 3), "pc": round(pc - 1 if won else -1, 3),
                                   "clv": round(float(c[k] / q[k] - 1), 4)})
@@ -142,7 +142,7 @@ def main():
                    newline="\n")
     a = out["ll"][-1]
     print(f'{len(games)} games, {len(sides)} sides; log loss model {a["ll_m"]}, opening {a["ll_o"]}, closing {a["ll_c"]}')
-    for t in ("fav", "dog", "draw"):
+    for t in ("fav", "dog"):
         z = [x for x in sides if x["t"] == t]
         print(f'  {t}: {len(z)} bets, ROI {np.mean([x["po"] for x in z]):+.1%} at opening, '
               f'{np.mean([x["pc"] for x in z]):+.1%} at closing, CLV {np.mean([x["clv"] for x in z]):+.1%}')
