@@ -187,6 +187,10 @@ class Picks(unittest.TestCase):
         self.assertAlmostEqual(row["po"], round(1 / (.55 * u.MARGIN), 2) - 1, places=3)
         self.assertGreater(row["clv"], 0)                                               # the fair close is shorter
         self.assertGreater(row["po"], row["pc"])
+        # a pick logged under another margin is shown with its edge at today's MARGIN, the same as its price (Codex, PR 334)
+        old = {k: {**v, "e": 0.01} for k, v in log.items()}
+        p = old["6BH:1"]
+        self.assertAlmostEqual(u.graded(old, ms, market, {})[0]["e"], round(p["m"] / (p["q"] * u.MARGIN) - 1, 4))
 
 
 class Cards(unittest.TestCase):

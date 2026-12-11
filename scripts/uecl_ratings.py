@@ -334,7 +334,8 @@ def graded(log, matches, market, upcoming):
         row = {"id": p["id"], "h": p["h"], "a": p["a"], "side": p["side"], "round": p["round"], "t": p["t"],
                "k": b.greek(datetime.fromisoformat(p["t"]), label=""), "before": p["before"],
                "taken": b.greek(datetime.fromisoformat(p["read"].replace("Z", "+00:00")), label=""),
-               "model": round(1 / p["m"], 2), "open": round(1 / (p["q"] * MARGIN), 2), "e": p["e"],
+               "model": round(1 / p["m"], 2), "open": round(1 / (p["q"] * MARGIN), 2),
+               "e": round(p["m"] / (p["q"] * MARGIN) - 1, 4),          # from the logged chances at the current MARGIN, like the price shown
                "close": round(close, 2) if close else None, "clv": round(c / p["q"] - 1, 4) if c else None, "r": None}
         if done:
             won = (ft["home"] > ft["away"]) if k == 0 else (ft["away"] > ft["home"])
