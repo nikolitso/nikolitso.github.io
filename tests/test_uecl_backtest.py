@@ -24,8 +24,9 @@ class Backtest(unittest.TestCase):
     def test_every_pick_follows_the_live_rule(self):
         self.assertTrue(self.picks)
         for p in self.picks:
-            self.assertGreaterEqual(p["e"], u.EDGE - 1e-9)
-            self.assertLess(p["open"], u.MAX_ODDS + 0.005)
+            self.assertGreaterEqual(p["e"], u.EDGE - 1e-4)
+            self.assertLess(p["open"], u.MAX_ODDS)
+            self.assertAlmostEqual(p["e"], p["open"] / p["model"] - 1, delta=0.01)
 
     def test_settlement_draw_loses(self):
         by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
@@ -34,6 +35,12 @@ class Backtest(unittest.TestCase):
             won = g["r"] == ("H" if p["side"] == "1" else "A")
             self.assertEqual(p["r"], "W" if won else "L")
             self.assertAlmostEqual(p["po"], p["open"] - 1 if won else -1, delta=0.006)
+
+    def test_best_opening_price(self):
+        by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
+        for p in self.picks:
+            b = by[p["season"], p["d"], p["h"], p["a"]]["b"]
+            self.assertEqual(p["open"], round(b[0 if p["side"] == "1" else 2], 2))
 
     def test_favourite_only(self):
         by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
