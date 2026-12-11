@@ -15,13 +15,13 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    and the latest or closing market odds (all without the margin). The opening price is the first one read, kept in
    _uefa/uecl_open.json and never overwritten.
 5. Normal movement: each earlier round left out in turn and predicted from the others; the root mean square miss.
-6. Edge (owner, 10 Dec 2026): model chance x the odds of a price reading with a 5% margin put back, minus 1, for the home
+6. Edge (owner, 10 Dec 2026): model chance x the odds of a price reading with the best-price margin (MARGIN) put back, minus 1, for the home
    and the away side; the Projections table shows it v the opening and v the latest reading.
 7. Picks (owner, 10 Dec 2026, revised the same evening): the FAVOURITE at the opening price (home or away, the higher
    chance) with 5% or more edge at that price; later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
    Odds cap (owner, 11 Dec 2026: "Picks are favs at opening line under 2.00 with edge 5% plus"): the opening price, with the
-   5% margin put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
-   The Live test grades it at the opening price and at the closing price (both with the 5% margin), and shows its closing
+   MARGIN put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
+   The Live test grades it at the opening price and at the closing price (both with MARGIN put back), and shows its closing
    line value = fair opening odds / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
 8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Conference League
    game with an opening price read before kick-off, scored by log loss for the model
@@ -51,7 +51,9 @@ PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
 # Conference League only (owner, 11 Dec 2026: "remove Champions League and Europa"; they ran 11 Dec, PR 324)
 PICK_FILES = {"UECL": PICKS}
 COMPS = {"UECL": "Conference League"}
-MARGIN = 1.05                        # a typical 1X2 margin, put back on the margin-free prices to price a bet
+MARGIN = 1.036                       # the margin of the BEST opening price, put back on the margin-free prices to price a bet:
+                                     # the median over 726 Conference League games 2021-22 to 2025-26 of the best of three books'
+                                     # first prices (owner, 11 Dec 2026: "use the best opening price"; was a typical 5%)
 EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
 MAX_ODDS = 2.00                      # ...priced under 2.00 at opening, margin put back (owner, 11 Dec 2026)
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
@@ -332,7 +334,8 @@ def graded(log, matches, market, upcoming):
         row = {"id": p["id"], "h": p["h"], "a": p["a"], "side": p["side"], "round": p["round"], "t": p["t"],
                "k": b.greek(datetime.fromisoformat(p["t"]), label=""), "before": p["before"],
                "taken": b.greek(datetime.fromisoformat(p["read"].replace("Z", "+00:00")), label=""),
-               "model": round(1 / p["m"], 2), "open": round(1 / (p["q"] * MARGIN), 2), "e": p["e"],
+               "model": round(1 / p["m"], 2), "open": round(1 / (p["q"] * MARGIN), 2),
+               "e": round(p["m"] / (p["q"] * MARGIN) - 1, 4),          # from the logged chances at the current MARGIN, like the price shown
                "close": round(close, 2) if close else None, "clv": round(c / p["q"] - 1, 4) if c else None, "r": None}
         if done:
             won = (ft["home"] > ft["away"]) if k == 0 else (ft["away"] > ft["home"])

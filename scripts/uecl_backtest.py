@@ -8,9 +8,10 @@ Each season is replayed week by week. A game's model uses only the closing price
 as the live page does: least-squares ratings on the goal margins in those prices, with home advantage, from
 uecl_ratings.MIN_ROUNDS weeks on. Until 2023-24 the group stage has eight groups that never meet, so each connected set of
 teams is rated on its own (ratings adding up to zero within it) and only games inside one set are scored. The pick rule is
-the live one (uecl_ratings.qualifies): the favourite at the opening price, priced under MAX_ODDS there with the margin put
-back, and EDGE or more edge. A pick is settled on the 90-minute score (a draw loses) at the opening and the closing price,
-both with the MARGIN put back, equal stakes.
+the live one at the best opening price (owner, 11 Dec 2026: "use the best opening price"): the favourite at the opening
+price, the best of the three books' opening odds under MAX_ODDS, and EDGE or more edge at those odds. A pick is settled on
+the 90-minute score (a draw loses) at those best opening odds and at the closing price with MARGIN (the best-price margin)
+put back, as the live test does; equal stakes.
 
     python scripts/uecl_backtest.py      # rerun only if the history file or the pick rule changes
 """
@@ -94,13 +95,14 @@ def replay(games):
                 scored.append(row)
                 if not g["o"]:
                     continue
-                q, c = np.array(g["o"]), np.array(g["c"])
+                q, c, best = np.array(g["o"]), np.array(g["c"]), g["b"]
                 for k, side in ((0, "1"), (2, "2")):
-                    cand = {"fav": bool(q[k] > q[2 - k]), "e": u.edge(fair, q, k), "q": float(q[k])}
-                    if not u.qualifies(cand):
+                    po = float(best[k])
+                    cand = {"fav": bool(q[k] > q[2 - k]), "e": float(fair[k]) * po - 1}
+                    if not (cand["fav"] and cand["e"] >= u.EDGE and po < u.MAX_ODDS):
                         continue
                     won = y == k
-                    po, pc = 1 / (q[k] * u.MARGIN), 1 / (c[k] * u.MARGIN)
+                    pc = 1 / (c[k] * u.MARGIN)
                     picks.append({"season": season, "d": g["d"], "st": g["st"], "h": g["h"], "a": g["a"], "side": side,
                                   "model": round(1 / float(fair[k]), 2), "open": round(po, 2), "close": round(pc, 2),
                                   "e": round(cand["e"], 4), "clv": round(float(c[k] / q[k] - 1), 4), "sc": g["sc"],

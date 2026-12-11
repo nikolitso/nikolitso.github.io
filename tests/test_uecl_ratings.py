@@ -136,8 +136,8 @@ class Odds(unittest.TestCase):
 
 class Picks(unittest.TestCase):
     def test_edge_is_the_model_chance_times_the_opening_odds_with_the_margin_put_back(self):
-        self.assertAlmostEqual(u.edge([.5, .3, .2], [.4, .3, .3], 0), .5 / (.4 * 1.05) - 1)
-        self.assertAlmostEqual(u.edge([.5, .3, .2], [.8, .6, .6], 2), .2 / (.3 * 1.05) - 1)    # chances are scaled to 1
+        self.assertAlmostEqual(u.edge([.5, .3, .2], [.4, .3, .3], 0), .5 / (.4 * u.MARGIN) - 1)
+        self.assertAlmostEqual(u.edge([.5, .3, .2], [.8, .6, .6], 2), .2 / (.3 * u.MARGIN) - 1)    # chances are scaled to 1
 
     def test_projections_carry_home_and_away_edge_only_with_an_opening_price(self):
         ms, market = season()
@@ -184,9 +184,13 @@ class Picks(unittest.TestCase):
         self.assertEqual(list(log), ["6BH:1"])
         row = u.graded(log, ms, market, {})[0]
         self.assertEqual(row["r"], "W")                                                 # every test game ends 1-0 at home
-        self.assertAlmostEqual(row["po"], round(1 / (.55 * 1.05), 2) - 1, places=3)
+        self.assertAlmostEqual(row["po"], round(1 / (.55 * u.MARGIN), 2) - 1, places=3)
         self.assertGreater(row["clv"], 0)                                               # the fair close is shorter
         self.assertGreater(row["po"], row["pc"])
+        # a pick logged under another margin is shown with its edge at today's MARGIN, the same as its price (Codex, PR 334)
+        old = {k: {**v, "e": 0.01} for k, v in log.items()}
+        p = old["6BH:1"]
+        self.assertAlmostEqual(u.graded(old, ms, market, {})[0]["e"], round(p["m"] / (p["q"] * u.MARGIN) - 1, 4))
 
 
 class Cards(unittest.TestCase):
