@@ -6,11 +6,11 @@
 
 The pipeline's matchday_odds.py takes a line only from a Greek bookmaker (Bwin.gr, Stoiximan.gr, PameStoixima,
 Novibet, Interwetten): the books Flashscore lists depend on the visitor's country, and on the PC in Greece those are
-the ones shown. A GitHub runner is in North America and sees 1xBet, Stake.com, Sports Interaction, bet365 and a few
-Canadian or US books, so the scraper found no line for any game (2 Nov 2026, Round 5). This runner keeps the Greek
-books first and, when none of them is on the page, takes the line from the first book in PREFER that quotes one,
-then from any other book but bet365 (which quotes 1.83 / 1.83 on every line). Of a book's lines the main one is
-still the one with the most even pair of odds, as in the pipeline.
+the ones shown. A GitHub runner is in North America and sees Stake.com, Sports Interaction, bet365 and a few other
+international, Canadian or US books, so the scraper found no line for any game (2 Nov 2026, Round 5). This runner keeps
+the Greek books first and, when none of them is on the page, takes the line from the first book in PREFER that quotes
+one, then from any other book but bet365 (SKIP: it quotes 1.83 / 1.83 on every line). 1xBet's rows (BANNED) are
+dropped before any book is chosen, so its odds are never used, not even as a fallback (owner's rule, 11 Dec 2026). Of a book's lines the main one is still the one with the most even pair of odds, as in the pipeline.
 
 FIBA_PIPELINE names the pipeline checkout (default: _bs/fibaeuropecup next to the site repo, as in the workflow).
 """
@@ -20,17 +20,25 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PIPELINE = Path(os.environ.get("FIBA_PIPELINE", HERE.parent / "_bs" / "fibaeuropecup"))
-PREFER = ["bwin", "Betsson", "Stake.com", "1xBet", "Sports Interaction", "Unibet", "Betway", "Pinnacle"]
-SKIP = {"bet365"}
+PREFER = ["bwin", "Betsson", "Stake.com", "Sports Interaction", "Unibet", "Betway", "Pinnacle"]
+SKIP = {"bet365"}                                         # never the fallback book: 1.83 / 1.83 on every line
+BANNED = ("1xbet",)                                       # never read at all, at any step (any spelling or domain)
+
+
+def banned(book):
+    b = (book or "").lower().replace(" ", "")
+    return any(x in b for x in BANNED)
 
 
 def widen(m):
-    """m: the matchday_odds module. pick() tries the Greek books, then PREFER, then any other book but bet365."""
+    """m: the matchday_odds module. pick() drops 1xBet's rows, then tries the Greek books, then PREFER, then any
+    other book but those in SKIP."""
     original = m.pick
 
     def pick(rows, line):
-        seen = list(dict.fromkeys(r[0] for r in rows if r and r[0]))           # books in page order
-        for books in (m.BOOKS, PREFER, [b for b in seen if b not in SKIP]):
+        rows = [r for r in rows if r and not banned(r[0])]
+        seen = list(dict.fromkeys(r[0] for r in rows if r[0] and r[0] not in SKIP))   # books in page order
+        for books in (m.BOOKS, PREFER, seen):
             saved = m.BOOKS[:]
             m.BOOKS[:] = books
             try:
