@@ -1,9 +1,9 @@
-"""Market ratings of the Conference League teams, for /football/european-cups/ (Champions League and Europa League too on 11 Dec 2026 only)
-(owner, 10 Dec 2026; the Conference League alone, at /football/conference-league/, until the rename to European Cups).
+"""Market ratings of the Conference League teams, for /football/conference-league/ (European Cups, with the Champions League and Europa League, on 11 Dec 2026 only)
+(owner, 10 Dec 2026; renamed Conference League again on 11 Dec 2026: "rename it to Conference League").
 
 The page plots each team's season rating against the rating its next game's price gives it. Reads the games in _uefa/raw and
 the margin-free win, draw and loss chances in _uefa/market.json (average closing prices) and _uefa/market_upcoming.json
-(the last price read before kick-off), and writes football/european-cups/data.js. index.html is kept by hand.
+(the last price read before kick-off), and writes football/conference-league/data.js. index.html is kept by hand.
 
 1. Each game's three chances become the expected goals of two independent Poisson teams; the difference is the goal margin
    the price expects.
@@ -45,7 +45,7 @@ from scipy.stats import poisson
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_uefa_referees as b  # noqa: E402
 
-OUT = b.ROOT / "football" / "european-cups" / "data.js"   # was /football/conference-league/ until the rename (11 Dec 2026)
+OUT = b.ROOT / "football" / "conference-league" / "data.js"   # /football/european-cups/ on 11 Dec 2026 only, now a redirect
 OPEN = b.ROOT / "_uefa" / "uecl_open.json"
 PICKS = b.ROOT / "_uefa" / "uecl_picks.json"
 # Conference League only (owner, 11 Dec 2026: "remove Champions League and Europa"; they ran 11 Dec, PR 324)
@@ -432,8 +432,9 @@ def backtest():
 
 
 def main():
-    """European Cups (user, 10 Dec 2026: "rename the site to European Cups and have 3 pills"): the same ratings, odds,
-    picks and match cards for each of the three competitions, one pill each on the page."""
+    """Ratings, odds, picks and match cards for each competition in COMPS (the Conference League only since 11 Dec 2026;
+    the page is named Conference League again: "rename it to Conference League"). One pill per competition, hidden
+    while there is only one."""
     read = lambda f: json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     save = lambda f, x: f.write_text(json.dumps(x, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     matches, upcoming, opening = b.load(), b.last_reads(), read(OPEN)
