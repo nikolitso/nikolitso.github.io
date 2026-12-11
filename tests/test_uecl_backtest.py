@@ -22,6 +22,15 @@ class Backtest(unittest.TestCase):
         for name in ("bet365", "betinasia", "unibet", "1xbet", "pinnacle", "oddsportal"):
             self.assertNotIn(name, text)
 
+    def test_no_closing_price_was_read_during_the_match(self):
+        # 12 games of 12 Dec 2024 had in-play 'closing' prices (e.g. Omonia v Rapid away win 39% -> 1%); a real closing
+        # price never takes an outcome with a 10%+ opening chance below 30% of it
+        for g in self.hist:
+            if g["o"] and g["c"]:
+                for o, c in zip(g["o"], g["c"]):
+                    if o >= 0.1:
+                        self.assertGreater(c / o, 0.3, (g["d"], g["h"], g["a"]))
+
     def test_league_phase_seasons_from_matchday_5_and_every_knockout_game(self):
         self.assertTrue(self.games)
         self.assertTrue(all(g["season"] >= bt.FIRST_SEASON for g in self.games))
