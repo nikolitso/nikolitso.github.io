@@ -40,7 +40,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .odds td.lbl{display:none}
 :root{--win:var(--an-positive);--loss:var(--an-negative)}
 .cups{margin:6px 0 18px}.cups .an-pill{font-size:15px;padding:6px 14px;text-decoration:none}.cups .an-pill:hover{color:var(--an-ink)}.cups .an-pill.on{color:var(--an-ink);border-color:var(--an-accent);font-weight:600}.view{display:none}.view.on{display:block}.an-tabs{margin-bottom:26px}
-.an-pills{margin:14px 0 18px}.val{color:var(--win);font-weight:700}.neg{color:var(--an-muted)}.W{color:var(--win);font-weight:700}.L{color:var(--loss);font-weight:700}
+.an-pills{margin:14px 0 18px}.val{color:var(--win);font-weight:700}.neg{color:var(--an-muted)}.W{color:var(--win);font-weight:700}.L{color:var(--loss);font-weight:700}tr.tot td{font-weight:700;border-top:2px solid var(--an-line,#444)}.sb td small{display:block;font-weight:400;color:var(--an-muted)}
 .empty{color:var(--an-muted);font-size:16px}
 .mc{border:1px solid var(--an-rule);border-radius:12px;padding:16px 18px 12px;margin:0 0 18px}
 .mc header{display:flex;justify-content:space-between;gap:6px 18px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px}
@@ -56,6 +56,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 @media(max-width:480px){#t .ch{display:none}}
 </style>
 <script src="data.js?v=3"></script>
+<script src="backtest.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Conference League: model v market">
@@ -97,6 +98,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <nav class="an-pills cups" id="cups" aria-label="Competition"></nav>
 <nav class="an-tabs" id="tabs" aria-label="Sections">
 <a href="#view=rating" data-view="rating" class="on">Rating</a>
+<a href="#view=backtest" data-view="backtest">Backtest</a>
 <a href="#view=projections" data-view="projections">Projections</a>
 <a href="#view=picks" data-view="picks">Picks</a>
 <a href="#view=live" data-view="live">Live test</a>
@@ -107,6 +109,19 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <section class="intro"><h2>Market ratings</h2>
 <p class="lede"><b>Market rating:</b> how many goals better (+) or worse (−) than an average team the market has rated the team <span id="before">earlier this season</span>, on a neutral pitch.</p>
 <table id="t" class="tt"><thead><tr><th><button data-k="n">Team</button></th><th class="num" aria-sort="descending"><button data-k="r">Market rating</button></th></tr></thead><tbody></tbody></table></section>
+</div>
+
+<div class="view" id="v-backtest">
+<section><h2>Backtest, every season <span id="bt-span"></span></h2>
+<div class="an-pills" id="bt-pills"></div>
+<p class="lede">The live pick rule run on every past Conference League season: <span id="bt-rule"></span> Each game's model uses only the closing prices of earlier weeks of its own season, so it knows nothing that came later. The opening price is the average of three bookmakers' first prices for the game. Picks are settled on the score after 90 minutes (a draw loses), at the opening and at the closing price, each with a 5% margin put back, with equal stakes. <b>CLV</b> (closing line value) compares the opening price with the closing price, both without the margin: above zero means the market moved towards the pick.</p>
+<table class="sb" id="bt-s"><thead><tr><th>Season</th><th class="num">Picks</th><th class="num">Record</th><th class="num">ROI at opening</th><th class="num">ROI at closing</th><th class="num">CLV</th></tr></thead><tbody></tbody></table></section>
+<section><h2>Model v opening line, every season</h2>
+<p class="lede">Every game the model could rate from earlier weeks, scored by log loss on its result: lower is better. <b>Model v opening</b> is the opening price's log loss minus the model's, per game, with its standard error: above zero means the model was the better guide.</p>
+<table class="sb" id="bt-ll"><thead><tr><th>Season</th><th class="num">Games</th><th class="num">Model</th><th class="num">Opening</th><th class="num">Closing</th><th class="num">Model v opening</th></tr></thead><tbody></tbody></table>
+<p class="lede" id="bt-ll-note"></p></section>
+<section><h2>Every backtest pick</h2>
+<table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Opening price</th><th class="num">Closing price</th><th class="num">CLV</th><th class="num">Result</th></tr></thead><tbody id="bt-p"></tbody></table></section>
 </div>
 
 <div class="view" id="v-projections">
@@ -141,11 +156,6 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p class="lede">Every pick of the rule, kept with its opening price and never changed. <b>CLV</b> (closing line value) is the opening price against the closing price, both without the margin: above zero means the market moved towards the pick, the best early sign that the picks are good. Profit is worked out at the opening price and at the closing price, both with a 5% margin put back, with equal stakes. <span id="late"></span></p>
 <table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Opening price</th><th class="num">Closing price</th><th class="num">CLV</th><th class="num">Result</th></tr></thead><tbody id="done"></tbody></table>
 <p class="empty" id="done-none" hidden>No pick has been made yet.</p></section>
-
-<section class="section how"><h2>The closing price has been the better guide</h2>
-<p>The same method was run on every Conference League season since the first, 2021–22: 447 games of the group stage, league phase and knockouts, each rated only from earlier rounds of its own season, against the average closing odds. <b>Over all of them the closing price predicted the results better than the model</b> (log loss 0.955 against 0.983). The first season was the exception: in 2021–22 the model was the better guide (0.954 against 0.981). From 2022–23 on the closing price was better every season.</p>
-<p>Favourites with 5% or more edge at the average closing odds, by price: under 2.00, 55 bets, ROI +0.1%; 2.00 to 2.50, 42 bets, +9.4%; 2.50 to 3.00, 17 bets, −8.2% (equal stakes). Backing every favourite under 2.00 lost 7.2%, so the model's filter helped, but none of these results is far enough from zero to be sure. Opening prices were not stored for those games, so the live test is the real check.</p>
-<p><b>So a gap is a question, not a pick.</b> When a price moves away from a team's season level, there is usually a reason: injuries, rotation or what the game means in the table. The live test above checks the idea at the opening price.</p></section>
 </div>
 
 <div class="view" id="v-method">
@@ -160,6 +170,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p><b>Picks.</b> The favourite of the game at the opening price, home or away, priced under 2.00 there (with the 5% margin put back) and with 5% or more edge at that price. Only the opening price counts: later prices are shown but never make or change a pick. Underdogs and draws are not picked. The model for a game uses only the rounds before its own, so a pick can show as soon as the opening price is read, often days before the round reaches the Rating tab. A pick is kept with its opening price and is never changed or dropped, even if the price moves.</p>
 <p><b>Why favourites only.</b> On the prices stored for 54 Champions League, Europa League and Conference League games, favourites with value against the model tended to close at a shorter price, while underdogs priced below their season level kept drifting. That was one matchday, so the live test decides.</p>
 <p><b>Model v opening line.</b> For every played game with an opening price read before kick-off, the model odds come from the season ratings of the rounds before the game, in that game's own competition. Each forecast is scored by log loss: minus the log of the chance it gave the result that happened, averaged over games. The difference is model minus opening per game, with its standard error; the model beats the opening line once the difference is above zero by more than about two standard errors.</p>
+<p><b>Backtest.</b> The seasons 2021–22 to 2025–26 are replayed week by week with the live rule. A game's model uses only the closing prices of earlier weeks of its own season, from the fourth week on. In the old group stage the groups never meet, so each group is rated on its own and only games inside a group are scored. The opening price is the average of three bookmakers' first prices, each without its margin, and the closing price is the average closing price. Results count after 90 minutes: a game settled in extra time or on penalties is a draw.</p>
 <p><b>Live test.</b> Each pick is settled on the score after 90 minutes. CLV compares the opening price with the closing price, both without the margin. Profit is shown at the opening price and at the closing price, each with a 5% margin put back, with equal stakes. Picks first worked out after kick-off, from opening prices read before it, are marked.</p>
 <p><b>Match cards.</b> A team's rating in an earlier game is the goal margin its price expected, with the opponent's season rating and home advantage taken out, so every game sits on the same scale as the season rating. The model odds come from the season ratings, so the model gives no third gap of its own.</p>
 <p><b>Which games are shown.</b> The Rating and Projections tabs show the current round until its games are over and the next round has prices.</p></section>
@@ -226,7 +237,7 @@ const tb=document.querySelector('#t tbody');
 rows=function(){tb.replaceChildren(...D.slice().sort((a,b)=>dir*(key==='n'?a.n.localeCompare(b.n):a[key]-b[key])).map(d=>{
   const tr=document.createElement('tr');cell(tr,d.n);cell(tr,f(d.r),'num');return tr}))};rows()}
 let key='r',dir=-1;
-const views=['rating','projections','picks','live','method'];
+const views=['rating','backtest','projections','picks','live','method'];
 function go(){const m=location.hash.match(/view=([a-z]+)/),c=location.hash.match(/cup=([a-z]+)/);
   view=m&&views.includes(m[1])?m[1]:'rating';const want=(CUPS.find(x=>c&&x[0]===c[1])||CUPS.find(x=>x[0]===cup)||CUPS[0]);
   if(want[0]!==cup){cup=want[0];render(want[1])}
@@ -235,6 +246,22 @@ function go(){const m=location.hash.match(/view=([a-z]+)/),c=location.hash.match
   $('cups').style.display=CUPS.length<2?'none':'';
   $('cups').replaceChildren(...CUPS.map(x=>{const a=document.createElement('a');a.className='an-pill'+(x[0]===cup?' on':'');a.href='#cup='+x[0]+'&view='+view;a.textContent=x[2];if(x[0]===cup)a.setAttribute('aria-current','true');return a}))}
 window.addEventListener('hashchange',go);go();
+(function(){const T=window.BT,$=i=>document.getElementById(i);if(!T||!T.all)return;
+const pc=v=>v==null?'–':(v<0?'−':'+')+Math.abs(v*100).toFixed(1)+'%',cls=v=>v==null?'':v>0?' W':v<0?' L':'',o2=v=>v==null?'–':v.toFixed(2),l3=v=>v==null?'–':v.toFixed(3),
+  sn=x=>x.replace('-','–'),cell=(tr,t,c,l)=>{const x=tr.insertCell();if(c)x.className=c;if(l)x.dataset.l=l;x.textContent=t;return x},small=(c,t)=>{const x=document.createElement('small');x.textContent=t;c.append(x)};
+const A=T.all,dv=r=>(r.diff>0?'+':r.diff<0?'−':'')+Math.abs(r.diff).toFixed(3),z=A.diff/(A.dse||1);
+$('bt-span').textContent=sn(T.first)+' to '+sn(T.last);
+$('bt-rule').textContent='the favourite at the opening price, priced under '+T.max.toFixed(2)+' there with the margin put back, with '+Math.round(T.edge*100)+'% or more edge.';
+$('bt-pills').replaceChildren(...['Record '+A.w+'–'+(A.bets-A.w)+' · ROI '+pc(A.roi_o)+' at opening','ROI '+pc(A.roi_c)+' at closing','CLV '+pc(A.clv)+' on '+A.bets+' picks',z>2?'Model beats the opening line':z<-2?'Opening line beats the model':'Model v opening: no clear winner'].map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
+const tb=$('bt-s').tBodies[0],tl=$('bt-ll').tBodies[0];
+T.seasons.concat([A]).forEach(r=>{const all=r===A,tr=tb.insertRow();if(all)tr.className='tot';cell(tr,all?r.n:sn(r.n));cell(tr,String(r.bets),'num');cell(tr,r.bets?r.w+'–'+(r.bets-r.w):'–','num');
+  const x=cell(tr,pc(r.roi_o),'num'+cls(r.roi_o));if(r.se)small(x,'± '+(r.se*100).toFixed(1)+'%');cell(tr,pc(r.roi_c),'num'+cls(r.roi_c));cell(tr,pc(r.clv),'num'+cls(r.clv));
+  const t2=tl.insertRow();if(all)t2.className='tot';cell(t2,all?r.n:sn(r.n));cell(t2,String(r.games),'num');const m=cell(t2,l3(r.ll_m),'num');if(r.ll_m<r.ll_o)m.classList.add('val');cell(t2,l3(r.ll_o),'num');cell(t2,l3(r.ll_c),'num');
+  const d=cell(t2,dv(r),'num'+(r.diff>0?' val':' neg'));if(r.dse)small(d,'± '+r.dse.toFixed(3))});
+$('bt-ll-note').textContent=z>2?'Over all seasons the model was the better guide by more than two standard errors.':z<-2?'Over all seasons the opening price was the better guide by more than two standard errors, and the closing price better still.':'Over all seasons the difference is within about two standard errors of zero.';
+const tp=$('bt-p');T.picks.slice().reverse().forEach(p=>{const tr=tp.insertRow(),g=cell(tr,p.h+' – '+p.a,'game');small(g,p.d.split('-').reverse().join('/')+' · '+p.st+' · '+sn(p.season));
+  cell(tr,(p.side==='1'?p.h:p.a)+' to win','','Pick');cell(tr,o2(p.model),'num','Model odds');cell(tr,'+'+Math.round(p.e*100)+'%','num','Edge');cell(tr,o2(p.open),'num','Opening price');cell(tr,o2(p.close),'num','Closing price');
+  cell(tr,pc(p.clv),'num'+cls(p.clv),'CLV');cell(tr,(p.r==='W'?'Won ':'Lost ')+p.sc,'num '+p.r,'Result')})})();
 document.querySelectorAll('#t th button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;dir=k===key?-dir:(k==='n'||k==='g'?1:-1);key=k;document.querySelectorAll('#t th').forEach(h=>h.removeAttribute('aria-sort'));b.closest('th').setAttribute('aria-sort',dir>0?'ascending':'descending');rows()}));
 })();
 </script>
