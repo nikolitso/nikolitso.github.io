@@ -107,11 +107,11 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <div class="topline"><span class="eyebrow" id="round">Market ratings</span><span class="status" id="read">Loading…</span></div>
 <nav class="an-pills cups" id="cups" aria-label="Competition"></nav>
 <nav class="an-tabs" id="tabs" aria-label="Sections">
-<a href="#view=backtest" data-view="backtest" class="on">Backtest</a>
+<a href="#view=live" data-view="live" class="on">Live test</a>
+<a href="#view=backtest" data-view="backtest">Backtest</a>
 <a href="#view=rating" data-view="rating">Rating</a>
 <a href="#view=projections" data-view="projections">Projections</a>
 <a href="#view=picks" data-view="picks">Picks</a>
-<a href="#view=live" data-view="live">Live test</a>
 <a href="#view=method" data-view="method">How it works</a>
 </nav>
 
@@ -121,7 +121,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <table id="t" class="tt"><thead><tr><th><button data-k="n">Team</button></th><th class="num" aria-sort="descending"><button data-k="r">Market rating</button></th></tr></thead><tbody></tbody></table></section>
 </div>
 
-<div class="view on" id="v-backtest">
+<div class="view" id="v-backtest">
 <section><h2>Backtest <span id="bt-span"></span></h2>
 <div class="an-pills" id="bt-pills"></div>
 <p class="lede">No pick rule is applied here: this is the study for setting one. It covers every game from 2024–25, the first league-phase season, once both teams have played four games: matchdays 5 and 6 and every knockout game. Each game's model uses only the closing prices of earlier weeks of its own season, so it knows nothing that came later. The home win and the away win of every game, when the edge is positive (0% or more), count as bets at the best of three bookmakers' opening odds; draws are never bet. Bets have equal stakes and are settled on the score after 90 minutes. <b>Edge</b> is the model's chance times those odds, minus 1. Results are shown at those odds and at the closing price with a 3.6% margin put back. <b>CLV</b> (closing line value) compares the opening price with the closing price, both without the margin: above zero means the market moved towards the bet.</p>
@@ -170,18 +170,17 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p class="empty" id="open-none" hidden>No open picks. Picks show here as soon as a game's opening price gives the home or the away side enough edge, and stay until they are settled.</p></section>
 </div>
 
-<div class="view" id="v-live">
-<section><h2>Model v opening line</h2>
-<div class="an-pills" id="sb-pills"></div>
-<p class="lede">Does the model beat the opening price? Every played Conference League game with an opening price read before kick-off, scored on its result. <b>Log loss</b> is the average penalty for the chance each forecast gave the actual result: lower is better. <b>Model better</b> is the share of games where the model gave the actual result a higher chance than the opening price. The closing price is the target the opening price is chasing.</p>
-<table class="sb"><thead><tr><th>Competition</th><th class="num">Games</th><th class="num">Model</th><th class="num">Opening</th><th class="num">Closing</th><th class="num">Model v opening</th><th class="num">Model better</th></tr></thead><tbody id="sb"></tbody></table>
-<p class="lede" id="sb-note"></p></section>
-
+<div class="view on" id="v-live">
 <section><h2>Live test</h2>
 <div class="an-pills" id="lt-pills"></div>
 <p class="lede">Every pick of the rule, kept with its opening price and never changed. <b>CLV</b> (closing line value) is the opening price against the closing price, both without the margin: above zero means the market moved towards the pick, the best early sign that the picks are good. Profit is worked out at the opening price and at the closing price, both with a 3.6% margin put back (the typical margin of the best opening price), with equal stakes. <span id="late"></span></p>
 <table class="pk"><thead><tr><th>Game</th><th>Pick</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Opening price</th><th class="num">Closing price</th><th class="num">CLV</th><th class="num">Result</th></tr></thead><tbody id="done"></tbody></table>
 <p class="empty" id="done-none" hidden>No pick has been made yet.</p></section>
+<section><h2>Model v opening line</h2>
+<div class="an-pills" id="sb-pills"></div>
+<p class="lede">Does the model beat the opening price? Every played Conference League game with an opening price read before kick-off, scored on its result. <b>Log loss</b> is the average penalty for the chance each forecast gave the actual result: lower is better. <b>Model better</b> is the share of games where the model gave the actual result a higher chance than the opening price. The closing price is the target the opening price is chasing.</p>
+<table class="sb"><thead><tr><th>Competition</th><th class="num">Games</th><th class="num">Model</th><th class="num">Opening</th><th class="num">Closing</th><th class="num">Model v opening</th><th class="num">Model better</th></tr></thead><tbody id="sb"></tbody></table>
+<p class="lede" id="sb-note"></p></section>
 </div>
 
 <div class="view" id="v-method">
@@ -206,7 +205,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 (function(){
 const EC=window.EC,$=i=>document.getElementById(i);if(!EC||!EC.cups){$('read').textContent='Data not available';return}
 const CUPS=[['ucl','UCL','Champions League'],['uel','UEL','Europa League'],['uecl','UECL','Conference League']].filter(c=>EC.cups[c[1]]);
-let D=[],rows=()=>{},cup=null,view='backtest';
+let D=[],rows=()=>{},cup=null,view='live';             // Live test first (owner, 11 Dec 2026: "First section should be the live test")
 function render(code){const C=EC.cups[code];C.edge=EC.edge;C.max=EC.max;C.score=EC.score;
 ['odds','open','done','sb','cards','sb-pills','pk-pills','lt-pills'].forEach(i=>$(i).replaceChildren());
 D=C.teams;const B=C.band;document.querySelectorAll('.cup-name').forEach(x=>x.textContent=C.name);
@@ -282,9 +281,9 @@ const tb=document.querySelector('#t tbody');
 rows=function(){tb.replaceChildren(...D.slice().sort((a,b)=>dir*(key==='n'?a.n.localeCompare(b.n):a[key]-b[key])).map(d=>{
   const tr=document.createElement('tr');cell(tr,d.n);cell(tr,f(d.r),'num');return tr}))};rows()}
 let key='r',dir=-1;
-const views=['backtest','rating','projections','picks','live','method'];
+const views=['live','backtest','rating','projections','picks','method'];
 function go(){const m=location.hash.match(/view=([a-z]+)/),c=location.hash.match(/cup=([a-z]+)/);
-  view=m&&views.includes(m[1])?m[1]:'backtest';const want=(CUPS.find(x=>c&&x[0]===c[1])||CUPS.find(x=>x[0]===cup)||CUPS[0]);
+  view=m&&views.includes(m[1])?m[1]:'live';const want=(CUPS.find(x=>c&&x[0]===c[1])||CUPS.find(x=>x[0]===cup)||CUPS[0]);
   if(want[0]!==cup){cup=want[0];render(want[1])}
   views.forEach(x=>$('v-'+x).classList.toggle('on',x===view));
   document.querySelectorAll('#tabs a').forEach(a=>{a.classList.toggle('on',a.dataset.view===view);a.href='#cup='+cup+'&view='+a.dataset.view});
