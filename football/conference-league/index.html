@@ -53,7 +53,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .tc .avg{stroke-dasharray:5 5;stroke-width:1.5;opacity:.75}.tc .avg.fav{stroke:var(--fav)}.tc .avg.dog{stroke:var(--dog)}.tc .pt{stroke-width:3;fill:var(--an-paper,#111)}.tc .pt.fav{stroke:var(--fav)}.tc .pt.dog{stroke:var(--dog)}.tc .nowpt.fav{fill:var(--fav)}.tc .nowpt.dog{fill:var(--dog)}
 .tc .mdl{fill:none;stroke-width:2.5}.tc .mdl.fav{stroke:var(--fav)}.tc .mdl.dog{stroke:var(--dog)}.tc .ml.fav{fill:var(--fav)}.tc .ml.dog{fill:var(--dog)}
 .tlg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px;color:var(--an-muted);margin:4px 0 2px}.tlg i{display:inline-block;width:18px;height:0;vertical-align:middle;margin-right:6px;border-top:3px solid}.tlg i.fav{border-color:var(--fav)}.tlg i.dog{border-color:var(--dog)}.tlg i.avg{border-top:2px dashed var(--an-muted)}.tlg i.mdl{width:10px;height:10px;border:2px solid var(--an-muted);transform:rotate(45deg);margin:0 9px 0 3px}
-.mc .mt{display:none}@media(max-width:700px){.mc .tcw{display:none}.mc .mt{display:table}}
+@media(min-width:701px){.mc .mt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}@media(max-width:700px){.mc .tcw{display:none}}
 @media(max-width:700px){.mc{padding:12px 10px 10px}.mc .old{display:none}.mc table{table-layout:fixed}.mc th:first-child{width:30%}.mc td,.mc th{padding:6px 4px;overflow-wrap:break-word}.mc td small{font-size:12.5px}}
 @media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:13px var(--an-body)}
@@ -224,24 +224,24 @@ $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 $('band2').textContent='±'+B.toFixed(2)+' goals';
 const NS='http://www.w3.org/2000/svg',sv=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
-function chart(c,show){const W=780,H=310,L=46,R=150,T=40,Bm=44,xs=show.length+1,step=(W-L-R)/xs,X=i=>L+step*(i+.5),xm=W-R+46;
+function chart(c,show){const W=780,H=330,L=46,R=150,T=52,Bm=56,xs=show.length+1,step=(W-L-R)/xs,X=i=>L+step*(i+.5),xm=W-R+46;
   const vals=c.teams.flatMap(t=>[t.season,t.now,...t.hist.filter(h=>show.includes(h.r)).map(h=>h.x)]),lo=Math.floor((Math.min(...vals)-.35)*2)/2,hi=Math.ceil((Math.max(...vals)+.35)*2)/2,Y=v=>T+(hi-v)/(hi-lo)*(H-T-Bm);
-  const g=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'tc',role:'img','aria-label':'Market rating by game: '+c.teams.map(t=>t.n+' season '+f(t.season)+', price now '+f(t.now)).join('; ')});
+  const g=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'tc','aria-hidden':'true',focusable:'false'});
   g.append(sv('rect',{x:X(show.length)-step/2+4,y:T-22,width:step-8,height:H-T-Bm+30,rx:8,class:'nowbg'}));
   for(let v=lo;v<=hi+1e-9;v+=.5){g.append(sv('line',{x1:L,x2:W-R+70,y1:Y(v),y2:Y(v),class:Math.abs(v)<1e-9?'zero':'grid'}));g.append(sv('text',{x:L-8,y:Y(v)+4,class:'ax','text-anchor':'end'},v>0?'+'+v.toFixed(1):v<0?'−'+Math.abs(v).toFixed(1):'0'))}
   show.forEach((r,i)=>g.append(sv('text',{x:X(i),y:H-12,class:'ax','text-anchor':'middle'},r)));g.append(sv('text',{x:X(show.length),y:H-12,class:'ax now','text-anchor':'middle'},'Next game'));
-  const other=(ti,r)=>{const t=c.teams[1-ti],h=r==='now'?{x:t.now}:r==='mdl'?{x:t.season}:t.hist.find(z=>z.r===r);return h?h.x:null},above=(ti,r,v)=>{const o=other(ti,r);return o==null?ti===0:v>o||(v===o&&ti===0)},lab=(ti,r,v,x,y,a,b2)=>{const up=above(ti,r,v);g.append(sv('text',{x,y:y+(up?-22:30),class:'v','text-anchor':'middle'},a));g.append(sv('text',{x,y:y+(up?-9:43),class:'o','text-anchor':'middle'},b2))};
+  const other=(ti,r)=>{const t=c.teams[1-ti],h=r==='now'?{x:t.now}:r==='mdl'?{x:t.season}:t.hist.find(z=>z.r===r);return h?h.x:null},above=(ti,r,v)=>{const o=other(ti,r);return o==null?ti===0:v>o||(v===o&&ti===0)},fit=t=>t.length>14?t.slice(0,13).trimEnd()+'…':t,lab=(ti,r,v,x,y,a,b2,b3)=>{const up=above(ti,r,v),o=up?(b3?-34:-22):30;g.append(sv('text',{x,y:y+o,class:'v','text-anchor':'middle'},a));g.append(sv('text',{x,y:y+o+13,class:'o','text-anchor':'middle'},b3?fit(b2):b2));if(b3)g.append(sv('text',{x,y:y+o+25,class:'o','text-anchor':'middle'},b3))};
   c.teams.forEach((t,ti)=>{const cls=ti?'dog':'fav',pts=show.map((r,i)=>[i,t.hist.find(h=>h.r===r)]).filter(q=>q[1]);
     g.append(sv('line',{x1:L,x2:X(show.length),y1:Y(t.season),y2:Y(t.season),class:'avg '+cls}));
     if(pts.length)g.append(sv('polyline',{points:pts.map(q=>X(q[0])+','+Y(q[1].x)).join(' '),class:'ln '+cls}));
     const last=pts[pts.length-1];if(last)g.append(sv('line',{x1:X(last[0]),y1:Y(last[1].x),x2:X(show.length),y2:Y(t.now),class:'ln dash '+cls}));
     g.append(sv('line',{x1:X(show.length),y1:Y(t.now),x2:xm,y2:Y(t.season),class:'ln dot '+cls}));
-    pts.forEach(([i,h])=>{g.append(sv('circle',{cx:X(i),cy:Y(h.x),r:6,class:'pt '+cls}));lab(ti,show[i],h.x,X(i),Y(h.x),f(h.x),h.o+' · '+(h.v==='h'?'H':h.v==='a'?'A':'N')+(h.s?' '+h.s:''))});
+    pts.forEach(([i,h])=>{g.append(sv('circle',{cx:X(i),cy:Y(h.x),r:6,class:'pt '+cls}));lab(ti,show[i],h.x,X(i),Y(h.x),f(h.x),h.o,(h.v==='h'?'H':h.v==='a'?'A':'N')+(h.s?' '+h.s:''))});
     const nx=X(show.length);g.append(sv('circle',{cx:nx,cy:Y(t.now),r:7,class:'pt nowpt '+cls}));lab(ti,'now',t.now,nx,Y(t.now),f(t.now),'price now');
     const d=6.5;g.append(sv('path',{d:'M'+xm+' '+(Y(t.season)-d)+'L'+(xm+d)+' '+Y(t.season)+'L'+xm+' '+(Y(t.season)+d)+'L'+(xm-d)+' '+Y(t.season)+'Z',class:'mdl '+cls}));
     {const o=other(ti,'mdl'),close=Math.abs(Y(o)-Y(t.season))<16,sh=close?(above(ti,'mdl',t.season)?-7:7):0;g.append(sv('text',{x:xm+12,y:Y(t.season)+4+sh,class:'v ml '+cls},f(t.season)+' model'))}});
   const lg=document.createElement('div');lg.className='tlg';[['fav',c.teams[0].n+' (favourite)'],['dog',c.teams[1].n+' (underdog)'],['avg','Season level (market rating)'],['mdl','Model, next game']].forEach(q=>{const x=document.createElement('span'),i=document.createElement('i');i.className=q[0];x.append(i,q[1]);lg.append(x)});
-  const w=document.createElement('div');w.className='tcw';w.append(lg,g);return w}
+  const w=document.createElement('div');w.className='tcw';w.setAttribute('aria-hidden','true');w.append(lg,g);return w}
 (C.cards||[]).forEach(c=>{const card=document.createElement('article');card.className='mc';
   const hd=document.createElement('header'),h3=document.createElement('h3');h3.textContent=c.h+' – '+c.a+' ';small(h3,c.s?c.k+' · '+c.s:c.k);h3.querySelector('small').style.display='inline';
   const fav=c.teams[0].n,fo=document.createElement('span');fo.className='fo';fo.append('Fair odds, '+fav+': market ');const b1=document.createElement('b');b1.textContent=c.fp.toFixed(2);const b2=document.createElement('b');b2.textContent=c.fm.toFixed(2);fo.append(b1,' · model ',b2);hd.append(h3,fo);card.append(hd);
