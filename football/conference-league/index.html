@@ -47,6 +47,13 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .mc h3{font:600 19px var(--an-body);margin:0}.mc h3 small,.mc .fo{color:var(--an-muted);font:400 14px var(--an-body)}.mc .fo b{color:var(--an-ink);font-weight:600}
 .mc table td{font-size:15px}.mc td.num small{font-family:var(--an-body);white-space:normal}.mc .gaps{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;margin:10px 0 2px}
 .mc .gaps span{color:var(--an-muted)}.mc .gaps b{font-family:var(--an-mono);font-weight:500;color:var(--an-ink)}.mc .note{font-size:15px;color:var(--an-muted);margin:6px 0 0}.mc .note.flag{color:var(--an-ink)}
+.mc{--fav:#e0ac3a;--dog:#7f9cf0}.tcw{margin:4px 0 2px}.tc{width:100%;height:auto;display:block;font-family:var(--an-body)}.tc .grid{stroke:var(--an-rule);stroke-width:1;opacity:.6}.tc .zero{stroke:var(--an-muted);stroke-width:1;opacity:.7}
+.tc .ax{fill:var(--an-muted);font-size:12px}.tc .ax.now{fill:var(--an-ink);font-weight:700}.tc .nowbg{fill:var(--an-ink);opacity:.05}.tc .v{fill:var(--an-ink);font-size:13px;font-weight:700}.tc .o{fill:var(--an-muted);font-size:11px}
+.tc .ln{fill:none;stroke-width:2.5}.tc .ln.fav{stroke:var(--fav)}.tc .ln.dog{stroke:var(--dog)}.tc .ln.dash{stroke-dasharray:6 5}.tc .ln.dot{stroke-dasharray:2 5;stroke-width:2}
+.tc .avg{stroke-dasharray:5 5;stroke-width:1.5;opacity:.75}.tc .avg.fav{stroke:var(--fav)}.tc .avg.dog{stroke:var(--dog)}.tc .pt{stroke-width:3;fill:var(--an-paper,#111)}.tc .pt.fav{stroke:var(--fav)}.tc .pt.dog{stroke:var(--dog)}.tc .nowpt.fav{fill:var(--fav)}.tc .nowpt.dog{fill:var(--dog)}
+.tc .mdl{fill:none;stroke-width:2.5}.tc .mdl.fav{stroke:var(--fav)}.tc .mdl.dog{stroke:var(--dog)}.tc .ml.fav{fill:var(--fav)}.tc .ml.dog{fill:var(--dog)}
+.tlg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13.5px;color:var(--an-muted);margin:4px 0 2px}.tlg i{display:inline-block;width:18px;height:0;vertical-align:middle;margin-right:6px;border-top:3px solid}.tlg i.fav{border-color:var(--fav)}.tlg i.dog{border-color:var(--dog)}.tlg i.avg{border-top:2px dashed var(--an-muted)}.tlg i.mdl{width:10px;height:10px;border:2px solid var(--an-muted);transform:rotate(45deg);margin:0 9px 0 3px}
+.mc .mt{display:none}@media(max-width:700px){.mc .tcw{display:none}.mc .mt{display:table}}
 @media(max-width:700px){.mc{padding:12px 10px 10px}.mc .old{display:none}.mc table{table-layout:fixed}.mc th:first-child{width:30%}.mc td,.mc th{padding:6px 4px;overflow-wrap:break-word}.mc td small{font-size:12.5px}}
 @media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:13px var(--an-body)}
@@ -172,7 +179,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p><b>Model v opening line.</b> For every played game with an opening price read before kick-off, the model odds come from the season ratings of the rounds before the game, in that game's own competition. Each forecast is scored by log loss: minus the log of the chance it gave the result that happened, averaged over games. The difference is model minus opening per game, with its standard error; the model beats the opening line once the difference is above zero by more than about two standard errors.</p>
 <p><b>Backtest.</b> The seasons 2021–22 to 2025–26 are replayed week by week with the live rule. A game's model uses only the closing prices of earlier weeks of its own season, from the fourth week on. In the old group stage the groups never meet, so each group is rated on its own and only games inside a group are scored. The opening price is the average of three bookmakers' first prices, each without its margin, and the closing price is the average closing price. Results count after 90 minutes: a game settled in extra time or on penalties is a draw.</p>
 <p><b>Live test.</b> Each pick is settled on the score after 90 minutes. CLV compares the opening price with the closing price, both without the margin. Profit is shown at the opening price and at the closing price, each with a 5% margin put back, with equal stakes. Picks first worked out after kick-off, from opening prices read before it, are marked.</p>
-<p><b>Match cards.</b> A team's rating in an earlier game is the goal margin its price expected, with the opponent's season rating and home advantage taken out, so every game sits on the same scale as the season rating. The model odds come from the season ratings, so the model gives no third gap of its own.</p>
+<p><b>Match cards.</b> The chart shows each team's rating game by game (the opponent, venue and score under each point), its season level as a dashed line, the rating the next game's price gives it, and the model's rating for that game, which is the season level. On a phone the same numbers show as a table. A team's rating in an earlier game is the goal margin its price expected, with the opponent's season rating and home advantage taken out, so every game sits on the same scale as the season rating. The model odds come from the season ratings, so the model gives no third gap of its own.</p>
 <p><b>Which games are shown.</b> The Rating and Projections tabs show the current round until its games are over and the next round has prices.</p></section>
 </div>
 </main>
@@ -216,6 +223,25 @@ P.slice().reverse().forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h
 $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 $('band2').textContent='±'+B.toFixed(2)+' goals';
+const NS='http://www.w3.org/2000/svg',sv=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
+function chart(c,show){const W=780,H=310,L=46,R=150,T=40,Bm=44,xs=show.length+1,step=(W-L-R)/xs,X=i=>L+step*(i+.5),xm=W-R+46;
+  const vals=c.teams.flatMap(t=>[t.season,t.now,...t.hist.filter(h=>show.includes(h.r)).map(h=>h.x)]),lo=Math.floor((Math.min(...vals)-.35)*2)/2,hi=Math.ceil((Math.max(...vals)+.35)*2)/2,Y=v=>T+(hi-v)/(hi-lo)*(H-T-Bm);
+  const g=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'tc',role:'img','aria-label':'Market rating by game: '+c.teams.map(t=>t.n+' season '+f(t.season)+', price now '+f(t.now)).join('; ')});
+  g.append(sv('rect',{x:X(show.length)-step/2+4,y:T-22,width:step-8,height:H-T-Bm+30,rx:8,class:'nowbg'}));
+  for(let v=lo;v<=hi+1e-9;v+=.5){g.append(sv('line',{x1:L,x2:W-R+70,y1:Y(v),y2:Y(v),class:Math.abs(v)<1e-9?'zero':'grid'}));g.append(sv('text',{x:L-8,y:Y(v)+4,class:'ax','text-anchor':'end'},v>0?'+'+v.toFixed(1):v<0?'−'+Math.abs(v).toFixed(1):'0'))}
+  show.forEach((r,i)=>g.append(sv('text',{x:X(i),y:H-12,class:'ax','text-anchor':'middle'},r)));g.append(sv('text',{x:X(show.length),y:H-12,class:'ax now','text-anchor':'middle'},'Next game'));
+  const other=(ti,r)=>{const t=c.teams[1-ti],h=r==='now'?{x:t.now}:r==='mdl'?{x:t.season}:t.hist.find(z=>z.r===r);return h?h.x:null},above=(ti,r,v)=>{const o=other(ti,r);return o==null?ti===0:v>o||(v===o&&ti===0)},lab=(ti,r,v,x,y,a,b2)=>{const up=above(ti,r,v);g.append(sv('text',{x,y:y+(up?-22:30),class:'v','text-anchor':'middle'},a));g.append(sv('text',{x,y:y+(up?-9:43),class:'o','text-anchor':'middle'},b2))};
+  c.teams.forEach((t,ti)=>{const cls=ti?'dog':'fav',pts=show.map((r,i)=>[i,t.hist.find(h=>h.r===r)]).filter(q=>q[1]);
+    g.append(sv('line',{x1:L,x2:X(show.length),y1:Y(t.season),y2:Y(t.season),class:'avg '+cls}));
+    if(pts.length)g.append(sv('polyline',{points:pts.map(q=>X(q[0])+','+Y(q[1].x)).join(' '),class:'ln '+cls}));
+    const last=pts[pts.length-1];if(last)g.append(sv('line',{x1:X(last[0]),y1:Y(last[1].x),x2:X(show.length),y2:Y(t.now),class:'ln dash '+cls}));
+    g.append(sv('line',{x1:X(show.length),y1:Y(t.now),x2:xm,y2:Y(t.season),class:'ln dot '+cls}));
+    pts.forEach(([i,h])=>{g.append(sv('circle',{cx:X(i),cy:Y(h.x),r:6,class:'pt '+cls}));lab(ti,show[i],h.x,X(i),Y(h.x),f(h.x),h.o+' · '+(h.v==='h'?'H':h.v==='a'?'A':'N')+(h.s?' '+h.s:''))});
+    const nx=X(show.length);g.append(sv('circle',{cx:nx,cy:Y(t.now),r:7,class:'pt nowpt '+cls}));lab(ti,'now',t.now,nx,Y(t.now),f(t.now),'price now');
+    const d=6.5;g.append(sv('path',{d:'M'+xm+' '+(Y(t.season)-d)+'L'+(xm+d)+' '+Y(t.season)+'L'+xm+' '+(Y(t.season)+d)+'L'+(xm-d)+' '+Y(t.season)+'Z',class:'mdl '+cls}));
+    {const o=other(ti,'mdl'),close=Math.abs(Y(o)-Y(t.season))<16,sh=close?(above(ti,'mdl',t.season)?-7:7):0;g.append(sv('text',{x:xm+12,y:Y(t.season)+4+sh,class:'v ml '+cls},f(t.season)+' model'))}});
+  const lg=document.createElement('div');lg.className='tlg';[['fav',c.teams[0].n+' (favourite)'],['dog',c.teams[1].n+' (underdog)'],['avg','Season level (market rating)'],['mdl','Model, next game']].forEach(q=>{const x=document.createElement('span'),i=document.createElement('i');i.className=q[0];x.append(i,q[1]);lg.append(x)});
+  const w=document.createElement('div');w.className='tcw';w.append(lg,g);return w}
 (C.cards||[]).forEach(c=>{const card=document.createElement('article');card.className='mc';
   const hd=document.createElement('header'),h3=document.createElement('h3');h3.textContent=c.h+' – '+c.a+' ';small(h3,c.s?c.k+' · '+c.s:c.k);h3.querySelector('small').style.display='inline';
   const fav=c.teams[0].n,fo=document.createElement('span');fo.className='fo';fo.append('Fair odds, '+fav+': market ');const b1=document.createElement('b');b1.textContent=c.fp.toFixed(2);const b2=document.createElement('b');b2.textContent=c.fm.toFixed(2);fo.append(b1,' · model ',b2);hd.append(h3,fo);card.append(hd);
@@ -226,7 +252,7 @@ $('band2').textContent='±'+B.toFixed(2)+' goals';
   c.teams.forEach((t,i)=>{const tr=tb.insertRow(),n=cell(tr,t.n);small(n,i?'Underdog':'Favourite');
     show.forEach((r,j)=>{const x=t.hist.find(h=>h.r===r),td=cell(tr,x?f(x.x):'–','num'+(j<show.length-1?' old':''));if(x)small(td,x.o+' · '+(x.v==='h'?'H':x.v==='a'?'A':'N')+(x.s?' '+x.s:''))});
     cell(tr,f(t.season),'num');const nw=cell(tr,f(t.now),'num'),g=t.now-t.season;nw.style.color=Math.abs(g)<=B?'':g<0?'var(--dn)':'var(--up)'});
-  card.append(tbl);
+  tbl.className='mt';card.append(chart(c,show),tbl);
   const d=c.pg-c.sg,gp=document.createElement('div');gp.className='gaps';
   [['Gap at season level',c.sg],['Gap in the price now',c.pg],['Difference',d]].forEach(q=>{const x=document.createElement('span'),v=document.createElement('b');v.textContent=(q[0]==='Difference'?f(q[1]):q[1].toFixed(2))+' goals';x.append(q[0]+' ',v);gp.append(x)});card.append(gp);
   const note=document.createElement('p'),big=Math.abs(d)>B;note.className='note'+(big?' flag':'');
