@@ -21,6 +21,8 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    chance) with 5% or more edge at that price; later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
    Odds cap (owner, 11 Dec 2026: "Picks are favs at opening line under 2.00 with edge 5% plus"): the opening price, with the
    MARGIN put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
+   Start (owner, 11 Dec 2026: "Start after 4 matches"): only once both teams have played PICK_GAMES games of the season;
+   no logged pick was affected (all were matchday 5 or later).
    The Live test grades it at the opening price and at the closing price (both with MARGIN put back), and shows its closing
    line value = fair opening odds / fair closing odds - 1. A pick first worked out after kick-off is marked as such.
 8. Model v opening line (owner, 10 Dec 2026: "check if the model beats the opening line"): every played Conference League
@@ -57,6 +59,7 @@ MARGIN = 1.036                       # the margin of the BEST opening price, put
 EDGE = 0.05                          # the pick rule: the favourite with 5% or more edge at the opening price
 MAX_ODDS = 2.00                      # ...priced under 2.00 at opening, margin put back (owner, 11 Dec 2026)
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
+PICK_GAMES = 4                       # a pick only once both teams have played four games of the season (owner, 11 Dec 2026)
 KNOCKOUT = {"Knockout Round Play-offs": "Knockout play-offs", "8th Finals": "Round of 16", "Quarter-finals": "Quarter-finals",
             "Semi-finals": "Semi-finals", "Final": "Final"}
 SHORT = {"Brighton & Hove Albion": "Brighton", "Crvena zvezda": "Red Star", "Heart of Midlothian": "Hearts",
@@ -265,6 +268,13 @@ def readings(matches, opening, comp="UECL"):
     return out
 
 
+def games_played(season, team, before):
+    """Games of the season the team has actually finished before this time (a priced but postponed game does not count)."""
+    return sum(m.get("status") == "Played" and (m.get("stage") == "League Stage" or m.get("stage") in KNOCKOUT)
+               and team in ((m.get("home") or {}).get("id"), (m.get("away") or {}).get("id"))
+               and (b.kickoff(m) or before) < before for m in season)
+
+
 def candidates(ms, market, upcoming, reads, comp="UECL"):
     """Home and away edge at every price reading of a game, the model rated from the rounds before its own."""
     by = defaultdict(list)
@@ -296,10 +306,12 @@ def candidates(ms, market, upcoming, reads, comp="UECL"):
                 g = {"h": m["home"]["id"], "a": m["away"]["id"], "home": 0 if stage == "Final" else 1}
                 if g["h"] in ix and g["a"] in ix:
                     fair = own_chances(g, ix, beta, tot)[0]
+                    t0 = b.kickoff(m)
+                    n = min(games_played(season, g["h"], t0), games_played(season, g["a"], t0)) if t0 else 0
                     for x in reads[m["id"]]:
                         q = np.array(x["p"], float) / sum(x["p"])
                         for k, side in ((0, "1"), (2, "2")):
-                            out.append({"id": m["id"], "side": side, "round": label, "h": short(m["home"]),
+                            out.append({"id": m["id"], "side": side, "round": label, "n": n, "h": short(m["home"]),
                                         "a": short(m["away"]), "t": b.kickoff(m).isoformat(), "m": round(float(fair[k]), 4),
                                         "q": round(float(q[k]), 4), "read": x["read"], "fav": bool(q[k] > q[2 - k]),
                                         "e": round(edge(fair, q, k), 4)})
@@ -307,8 +319,9 @@ def candidates(ms, market, upcoming, reads, comp="UECL"):
 
 
 def qualifies(c):
-    """The pick rule: the favourite at the opening price, priced under 2.00 there with the margin put back, 5%+ edge."""
-    return c["fav"] and c["e"] >= EDGE and 1 / (c["q"] * MARGIN) < MAX_ODDS
+    """The pick rule: both teams with four games played, the favourite at the opening price, priced under 2.00 there with the
+    margin put back, 5%+ edge."""
+    return c["n"] >= PICK_GAMES and c["fav"] and c["e"] >= EDGE and 1 / (c["q"] * MARGIN) < MAX_ODDS
 
 
 def log_picks(log, cands, now):
@@ -461,7 +474,7 @@ def main():
               f'normal movement {d["band"]}; lowest {d["teams"][0]["n"]} {d["teams"][0]["g"]:+.2f}; {len(new)} picks')
     if not cups:
         sys.exit("no competition with a round to show: the page is left as it is")
-    out = {"cups": cups, "edge": EDGE, "max": MAX_ODDS, "score": scoreboard(matches, market, upcoming, openings)}
+    out = {"cups": cups, "edge": EDGE, "max": MAX_ODDS, "start": PICK_GAMES, "score": scoreboard(matches, market, upcoming, openings)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("window.EC=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
 

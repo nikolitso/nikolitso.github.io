@@ -9,7 +9,8 @@ as the live page does: least-squares ratings on the goal margins in those prices
 uecl_ratings.MIN_ROUNDS weeks on. Until 2023-24 the group stage has eight groups that never meet, so each connected set of
 teams is rated on its own (ratings adding up to zero within it) and only games inside one set are scored. The pick rule is
 the live one at the best opening price (owner, 11 Dec 2026: "use the best opening price"): the favourite at the opening
-price, the best of the three books' opening odds under MAX_ODDS, and EDGE or more edge at those odds. A pick is settled on
+price, the best of the three books' opening odds under MAX_ODDS, and EDGE or more edge at those odds, once both teams
+have played PICK_GAMES games of the season (owner, 11 Dec 2026). A pick is settled on
 the 90-minute score (a draw loses) at those best opening odds and at the closing price with MARGIN (the best-price margin)
 put back, as the live test does; equal stakes.
 
@@ -17,7 +18,7 @@ put back, as the live test does; equal stakes.
 """
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from math import log
 from pathlib import Path
@@ -84,6 +85,7 @@ def replay(games):
                 continue
             ix, beta, group = fitted
             tot = u.fit_totals(past)
+            played = Counter(g[k] for g in past for k in "ha")
             for g in rounds[i]:
                 if g["h"] not in ix or g["a"] not in ix or group[g["h"]] != group[g["a"]]:
                     continue
@@ -93,7 +95,7 @@ def replay(games):
                 if g["o"]:
                     row["open"] = log(g["o"][y])
                 scored.append(row)
-                if not g["o"]:
+                if not g["o"] or min(played[g["h"]], played[g["a"]]) < u.PICK_GAMES:   # the live rule's four games
                     continue
                 q, c, best = np.array(g["o"]), np.array(g["c"]), g["b"]
                 for k, side in ((0, "1"), (2, "2")):
@@ -134,7 +136,7 @@ def main():
     scored, picks = replay(games)
     seasons = sorted({g["s"] for g in games})
     rows = [summary(s, [p for p in picks if p["season"] == s], [x for x in scored if x["season"] == s]) for s in seasons]
-    out = {"edge": u.EDGE, "max": u.MAX_ODDS, "margin": u.MARGIN, "first": seasons[0], "last": seasons[-1],
+    out = {"edge": u.EDGE, "max": u.MAX_ODDS, "margin": u.MARGIN, "start": u.PICK_GAMES, "first": seasons[0], "last": seasons[-1],
            "all": summary("All seasons", picks, scored), "seasons": rows, "picks": picks}
     OUT.write_text("window.BT=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8",
                    newline="\n")

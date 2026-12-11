@@ -28,6 +28,12 @@ class Backtest(unittest.TestCase):
             self.assertLess(p["open"], u.MAX_ODDS)
             self.assertAlmostEqual(p["e"], p["open"] / p["model"] - 1, delta=0.01)
 
+    def test_no_pick_before_both_teams_have_played_four_games(self):
+        for p in self.picks:
+            for t in (p["h"], p["a"]):
+                n = sum(g["s"] == p["season"] and g["d"] < p["d"] and t in (g["h"], g["a"]) for g in self.games)
+                self.assertGreaterEqual(n, u.PICK_GAMES, (p["d"], p["h"], p["a"], t))
+
     def test_settlement_draw_loses(self):
         by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
         for p in self.picks:
