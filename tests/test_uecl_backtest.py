@@ -1,7 +1,8 @@
-"""Checks on the Conference League backtest (scripts/uecl_backtest.py) over the stored history."""
+"""Checks on the Conference League backtest study (scripts/uecl_backtest.py) over the stored history."""
 import json
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,52 +14,63 @@ import uecl_ratings as u
 class Backtest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.games = json.loads(bt.HIST.read_text(encoding="utf-8"))["games"]
-        cls.scored, cls.picks = bt.replay(cls.games)
+        cls.hist = json.loads(bt.HIST.read_text(encoding="utf-8"))["games"]
+        cls.games, cls.sides = bt.replay(cls.hist)
 
     def test_history_has_no_book_names(self):
         text = bt.HIST.read_text(encoding="utf-8").lower()
         for name in ("bet365", "betinasia", "unibet", "1xbet", "pinnacle", "oddsportal"):
             self.assertNotIn(name, text)
 
-    def test_every_pick_follows_the_live_rule(self):
-        self.assertTrue(self.picks)
-        for p in self.picks:
-            self.assertGreaterEqual(p["e"], u.EDGE - 1e-4)
-            self.assertLess(p["open"], u.MAX_ODDS)
-            self.assertAlmostEqual(p["e"], p["open"] / p["model"] - 1, delta=0.01)
+    def test_league_phase_seasons_from_matchday_5_and_every_knockout_game(self):
+        self.assertTrue(self.games)
+        self.assertTrue(all(g["season"] >= bt.FIRST_SEASON for g in self.games))
+        n = Counter((g["season"], g["rd"]) for g in self.games)
+        for season in ("2024-25", "2025-26"):
+            self.assertEqual(n[season, "Matchday 5"], 18)
+            self.assertEqual(n[season, "Matchday 6"], 18)
+            self.assertEqual(sum(n[season, r] for r in bt.KO), 45)
+            self.assertEqual(n[season, "Final"], 1)
 
-    def test_no_pick_before_both_teams_have_played_four_games(self):
-        for p in self.picks:
-            for t in (p["h"], p["a"]):
-                n = sum(g["s"] == p["season"] and g["d"] < p["d"] and t in (g["h"], g["a"]) for g in self.games)
-                self.assertGreaterEqual(n, u.PICK_GAMES, (p["d"], p["h"], p["a"], t))
+    def test_both_teams_have_played_four_games_including_one_with_no_prices(self):
+        for g in self.games:
+            for t in (g["h"], g["a"]):
+                k = sum(x["s"] == g["season"] and x["d"] < g["d"] and t in (x["h"], x["a"]) for x in self.hist)
+                self.assertGreaterEqual(k, u.PICK_GAMES, (g["d"], g["h"], g["a"], t))
+        md5 = {t for g in self.games if g["season"] == "2025-26" and g["rd"] == "Matchday 5" for t in (g["h"], g["a"])}
+        self.assertIn("Rijeka", md5)                 # its matchday-2 game has no prices but was played
+        self.assertIn("Sparta Prague", md5)
 
-    def test_settlement_draw_loses(self):
-        by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
-        for p in self.picks:
-            g = by[p["season"], p["d"], p["h"], p["a"]]
-            won = g["r"] == ("H" if p["side"] == "1" else "A")
-            self.assertEqual(p["r"], "W" if won else "L")
-            self.assertAlmostEqual(p["po"], p["open"] - 1 if won else -1, delta=0.006)
+    def test_every_side_is_a_bet_at_the_best_opening_odds(self):
+        self.assertEqual(len(self.sides), 3 * len(self.games))
+        for s in self.sides:
+            g = self.games[s["g"]]
+            self.assertEqual(s["odds"], round(g["b"][s["k"]], 2))
+            self.assertAlmostEqual(s["e"], g["m"][s["k"]] * s["odds"] - 1, delta=0.001 + 1e-4 * s["odds"])   # m is rounded
 
-    def test_best_opening_price(self):
-        by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
-        for p in self.picks:
-            b = by[p["season"], p["d"], p["h"], p["a"]]["b"]
-            self.assertEqual(p["open"], round(b[0 if p["side"] == "1" else 2], 2))
+    def test_one_favourite_one_underdog_and_the_draw(self):
+        kinds = {}
+        for s in self.sides:
+            kinds.setdefault(s["g"], []).append(s["t"])
+            if s["t"] != "draw":
+                g = self.games[s["g"]]
+                self.assertEqual(s["t"] == "fav", g["o"][s["k"]] > g["o"][2 - s["k"]])
+        for k in kinds.values():
+            self.assertEqual(sorted(k), ["dog", "draw", "fav"])
 
-    def test_favourite_only(self):
-        by = {(g["s"], g["d"], g["h"], g["a"]): g for g in self.games}
-        for p in self.picks:
-            o = by[p["season"], p["d"], p["h"], p["a"]]["o"]
-            k = 0 if p["side"] == "1" else 2
-            self.assertGreater(o[k], o[2 - k])
+    def test_settled_on_the_90_minute_result_at_both_prices(self):
+        for s in self.sides:
+            g = self.games[s["g"]]
+            won = g["r"] == "HDA"[s["k"]]
+            self.assertEqual(s["w"], int(won))
+            self.assertAlmostEqual(s["po"], s["odds"] - 1 if won else -1, delta=0.006)
+            close = 1 / (g["c"][s["k"]] * u.MARGIN)
+            self.assertAlmostEqual(s["pc"], close - 1 if won else -1, delta=0.006)
+            self.assertAlmostEqual(s["clv"], g["c"][s["k"]] / g["o"][s["k"]] - 1, delta=0.001)
 
-    def test_summary_adds_up(self):
-        a = bt.summary("All", self.picks, self.scored)
-        self.assertEqual(a["bets"], len(self.picks))
-        self.assertEqual(a["games"], sum(1 for s in self.scored if "open" in s))
+    def test_log_loss_rows_cover_every_game(self):
+        a = bt.scores("All", [dict(g, ll=[0, 0, 0]) for g in self.games])
+        self.assertEqual(a["games"], len(self.games))
 
 
 if __name__ == "__main__":
