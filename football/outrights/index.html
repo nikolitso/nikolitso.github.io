@@ -37,6 +37,8 @@ tr.others td{color:var(--an-muted);font-size:14.5px}
 .an-pills{margin:14px 0 18px}.empty{color:var(--an-muted);font-size:16px}
 .sb td.win{color:var(--win);font-weight:700}
 td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
+th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' B2';font-size:.75em}th.desc::after{content:' BC';font-size:.75em}
+a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
 @media(max-width:700px){.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}}
 </style>
 <script src="data.js?v=1"></script>
@@ -102,9 +104,9 @@ td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
 <p class="lede">A team is picked when its win chance is over <span id="rule-win">60%</span> and the edge at the bookmaker's winner price is <span id="rule-edge">10%</span> or more. One pick per team a season, at the price when it was picked. It wins if the team wins the league.</p>
 <div class="an-pills" id="pk-pills"></div>
 <h3>Open picks</h3>
-<table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num">Price</th><th class="num">Edge</th><th class="num wide">Current price</th></tr></thead><tbody></tbody></table>
+<table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num">Market price</th><th class="num">Edge</th><th class="num wide">Current price</th></tr></thead><tbody></tbody></table>
 <h3>Settled picks</h3>
-<table id="pk-done"><thead><tr><th>League</th><th>Team</th><th class="num">Price</th><th class="num wide">Closing price</th><th class="num">Result</th></tr></thead><tbody></tbody></table>
+<table id="pk-done"><thead><tr><th>League</th><th>Team</th><th class="num">Market price</th><th class="num wide">Closing price</th><th class="num">Result</th></tr></thead><tbody></tbody></table>
 </section>
 </div>
 
@@ -156,7 +158,7 @@ function draw(){
 function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:''));}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
-function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v))tab(v);const l=q.get('lg');if(l&&l!==cur&&ready.some(x=>x.key===l)){cur=l;draw();}}
+function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg');if(l&&l!==cur&&ready.some(x=>x.key===l)){cur=l;draw();}}
 window.addEventListener('hashchange',fromHash);fromHash();
 document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
 draw();picks();
@@ -168,8 +170,23 @@ function picks(){
   document.getElementById('pk-pills').innerHTML=(n?pill('Record '+S.won+'–'+S.lost+' · n='+n)+pill('ROI at picked price '+roi(S.roi_open))+pill('ROI at closing price '+roi(S.roi_close)):pill('No settled picks yet'))+pill(S.open?(S.open+' open pick'+(S.open>1?'s':'')):'No open picks');
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
-  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.team)+'</td><td class="num wide">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num">'+pct(r.win)+'</td><td class="num">'+pr(r.price)+'</td><td class="num">'+ed(r.edge)+'</td><td class="num wide">'+pr(r.now??r.close)+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No open picks.</td></tr>';
-  document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td>'+esc(r.name)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num">'+pr(r.price)+'</td><td class="num wide">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">None yet: picks settle when a season ends.</td></tr>';
+  // the league name opens that league's table on Projections (when the league is shown)
+  const lg=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+'">'+esc(r.name)+'</a>':esc(r.name);
+  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+r.win+'">'+pct(r.win)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No open picks.</td></tr>';
+  document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">None yet: picks settle when a season ends.</td></tr>';
+  sortable(document.getElementById('pk-open'));sortable(document.getElementById('pk-done'));
+}
+// click a column head to sort: numbers high to low first, text A to Z; click again to turn it round
+function sortable(tbl){
+  const ths=[...tbl.tHead.rows[0].cells];
+  ths.forEach((th,i)=>{th.classList.add('srt');th.onclick=()=>{
+    const tb=tbl.tBodies[0], rows=[...tb.rows].filter(r=>r.cells.length===ths.length);if(rows.length<2)return;
+    const val=r=>{const c=r.cells[i];return c.dataset.v!=null?c.dataset.v:c.textContent.trim();};
+    const num=rows.every(r=>val(r)!==''&&!isNaN(+val(r)));
+    const dir=th.classList.contains('desc')?1:th.classList.contains('asc')?-1:(num?-1:1);
+    ths.forEach(t=>t.classList.remove('asc','desc'));th.classList.add(dir>0?'asc':'desc');
+    rows.sort((a,b)=>dir*(num?val(a)-val(b):val(a).localeCompare(val(b))));rows.forEach(r=>tb.appendChild(r));
+  };});
 }
 })();
 </script>
