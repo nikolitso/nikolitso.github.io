@@ -37,6 +37,7 @@ tr.others td{color:var(--an-muted);font-size:14.5px}
 .an-pills{margin:14px 0 18px}.empty{color:var(--an-muted);font-size:16px}
 .sb td.win{color:var(--win);font-weight:700}
 td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
+select{font:16px var(--an-body);color:var(--an-ink);background:var(--an-paper);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;max-width:100%}.pick-lg{margin:4px 0 12px}.pick-lg label{font-size:15px;color:var(--an-muted);margin-right:6px}.lg-note{display:block;margin-top:8px;font-size:16px;color:var(--an-muted)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' B2';font-size:.75em}th.desc::after{content:' BC';font-size:.75em}
 a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
 @media(max-width:700px){.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:13px;padding:7px 3px}#pt th{font-size:11.5px;padding:7px 3px}}
@@ -111,6 +112,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <p class="lede" id="bt-fav" style="margin-top:12px"></p>
 <h3>Every season</h3>
 <p class="lede">The real champion and the win chance the model gave it as the season went on; the favourite is the model's at the last check.</p>
+<p class="pick-lg"><label for="bt-lg">League</label> <select id="bt-lg"></select> <span class="lg-note" id="bt-lg-note"></span></p>
 <table id="bt-seasons"><thead><tr><th>League</th><th>Champion</th><th class="num">After round 6</th><th class="num wide">After round 12</th><th class="num wide">After round 18</th><th class="num">Last check</th><th class="wide">Favourite then</th></tr></thead><tbody></tbody></table>
 </section>
 </div>
@@ -234,7 +236,17 @@ function backtest(){
   }
   cal();
   const at=(r,k)=>r.at[k]==null?'–':pct(r.at[k]);
-  document.querySelector('#bt-seasons tbody').innerHTML=B.seasons_list.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+esc(r.name)+'<small>'+yr(r.season)+'</small></td><td>'+esc(r.champion)+'</td><td class="num" data-v="'+(r.at['6']??'')+'">'+at(r,'6')+'</td><td class="num wide" data-v="'+(r.at['12']??'')+'">'+at(r,'12')+'</td><td class="num wide" data-v="'+(r.at['18']??'')+'">'+at(r,'18')+'</td><td class="num" data-v="'+r.at[String(r.last_R)]+'">'+at(r,String(r.last_R))+'<small>round '+r.last_R+'</small></td><td class="wide '+(r.fav_last===r.champion?'rw':'rl')+'">'+esc(r.fav_last)+'</td></tr>').join('');
+  // league dropdown: every season of one league, or all of them (owner)
+  const sel2=document.getElementById('bt-lg'), lgs=[];
+  B.seasons_list.forEach(r=>{if(!lgs.some(x=>x.key===r.key))lgs.push({key:r.key,name:r.name,tier:String(r.tier)});});
+  sel2.innerHTML='<option value="">All leagues</option>'+[['1','Top divisions'],['p','Top divisions with play-offs'],['2','Second divisions']].map(([t,n])=>{const o=lgs.filter(x=>x.tier===t);return o.length?'<optgroup label="'+n+'">'+o.map(x=>'<option value="'+x.key+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';}).join('');
+  function seasons(){
+    const k=sel2.value, L=B.seasons_list.filter(r=>!k||r.key===k), right=L.filter(r=>r.fav_last===r.champion).length;
+    document.getElementById('bt-lg-note').textContent='The favourite at the last check won the league in '+right+' of '+L.length+' season'+(L.length>1?'s':'')+'.';
+    document.querySelector('#bt-seasons tbody').innerHTML=B.seasons_list.filter(r=>!k||r.key===k).map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+esc(r.name)+'<small>'+yr(r.season)+'</small></td><td>'+esc(r.champion)+'</td><td class="num" data-v="'+(r.at['6']??'')+'">'+at(r,'6')+'</td><td class="num wide" data-v="'+(r.at['12']??'')+'">'+at(r,'12')+'</td><td class="num wide" data-v="'+(r.at['18']??'')+'">'+at(r,'18')+'</td><td class="num" data-v="'+r.at[String(r.last_R)]+'">'+at(r,String(r.last_R))+'<small>round '+r.last_R+'</small></td><td class="wide '+(r.fav_last===r.champion?'rw':'rl')+'">'+esc(r.fav_last)+'</td></tr>').join('');
+    document.querySelectorAll('#bt-seasons th').forEach(t=>t.classList.remove('asc','desc'));
+  }
+  sel2.onchange=seasons;seasons();
   sortable(document.getElementById('bt-cal'));sortable(document.getElementById('bt-seasons'));
 }
 // click a column head to sort: numbers high to low first, text A to Z; click again to turn it round. Numbers are
