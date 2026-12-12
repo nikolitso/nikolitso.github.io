@@ -243,15 +243,19 @@ def conference_league():
 
 def outrights():
     """Outrights picks (rule set 12 Dec 2026: win chance over 60%, edge 10%+): record and ROI at the picked price,
-    open picks, the pills every model card shares. Before the first picks run: the leagues shown."""
+    open picks, the pills every model card shares; then the backtest's favourite, won v said. Before the first picks run: the leagues shown."""
     d = js_object("/football/outrights/data.js", r"window\.OUT\s*=")
     if "picks" not in d:
         ready = sum(l.get("status") == "ready" for l in d["leagues"])
         return [f"{ready} league{'s' if ready != 1 else ''}", "No picks yet"]
     rows = d["picks"]["rows"]
     done = [p for p in rows if p.get("result")]
-    return record(sum(p["result"] == "W" for p in done), sum(p["result"] == "L" for p in done),
-                  sum(p["price"] - 1 if p["result"] == "W" else -1 for p in done), sum(not p.get("result") for p in rows))
+    pills = record(sum(p["result"] == "W" for p in done), sum(p["result"] == "L" for p in done),
+                   sum(p["price"] - 1 if p["result"] == "W" else -1 for p in done), sum(not p.get("result") for p in rows))
+    fav = (d.get("backtest") or {}).get("fav")              # the Backtest tab's headline (owner, 12 Dec 2026)
+    if fav and fav.get("n"):
+        pills.append(f"Backtest: favourite won {fav['won'] * 100:.0f}% · model said {fav['said'] * 100:.0f}%")
+    return pills
 
 
 def greek_league_picks(h):
