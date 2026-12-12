@@ -116,6 +116,8 @@ html .outrights .an-head .an-home:has(h1) {
 .out-help summary { color: var(--an-ink); cursor: pointer; }
 .outrights .out-help p, .outrights p.out-help { margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
 .outrights .out-copy { max-width: 76ch; margin: 8px 0 0; color: var(--an-muted); font-size: 16px; line-height: 1.55; }
+.out-picks-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.out-picks-all, .out-table .out-pick-league { display: none; }
 .out-pick-section { margin-top: 22px; }
 .out-pick-section h3 { margin-bottom: 8px; }
 .out-record { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0 0; }
@@ -140,10 +142,15 @@ html .outrights .an-head .an-home:has(h1) {
   .outrights .out-table tbody :is(th, td) { font-size: 14px; }
   .out-table th[aria-sort] button::after { right: 6px; }
   .out-table.show-all { min-width: 760px; }
-  .out-table:is(.show-all, .out-pick-table) .team { position: sticky; left: 0; background: var(--an-paper); }
-  .out-table:is(.show-all, .out-pick-table) thead .team { background: var(--an-soft); }
-  .out-table:is(.show-all, .out-pick-table) tbody tr:hover .team { background: var(--an-soft); }
-  .out-pick-table { min-width: 570px; }
+  .out-table.show-all .team { position: sticky; left: 0; background: var(--an-paper); }
+  .out-table.show-all thead .team { background: var(--an-soft); }
+  .out-table.show-all tbody tr:hover .team { background: var(--an-soft); }
+  .out-picks-all { display: inline-flex; }
+  .out-pick-table:not(.show-all) { table-layout: fixed; }
+  .out-pick-table:not(.show-all) .team { width: 43%; overflow-wrap: anywhere; }
+  .out-pick-table:not(.show-all) .out-pick-extra { display: none; }
+  .out-pick-table:not(.show-all) .out-pick-league { display: block; font-size: 14px; font-weight: 400; color: var(--an-muted); }
+  .out-pick-table.show-all { min-width: 570px; }
 }
 @media (max-width: 360px) {
   #pt:not(.show-all) .team { width: 29%; }
@@ -245,15 +252,18 @@ html .outrights .an-head .an-home:has(h1) {
   </section>
 
   <section id="v-picks" aria-labelledby="picks-heading" hidden>
-    <h2 id="picks-heading">Picks</h2>
-    <p class="out-copy">A team qualifies when its title chance is above <span class="rule-win">60%</span> and its edge at the market odds is at least <span class="rule-edge">10%</span>. Each team can qualify once per season. A pick wins if the team wins the league.</p>
+    <div class="out-picks-heading">
+      <h2 id="picks-heading">Picks</h2>
+      <label class="out-all out-picks-all" id="picks-columns-label" hidden><input type="checkbox" id="picks-columns" aria-controls="pk-open pk-done"> All columns</label>
+    </div>
+    <p class="out-copy">A pick needs a title chance above <span class="rule-win">60%</span> and an edge of at least <span class="rule-edge">10%</span>. One pick per team per season.</p>
     <dl class="out-record" id="pk-record" hidden></dl>
     <section class="out-pick-section">
       <h3 id="open-heading">Open picks</h3>
       <div class="out-table-card" id="pk-open-card" hidden>
         <div class="out-scroll" tabindex="0" role="region" aria-labelledby="open-heading">
           <table class="out-table out-pick-table" id="pk-open" aria-labelledby="open-heading">
-            <thead><tr><th class="team" scope="col">Team</th><th scope="col">League</th><th class="num" scope="col">Picked</th><th class="num" scope="col">Win chance</th><th class="num" scope="col">Picked odds</th><th class="num" scope="col">Edge</th><th class="num" scope="col">Latest odds</th></tr></thead>
+            <thead><tr><th class="team" scope="col">Team</th><th class="out-pick-extra" scope="col">League</th><th class="num out-pick-extra" scope="col">Picked</th><th class="num" scope="col">Win chance</th><th class="num" scope="col">Picked odds</th><th class="num" scope="col">Edge</th><th class="num out-pick-extra" scope="col">Latest odds</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -265,7 +275,7 @@ html .outrights .an-head .an-home:has(h1) {
       <div class="out-table-card" id="pk-done-card" hidden>
         <div class="out-scroll" tabindex="0" role="region" aria-labelledby="settled-heading">
           <table class="out-table out-pick-table" id="pk-done" aria-labelledby="settled-heading">
-            <thead><tr><th class="team" scope="col">Team</th><th scope="col">League</th><th class="num" scope="col">Picked odds</th><th class="num" scope="col">Closing odds</th><th class="num" scope="col">Result</th></tr></thead>
+            <thead><tr><th class="team" scope="col">Team</th><th class="out-pick-extra" scope="col">League</th><th class="num" scope="col">Picked odds</th><th class="num" scope="col">Closing odds</th><th class="num" scope="col">Result</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -297,7 +307,7 @@ html .outrights .an-head .an-home:has(h1) {
     </section>
     <section>
       <h3>Picks and results</h3>
-      <p class="out-copy">The model records a pick when a team's title chance is above <span class="rule-win">60%</span> and its edge is at least <span class="rule-edge">10%</span>, at most once per team per season. Picks currently cover leagues without title play-offs. The picked odds are recorded when the team qualifies. The closing odds are the last reading before the next round starts. Returns use equal stakes.</p>
+      <p class="out-copy">The model records a pick when a team's title chance is above <span class="rule-win">60%</span> and its edge is at least <span class="rule-edge">10%</span>, at most once per team per season. Picks currently cover leagues without title play-offs. A pick wins if the team wins the league. The picked odds are recorded when the team qualifies. The closing odds are the last reading before the next round starts. Returns use equal stakes.</p>
     </section>
   </section>
 </main>
@@ -328,8 +338,8 @@ html .outrights .an-head .an-home:has(h1) {
   const plain = value => escape(value ?? dash);
   const winChance = value => percent(value) + (value == null ? '' :
     `<span class="chance-bar" aria-hidden="true"><span style="width:${100 * value}%"></span></span>`);
-  const tableCell = (value, content) =>
-    `<td class="num" data-v="${escape(value ?? '')}">${content}</td>`;
+  const tableCell = (value, content, extra = false) =>
+    `<td class="num${extra ? ' out-pick-extra' : ''}" data-v="${escape(value ?? '')}">${content}</td>`;
 
   get('read').textContent = data.updated ? 'Odds updated ' + data.updated : 'No market update yet';
   document.querySelectorAll('.runs').forEach(node => {
@@ -410,6 +420,13 @@ html .outrights .an-head .an-home:has(h1) {
     projection.classList.toggle('show-all', event.target.checked);
     if (!event.target.checked) projection.parentElement.scrollLeft = 0;
   });
+  get('picks-columns').addEventListener('change', event => {
+    for (const id of ['pk-open', 'pk-done']) {
+      const table = get(id);
+      table.classList.toggle('show-all', event.target.checked);
+      if (!event.target.checked) table.parentElement.scrollLeft = 0;
+    }
+  });
   window.addEventListener('hashchange', () => applyState(readHash()));
 
   function drawLeague() {
@@ -487,6 +504,7 @@ html .outrights .an-head .an-home:has(h1) {
     }
     const open = rows.filter(pick => !pick.result);
     const settled = rows.filter(pick => pick.result);
+    get('picks-columns-label').hidden = !rows.length;
     const count = (summary.won || 0) + (summary.lost || 0);
     get('open-heading').textContent = open.length ? `Open picks (${open.length})` : 'Open picks';
     const returns = value => value == null ? dash : (value > 0 ? '+' : '') + (100 * value).toFixed(1) + '%';
@@ -502,16 +520,17 @@ html .outrights .an-head .an-home:has(h1) {
       : dash;
     const leagueLink = pick => ready.some(league => league.key === pick.key)
       ? `<a href="#view=projections&lg=${encodeURIComponent(pick.key)}">${escape(pick.name)}</a>` : escape(pick.name);
-    const team = pick => `<th scope="row" class="team">${escape(pick.team)}</th>`;
+    const team = pick => `<th scope="row" class="team" data-v="${escape(pick.team)}">${escape(pick.team)}
+      <span class="out-pick-league">${leagueLink(pick)}${pick.result ? ' · ' + plain(pick.season) : ''}</span></th>`;
     render('pk-open', open, pick => {
       const latest = pick.now ?? pick.close;
-      return team(pick) + `<td>${leagueLink(pick)}</td>`
-        + tableCell(pick.time, `Round ${plain(pick.round)}<small>${date(pick.time)}</small>`)
+      return team(pick) + `<td class="out-pick-extra">${leagueLink(pick)}</td>`
+        + tableCell(pick.time, `Round ${plain(pick.round)}<small>${date(pick.time)}</small>`, true)
         + tableCell(pick.win, percent(pick.win)) + tableCell(pick.price, odds(pick.price))
-        + tableCell(pick.edge, edge(pick.edge)) + tableCell(latest, odds(latest));
+        + tableCell(pick.edge, edge(pick.edge)) + tableCell(latest, odds(latest), true);
     });
     render('pk-done', settled, pick => team(pick) +
-      `<td>${leagueLink(pick)}<small>${plain(pick.season)}</small></td>`
+      `<td class="out-pick-extra">${leagueLink(pick)}<small>${plain(pick.season)}</small></td>`
       + tableCell(pick.price, odds(pick.price)) + tableCell(pick.close, odds(pick.close))
       + `<td class="num ${pick.result === 'W' ? 'rw' : 'rl'}">${pick.result === 'W' ? 'Won' : 'Lost'}</td>`);
 
