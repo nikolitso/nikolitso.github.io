@@ -230,9 +230,9 @@ th{font-size:14px}
 </main>
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
-<script src="data.js?v=37329852"></script>
+<script src="data.js?v=1f74bfb3"></script>
 <script src="referees.js?v=e9fadab3"></script>
-<script src="referee-games.js?v=0fd97cf8" onerror="window.SLREFGAMES=null"></script>
+<script src="referee-games.js?v=329a3156" onerror="window.SLREFGAMES=null"></script>
 <script>
 const D = window.SL, $ = id => document.getElementById(id);
 // xG and possession have no odds: Teams only, as actual averages
@@ -563,7 +563,7 @@ function renderMethod(){
   <p>Over chances have held up: when the page said 60%, it happened about 60% of the time. Cards went over a few points more often than shown.</p>
 
   <h2>Value picks</h2>
-  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked: shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>at the opening price</b>, the line and odds the pick was fixed at, and <b>at the closing price</b>, the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
+  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked (an over only at a model chance of <b>65% or more</b>, as overs need a stronger edge to hold up): shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>at the opening price</b>, the line and odds the pick was fixed at, and <b>at the closing price</b>, the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
 
   <h2>Referee insights</h2>
   <p>When a Greek referee takes a game with exactly one Big-4 side (Olympiakos, Panathinaikos, AEK or PAOK), the Projections tab flags him if his card record in such games since 2024–25 leans hard one way: <b>8 or more games</b>, and the opponent got more cards in <b>80% or more</b> of them, or the Big-4 side in <b>50% or more</b>. Across all Greek referees the opponent gets more cards in about 57% of these games and the Big-4 side in about 19%. The insight is context only: the model does not use it.</p>
@@ -643,7 +643,7 @@ function renderValue(){
   // the explanations go to the bottom of the tab, after the record (user, 11 Dec 2026)
   const notes = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> = model chance × market odds − 1, the expected return per 1 staked (EV +20% = 1.20 back per 1, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
   <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line and odds once it reaches EV 10% and settled when the results come in; results and the record are further down this tab.</p>
-  <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>, overs and unders, cards and fouls included. Every table on this tab, the record and the calibration use that one rule; the buttons at the top show unders or overs.</p>`;
+  <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>, overs and unders, cards and fouls included; an <b>over</b> also needs a model chance of <b>65% or more</b>. Every table on this tab, the record and the calibration use that one rule; the buttons at the top show unders or overs.</p>`;
   // order (user, 11 Dec 2026): open picks first, then the record tables, then all settled picks, then the explanations
   let h = `<div class="chips" id="sdmk" style="margin:0 0 18px">${[['under', 'Unders'], ['over', 'Overs']]
     .map(([s, t]) => `<button class="chip${s === stSide ? ' on' : ''}" data-s="${s}">${t}</button>`).join('')}</div>
@@ -677,8 +677,8 @@ function calibTable(bs){
     return `<tr class="${cls}"><td>${name}</td><td class="n">${g.length}</td><td class="n tot">${pct(m)}</td><td class="n">${pct(op)}</td><td class="n"><b>${pct(hit)}</b></td><td class="n ${d >= 0 ? 'w' : 'l'}">${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pts</td><td class="n ${roi >= 0 ? 'w' : 'l'}">${evPct(roi)}</td></tr>`;
   };
   let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 60% should win about 60% of the time. The market's chance is shown at the odds taken, and ROI is the profit at those odds (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n" title="Profit ÷ total staked, equal stakes">ROI</th></tr></thead><tbody>`;
-  // Overs: the Under 60% band is skipped, so the table starts at 60% (user, 12 Dec 2026)
-  if (stSide === 'over') bs = bs.filter(b => b.ours >= .60);
+  // Overs are picked only at 65%+ model chance, so their table starts at 65% (user, 12 Dec 2026)
+  if (stSide === 'over') bs = bs.filter(b => b.ours >= .65 - 1e-9);
   for (const [lo, hi, name] of bins){ const g = bs.filter(b => b.ours >= lo && b.ours < hi); if (g.length) h += row(name, g); }
   if (!bs.length) return h + '</tbody></table></div>';
   return h + row('All', bs, 'sum') + '</tbody></table></div>';
