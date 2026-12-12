@@ -105,10 +105,10 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <section><h2>Backtest</h2>
 <p class="lede">The title chances rebuilt in past seasons as this page would have shown them, using only what was known at the time, then checked against the real champion. No winner prices are used: this tests the chances themselves. <span id="bt-scope"></span></p>
 <div class="an-pills" id="bt-pills"></div>
-<h3>Do the chances come true?</h3>
-<p class="lede">Every team's win chance at every checkpoint, grouped by size, against how often those teams went on to win the league.</p>
+<h3>At which checkpoint does the model get it right?</h3>
+<p class="lede">After each share of the season: how often the model's favourite went on to win the league, the chance the model gave that favourite, and the chance it gave the real champion. When the chances are right, the favourite wins about as often as the model said.</p>
 <div class="an-pills" id="bt-div"></div>
-<table id="bt-cal"><thead><tr><th>Win chance</th><th class="num">Chances</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
+<table id="bt-cal"><thead><tr><th>Checkpoint</th><th class="num">Favourite won</th><th class="num">Model gave the favourite</th><th class="num">Model gave the champion</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-fav" style="margin-top:12px"></p>
 <h3>Every season</h3>
 <p class="lede">The real champion and the win chance the model gave it after 30%, 40% and so on up to 90% of the season, with the round under each; the favourite is the model's at 90%.</p>
@@ -138,7 +138,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <p><b>Exp. pts</b> is a team's points now plus its average points from the games left, over all the simulated seasons. A team on 31 points with 81.5 expected is expected to take about 50 more.</p>
 <p><b>Exp. position</b> is a team's average final place over the simulated seasons. A team that finishes 1st in 60% of them and 2nd in 40% has 1.4. <b>Win chance</b> is the share of seasons it finishes first.</p>
 <p><b>Prices.</b> The market price is one bookmaker's price for the league winner, read every few hours. Market chance turns those prices into chances: together they add up to more than 100%, the bookmaker's margin, and the margin is removed by Shin's method, which takes most of it off the outsiders, where bookmakers put it, rather than the same share off every team. Fair price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
-<p><b>Backtest.</b> The same model run on past seasons of the leagues on this page: after 30%, 40% and so on up to 90% of the season (of the regular season where there are play-offs), at the nearest full round, the title chances are rebuilt only from what was known then (ratings from the closing match prices of the games played so far, here the average closing price of about 20 bookmakers; the table from the results; the rest of the season played 4,000 times) and every team's chance is checked against the real champion. In the leagues with play-offs each past season is played with its own rules (Greece's top 6 in 2023-24, Bulgaria's top 6 meeting once in 2023-24, Austria's halved points, rounded down), and the champion is worked out from the results by those rules. When the chances are right, teams given about 70% win the league about 70% of the time. No winner prices are needed for this.</p>
+<p><b>Backtest.</b> The same model run on past seasons of the leagues on this page: after 30%, 40% and so on up to 90% of the season (of the regular season where there are play-offs), at the nearest full round, the title chances are rebuilt only from what was known then (ratings from the closing match prices of the games played so far, here the average closing price of about 20 bookmakers; the table from the results; the rest of the season played 4,000 times) and every team's chance is checked against the real champion. In the leagues with play-offs each past season is played with its own rules (Greece's top 6 in 2023-24, Bulgaria's top 6 meeting once in 2023-24, Austria's halved points, rounded down), and the champion is worked out from the results by those rules. The table by checkpoint shows how often the model's favourite went on to win the league against the chance the model gave it, and the chance it gave the real champion; when the chances are right, the favourite wins about as often as the model said. No winner prices are needed for this.</p>
 <p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the bookmaker's price is 10% or more, once a season, at the price when it was picked. The current price is the latest read; the closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the picked and at the closing price.</p>
 </section>
 </div>
@@ -226,12 +226,11 @@ function backtest(){
   document.getElementById('bt-scope').textContent=B.leagues+' leagues, seasons '+yr(B.seasons_from)+' to '+yr(B.seasons_to)+', checked after '+B.stages.slice(0,-1).map(x=>x+'%').join(', ')+' and '+B.stages[B.stages.length-1]+'% of each season (of the regular season in the leagues with play-offs).';
   document.getElementById('bt-pills').innerHTML=pill(B.seasons+' seasons · '+B.checkpoints.toLocaleString('en')+' checkpoints')+pill('Favourite won '+pct(B.fav.won)+' · model said '+pct(B.fav.said))+pill('Champion\'s average chance '+pct(B.champ_chance));
   let sel='all';
-  const band=c=>(100*c.lo).toFixed(0)+'–'+(100*c.hi).toFixed(0)+'%';
   function cal(){
     const X=sel==='all'?B:B.by_tier[sel];
     document.getElementById('bt-div').innerHTML=[['all','All leagues'],['1','Top divisions'],['p','Top divisions with play-offs'],['2','Second divisions']].filter(([k])=>k==='all'||B.by_tier[k]).map(([k,n])=>'<button type="button" class="an-pill'+(sel===k?' on':'')+'" data-d="'+k+'">'+n+'</button>').join('');
     document.querySelectorAll('#bt-div button').forEach(b=>b.onclick=()=>{sel=b.dataset.d;cal();});
-    document.querySelector('#bt-cal tbody').innerHTML=X.calib.filter(c=>c.n).map(c=>'<tr><td>'+band(c)+'</td><td class="num">'+c.n.toLocaleString('en')+'</td><td class="num">'+pct(c.said)+'</td><td class="num">'+pct(c.won)+'</td></tr>').join('');
+    document.querySelector('#bt-cal tbody').innerHTML=X.by_stage.map(c=>'<tr><td data-v="'+c.stage+'">After '+c.stage+'% of the season</td><td class="num" data-v="'+c.won+'">'+pct(c.won)+'<small>'+Math.round(c.won*c.n)+' of '+c.n+' seasons</small></td><td class="num" data-v="'+c.said+'">'+pct(c.said)+'</td><td class="num" data-v="'+c.champ+'">'+pct(c.champ)+'</td></tr>').join('');
     document.getElementById('bt-fav').innerHTML='<b>The favourite</b> (the team with the highest win chance) at each of the '+X.fav.n.toLocaleString('en')+' checkpoints: the model gave it '+pct(X.fav.said)+' on average, and it won the league '+pct(X.fav.won)+' of the time.';
   }
   cal();
