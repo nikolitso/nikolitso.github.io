@@ -230,9 +230,9 @@ a.tile:hover{border-color:var(--gold)}
 <header class="an-head"><div><a class="an-home" href="/basketball/women/"><h1>Women Basketball</h1></a>
   <a class="an-brand" href="/basketball/women/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#basketball"/></svg><span><small class="an-kicker">Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
-    <a href="#view=home" data-view="home">Home</a>
+    <a href="#view=home" data-view="home" class="on">Home</a>
     <a href="#view=h1" data-view="h1">1H live test</a>
-    <a href="#view=projections" data-view="projections" class="on">Projections</a>
+    <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=h1bt" data-view="h1bt">Backtest</a>
     <a href="#view=data" data-view="data">Lines vs Results</a>
     <a href="#view=pricing" data-view="pricing">Pricing</a>
@@ -282,7 +282,7 @@ const BTY = () => (DATA.h1bt && DATA.h1bt.seasons) || [2022, 2023, 2024, 2025]; 
 const BTS = () => { const y = BTY(), f = v => `${v}–${String(v + 1).slice(2)}`; return `${f(y[0])} to ${f(y[y.length - 1])}`; };
 const BTN = () => ((DATA.h1bt && DATA.h1bt.base) || []).length || NLG();   // the backtest's leagues: the base leagues
 const sn = s => s.replace('-', '–');
-let view = 'projections', lg = 'all', hr = 'all', open = null;
+let view = 'home', lg = 'all', hr = 'all', open = null;
 // tip-off time bands, Greek time, on the Backtest tab (owner): b.ko is the Athens tip-off time of each backtest pick
 const HRS = [['all', 'Any time'], ['e', 'Before 15:00'], ['a', '15:00–18:00'], ['b', '18:00–21:00'], ['c', '21:00 or later']];
 const hrOf = b => { const t = b.ko || (String(b.dt || '').length > 10 ? b.dt.slice(11, 16) : ''), h = +t.slice(0, 2); return !t ? '' : h < 15 ? 'e' : h < 18 ? 'a' : h < 21 ? 'b' : 'c'; };
@@ -1187,7 +1187,7 @@ function render(){
 function fromHash(){
   const m = location.hash.match(/view=(\w+)/), l = location.hash.match(/lg=([\w-]+)/), t = location.hash.match(/hr=(\w+)/);
   const old = {leagues: 'home', live: 'h1', picks: 'h1', findings: 'home', h1live: 'h1', picksover: 'h1', picksunder: 'h1', overs: 'h1bt', unders: 'h1bt', testing: 'h1bt', livetest: 'h1', backtest: 'h1bt'}, v = m && (old[m[1]] || m[1]);   // old links: Live test is part of Picks, Findings is Home
-  view = RENDER[v] ? v : 'projections';   // the page opens on Projections (9 Dec 2026, owner)
+  view = RENDER[v] ? v : 'home';   // the page opens on Home (12 Dec 2026, owner; on Projections 9-12 Dec)
   lg = l && LG[l[1]] ? l[1] : 'all';
   hr = t && HRS.some(([k]) => k === t[1]) ? t[1] : 'all';
   render();
