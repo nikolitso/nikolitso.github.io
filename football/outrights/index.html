@@ -93,8 +93,8 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <div class="lgs" role="group" aria-label="Top divisions" id="lg1"><span>Top divisions</span></div>
 <div class="lgs" role="group" aria-label="Second divisions" id="lg2"><span>Second divisions</span></div>
 <div class="an-pills" id="lg-pills"></div>
-<table id="pt"><thead><tr><th class="num">#</th><th>Team</th><th class="num wide">Played</th><th class="num">Pts</th><th class="num wide">GD</th><th class="num">Exp. pts</th><th class="num wide">Exp. position</th><th class="num">Win chance</th><th class="num wide">Fair price</th><th class="num">Market price</th><th class="num">Edge</th></tr></thead><tbody></tbody></table>
-<p class="lede" style="margin-top:12px"><b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Fair price</b>: 1 divided by the win chance. <b>Market price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times market price, minus 1.</p>
+<table id="pt"><thead></thead><tbody></tbody></table>
+<p class="lede" style="margin-top:12px"><b>Rating</b>: goals a game better (+) or worse (−) than an average team of the league, on a neutral ground. <b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Fair price</b>: 1 divided by the win chance. <b>Market price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times market price, minus 1.</p>
 <p class="lede" id="waiting"></p>
 </section>
 </div>
@@ -114,8 +114,9 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <section><h2>How it works</h2>
 <p><b>Leagues.</b> European top and second divisions where the final table decides the champion, and the Greek Super League, whose championship play-offs are played out too. Where the bookmaker prices the league winner, its price and the edge are shown.</p>
 <p><b>Team ratings.</b> Each team gets an attack and a defence rating from the closing match odds of its games, margin removed. Recent games count more: a game's weight halves every <span class="hl">8</span> games. A league shows once every team has five games with match odds.</p>
+<p><b>Rating</b> puts the two together in one number: the goal difference a game the team is expected to have against an average team of its league, on a neutral ground. +1.20 means 1.2 goals a game better than average; 0 is average.</p>
 <p><b>The rest of the season.</b> After each completed round, the games left are played <span class="runs">10,000</span> times, starting from the current table. In each game, the two teams' ratings and home advantage give each side's expected goals; the goals are drawn at random around them, and a win is worth 3 points, a draw 1. Teams level on points are split by the league's own rules.</p>
-<p><b>Play-offs.</b> In the Greek Super League the top 4 after 26 rounds play each other twice more, keeping all their points, and the champion is first after those games. Each simulated season plays the regular season, makes the top 4 by the league's rules, then plays the play-off games with the same ratings. There, Exp. pts and Exp. position are for the end of the 26 rounds; Win chance includes the play-offs. No picks are made in a play-off league yet.</p>
+<p><b>Play-offs.</b> In the Greek Super League the top 4 after 26 rounds play each other twice more, keeping all their points, and the champion is first after those games. Each simulated season plays the regular season, makes the top 4 by the league's rules, then plays the play-off games with the same ratings. The league has two views. Regular season: Exp. pts and Exp. position at the end of the 26 rounds, and Top 4, the chance to make the play-offs. Play-offs: the teams that can make them, with Exp. pts and Exp. position after the play-off games (over the simulated seasons in which the team makes them), Win chance and the prices. No picks are made in a play-off league yet.</p>
 <p><b>Exp. pts</b> is a team's points now plus its average points from the games left, over all the simulated seasons. A team on 31 points with 81.5 expected is expected to take about 50 more.</p>
 <p><b>Exp. position</b> is a team's average final place over the simulated seasons. A team that finishes 1st in 60% of them and 2nd in 40% has 1.4. <b>Win chance</b> is the share of seasons it finishes first.</p>
 <p><b>Prices.</b> The market price is one bookmaker's price for the league winner, read every few hours. Fair price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
@@ -133,6 +134,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 document.getElementById('read').textContent=O.updated?('Prices read '+O.updated):'No data yet';
 const ready=O.leagues.filter(l=>l.status==='ready');
 const wait=O.leagues.filter(l=>l.status!=='ready');
+let ph=new URLSearchParams(location.hash.slice(1)).get('ph')==='po'?'po':'reg';
 let cur=new URLSearchParams(location.hash.slice(1)).get('lg');if(!ready.some(l=>l.key===cur))cur=ready[0]&&ready[0].key;
 function buttons(){
   for(const t of [1,2]){
@@ -150,16 +152,36 @@ function draw(){
   if(!L){document.getElementById('lg-name').textContent='Projections';document.getElementById('lg-note').textContent='No league is ready yet.';tb.innerHTML='';return;}
   document.getElementById('lg-name').textContent=L.name;
   document.getElementById('lg-note').textContent='After round '+L.after_round+': the table and win chances as they stood when that round was complete ('+L.left+' games left'+(L.playoff?' in the regular season':'')+').'+(L.playoff?' '+L.playoff:'');
+  // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
+  const P=document.getElementById('lg-pills'), mode=L.top_n?ph:'all', N=L.top_n;
+  P.hidden=!N;
+  P.innerHTML=N?[['reg','Regular season'],['po','Play-offs']].map(([k,n])=>'<button type="button" class="an-pill'+(ph===k?' on':'')+'" data-ph="'+k+'">'+n+'</button>').join(''):'';
+  P.querySelectorAll('button').forEach(b=>b.onclick=()=>{ph=b.dataset.ph;setHash();draw();});
+  const H=(c,t,tip)=>'<th class="'+c+'"'+(tip?' title="'+tip+'"':'')+'>'+t+'</th>';
+  const RT='Goals a game better (or worse) than an average team of the league, on a neutral ground';
+  const rat=t=>t.rating==null?'–':(t.rating>0?'+':t.rating<0?'−':'')+Math.abs(t.rating).toFixed(2);
+  const f1=x=>x==null?'–':x.toFixed(1);
+  const head={
+    all:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts')+H('num wide','Exp. position')+H('num','Win chance')+H('num wide','Fair price')+H('num','Market price')+H('num','Edge'),
+    reg:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts','Points at the end of the regular season')+H('num','Exp. position','Place at the end of the regular season')+H('num','Top '+N,'Chance to make the play-offs'),
+    po:H('num','#')+H('','Team')+H('num','Top '+N,'Chance to make the play-offs')+H('num wide','Exp. pts','Points after the play-offs, when the team makes them')+H('num wide','Exp. position','Place after the play-offs, when the team makes them')+H('num','Win chance')+H('num wide','Fair price')+H('num','Market price')+H('num','Edge')};
+  document.querySelector('#pt thead').innerHTML='<tr>'+head[mode]+'</tr>';
   let h='';
   L.teams.forEach((t,i)=>{t._pos=i+1;});
-  for(const t of L.teams) h+='<tr><td class="num">'+t._pos+'</td><td>'+esc(t.team)+'</td><td class="num wide">'+(t.p??'–')+'</td><td class="num">'+(t.pts??'–')+'</td><td class="num wide">'+(t.gd>0?'+':'')+t.gd+'</td><td class="num">'+(t.xpts==null?'–':t.xpts.toFixed(1))+'</td><td class="num wide">'+(t.xpos==null?'–':t.xpos.toFixed(1))+'</td><td class="num">'+pct(t.win)+'</td><td class="num wide">'+pr(t.fair)+'</td><td class="num">'+pr(t.avg)+'</td><td class="num">'+ed(t.edge_avg)+'</td></tr>';
+  const lead=t=>'<td class="num">'+t._pos+'</td><td>'+esc(t.team)+'</td>';
+  const now=t=>'<td class="num wide">'+(t.p??'–')+'</td><td class="num">'+(t.pts??'–')+'</td><td class="num wide">'+(t.gd>0?'+':'')+t.gd+'</td><td class="num wide">'+rat(t)+'</td>';
+  const mkt=t=>'<td class="num">'+pct(t.win)+'</td><td class="num wide">'+pr(t.fair)+'</td><td class="num">'+pr(t.avg)+'</td><td class="num">'+ed(t.edge_avg)+'</td>';
+  if(mode==='po'){
+    const ts=L.teams.filter(t=>(t.top||0)>=0.0005).sort((a,b)=>b.win-a.win||(b.top||0)-(a.top||0));
+    ts.forEach((t,i)=>{h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(t.team)+'</td><td class="num">'+pct(t.top)+'</td><td class="num wide">'+f1(t.po_pts)+'</td><td class="num wide">'+f1(t.po_pos)+'</td>'+mkt(t)+'</tr>';});
+  } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='all'?' wide':'')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mkt(t))+'</tr>';
   tb.innerHTML=h;
   document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs five games with match odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
 }
-function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:''));}
+function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ph==='po'&&(ready.find(l=>l.key===cur)||{}).top_n?'&ph=po':''));}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
-function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg');if(l&&l!==cur&&ready.some(x=>x.key===l)){cur=l;draw();}}
+function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=q.get('ph')==='po'?'po':'reg';if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;draw();}}
 window.addEventListener('hashchange',fromHash);fromHash();
 document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
 draw();picks();
