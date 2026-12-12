@@ -108,7 +108,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <h3>At which checkpoint does the model get it right?</h3>
 <p class="lede">After each share of the season: how often the model's favourite went on to win the league, the chance the model gave that favourite, and the chance it gave the real champion. When the chances are right, the favourite wins about as often as the model said.</p>
 <div class="an-pills" id="bt-div"></div>
-<table id="bt-cal"><thead><tr><th>Checkpoint</th><th class="num">Favourite won</th><th class="num">Model gave the favourite</th><th class="num">Model gave the champion</th></tr></thead><tbody></tbody></table>
+<table id="bt-cal"><thead><tr><th>Season played</th><th class="num">Favourite won</th><th class="num">Model gave favourite</th><th class="num">Model gave champion</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-fav" style="margin-top:12px"></p>
 <h3>Every season</h3>
 <p class="lede">The real champion and the win chance the model gave it after 30%, 40% and so on up to 90% of the season, with the round under each; the favourite is the model's at 90%.</p>
@@ -230,7 +230,7 @@ function backtest(){
     const X=sel==='all'?B:B.by_tier[sel];
     document.getElementById('bt-div').innerHTML=[['all','All leagues'],['1','Top divisions'],['p','Top divisions with play-offs'],['2','Second divisions']].filter(([k])=>k==='all'||B.by_tier[k]).map(([k,n])=>'<button type="button" class="an-pill'+(sel===k?' on':'')+'" data-d="'+k+'">'+n+'</button>').join('');
     document.querySelectorAll('#bt-div button').forEach(b=>b.onclick=()=>{sel=b.dataset.d;cal();});
-    document.querySelector('#bt-cal tbody').innerHTML=X.by_stage.map(c=>'<tr><td data-v="'+c.stage+'">After '+c.stage+'% of the season</td><td class="num" data-v="'+c.won+'">'+pct(c.won)+'<small>'+Math.round(c.won*c.n)+' of '+c.n+' seasons</small></td><td class="num" data-v="'+c.said+'">'+pct(c.said)+'</td><td class="num" data-v="'+c.champ+'">'+pct(c.champ)+'</td></tr>').join('');
+    document.querySelector('#bt-cal tbody').innerHTML=X.by_stage.map(c=>'<tr><td data-v="'+c.stage+'">After '+c.stage+'%</td><td class="num" data-v="'+c.won+'">'+pct(c.won)+'<small>'+Math.round(c.won*c.n)+' of '+c.n+'</small></td><td class="num" data-v="'+c.said+'">'+pct(c.said)+'</td><td class="num" data-v="'+c.champ+'">'+pct(c.champ)+'</td></tr>').join('');
     document.getElementById('bt-fav').innerHTML='<b>The favourite</b> (the team with the highest win chance) at each of the '+X.fav.n.toLocaleString('en')+' checkpoints: the model gave it '+pct(X.fav.said)+' on average, and it won the league '+pct(X.fav.won)+' of the time.';
   }
   cal();
