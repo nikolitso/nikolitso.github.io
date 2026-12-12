@@ -242,13 +242,10 @@ def conference_league():
 
 
 def outrights():
-    """Outrights (12 Dec 2026): no pick rule yet, so leagues shown, rounds logged and seasons settled."""
+    """Outrights (12 Dec 2026): no pick rule yet and no live test on the page, so the leagues shown only."""
     d = js_object("/football/outrights/data.js", r"window\.OUT\s*=")
-    rows = d["live"]["rows"]
     ready = sum(l.get("status") == "ready" for l in d["leagues"])
-    settled = len({(r["name"], r["season"]) for r in rows if r.get("champion")})
-    pills = [f"{ready} league{'s' if ready != 1 else ''}", f"{len(rows)} round{'s' if len(rows) != 1 else ''} logged"]
-    return pills + ([f"{settled} season{'s' if settled != 1 else ''} settled"] if settled else []) + ["No picks yet"]
+    return [f"{ready} league{'s' if ready != 1 else ''}", "No picks yet"]
 
 
 def greek_league_picks(h):

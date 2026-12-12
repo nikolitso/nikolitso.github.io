@@ -22,7 +22,7 @@ INTRO = {
     "/basketball/women/": "See how many points both teams are expected to score before half-time in women's domestic leagues. Follow new picks in the live test and see how the rules did in past seasons.",
     "/football/greek-cup/": "Explore Greek Cup match stats, first-half numbers, team profiles and how the two divisions compare.",
     "/football/cups/": "Compare goals and cards in the Italian, German and Spanish cups by season, round, division, team or referee.",
-    "/football/outrights/": "See each European league's title chances from the match prices of every game, set against the bookmakers' winner prices after every round.",
+    "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the bookmaker's winner price.",
     "/football/women/": "See which women's football games the model picks. The live test follows new picks, and the backtest shows how the rules did in past seasons.",
     "/paok-hub/": "Explore PAOK's seasons, results, standings and player ratings. See how the team performed compared with what the numbers predicted.",
     "/paok-basketball/": "Find PAOK Basketball's fixtures, results, standings, box scores and player stats in one place.",
