@@ -27,7 +27,7 @@ class OutsidePages(unittest.TestCase):
         self.assertIn(head_nav.menu(None), out)
         self.assertNotIn("aria-current", out)
         self.assertIn('<details class="an-project-menu"><summary>Sports projects</summary>', out)
-        self.assertIn('<a href="/paok-hub/">Football Hub</a>', out)          # the current labels, not the page's old ones
+        self.assertIn('<a href="/paok-hub/">PAOK Hub</a>', out)          # the current labels, not the page's old ones
         self.assertEqual(out.count('<nav class="an-project-nav"'), 1)
 
     def test_a_cup_page_keeps_its_two_cup_links_with_its_own_marked(self):
@@ -46,7 +46,7 @@ class OutsidePages(unittest.TestCase):
         self.assertNotIn("/eurocup/", head_nav.menu("/volleyball/"))
 
     def test_the_menu_lists_projects_only_not_pages_inside_one(self):
-        # Lisci vs Lucescu is a page of the PAOK Football Hub: it was in the menu for a day and taken out (4 Dec 2026)
+        # Lisci vs Lucescu is a page of the PAOK Hub: it was in the menu for a day and taken out (4 Dec 2026)
         self.assertNotIn("lisci", head_nav.menu(None).lower())
         self.assertEqual(head_nav.menu(None).count("/paok-hub/"), 2)      # the row and the phone list
 
