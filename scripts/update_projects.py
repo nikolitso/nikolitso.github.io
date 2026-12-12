@@ -242,10 +242,16 @@ def conference_league():
 
 
 def outrights():
-    """Outrights (12 Dec 2026): no pick rule yet and no live test on the page, so the leagues shown only."""
+    """Outrights picks (rule set 12 Dec 2026: win chance over 60%, edge 10%+): record and ROI at the picked price,
+    open picks, the pills every model card shares. Before the first picks run: the leagues shown."""
     d = js_object("/football/outrights/data.js", r"window\.OUT\s*=")
-    ready = sum(l.get("status") == "ready" for l in d["leagues"])
-    return [f"{ready} league{'s' if ready != 1 else ''}", "No picks yet"]
+    if "picks" not in d:
+        ready = sum(l.get("status") == "ready" for l in d["leagues"])
+        return [f"{ready} league{'s' if ready != 1 else ''}", "No picks yet"]
+    rows = d["picks"]["rows"]
+    done = [p for p in rows if p.get("result")]
+    return record(sum(p["result"] == "W" for p in done), sum(p["result"] == "L" for p in done),
+                  sum(p["price"] - 1 if p["result"] == "W" else -1 for p in done), sum(not p.get("result") for p in rows))
 
 
 def greek_league_picks(h):
