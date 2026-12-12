@@ -563,7 +563,7 @@ function renderMethod(){
   <p>Over chances have held up: when the page said 60%, it happened about 60% of the time. Cards went over a few points more often than shown.</p>
 
   <h2>Value picks</h2>
-  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked: shots, shots on target, saves, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are not picked; their picks under the same rule are kept as an <b>archive</b> at the foot of the Live test tab, apart from the record. Overs were left off for a while, so the overs record has a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>at the opening price</b>, the line and odds the pick was fixed at, and <b>at the closing price</b>, the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
+  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked: shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>at the opening price</b>, the line and odds the pick was fixed at, and <b>at the closing price</b>, the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
 
   <h2>Referee insights</h2>
   <p>When a Greek referee takes a game with exactly one Big-4 side (Olympiakos, Panathinaikos, AEK or PAOK), the Projections tab flags him if his card record in such games since 2024–25 leans hard one way: <b>8 or more games</b>, and the opponent got more cards in <b>80% or more</b> of them, or the Big-4 side in <b>50% or more</b>. Across all Greek referees the opponent gets more cards in about 57% of these games and the Big-4 side in about 19%. The insight is context only: the model does not use it.</p>
@@ -611,7 +611,7 @@ let stSide = 'under';
 const sideOk = b => b.side === stSide;
 // closing-price ROI: the same picks settled at the market's last price before kick-off (picks with one only)
 const closeRoi = bs => { const c = bs.filter(b => b.close); return {n: c.length, roi: c.length ? c.reduce((t, b) => t + (b.result === 'won' ? b.close - 1 : -1), 0) / c.length : null}; };
-// cards and fouls: not picked, kept as an archive under the same rule, apart from the record (user, 11 Dec 2026)
+// archive section, unused since cards and fouls joined the main picks (user, 12 Dec 2026)
 function renderArchive(A){
   if (!A) return '';
   const open = [...(A.open || []), ...(A.started || [])].filter(sideOk), st = (A.settled || []).filter(sideOk), s = summary(st), c = closeRoi(st);
@@ -643,7 +643,7 @@ function renderValue(){
   // the explanations go to the bottom of the tab, after the record (user, 11 Dec 2026)
   const notes = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> = model chance × market odds − 1, the expected return per 1 staked (EV +20% = 1.20 back per 1, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
   <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line and odds once it reaches EV 10% and settled when the results come in; results and the record are further down this tab.</p>
-  <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>, overs and unders, and <b>no cards or fouls</b> (those are kept in the archive above, apart from the record). Every table on this tab, the record and the calibration use that one rule; the buttons at the top show unders or overs.</p>`;
+  <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>, overs and unders, cards and fouls included. Every table on this tab, the record and the calibration use that one rule; the buttons at the top show unders or overs.</p>`;
   // order (user, 11 Dec 2026): open picks first, then the record tables, then all settled picks, then the explanations
   let h = `<div class="chips" id="sdmk" style="margin:0 0 18px">${[['under', 'Unders'], ['over', 'Overs']]
     .map(([s, t]) => `<button class="chip${s === stSide ? ' on' : ''}" data-s="${s}">${t}</button>`).join('')}</div>
@@ -664,7 +664,7 @@ function renderValue(){
     for (const b of started) h += `<tr><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${pct(b.ours)}</td><td class="n">${evPct(b.ev)}</td></tr>`;
     h += '</tbody></table></div>';
   }
-  return h + renderSettled(settled, all) + renderArchive(V.archive) + `<h2>About these picks</h2>${notes}`;
+  return h + renderSettled(settled, all) + `<h2>About these picks</h2>${notes}`;
 }
 // Calibration: settled picks grouped by the model's chance; does the model's % match how often the picks won?
 // The market's chance is shown at the odds taken. ROI at the closing price is a pill above the table (user, 11 Dec 2026).
