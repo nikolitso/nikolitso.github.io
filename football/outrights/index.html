@@ -84,6 +84,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <nav class="an-tabs" id="tabs" aria-label="Sections">
 <a href="#view=projections" data-view="projections" class="on">Projections</a>
 <a href="#view=picks" data-view="picks">Picks</a>
+<a href="#view=backtest" data-view="backtest">Backtest</a>
 <a href="#view=method" data-view="method">How it works</a>
 </nav>
 
@@ -97,6 +98,21 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <table id="pt"><thead></thead><tbody></tbody></table>
 <p class="lede" style="margin-top:12px"><b>Rating</b>: goals a game better (+) or worse (−) than an average team of the league, on a neutral ground. <b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Market chance</b>: the chance in the market price, with the bookmaker's margin removed. <b>Fair price</b>: 1 divided by the win chance. <b>Market price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times market price, minus 1.</p>
 <p class="lede" id="waiting"></p>
+</section>
+</div>
+
+<div class="view" id="v-backtest">
+<section><h2>Backtest</h2>
+<p class="lede">The title chances rebuilt in past seasons as this page would have shown them, using only what was known at the time, then checked against the real champion. No winner prices are used: this tests the chances themselves. <span id="bt-scope"></span></p>
+<div class="an-pills" id="bt-pills"></div>
+<h3>Do the chances come true?</h3>
+<p class="lede">Every team's win chance at every checkpoint, grouped by size, against how often those teams went on to win the league.</p>
+<div class="an-pills" id="bt-div"></div>
+<table id="bt-cal"><thead><tr><th>Win chance</th><th class="num">Chances</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
+<p class="lede" id="bt-fav" style="margin-top:12px"></p>
+<h3>Every season</h3>
+<p class="lede">The real champion and the win chance the model gave it as the season went on; the favourite is the model's at the last check.</p>
+<table id="bt-seasons"><thead><tr><th>League</th><th>Champion</th><th class="num">After round 6</th><th class="num wide">After round 12</th><th class="num wide">After round 18</th><th class="num">Last check</th><th class="wide">Favourite then</th></tr></thead><tbody></tbody></table>
 </section>
 </div>
 
@@ -121,6 +137,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <p><b>Exp. pts</b> is a team's points now plus its average points from the games left, over all the simulated seasons. A team on 31 points with 81.5 expected is expected to take about 50 more.</p>
 <p><b>Exp. position</b> is a team's average final place over the simulated seasons. A team that finishes 1st in 60% of them and 2nd in 40% has 1.4. <b>Win chance</b> is the share of seasons it finishes first.</p>
 <p><b>Prices.</b> The market price is one bookmaker's price for the league winner, read every few hours. Market chance turns those prices into chances: together they add up to more than 100%, the bookmaker's margin, and the margin is removed by Shin's method, which takes most of it off the outsiders, where bookmakers put it, rather than the same share off every team. Fair price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
+<p><b>Backtest.</b> The same model run on past seasons of the leagues with one table: after round 6 and every 3 rounds after it, until two rounds are left, the title chances are rebuilt only from what was known then (ratings from the closing match prices of the games played so far, here the average closing price of about 20 bookmakers; the table from the results; the rest of the season played 4,000 times) and every team's chance is checked against the real champion. When the chances are right, teams given about 70% win the league about 70% of the time. No winner prices are needed for this.</p>
 <p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the bookmaker's price is 10% or more, once a season, at the price when it was picked. The current price is the latest read; the closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the picked and at the closing price.</p>
 </section>
 </div>
@@ -186,7 +203,7 @@ document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=q.get('ph')==='po'?'po':'reg';if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;draw();}}
 window.addEventListener('hashchange',fromHash);fromHash();
 document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
-draw();picks();
+draw();picks();backtest();
 function picks(){
   const P=O.picks||{rows:[],summary:{}}, S=P.summary||{}, R=P.rows||[];
   if(P.rule){document.getElementById('rule-win').textContent=Math.round(100*P.rule.win)+'%';document.getElementById('rule-edge').textContent=Math.round(100*P.rule.edge)+'%';}
@@ -200,6 +217,26 @@ function picks(){
   document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+r.win+'">'+pct(r.win)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No open picks.</td></tr>';
   document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">None yet: picks settle when a season ends.</td></tr>';
   sortable(document.getElementById('pk-open'));sortable(document.getElementById('pk-done'));
+}
+function backtest(){
+  const B=O.backtest, pill=t=>'<span class="an-pill">'+t+'</span>';
+  if(!B){document.getElementById('bt-pills').innerHTML=pill('No backtest yet');return;}
+  const yr=s=>s.slice(0,4)+'-'+s.slice(-2);
+  document.getElementById('bt-scope').textContent=B.leagues+' leagues with one table, seasons '+yr(B.seasons_from)+' to '+yr(B.seasons_to)+', checked after round '+B.first+' and every '+B.step+' rounds after it.';
+  document.getElementById('bt-pills').innerHTML=pill(B.seasons+' seasons · '+B.checkpoints.toLocaleString('en')+' checkpoints')+pill('Favourite won '+pct(B.fav.won)+' · model said '+pct(B.fav.said))+pill('Champion\'s average chance '+pct(B.champ_chance));
+  let sel='all';
+  const band=c=>(100*c.lo).toFixed(0)+'–'+(100*c.hi).toFixed(0)+'%';
+  function cal(){
+    const X=sel==='all'?B:B.by_tier[sel];
+    document.getElementById('bt-div').innerHTML=[['all','All leagues'],['1','Top divisions'],['2','Second divisions']].filter(([k])=>k==='all'||B.by_tier[k]).map(([k,n])=>'<button type="button" class="an-pill'+(sel===k?' on':'')+'" data-d="'+k+'">'+n+'</button>').join('');
+    document.querySelectorAll('#bt-div button').forEach(b=>b.onclick=()=>{sel=b.dataset.d;cal();});
+    document.querySelector('#bt-cal tbody').innerHTML=X.calib.filter(c=>c.n).map(c=>'<tr><td>'+band(c)+'</td><td class="num">'+c.n.toLocaleString('en')+'</td><td class="num">'+pct(c.said)+'</td><td class="num">'+pct(c.won)+'</td></tr>').join('');
+    document.getElementById('bt-fav').innerHTML='<b>The favourite</b> (the team with the highest win chance) at each of the '+X.fav.n.toLocaleString('en')+' checkpoints: the model gave it '+pct(X.fav.said)+' on average, and it won the league '+pct(X.fav.won)+' of the time.';
+  }
+  cal();
+  const at=(r,k)=>r.at[k]==null?'–':pct(r.at[k]);
+  document.querySelector('#bt-seasons tbody').innerHTML=B.seasons_list.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+esc(r.name)+'<small>'+yr(r.season)+'</small></td><td>'+esc(r.champion)+'</td><td class="num" data-v="'+(r.at['6']??'')+'">'+at(r,'6')+'</td><td class="num wide" data-v="'+(r.at['12']??'')+'">'+at(r,'12')+'</td><td class="num wide" data-v="'+(r.at['18']??'')+'">'+at(r,'18')+'</td><td class="num" data-v="'+r.at[String(r.last_R)]+'">'+at(r,String(r.last_R))+'<small>round '+r.last_R+'</small></td><td class="wide '+(r.fav_last===r.champion?'rw':'rl')+'">'+esc(r.fav_last)+'</td></tr>').join('');
+  sortable(document.getElementById('bt-cal'));sortable(document.getElementById('bt-seasons'));
 }
 // click a column head to sort: numbers high to low first, text A to Z; click again to turn it round. Numbers are
 // read from the cell ('+21%', '−0.33', '1,501', '<0.1%'); an empty value ('–') always goes last
