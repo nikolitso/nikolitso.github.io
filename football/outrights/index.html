@@ -36,6 +36,7 @@ tr.others td{color:var(--an-muted);font-size:14.5px}
 .how p{font-size:16px;max-width:80ch;margin:0 0 12px;color:var(--an-muted)}.how b{color:var(--an-ink)}
 .an-pills{margin:14px 0 18px}.empty{color:var(--an-muted);font-size:16px}
 .sb td.win{color:var(--win);font-weight:700}
+td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
 @media(max-width:700px){.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}}
 </style>
 <script src="data.js?v=1"></script>
@@ -80,6 +81,7 @@ tr.others td{color:var(--an-muted);font-size:14.5px}
 <div class="topline"><span class="eyebrow">Model v outright market</span><span class="status" id="read">Loading…</span></div>
 <nav class="an-tabs" id="tabs" aria-label="Sections">
 <a href="#view=projections" data-view="projections" class="on">Projections</a>
+<a href="#view=picks" data-view="picks">Picks</a>
 <a href="#view=method" data-view="method">How it works</a>
 </nav>
 
@@ -90,8 +92,19 @@ tr.others td{color:var(--an-muted);font-size:14.5px}
 <div class="lgs" role="group" aria-label="Second divisions" id="lg2"><span>Second divisions</span></div>
 <div class="an-pills" id="lg-pills"></div>
 <table id="pt"><thead><tr><th class="num">#</th><th>Team</th><th class="num wide">Played</th><th class="num">Pts</th><th class="num wide">GD</th><th class="num">Exp. pts</th><th class="num wide">Exp. position</th><th class="num">Win chance</th><th class="num wide">Fair price</th><th class="num">Price</th><th class="num">Edge</th></tr></thead><tbody></tbody></table>
-<p class="lede" style="margin-top:12px"><b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Fair price</b>: 1 divided by the win chance. <b>Price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times price, minus 1. No picks yet.</p>
+<p class="lede" style="margin-top:12px"><b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Fair price</b>: 1 divided by the win chance. <b>Price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times price, minus 1.</p>
 <p class="lede" id="waiting"></p>
+</section>
+</div>
+
+<div class="view" id="v-picks">
+<section><h2>Picks</h2>
+<p class="lede">A team is picked when its win chance is over <span id="rule-win">60%</span> and the edge at the bookmaker's winner price is <span id="rule-edge">10%</span> or more. One pick per team a season, at the price when it was picked. It wins if the team wins the league.</p>
+<div class="an-pills" id="pk-pills"></div>
+<h3>Open picks</h3>
+<table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num">Price</th><th class="num">Edge</th><th class="num wide">Closing price</th></tr></thead><tbody></tbody></table>
+<h3>Settled picks</h3>
+<table id="pk-done"><thead><tr><th>League</th><th>Team</th><th class="num">Price</th><th class="num wide">Closing price</th><th class="num">Result</th></tr></thead><tbody></tbody></table>
 </section>
 </div>
 
@@ -100,7 +113,8 @@ tr.others td{color:var(--an-muted);font-size:14.5px}
 <p><b>Leagues.</b> European top and second divisions where the final table decides the champion. Where the bookmaker prices the league winner, its price and the edge are shown.</p>
 <p><b>Team ratings.</b> Each team gets an attack and a defence rating from the closing match odds of its games, margin removed. Recent games count more: a game's weight halves every <span class="hl">8</span> games. A league shows once every team has five games with match odds.</p>
 <p><b>The rest of the season.</b> After each completed round, the games left are played <span class="runs">10,000</span> times, starting from the current table. Teams level on points are split by the league's own rules. Win chance is how often a team finishes first; expected points and position are its averages.</p>
-<p><b>Prices.</b> The price is one bookmaker's price for the league winner, read every few hours. Fair price is 1 divided by the win chance. Edge is win chance times price, minus 1. No picks yet.</p>
+<p><b>Prices.</b> The price is one bookmaker's price for the league winner, read every few hours. Fair price is 1 divided by the win chance. Edge is win chance times price, minus 1.</p>
+<p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the bookmaker's price is 10% or more, once a season, at the price when it was picked. The closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the picked and at the closing price.</p>
 </section>
 </div>
 </main>
@@ -143,7 +157,18 @@ document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v))tab(v);const l=q.get('lg');if(l&&l!==cur&&ready.some(x=>x.key===l)){cur=l;draw();}}
 window.addEventListener('hashchange',fromHash);fromHash();
 document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
-draw();
+draw();picks();
+function picks(){
+  const P=O.picks||{rows:[],summary:{}}, S=P.summary||{}, R=P.rows||[];
+  if(P.rule){document.getElementById('rule-win').textContent=Math.round(100*P.rule.win)+'%';document.getElementById('rule-edge').textContent=Math.round(100*P.rule.edge)+'%';}
+  const n=(S.won||0)+(S.lost||0), roi=x=>(x>0?'+':'')+(100*x).toFixed(1)+'%';
+  const pill=t=>'<span class="an-pill">'+t+'</span>';
+  document.getElementById('pk-pills').innerHTML=(n?pill('Record '+S.won+'–'+S.lost+' · n='+n)+pill('ROI at picked price '+roi(S.roi_open))+pill('ROI at closing price '+roi(S.roi_close)):pill('No settled picks yet'))+pill(S.open?(S.open+' open pick'+(S.open>1?'s':'')):'No open picks');
+  const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
+  const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
+  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.team)+'</td><td class="num wide">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num">'+pct(r.win)+'</td><td class="num">'+pr(r.price)+'</td><td class="num">'+ed(r.edge)+'</td><td class="num wide">'+pr(r.close)+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No open picks.</td></tr>';
+  document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td>'+esc(r.name)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num">'+pr(r.price)+'</td><td class="num wide">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">None yet: picks settle when a season ends.</td></tr>';
+}
 })();
 </script>
 </body>
