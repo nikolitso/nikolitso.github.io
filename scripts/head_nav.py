@@ -37,7 +37,8 @@ SPORTS = [
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
     ("Handball", [("/handball/", "Handball")]),
-    ("PAOK", [("/paok-hub/", "PAOK Hub"), ("/paok-basketball/", "Basketball")]),   # "PAOK Hub", was "Football Hub" (user, 12 Dec 2026). Lisci vs Lucescu taken out again: it is a page of the Hub, reached from there (user, 4 Dec 2026)
+    ("PAOK Hub", [("/paok-hub/", "PAOK Hub")]),   # two buttons of their own, no "PAOK" label (user, 12 Dec 2026); was "Football Hub" under PAOK.
+    ("PAOK Basketball", [("/paok-basketball/", "PAOK Basketball")]),   # Lisci vs Lucescu taken out again: it is a page of the Hub, reached from there (user, 4 Dec 2026)
 ]
 # the header pill's name for each project: the title on the project's own home page, so a renamed project renames
 # its pills on every page (user, 22 Nov 2026); these are only the fallback
