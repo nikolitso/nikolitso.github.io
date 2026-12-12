@@ -290,6 +290,8 @@ def open_picks():
     n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
                           + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
     n["Handball"] = sum(x.get("status") == "open" for x in page_data("handball", "/handball/live-test/overs/")["sig"]["signals"])
+    out = js_object("/football/outrights/data.js", r"window\.OUT\s*=")       # league-winner picks (12 Dec 2026)
+    n["Outrights"] = sum(not p.get("result") for p in (out.get("picks") or {}).get("rows") or [])
     total = sum(n.values())
     return [f"{total} open pick{'s' if total != 1 else ''}" if total else "No open picks"] + \
            [f"{k} {c}" for k, c in sorted(n.items(), key=lambda kv: -kv[1]) if c][:4]

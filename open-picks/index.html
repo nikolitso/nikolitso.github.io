@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open picks: every sport in one list</title>
-<meta name="description" content="Every open pick from the sports models in one list: Greek Super League, Women Football, Greek Basketball League, Men Basketball, Women Basketball, Volleyball and Handball, soonest game first.">
+<meta name="description" content="Every open pick from the sports models in one list: Greek Super League, Women Football, Greek Basketball League, Men Basketball, Women Basketball, Volleyball, Handball and Outrights, soonest game first.">
 <link rel="canonical" href="https://antonisnikolitsopoulos.com/open-picks/">
 <meta property="og:title" content="Open picks: every sport in one list">
 <meta property="og:description" content="Every open pick from the sports models in one list, soonest game first.">
@@ -76,7 +76,7 @@ a.gm:hover{color:var(--an-accent);text-decoration-color:currentColor}
   <a class="an-brand" href="/open-picks/"><span><small class="an-kicker">Every sport</small><h1>Open picks</h1></span></a>
 </div></header>
 <main class="wrap">
-<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>The open picks of every sports model on the site in one list, soonest game first: Greek Super League, Women Football, Greek Basketball League, Men Basketball, Women Basketball, Volleyball and Handball (main leagues). Each pick is the one on its own page, where the record, the rules and the settled picks are.</span></div>
+<div class="an-project-context"><span class="an-project-context__label">Scope</span><span>The open picks of every sports model on the site in one list, soonest game first: Greek Super League, Women Football, Greek Basketball League, Men Basketball, Women Basketball, Volleyball, Handball and Outrights (main leagues). Each pick is the one on its own page, where the record, the rules and the settled picks are.</span></div>
 <div class="sub an-meta-strip" id="sub">Loading the picks…</div>
 <div id="out"></div>
 <p class="note">Price: the price when the pick was logged. Model: the model's own number for the pick. Edge: the model's chance times the price, minus 1, as each page shows it; Handball picks come from the gap between the model's total and the line, so they show no edge. Greek Basketball League picks show the current line and price and no edge; as on their own page, a game can join or leave the list as the line moves. Other picks leave this list once they are settled.</p>
@@ -181,6 +181,14 @@ const SPORTS = [
   }},
 ];
 
+SPORTS.push({sport: 'Outrights', href: '/football/outrights/#view=picks', async read() {
+  // league-winner picks: no match date, so they close the list ('Season end') and never show as started
+  const O = await load('/football/outrights/data.js', 'OUT'), P = (O.picks || {}).rows || [];
+  return {updated: O.updated, picks: P.filter(p => !p.result).map(p => ({
+    dt: '9999-12-31 00:00', season: true, league: p.name, title: p.team,
+    pick: 'Win the league', px: p.price, model: `Win ${pct(p.win)}`, edge: p.edge}))};
+}});
+
 async function main() {
   const res = await Promise.all(SPORTS.map(s => s.read().then(r => ({...s, ...r}), e => { console.error(s.sport, e); return {...s, failed: true, picks: []}; })));
   const now = athensNow();
@@ -190,8 +198,8 @@ async function main() {
     : `<span>${esc(s.sport)} ${s.picks.length} · updated ${esc(upd(s.updated))}</span>`).join('');
   if (!rows.length) { $('out').innerHTML = '<h2>Open picks</h2><p class="empty">No open picks right now. New ones appear here as soon as their page has them.</p>'; return; }
   $('out').innerHTML = `<h2>Open picks</h2><div class="scroll"><table class="opl"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
-    + rows.map(p => `<tr data-g="${esc(p.sport)}"><td class="dt">${when(p.dt)}${p.dt < now ? ' <span class="tag">started</span>' : ''}</td>`
-      + `<td class="wr"><a class="gm" href="${p.href}">${esc(p.home)} – ${esc(p.away)}</a><span class="lg">${esc(p.sport)}${p.league && p.league !== 'Greek Super League' ? ' · ' + esc(p.league) : ''}</span></td>`
+    + rows.map(p => `<tr data-g="${esc(p.sport)}"><td class="dt">${p.season ? 'Season end' : when(p.dt) + (p.dt < now ? ' <span class="tag">started</span>' : '')}</td>`
+      + `<td class="wr"><a class="gm" href="${p.href}">${p.title ? esc(p.title) : esc(p.home) + ' – ' + esc(p.away)}</a><span class="lg">${esc(p.sport)}${p.league && p.league !== 'Greek Super League' ? ' · ' + esc(p.league) : ''}</span></td>`
       + `<td class="pk">${esc(p.pick)}</td><td class="n px">${p.px != null ? Number(p.px).toFixed(2) : '–'}</td><td class="n">${esc(p.model)}</td>`
       + `<td class="n ed ${p.edge == null ? 'muted' : p.edge > 0 ? 'pos' : 'neg'}">${p.edge == null ? '–' : sgn(p.edge * 100, 0) + '%'}</td></tr>`).join('')
     + '</tbody></table></div>';
