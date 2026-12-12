@@ -14,32 +14,143 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/an.css?v=6">
 <style>
-:root{--an-wrap:1180px}
-*{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}
-.wrap{max-width:1180px;margin:auto;padding:28px 20px 80px}
-.eyebrow{font:600 14px/1.4 var(--an-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--an-muted)}
-.topline{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:24px;flex-wrap:wrap}
-.status{border:1px solid var(--an-rule);border-radius:99px;padding:7px 12px;color:var(--an-muted);font:14px var(--an-mono)}
-h2{font:400 31px/1.1 var(--an-display);margin:0 0 10px;text-wrap:balance}h3{font:600 18px var(--an-body);margin:22px 0 8px}
-.lede{color:var(--an-muted);max-width:80ch;margin:0 0 14px;font-size:17px}
-.section{margin-top:40px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th{text-align:left;color:var(--an-muted);font:14px/1.35 var(--an-mono);padding:9px 7px;border-bottom:1px solid var(--an-rule);vertical-align:bottom}
-td{padding:8px 7px;border-bottom:1px solid var(--an-rule);font-size:15.5px;vertical-align:top}
-th.num,td.num{text-align:right}td.num{white-space:nowrap;font-family:var(--an-mono)}td small{display:block;color:var(--an-muted);font-size:13.5px}
-:root{--win:var(--an-positive);--loss:var(--an-negative)}
-.view{display:none}.view.on{display:block}.an-tabs{margin-bottom:26px}
-.lgs{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 8px}.lgs>span{color:var(--an-muted);font:14px var(--an-mono);min-width:9em}
-.lgs button{cursor:pointer;font-family:inherit;font-size:15px;padding:5px 12px}.lgs button:hover{color:var(--an-ink)}.lgs button.on{color:var(--an-ink);border-color:var(--an-accent);font-weight:600}.lgs button:focus-visible{outline:2px solid var(--an-accent)}
-.pos{color:var(--win);font-weight:700}.neg{color:var(--an-muted)}
-tr.others td{color:var(--an-muted);font-size:14.5px}
-.how p{font-size:16px;max-width:80ch;margin:0 0 12px;color:var(--an-muted)}.how b{color:var(--an-ink)}
-.an-pills{margin:14px 0 18px}.empty{color:var(--an-muted);font-size:16px}
-.sb td.win{color:var(--win);font-weight:700}
-td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
-th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' B2';font-size:.75em}th.desc::after{content:' BC';font-size:.75em}
-a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
-@media(max-width:700px){.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:13px;padding:7px 3px}#pt th{font-size:11.5px;padding:7px 3px}}
+:root { --an-wrap: 1180px; color-scheme: dark; }
+* { box-sizing: border-box; }
+.outrights { margin: 0; background: var(--an-paper); color: var(--an-ink); font-family: var(--an-body); }
+.outrights [hidden] { display: none !important; }
+.out-main { max-width: var(--an-wrap); margin: 0 auto; padding: 18px 20px 64px; }
+.out-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html .outrights .an-head > div { display: block; padding: 22px 20px 0; }
+.out-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; }
+html .outrights .an-head .an-home:has(h1) {
+  display: inline-block; padding: 0; border: 0; border-radius: 0; background: none;
+  font: 400 clamp(40px, 5vw, 62px)/1 var(--an-display); letter-spacing: -.025em;
+}
+.outrights .out-subtitle { margin: 7px 0 0; color: var(--an-muted); font-size: 16px; line-height: 1.4; }
+.out-status { color: var(--an-muted); font-size: 14px; line-height: 1.4; }
+.outrights .an-head .an-tabs { margin: 16px 0 0; border: 0; }
+.outrights .an-head .an-tabs a { margin-bottom: 0; }
+.outrights h2, .outrights h3 { margin: 0; }
+.outrights h2 { font: 400 32px/1.1 var(--an-display); }
+.outrights h3 { font: 650 18px/1.35 var(--an-body); }
+
+.out-toolbar, .out-league-picker {
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+  gap: 10px 16px;
+}
+.out-toolbar { margin-bottom: 12px; }
+.out-field { display: grid; gap: 4px; min-width: 0; }
+.outrights .out-field label { color: var(--an-muted); font-size: 14px; font-weight: 650; }
+.outrights .out-league {
+  width: min(100%, 340px); min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--an-accent-line); border-radius: 8px; background: var(--an-soft);
+  color: var(--an-ink); font: 650 16px/1.25 var(--an-body); cursor: pointer;
+}
+.out-phase {
+  display: flex; width: fit-content; min-width: 0; margin: 0; padding: 3px;
+  border: 1px solid var(--an-rule); border-radius: 8px; background: var(--an-soft);
+}
+.out-phase button {
+  min-height: 36px; border: 0; border-radius: 5px; padding: 5px 12px;
+  color: var(--an-muted); background: transparent; font: 650 14px/1.3 var(--an-body); cursor: pointer;
+}
+.out-phase button[aria-pressed="true"] { color: var(--an-ink); background: var(--an-accent-soft); }
+.out-phase button:hover { color: var(--an-ink); }
+.out-table-card { border: 1px solid var(--an-rule); border-radius: 12px; overflow: clip; }
+.out-table-options {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0 16px; min-height: 44px;
+}
+.outrights .out-round { margin: 0; color: var(--an-muted); font-size: 14px; line-height: 1.45; }
+.out-all {
+  display: inline-flex; align-items: center; min-height: 32px; gap: 7px;
+  color: var(--an-muted); cursor: pointer; white-space: nowrap;
+}
+.out-all:hover { color: var(--an-ink); }
+.out-all input { margin: 0; width: 16px; height: 16px; accent-color: var(--an-accent); }
+.out-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+.out-scroll:focus-visible, .out-table button:focus-visible { outline: 2px solid var(--an-accent); outline-offset: -2px; }
+.out-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.outrights .out-table :is(th, td) { padding: 10px 14px; text-align: left; vertical-align: middle; }
+.outrights .out-table thead th {
+  padding: 0; color: var(--an-muted); background: var(--an-soft);
+  font: 650 14px/1.2 var(--an-body); vertical-align: bottom;
+}
+.outrights .out-table tbody :is(th, td) { border-top: 1px solid var(--an-rule); font-size: 15px; line-height: 1.25; }
+.out-table tbody th { font-weight: 650; }
+.out-table tbody tr:hover { background: var(--an-soft); }
+.outrights .out-table .num { text-align: right; }
+.out-table td.num { white-space: nowrap; }
+.out-table .team { width: 42%; }
+.out-table .win { color: var(--an-ink); font-weight: 700; }
+.out-table .chance-bar {
+  display: block; margin: 3px 0 0 auto; width: min(100%, 64px); height: 3px;
+  background: var(--an-rule); border-radius: 3px; overflow: hidden;
+}
+.out-table .chance-bar span { display: block; height: 100%; background: var(--an-accent); }
+.out-table .pos, .out-table .rw { color: var(--an-positive); font-weight: 700; }
+.out-table .rl { color: var(--an-negative); font-weight: 700; }
+.out-table .neg, .out-table td small, .out-table .empty { color: var(--an-muted); }
+.out-table td small { display: block; font-size: 14px; }
+.out-table a { color: inherit; text-decoration-color: var(--an-muted); text-underline-offset: 3px; }
+.out-table a:hover { color: var(--an-accent); }
+.out-table button {
+  position: relative; display: block; width: 100%; min-height: 44px; padding: 8px 14px;
+  border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer;
+}
+.outrights .out-table thead .out-static-head { padding: 10px 14px; }
+.out-table th[aria-sort] button, .out-table button:hover { color: var(--an-ink); }
+.out-table th[aria-sort] button::after {
+  content: ""; position: absolute; bottom: 3px; right: 14px;
+  width: 6px; height: 4px; background: var(--an-accent); clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+.out-table th[aria-sort="descending"] button::after { transform: rotate(180deg); }
+.out-table:not(.show-all) .optional-col { display: none; }
+.out-table.show-all .team { width: 19%; }
+.out-table.show-all .num { min-width: 54px; }
+.out-pick-table .team { width: 24%; }
+.outrights .out-help { margin-top: 14px; max-width: 76ch; color: var(--an-muted); font-size: 15px; }
+.out-help summary { color: var(--an-ink); cursor: pointer; }
+.outrights .out-help p, .outrights p.out-help { margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
+.outrights .out-copy { max-width: 76ch; margin: 8px 0 0; color: var(--an-muted); font-size: 16px; line-height: 1.55; }
+.out-pick-section { margin-top: 22px; }
+.out-pick-section h3 { margin-bottom: 8px; }
+.out-record { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 14px 0 0; }
+.out-record div { display: flex; align-items: baseline; gap: 7px; }
+.out-record dt { color: var(--an-muted); font-size: 14px; }
+.out-record dd { margin: 0; font-size: 16px; font-weight: 700; }
+.out-method section { max-width: 76ch; margin-top: 22px; }
+
+@media (max-width: 760px) {
+  html .outrights .an-head > div { padding: 18px 16px 0; }
+  .out-main { padding: 16px 16px 48px; }
+  .out-heading { display: grid; gap: 5px; }
+  html .outrights .an-head .an-tabs { gap: 20px; margin-top: 10px; }
+  .out-toolbar, .out-league-picker { display: grid; justify-content: stretch; gap: 8px; }
+  .outrights .out-league { width: 100%; }
+  .out-table-options { min-height: 0; }
+  #pt:not(.show-all) { table-layout: fixed; }
+  #pt:not(.show-all) .team { width: 34%; overflow-wrap: anywhere; }
+  #pt:not(.show-all) :is(.mkt, .avg) { width: 19%; }
+  #pt:not(.show-all) .edge_avg { width: 14%; }
+  .outrights .out-table tbody :is(th, td), .out-table button { padding: 8px 6px; }
+  .outrights .out-table tbody :is(th, td) { font-size: 14px; }
+  .out-table th[aria-sort] button::after { right: 6px; }
+  .out-table.show-all { min-width: 760px; }
+  .out-table:is(.show-all, .out-pick-table) .team { position: sticky; left: 0; background: var(--an-paper); }
+  .out-table:is(.show-all, .out-pick-table) thead .team { background: var(--an-soft); }
+  .out-table:is(.show-all, .out-pick-table) tbody tr:hover .team { background: var(--an-soft); }
+  .out-pick-table { min-width: 570px; }
+}
+@media (max-width: 360px) {
+  #pt:not(.show-all) .team { width: 29%; }
+  #pt:not(.show-all) .edge_avg { width: 16%; }
+  .outrights .out-table tbody :is(th, td), .out-table button { padding-inline: 4px; }
+}
+
 </style>
 <script src="data.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
@@ -56,7 +167,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <meta name="twitter:image:alt" content="Outrights: league winner chances v the outright market">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://antonisnikolitsopoulos.com/football/outrights/#page","url":"https://antonisnikolitsopoulos.com/football/outrights/","name":"Outrights: league winner chances v the outright market","inLanguage":"en","isPartOf":{"@type":"WebSite","@id":"https://antonisnikolitsopoulos.com/#website","url":"https://antonisnikolitsopoulos.com/"},"author":{"@type":"Person","@id":"https://antonisnikolitsopoulos.com/#person","name":"Antonis Nikolitsopoulos","url":"https://antonisnikolitsopoulos.com/"},"description":"Who wins the league: European league winner chances from the match odds of every game, the current table and the games left, next to the outright winner price.","primaryImageOfPage":{"@type":"ImageObject","url":"https://antonisnikolitsopoulos.com/og.png?v=7"}},{"@type":"Person","@id":"https://antonisnikolitsopoulos.com/#person","name":"Antonis Nikolitsopoulos","url":"https://antonisnikolitsopoulos.com/","image":"https://antonisnikolitsopoulos.com/photo.jpg","homeLocation":{"@type":"Place","name":"Thessaloniki, Greece"},"knowsAbout":["Sports analytics","Football","Basketball","Probability modelling","Books","World cinema","Greek wine"],"sameAs":["https://www.linkedin.com/in/antonis-nikolitsopoulos/","https://x.com/nikolitso","https://letterboxd.com/nikolitso/","https://whatalgomissed.com/"]},{"@type":"WebSite","@id":"https://antonisnikolitsopoulos.com/#website","url":"https://antonisnikolitsopoulos.com/","name":"Antonis Nikolitsopoulos","inLanguage":"en","publisher":{"@id":"https://antonisnikolitsopoulos.com/#person"}}]}</script>
 </head>
-<body>
+<body class="outrights">
 <nav class="an-sitebar" aria-label="Main site"><div><a href="/books/">Books</a><a href="/#projects">Projects</a><a href="/about/">About</a><a href="/" aria-label="Main site">⌂</a></div></nav>
 <nav class="an-project-nav" aria-label="Sports analytics projects"><div><a class="an-navhome" href="/">Home</a>
 <span class="an-navgroup">Football</span>
@@ -66,7 +177,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <a href="/football/cards-and-referees/">Cards and Referees</a>
 <a href="/football/women/">Women Football</a>
 <a href="/football/conference-league/">Conference League</a>
-<a href="/football/outrights/">Outrights</a>
+<a href="/football/outrights/" aria-current="page">Outrights</a>
 <span class="an-navgroup">Basketball</span>
 <a href="/basketball/">Greek League</a>
 <a href="/basketball/overs/">Men Basketball</a>
@@ -76,150 +187,379 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <span class="an-navgroup">PAOK</span>
 <a href="/paok-hub/">Football Hub</a>
 <a href="/paok-basketball/">Basketball</a>
-<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/">Cards and Referees</a></li><li><a href="/football/women/">Women Football</a></li><li><a href="/football/conference-league/">Conference League</a></li><li><a href="/football/outrights/">Outrights</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/">Men Basketball</a></li><li><a href="/basketball/women/">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
-<header class="an-head"><div><a class="an-home" href="/football/outrights/"><h1>Outrights</h1></a><a class="an-brand" href="/football/outrights/"><svg class="an-mark" aria-hidden="true"><use href="https://antonisnikolitsopoulos.com/assets/marks.svg#cup"/></svg><span><small class="an-kicker">League winners</small></span></a></div></header>
+<details class="an-project-menu"><summary>Sports projects</summary><ul class="an-project-menu__list"><li><span>Football</span><ul><li><a href="/superleague/">Greek Super League</a></li><li><a href="/football/greek-cup/">Greek Cup</a></li><li><a href="/football/cups/">Cups</a></li><li><a href="/football/cards-and-referees/">Cards and Referees</a></li><li><a href="/football/women/">Women Football</a></li><li><a href="/football/conference-league/">Conference League</a></li><li><a href="/football/outrights/" aria-current="page">Outrights</a></li></ul></li><li><span>Basketball</span><ul><li><a href="/basketball/">Greek League</a></li><li><a href="/basketball/overs/">Men Basketball</a></li><li><a href="/basketball/women/">Women Basketball</a></li></ul></li><li><a href="/volleyball/">Volleyball</a></li><li><a href="/handball/">Handball</a></li><li><span>PAOK</span><ul><li><a href="/paok-hub/">Football Hub</a></li><li><a href="/paok-basketball/">Basketball</a></li></ul></li></ul></details></div></nav>
+<header class="an-head">
+  <div>
+    <div class="out-heading">
+      <div>
+        <a class="an-home" href="/football/outrights/"><h1>Football outrights</h1></a>
+        <p class="out-subtitle">League title probabilities and market odds.</p>
+      </div>
+      <span class="out-status" id="read"></span>
+    </div>
+    <nav class="an-tabs" id="tabs" aria-label="Outrights sections">
+      <a href="#view=projections" data-view="projections" aria-current="true">Projections</a>
+      <a href="#view=picks" data-view="picks">Picks</a>
+      <a href="#view=method" data-view="method">How it works</a>
+    </nav>
+  </div>
+</header>
 
-<main class="wrap">
-<div class="topline"><span class="eyebrow">Model v outright market</span><span class="status" id="read">Loading…</span></div>
-<nav class="an-tabs" id="tabs" aria-label="Sections">
-<a href="#view=projections" data-view="projections" class="on">Projections</a>
-<a href="#view=picks" data-view="picks">Picks</a>
-<a href="#view=method" data-view="method">How it works</a>
-</nav>
+<main class="out-main">
+  <section id="v-projections" aria-label="Projections">
+    <noscript><p class="out-copy">Enable JavaScript to view league projections.</p></noscript>
+    <div class="out-toolbar" id="league-controls" hidden>
+      <div class="out-league-picker">
+        <div class="out-field">
+          <label for="league">League</label>
+          <select class="out-league" id="league"></select>
+        </div>
+        <fieldset class="out-phase" id="phase" hidden>
+          <legend class="out-sr">Competition phase</legend>
+          <button type="button" data-ph="reg" aria-pressed="true">Regular season</button>
+          <button type="button" data-ph="po" aria-pressed="false">Play-offs</button>
+        </fieldset>
+      </div>
+      <div class="out-table-options">
+        <p class="out-round" id="lg-note" aria-live="polite"></p>
+        <label class="out-all"><input type="checkbox" id="all-columns" aria-controls="pt"> All columns</label>
+      </div>
+    </div>
+    <div class="out-table-card" id="league-results" hidden>
+      <div class="out-scroll" tabindex="0" role="region" aria-label="League projections table">
+        <table class="out-table" id="pt">
+          <caption class="out-sr" id="lg-name"></caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="out-copy" id="no-projections" hidden>No league projections yet.</p>
+    <details class="out-help" id="table-guide" hidden>
+      <summary>How to read the columns</summary>
+      <p><b>Win chance</b> is the share of simulations a team wins. <b>Market chance</b> is the probability from the market odds after removing the margin. <b>Fair odds</b> are 1 divided by the win chance. <b>Edge</b> is win chance × market odds − 1.</p>
+      <p><b>Rating</b> is expected goal difference per game against an average team on neutral ground. <b>Exp. pts</b> and <b>Exp. position</b> are the team's average final points and place. <b>Top 4</b> or <b>Top 6</b> is the chance of reaching the championship group.</p>
+      <p id="lg-playoff" hidden></p>
+    </details>
+    <p class="out-help" id="waiting" hidden></p>
+  </section>
 
-<div class="view on" id="v-projections">
-<section><h2 id="lg-name">Projections</h2>
-<p class="lede" id="lg-note"></p>
-<div class="lgs" role="group" aria-label="Top divisions" id="lg1"><span>Top divisions</span></div>
-<div class="lgs" role="group" aria-label="Top divisions with play-offs" id="lgp"><span>Top divisions with play-offs</span></div>
-<div class="lgs" role="group" aria-label="Second divisions" id="lg2"><span>Second divisions</span></div>
-<div class="an-pills" id="lg-pills"></div>
-<table id="pt"><thead></thead><tbody></tbody></table>
-<p class="lede" style="margin-top:12px"><b>Rating</b>: goals a game better (+) or worse (−) than an average team of the league, on a neutral ground. <b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Market chance</b>: the chance in the market price, with the bookmaker's margin removed. <b>Fair price</b>: 1 divided by the win chance. <b>Market price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times market price, minus 1.</p>
-<p class="lede" id="waiting"></p>
-</section>
-</div>
+  <section id="v-picks" aria-labelledby="picks-heading" hidden>
+    <h2 id="picks-heading">Picks</h2>
+    <p class="out-copy">A team qualifies when its title chance is above <span class="rule-win">60%</span> and its edge at the market odds is at least <span class="rule-edge">10%</span>. Each team can qualify once per season. A pick wins if the team wins the league.</p>
+    <dl class="out-record" id="pk-record" hidden></dl>
+    <section class="out-pick-section">
+      <h3 id="open-heading">Open picks</h3>
+      <div class="out-table-card" id="pk-open-card" hidden>
+        <div class="out-scroll" tabindex="0" role="region" aria-labelledby="open-heading">
+          <table class="out-table out-pick-table" id="pk-open" aria-labelledby="open-heading">
+            <thead><tr><th class="team" scope="col">Team</th><th scope="col">League</th><th class="num" scope="col">Picked</th><th class="num" scope="col">Win chance</th><th class="num" scope="col">Picked odds</th><th class="num" scope="col">Edge</th><th class="num" scope="col">Latest odds</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="out-copy" id="pk-open-empty" hidden>No open picks.</p>
+    </section>
+    <section class="out-pick-section">
+      <h3 id="settled-heading">Settled picks</h3>
+      <div class="out-table-card" id="pk-done-card" hidden>
+        <div class="out-scroll" tabindex="0" role="region" aria-labelledby="settled-heading">
+          <table class="out-table out-pick-table" id="pk-done" aria-labelledby="settled-heading">
+            <thead><tr><th class="team" scope="col">Team</th><th scope="col">League</th><th class="num" scope="col">Picked odds</th><th class="num" scope="col">Closing odds</th><th class="num" scope="col">Result</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="out-copy" id="pk-done-empty" hidden>Picks settle when the season ends.</p>
+    </section>
+  </section>
 
-<div class="view" id="v-picks">
-<section><h2>Picks</h2>
-<p class="lede">A team is picked when its win chance is over <span id="rule-win">60%</span> and the edge at the bookmaker's winner price is <span id="rule-edge">10%</span> or more. One pick per team a season, at the price when it was picked. It wins if the team wins the league.</p>
-<div class="an-pills" id="pk-pills"></div>
-<h3>Open picks</h3>
-<table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num">Market price</th><th class="num">Edge</th><th class="num wide">Current price</th></tr></thead><tbody></tbody></table>
-<h3>Settled picks</h3>
-<table id="pk-done"><thead><tr><th>League</th><th>Team</th><th class="num">Market price</th><th class="num wide">Closing price</th><th class="num">Result</th></tr></thead><tbody></tbody></table>
-</section>
-</div>
-
-<div class="view how" id="v-method">
-<section><h2>How it works</h2>
-<p><b>Leagues.</b> European top and second divisions where the final table decides the champion, and top divisions whose champion comes out of championship play-offs or a split after the regular season, which are played out too. Where the bookmaker prices the league winner, its price and the edge are shown.</p>
-<p><b>Team ratings.</b> Each team gets an attack and a defence rating from the closing match odds of its games, margin removed: a betting exchange's closing prices where they are published (most leagues, a few days after each game), otherwise the average closing price of about 20 bookmakers. Recent games count more: a game's weight halves every <span class="hl">8</span> games. A league shows once every team has five games with match odds.</p>
-<p><b>Rating</b> puts the two together in one number: the goal difference a game the team is expected to have against an average team of its league, on a neutral ground. +1.20 means 1.2 goals a game better than average; 0 is average.</p>
-<p><b>The rest of the season.</b> After each completed round, the games left are played <span class="runs">10,000</span> times, starting from the current table. In each game, the two teams' ratings and home advantage give each side's expected goals; the goals are drawn at random around them, and a win is worth 3 points, a draw 1. Teams level on points are split by the league's own rules.</p>
-<p><b>Play-offs.</b> In some top divisions the champion comes out of a second phase after the regular season. Greece and Bulgaria: the top 4 after 26 rounds play each other twice more, keeping all their points. Denmark and Austria: the top 6 after 22 rounds play each other twice more, keeping all their points. Romania: the top 6 after 30 rounds play each other twice more, starting from half their points, rounded up. Scotland and Switzerland: after 33 rounds the top 6 play each other once more, keeping all their points; their venues are not known in advance, so those games are played on neutral ground. In every case the champion is first after those games. Each simulated season plays the regular season, makes the groups by the league's rules, then plays the second-phase games with the same ratings. These leagues have two views. Regular season: Exp. pts and Exp. position at the end of the regular season, and Top 4 or Top 6, the chance to make the championship group. Play-offs: the teams that can make it, with Exp. pts and Exp. position after the second phase (over the simulated seasons in which the team makes it), Win chance and the prices. No picks are made in these leagues yet.</p>
-<p><b>Exp. pts</b> is a team's points now plus its average points from the games left, over all the simulated seasons. A team on 31 points with 81.5 expected is expected to take about 50 more.</p>
-<p><b>Exp. position</b> is a team's average final place over the simulated seasons. A team that finishes 1st in 60% of them and 2nd in 40% has 1.4. <b>Win chance</b> is the share of seasons it finishes first.</p>
-<p><b>Prices.</b> The market price is one bookmaker's price for the league winner, read every few hours. Market chance turns those prices into chances: together they add up to more than 100%, the bookmaker's margin, and the margin is removed by Shin's method, which takes most of it off the outsiders, where bookmakers put it, rather than the same share off every team. Fair price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
-<p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the bookmaker's price is 10% or more, once a season, at the price when it was picked. The current price is the latest read; the closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the picked and at the closing price.</p>
-</section>
-</div>
+  <section class="out-method" id="v-method" aria-labelledby="method-heading" hidden>
+    <h2 id="method-heading">How it works</h2>
+    <section>
+      <h3>Team ratings</h3>
+      <p class="out-copy">The model estimates attack and defence from each team's closing match odds, with the margin removed. It uses exchange odds where available and the market average elsewhere. Recent matches count more. A match's weight halves every <span class="hl">8</span> games. A league appears once every team has five games with match odds.</p>
+      <p class="out-copy">The rating combines attack and defence into one number. A rating of +1.20 means a team is expected to beat an average team in its league by 1.2 goals per game on neutral ground.</p>
+    </section>
+    <section>
+      <h3>Season projections</h3>
+      <p class="out-copy">After each completed round, the model starts with the current table and simulates the remaining games <span class="runs">10,000</span> times. Team ratings and home advantage determine each side's expected goals. The model draws scores around those expectations and uses each league's own tie-break rules.</p>
+      <p class="out-copy">Win chance is the share of simulations a team finishes first. Expected points and position are averages across simulations. A team that finishes first 60% of the time and second 40% of the time has an expected position of 1.4.</p>
+      <details class="out-help">
+        <summary>How play-offs are simulated</summary>
+        <p>The model simulates the regular season, forms the championship group, then plays out the second phase. The regular-season view shows each team's chances of making that group. The play-off view shows title chances for teams that can qualify. Its expected points and position are calculated from simulations in which the team qualifies.</p>
+        <p>In Greece and Bulgaria, the top four play each other twice after 26 rounds. In Denmark and Austria, the top six play each other twice after 22 rounds. In Romania, the top six play each other twice after 30 rounds, with carried-over points halved and rounded up. In Scotland and Switzerland, the top six play each other once after 33 rounds. The model treats those games as neutral because venues are unknown in advance. Teams elsewhere keep all their points.</p>
+      </details>
+    </section>
+    <section>
+      <h3>Market odds and edge</h3>
+      <p class="out-copy">Market odds are read every few hours. Market chance converts the odds into a probability using Shin's method to remove the margin. Fair odds are 1 divided by the model's win chance. Edge is win chance × market odds − 1.</p>
+    </section>
+    <section>
+      <h3>Picks and results</h3>
+      <p class="out-copy">The model records a pick when a team's title chance is above <span class="rule-win">60%</span> and its edge is at least <span class="rule-edge">10%</span>, at most once per team per season. Picks currently cover leagues without title play-offs. The picked odds are recorded when the team qualifies. The closing odds are the last reading before the next round starts. Returns use equal stakes.</p>
+    </section>
+  </section>
 </main>
+
 <script>
-(function(){
-const O=window.OUT||{leagues:[]};
-const pct=x=>x==null?'–':(x<0.001?'<0.1%':(100*x).toFixed(x<0.1?1:0)+'%');
-const pr=x=>x==null?'–':x>=10?Math.round(x).toLocaleString('en'):x.toFixed(2);   // 10 and over: whole numbers (owner)
-const ed=x=>x==null?'<span class="neg">–</span>':'<span class="'+(x>0?'pos':'neg')+'">'+(x>0?'+':'')+(100*x).toFixed(0)+'%</span>';
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-document.getElementById('read').textContent=O.updated?('Prices read '+O.updated):'No data yet';
-const ready=O.leagues.filter(l=>l.status==='ready');
-const wait=O.leagues.filter(l=>l.status!=='ready');
-let ph=new URLSearchParams(location.hash.slice(1)).get('ph')==='po'?'po':'reg';
-let cur=new URLSearchParams(location.hash.slice(1)).get('lg');if(!ready.some(l=>l.key===cur))cur=ready[0]&&ready[0].key;
-function buttons(){
-  for(const [id,f] of [['lg1',l=>l.tier===1&&!l.top_n],['lgp',l=>l.tier===1&&!!l.top_n],['lg2',l=>l.tier===2]]){
-    const box=document.getElementById(id);
-    box.querySelectorAll('button').forEach(b=>b.remove());
-    const ls=ready.filter(f);
-    box.hidden=!ls.length;
-    for(const l of ls){const b=document.createElement('button');b.type='button';b.className='an-pill'+(l.key===cur?' on':'');b.textContent=l.name;b.onclick=()=>{cur=l.key;setHash();draw();};box.appendChild(b);}
+(function () {
+  const data = window.OUT || { leagues: [] };
+  const get = id => document.getElementById(id);
+  const ready = data.leagues.filter(league => league.status === 'ready');
+  const waiting = data.leagues.filter(league => league.status !== 'ready');
+  const leagueSelect = get('league');
+  const phaseButtons = [...get('phase').querySelectorAll('button')];
+  const tabs = [...get('tabs').querySelectorAll('a')];
+  const projection = get('pt');
+  const escape = value => String(value).replace(/[&<>"]/g, char =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+  const dash = '–';
+  const percent = value => value == null ? dash :
+    value < .001 ? '&lt;0.1%' : (100 * value).toFixed(value < .1 ? 1 : 0) + '%';
+  const odds = value => value == null ? dash :
+    value >= 10 ? Math.round(value).toLocaleString('en') : value.toFixed(2);
+  const signed = value => value < 0 ? '−' : value > 0 ? '+' : '';
+  const rating = value => value == null ? dash : signed(value) + Math.abs(value).toFixed(2);
+  const goalDiff = value => value == null ? dash : signed(value) + Math.abs(value);
+  const oneDecimal = value => value == null ? dash : value.toFixed(1);
+  const edge = value => value == null ? dash :
+    `<span class="${value > 0 ? 'pos' : 'neg'}">${value > 0 ? '+' : ''}${(100 * value).toFixed(0)}%</span>`;
+  const plain = value => escape(value ?? dash);
+  const winChance = value => percent(value) + (value == null ? '' :
+    `<span class="chance-bar" aria-hidden="true"><span style="width:${100 * value}%"></span></span>`);
+  const tableCell = (value, content) =>
+    `<td class="num" data-v="${escape(value ?? '')}">${content}</td>`;
+
+  get('read').textContent = data.updated ? 'Odds updated ' + data.updated : 'No market update yet';
+  document.querySelectorAll('.runs').forEach(node => {
+    node.textContent = (data.runs || 10000).toLocaleString('en');
+  });
+  document.querySelectorAll('.hl').forEach(node => { node.textContent = data.half_life || 8; });
+  get('waiting').hidden = !waiting.length;
+  get('waiting').textContent = waiting.length
+    ? 'Waiting for five games with match odds per team. ' + waiting.map(league => league.name).join(', ') + '.'
+    : '';
+
+  const groups = [
+    ['Top divisions', league => league.tier === 1 && !league.top_n],
+    ['Top divisions with play-offs', league => league.tier === 1 && league.top_n],
+    ['Second divisions', league => league.tier === 2],
+  ];
+  for (const [label, matches] of groups) {
+    const leagues = ready.filter(matches);
+    if (!leagues.length) continue;
+    const group = document.createElement('optgroup');
+    group.label = label;
+    for (const league of leagues) group.append(new Option(league.name, league.key));
+    leagueSelect.append(group);
   }
-}
-function draw(){
-  buttons();
-  const L=ready.find(l=>l.key===cur);
-  const tb=document.querySelector('#pt tbody');
-  if(!L){document.getElementById('lg-name').textContent='Projections';document.getElementById('lg-note').textContent='No league is ready yet.';tb.innerHTML='';return;}
-  document.getElementById('lg-name').textContent=L.name;
-  document.getElementById('lg-note').textContent='After round '+L.after_round+': the table and win chances as they stood when that round was complete ('+L.left+' games left'+(L.playoff?' in the regular season':'')+').'+(L.playoff?' '+L.playoff:'');
-  // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
-  const P=document.getElementById('lg-pills'), mode=L.top_n?ph:'all', N=L.top_n;
-  P.hidden=!N;
-  P.innerHTML=N?[['reg','Regular season'],['po','Play-offs']].map(([k,n])=>'<button type="button" class="an-pill'+(ph===k?' on':'')+'" data-ph="'+k+'">'+n+'</button>').join(''):'';
-  P.querySelectorAll('button').forEach(b=>b.onclick=()=>{ph=b.dataset.ph;setHash();draw();});
-  const H=(c,t,tip)=>'<th class="'+c+'"'+(tip?' title="'+tip+'"':'')+'>'+t+'</th>';
-  const RT='Goals a game better (or worse) than an average team of the league, on a neutral ground';
-  const rat=t=>t.rating==null?'–':(t.rating>0?'+':t.rating<0?'−':'')+Math.abs(t.rating).toFixed(2);
-  const f1=x=>x==null?'–':x.toFixed(1);
-const MT='The chance the market price gives the team, with the bookmaker\'s margin removed';
-  const head={
-    all:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts')+H('num wide','Exp. position')+H('num','Win chance')+H('num','Market chance',MT)+H('num wide','Fair price')+H('num','Market price')+H('num','Edge'),
-    reg:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts','Points at the end of the regular season')+H('num','Exp. position','Place at the end of the regular season')+H('num','Top '+N,'Chance to make the play-offs'),
-    po:H('num','#')+H('','Team')+H('num','Top '+N,'Chance to make the play-offs')+H('num wide','Exp. pts','Points after the play-offs, when the team makes them')+H('num wide','Exp. position','Place after the play-offs, when the team makes them')+H('num','Win chance')+H('num','Market chance',MT)+H('num wide','Fair price')+H('num','Market price')+H('num','Edge')};
-  document.querySelector('#pt thead').innerHTML='<tr>'+head[mode]+'</tr>';
-  let h='';
-  L.teams.forEach((t,i)=>{t._pos=i+1;});
-  const lead=t=>'<td class="num">'+t._pos+'</td><td>'+esc(t.team)+'</td>';
-  const now=t=>'<td class="num wide">'+(t.p??'–')+'</td><td class="num">'+(t.pts??'–')+'</td><td class="num wide">'+(t.gd>0?'+':'')+t.gd+'</td><td class="num wide">'+rat(t)+'</td>';
-  const mkt=t=>'<td class="num">'+pct(t.win)+'</td><td class="num">'+pct(t.mkt)+'</td><td class="num wide">'+pr(t.fair)+'</td><td class="num">'+pr(t.avg)+'</td><td class="num">'+ed(t.edge_avg)+'</td>';
-  if(mode==='po'){
-    const ts=L.teams.filter(t=>(t.top||0)>=0.0005).sort((a,b)=>b.win-a.win||(b.top||0)-(a.top||0));
-    ts.forEach((t,i)=>{h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(t.team)+'</td><td class="num">'+pct(t.top)+'</td><td class="num wide">'+f1(t.po_pts)+'</td><td class="num wide">'+f1(t.po_pos)+'</td>'+mkt(t)+'</tr>';});
-  } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='all'?' wide':'')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mkt(t))+'</tr>';
-  tb.innerHTML=h;sortable(document.getElementById('pt'));
-  document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs five games with match odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
-}
-function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ph==='po'&&(ready.find(l=>l.key===cur)||{}).top_n?'&ph=po':''));}
-function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
-document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
-function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=q.get('ph')==='po'?'po':'reg';if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;draw();}}
-window.addEventListener('hashchange',fromHash);fromHash();
-document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
-draw();picks();
-function picks(){
-  const P=O.picks||{rows:[],summary:{}}, S=P.summary||{}, R=P.rows||[];
-  if(P.rule){document.getElementById('rule-win').textContent=Math.round(100*P.rule.win)+'%';document.getElementById('rule-edge').textContent=Math.round(100*P.rule.edge)+'%';}
-  const n=(S.won||0)+(S.lost||0), roi=x=>(x>0?'+':'')+(100*x).toFixed(1)+'%';
-  const pill=t=>'<span class="an-pill">'+t+'</span>';
-  document.getElementById('pk-pills').innerHTML=(n?pill('Record '+S.won+'–'+S.lost+' · n='+n)+pill('ROI at picked price '+roi(S.roi_open))+pill('ROI at closing price '+roi(S.roi_close)):pill('No settled picks yet'))+pill(S.open?(S.open+' open pick'+(S.open>1?'s':'')):'No open picks');
-  const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
-  const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
-  // the league name opens that league's table on Projections (when the league is shown)
-  const lg=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+'">'+esc(r.name)+'</a>':esc(r.name);
-  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+r.win+'">'+pct(r.win)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No open picks.</td></tr>';
-  document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">None yet: picks settle when a season ends.</td></tr>';
-  sortable(document.getElementById('pk-open'));sortable(document.getElementById('pk-done'));
-}
-// click a column head to sort: numbers high to low first, text A to Z; click again to turn it round. Numbers are
-// read from the cell ('+21%', '−0.33', '1,501', '<0.1%'); an empty value ('–') always goes last
-function sortable(tbl){
-  const ths=[...tbl.tHead.rows[0].cells];
-  const txt=r=>i=>{const c=r.cells[i];return c.dataset.v!=null?c.dataset.v:c.textContent.trim();};
-  const nv=s=>{if(s===''||s==='–')return null;const t=s.replace(/,/g,'').replace(/−/g,'-').replace(/%$/,'').replace(/^\+/,'');
-    const m=t.match(/^<(.*)$/);const x=m?+m[1]/2:+t;return isNaN(x)?undefined:x;};
-  ths.forEach((th,i)=>{th.classList.add('srt');th.onclick=()=>{
-    const tb=tbl.tBodies[0], rows=[...tb.rows].filter(r=>r.cells.length===ths.length);if(rows.length<2)return;
-    const val=r=>txt(r)(i);
-    const num=rows.every(r=>nv(val(r))!==undefined)&&rows.some(r=>nv(val(r))!=null);
-    const dir=th.classList.contains('desc')?1:th.classList.contains('asc')?-1:(num?-1:1);
-    ths.forEach(t=>t.classList.remove('asc','desc'));th.classList.add(dir>0?'asc':'desc');
-    const cmp=(a,b)=>{if(!num)return dir*val(a).localeCompare(val(b));const x=nv(val(a)),y=nv(val(b));
-      if(x==null||y==null)return (x==null)-(y==null);return dir*(x-y);};
-    rows.sort(cmp);rows.forEach(r=>tb.appendChild(r));
-  };});
-}
+  get('league-controls').hidden = !ready.length;
+  get('league-results').hidden = !ready.length;
+  get('table-guide').hidden = !ready.length;
+  get('no-projections').hidden = !!ready.length;
+
+  let state;
+  const activeLeague = () => ready.find(league => league.key === state.league);
+  function readHash() {
+    const query = new URLSearchParams(location.hash.slice(1));
+    const league = query.get('lg');
+    const view = query.get('view');
+    return {
+      view: tabs.some(tab => tab.dataset.view === view) ? view : 'projections',
+      league: ready.some(item => item.key === league) ? league : ready[0]?.key,
+      phase: query.get('ph') === 'po' ? 'po' : 'reg',
+    };
+  }
+  function showView() {
+    for (const tab of tabs) {
+      const active = tab.dataset.view === state.view;
+      if (active) tab.setAttribute('aria-current', 'true');
+      else tab.removeAttribute('aria-current');
+      get('v-' + tab.dataset.view).hidden = !active;
+    }
+  }
+  function applyState(next, writeHash = false) {
+    const previous = state;
+    state = next;
+    if (writeHash) {
+      const query = new URLSearchParams({ view: state.view });
+      if (state.league) query.set('lg', state.league);
+      if (state.phase === 'po' && activeLeague()?.top_n) query.set('ph', 'po');
+      history.replaceState(null, '', '#' + query.toString());
+    }
+    if (previous?.view !== state.view) {
+      showView();
+      if (previous) window.scrollTo(0, 0);
+    }
+    if (previous?.league !== state.league || previous?.phase !== state.phase) drawLeague();
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      applyState({ ...state, view: tab.dataset.view }, true);
+    });
+  }
+  leagueSelect.addEventListener('change', () => applyState({ ...state, league: leagueSelect.value }, true));
+  for (const button of phaseButtons) {
+    button.addEventListener('click', () => applyState({ ...state, phase: button.dataset.ph }, true));
+  }
+  get('all-columns').addEventListener('change', event => {
+    projection.classList.toggle('show-all', event.target.checked);
+    if (!event.target.checked) projection.parentElement.scrollLeft = 0;
+  });
+  window.addEventListener('hashchange', () => applyState(readHash()));
+
+  function drawLeague() {
+    const league = activeLeague();
+    if (!league) return;
+    leagueSelect.value = league.key;
+    const mode = league.top_n ? state.phase : 'all';
+    const round = 'After round ' + league.after_round;
+    const remaining = league.left + (league.top_n ? ' regular-season games left' : ' games left');
+    get('lg-note').textContent = round + ' · ' + remaining;
+    get('lg-name').textContent = league.name + ' ' + (
+      mode === 'reg' ? 'regular-season projections' : mode === 'po' ? 'play-off title projections' : 'title projections'
+    );
+    get('lg-playoff').textContent = league.playoff || '';
+    get('lg-playoff').hidden = !league.playoff;
+    get('phase').hidden = !league.top_n;
+    for (const button of phaseButtons) button.setAttribute('aria-pressed', String(button.dataset.ph === mode));
+
+    const columns = {
+      team: ['Team', plain],
+      rank: [mode === 'po' ? 'Title rank' : 'Rank', plain],
+      p: ['Played', plain],
+      pts: ['Pts', plain],
+      gd: ['GD', goalDiff],
+      rating: ['Rating', rating, 'Expected goal difference per game against an average team'],
+      xpts: ['Exp. pts', oneDecimal],
+      xpos: ['Exp. position', oneDecimal],
+      top: ['Top ' + league.top_n, percent, 'Chance to reach the championship group'],
+      po_pts: ['Exp. pts', oneDecimal, 'Final points in simulations where the team qualifies'],
+      po_pos: ['Exp. position', oneDecimal, 'Final place in simulations where the team qualifies'],
+      win: ['Win chance', winChance, 'Model probability of winning the league'],
+      mkt: ['Market chance', percent, 'Market probability after removing the margin'],
+      avg: ['Market odds', odds],
+      fair: ['Fair odds', odds, 'Decimal odds from the model win chance'],
+      edge_avg: ['Edge', edge, 'Model win chance × market odds − 1'],
+    };
+    const market = ['team', 'win', 'mkt', 'avg', 'fair', 'edge_avg'];
+    const keys = {
+      all: [...market, 'rank', 'p', 'pts', 'gd', 'rating', 'xpts', 'xpos'],
+      reg: ['team', 'pts', 'xpts', 'xpos', 'top', 'rank', 'p', 'gd', 'rating'],
+      po: [...market, 'rank', 'top', 'po_pts', 'po_pos'],
+    }[mode];
+    const primary = mode === 'reg' ? keys.slice(0, 5) : market.filter(key => key !== 'fair');
+    const columnClass = key => [
+      key,
+      key === 'team' ? '' : 'num',
+      primary.includes(key) ? '' : 'optional-col',
+    ].filter(Boolean).join(' ');
+    const teams = mode === 'po'
+      ? league.teams.filter(team => (team.top || 0) >= .0005)
+        .sort((a, b) => b.win - a.win || (b.top || 0) - (a.top || 0))
+      : league.teams;
+    projection.tHead.innerHTML = '<tr>' + keys.map(key => {
+      const [label, , hint] = columns[key];
+      return `<th scope="col" class="${columnClass(key)}"${hint ? ` title="${escape(hint)}"` : ''}>${label}</th>`;
+    }).join('') + '</tr>';
+    projection.tBodies[0].innerHTML = teams.map((team, index) => {
+      const cells = keys.map(key => {
+        const value = key === 'rank' ? index + 1 : key === 'top' ? team.top ?? 0 : team[key];
+        const content = columns[key][1](value);
+        if (key === 'team') return `<th scope="row" class="team">${content}</th>`;
+        return `<td class="${columnClass(key)}" data-v="${escape(value ?? '')}">${content}</td>`;
+      });
+      return '<tr>' + cells.join('') + '</tr>';
+    }).join('') || `<tr><td class="empty" colspan="${keys.length}">No teams to display.</td></tr>`;
+    projection.parentElement.scrollLeft = 0;
+    makeSortable(projection);
+  }
+
+  function drawPicks() {
+    const { rows = [], summary = {}, rule } = data.picks || {};
+    if (rule) {
+      document.querySelectorAll('.rule-win').forEach(node => { node.textContent = Math.round(100 * rule.win) + '%'; });
+      document.querySelectorAll('.rule-edge').forEach(node => { node.textContent = Math.round(100 * rule.edge) + '%'; });
+    }
+    const open = rows.filter(pick => !pick.result);
+    const settled = rows.filter(pick => pick.result);
+    const count = (summary.won || 0) + (summary.lost || 0);
+    get('open-heading').textContent = open.length ? `Open picks (${open.length})` : 'Open picks';
+    const returns = value => value == null ? dash : (value > 0 ? '+' : '') + (100 * value).toFixed(1) + '%';
+    const stat = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    get('pk-record').hidden = !count;
+    if (count) {
+      get('pk-record').innerHTML = stat('Record', `${summary.won || 0}–${summary.lost || 0}`)
+        + stat('ROI at picked odds', returns(summary.roi_open))
+        + stat('ROI at closing odds', returns(summary.roi_close));
+    }
+    const date = value => value
+      ? new Date(value.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+      : dash;
+    const leagueLink = pick => ready.some(league => league.key === pick.key)
+      ? `<a href="#view=projections&lg=${encodeURIComponent(pick.key)}">${escape(pick.name)}</a>` : escape(pick.name);
+    const team = pick => `<th scope="row" class="team">${escape(pick.team)}</th>`;
+    render('pk-open', open, pick => {
+      const latest = pick.now ?? pick.close;
+      return team(pick) + `<td>${leagueLink(pick)}</td>`
+        + tableCell(pick.time, `Round ${plain(pick.round)}<small>${date(pick.time)}</small>`)
+        + tableCell(pick.win, percent(pick.win)) + tableCell(pick.price, odds(pick.price))
+        + tableCell(pick.edge, edge(pick.edge)) + tableCell(latest, odds(latest));
+    });
+    render('pk-done', settled, pick => team(pick) +
+      `<td>${leagueLink(pick)}<small>${plain(pick.season)}</small></td>`
+      + tableCell(pick.price, odds(pick.price)) + tableCell(pick.close, odds(pick.close))
+      + `<td class="num ${pick.result === 'W' ? 'rw' : 'rl'}">${pick.result === 'W' ? 'Won' : 'Lost'}</td>`);
+
+    function render(id, records, cells) {
+      get(id + '-card').hidden = !records.length;
+      get(id + '-empty').hidden = !!records.length;
+      const table = get(id);
+      table.tBodies[0].innerHTML = records.map(pick => '<tr>' + cells(pick) + '</tr>').join('');
+      makeSortable(table);
+    }
+  }
+
+  function makeSortable(table) {
+    const headers = [...table.tHead.rows[0].cells];
+    const body = table.tBodies[0];
+    if (body.rows.length < 2) {
+      for (const header of headers) header.classList.add('out-static-head');
+      return;
+    }
+    headers.forEach((header, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = header.textContent;
+      header.replaceChildren(button);
+      button.addEventListener('click', () => {
+        const rows = [...body.rows];
+        const value = row => row.cells[index].dataset.v ?? row.cells[index].textContent.trim();
+        const descending = header.getAttribute('aria-sort') === 'ascending'
+          || (!header.hasAttribute('aria-sort') && header.classList.contains('num'));
+        const direction = descending ? -1 : 1;
+        rows.sort((a, b) => {
+          const x = value(a), y = value(b);
+          if (!x || !y) return Number(!x) - Number(!y);
+          const first = Number(x), second = Number(y);
+          const compare = Number.isFinite(first) && Number.isFinite(second) ? first - second : x.localeCompare(y, 'en');
+          return direction * compare;
+        });
+        for (const item of headers) item.removeAttribute('aria-sort');
+        header.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+        body.append(...rows);
+      });
+    });
+  }
+
+  applyState(readHash());
+  drawPicks();
 })();
+
 </script>
 </body>
 </html>
