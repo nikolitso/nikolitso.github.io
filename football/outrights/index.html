@@ -175,7 +175,7 @@ function draw(){
     const ts=L.teams.filter(t=>(t.top||0)>=0.0005).sort((a,b)=>b.win-a.win||(b.top||0)-(a.top||0));
     ts.forEach((t,i)=>{h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(t.team)+'</td><td class="num">'+pct(t.top)+'</td><td class="num wide">'+f1(t.po_pts)+'</td><td class="num wide">'+f1(t.po_pos)+'</td>'+mkt(t)+'</tr>';});
   } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='all'?' wide':'')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mkt(t))+'</tr>';
-  tb.innerHTML=h;
+  tb.innerHTML=h;sortable(document.getElementById('pt'));
   document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs five games with match odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
 }
 function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ph==='po'&&(ready.find(l=>l.key===cur)||{}).top_n?'&ph=po':''));}
@@ -199,16 +199,22 @@ function picks(){
   document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">None yet: picks settle when a season ends.</td></tr>';
   sortable(document.getElementById('pk-open'));sortable(document.getElementById('pk-done'));
 }
-// click a column head to sort: numbers high to low first, text A to Z; click again to turn it round
+// click a column head to sort: numbers high to low first, text A to Z; click again to turn it round. Numbers are
+// read from the cell ('+21%', '−0.33', '1,501', '<0.1%'); an empty value ('–') always goes last
 function sortable(tbl){
   const ths=[...tbl.tHead.rows[0].cells];
+  const txt=r=>i=>{const c=r.cells[i];return c.dataset.v!=null?c.dataset.v:c.textContent.trim();};
+  const nv=s=>{if(s===''||s==='–')return null;const t=s.replace(/,/g,'').replace(/−/g,'-').replace(/%$/,'').replace(/^\+/,'');
+    const m=t.match(/^<(.*)$/);const x=m?+m[1]/2:+t;return isNaN(x)?undefined:x;};
   ths.forEach((th,i)=>{th.classList.add('srt');th.onclick=()=>{
     const tb=tbl.tBodies[0], rows=[...tb.rows].filter(r=>r.cells.length===ths.length);if(rows.length<2)return;
-    const val=r=>{const c=r.cells[i];return c.dataset.v!=null?c.dataset.v:c.textContent.trim();};
-    const num=rows.every(r=>val(r)!==''&&!isNaN(+val(r)));
+    const val=r=>txt(r)(i);
+    const num=rows.every(r=>nv(val(r))!==undefined)&&rows.some(r=>nv(val(r))!=null);
     const dir=th.classList.contains('desc')?1:th.classList.contains('asc')?-1:(num?-1:1);
     ths.forEach(t=>t.classList.remove('asc','desc'));th.classList.add(dir>0?'asc':'desc');
-    rows.sort((a,b)=>dir*(num?val(a)-val(b):val(a).localeCompare(val(b))));rows.forEach(r=>tb.appendChild(r));
+    const cmp=(a,b)=>{if(!num)return dir*val(a).localeCompare(val(b));const x=nv(val(a)),y=nv(val(b));
+      if(x==null||y==null)return (x==null)-(y==null);return dir*(x-y);};
+    rows.sort(cmp);rows.forEach(r=>tb.appendChild(r));
   };});
 }
 })();
