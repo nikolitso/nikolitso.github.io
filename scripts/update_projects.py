@@ -241,6 +241,16 @@ def conference_league():
                   sum(p["po"] for p in done), sum(not p.get("r") for p in picks))
 
 
+def outrights():
+    """Outrights (12 Dec 2026): no pick rule yet, so leagues shown, rounds logged and seasons settled."""
+    d = js_object("/football/outrights/data.js", r"window\.OUT\s*=")
+    rows = d["live"]["rows"]
+    ready = sum(l.get("status") == "ready" for l in d["leagues"])
+    settled = len({(r["name"], r["season"]) for r in rows if r.get("champion")})
+    pills = [f"{ready} league{'s' if ready != 1 else ''}", f"{len(rows)} round{'s' if len(rows) != 1 else ''} logged"]
+    return pills + ([f"{settled} season{'s' if settled != 1 else ''} settled"] if settled else []) + ["No picks yet"]
+
+
 def greek_league_picks(h):
     """The Greek League page's Next games: the model's side 70%+ to cover at the opening and the current line, same side."""
     done, now, out = {g["id"] for g in h.get("played", [])}, datetime.now(timezone.utc).timestamp(), []
@@ -296,6 +306,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "basketball-women": ("/basketball/women/", lambda: basketball_totals("women")),
     "women-football": ("/football/women/", women_football),
     "conference-league": ("/football/conference-league/", conference_league),
+    "outrights": ("/football/outrights/", outrights),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }
