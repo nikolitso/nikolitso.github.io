@@ -237,7 +237,7 @@ function captions(main) {
   leagues.textContent = leagues.textContent.replace(/^The \d+ (?:League Data|Data Analysis|Lines vs Results) leagues on this side/, "The leagues covered in Lines vs Results");
   const calibration = [...section.querySelectorAll("h3")].find(heading => heading.textContent === "Calibration");
   calibration.textContent = "How accurate were the model’s chances?";
-  calibration.nextElementSibling.textContent = "Each dot compares the average predicted chance in a group with how often its picks won. The model’s chances were fitted using matches from 2022–23 through 2025–26, the same seasons shown here. The live results use later matches.";
+  calibration.nextElementSibling.textContent = "Each dot compares the average predicted chance in a group with how often its picks won. The model’s chances were fitted using matches from 2022–23 through 2025–26, the same seasons shown here. The live test uses later matches.";
 
   const magdeburg = main.querySelector("#done-by-the-break");
   magdeburg.querySelector("h2").textContent = "Magdeburg at half-time";
