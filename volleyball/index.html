@@ -272,12 +272,12 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>Projections for women's and men's volleyball leagues: each match's points handicap and win chance, from one rating per team. Two kinds of pick are logged before the first serve and kept on Live test: the favourite on the points handicap and the favourite to win the match; How it works has the rules.</p>
-<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="data.js?v=899d1f83"></script>
+<script src="data.js?v=7505abc9"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1150,7 +1150,7 @@ function renderMethod(){
   <h3><span class="num">7</span>What it cannot see</h3>
   <p>No news: injuries, transfers and rested players are invisible to it. Top teams rotate in Champions League and cup weeks, so those matches can be flagged by hand and the pick held back.</p>
   <h3><span class="num">8</span>Comebacks</h3>
-  <p>The Comebacks tab is research, not a rule: no pick is made from it. It takes the women’s games in which one team led 2–0 in sets and the other came back to 2–2, and shows who won the fifth set against what the teams’ strength before the match, from the closing match-winner prices, would expect. It uses every women’s league in the section 0 table that passes the two data tests, competitive ones included, and shows the two groups apart.</p>
+  <p>The Comebacks tab is research, not a rule: no pick is made from it. It takes the women’s and men’s games, each on its own, in which one team led 2–0 in sets and the other came back to 2–2, and shows who won the fifth set against what the teams’ strength before the match, from the closing match-winner prices, would expect. It uses every league in the section 0 table that passes the two data tests, competitive ones included, and shows the two groups apart.</p>
   ${OV_ON ? worked() : ''}</div>`;
 }
 
@@ -1721,8 +1721,12 @@ function loadComebacks(){
   document.head.appendChild(s);
 }
 function renderComebacks(){
-  const C = window.COMEBACKS;
-  if (!C) { loadComebacks(); return '<p class="empty">Loading the comeback data…</p>'; }
+  const ALL = window.COMEBACKS;
+  if (!ALL) { loadComebacks(); return '<p class="empty">Loading the comeback data…</p>'; }
+  // Women | Men (user, 13 Dec 2026: "Yes, add men"): #view=comebacks&sx=men
+  const sx = /[&#]sx=men/.test(location.hash) && ALL.men ? 'men' : 'women', C = ALL[sx] || ALL;
+  const SX = sx === 'men' ? 'Men’s' : 'Women’s', sxl = sx === 'men' ? 'men’s' : 'women’s';
+  const sw = `<div class="chips"><a href="#view=comebacks" class="${sx === 'women' ? 'on' : ''}">Women</a><a href="#view=comebacks&sx=men" class="${sx === 'men' ? 'on' : ''}">Men</a></div>`;
   const n0 = x => x.toLocaleString('en-US'), p1 = x => x == null ? '–' : (x * 100).toFixed(1) + '%';
   const pts = x => x == null ? '–' : `<span class="${cls(x)}">${sgn(x * 100, 1)}</span>`;
   const rng = (a, b) => a == null ? '–' : `${(a * 100).toFixed(1)}–${(b * 100).toFixed(1)}%`;
@@ -1739,7 +1743,7 @@ function renderComebacks(){
                  ['Expected from strength', p1(T.exp), 'from the closing match prices'],
                  ['Above strength', `<span class="${cls(T.gap)}">${sgn(T.gap * 100, 1)}</span>`, `points, 90% range ${gr(T.gap_lo, T.gap_hi)}`],
                  ['Won sets 3–4 by 12+ points', p1(c12.won), `${n0(c12.n)} games, ${sgn(c12.gap * 100, 1)} above strength`]];
-  let h = `<h2>Comebacks</h2><p class="note">Women’s games in which one team won the first two sets and the other won the next two, so the match went to a fifth set at 2–2. Did the team that came back win the fifth set more often than the team that had led 2–0? The ${C.n_lg} women’s leagues with odds on 80% or more of their games and 2 or more earlier seasons (How it works, section 0), competitive ones included; seasons ${range}, play-offs included.</p>`
+  let h = sw + `<h2>Comebacks</h2><p class="note">${SX} games in which one team won the first two sets and the other won the next two, so the match went to a fifth set at 2–2. Did the team that came back win the fifth set more often than the team that had led 2–0? The ${C.n_lg} ${sxl} leagues with odds on 80% or more of their games and 2 or more earlier seasons (How it works, section 0), competitive ones included; seasons ${range}, play-offs included.</p>`
     + `<div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`
     + `<p class="note"><b>Expected from strength</b> is how often a team of the same strength won the fifth set, home or away, in the ${n0(T.n_seesaw)} games that reached 2–2 set by set (1–1 after two sets), where nobody came back from 0–2. Strength is the chance before the match from the closing match-winner prices, each source’s margin taken out. In the tables, <b>Won set 5</b> is the comeback team’s share of fifth sets won and <b>Expected</b> what its strength alone gives. <b>Above strength</b> is the difference, in percentage points: it is what the comeback itself adds. ${p1(T.odds_share)} of the comebacks have prices; the expected and above-strength columns use those games.</p>`;
   // the deciding table: how clearly the comeback team won sets 3 and 4
@@ -1771,7 +1775,7 @@ function renderComebacks(){
   h += `<h2>The fifth set</h2><p class="note">In the comebacks the fifth set was won by ${T.margin5.toFixed(1)} points on average, and ${p1(T.two_pt)} of them by just two points.</p>`;
   // raw data
   const st = k => (C.steps.find(s => s.step === k) || {n: 0}).n, neg = x => x ? '−' + n0(-x) : '0';
-  const rows = [[`Stored results, ${C.n_lg} women’s leagues, ${range}`, n0(st('stored')), ''],
+  const rows = [[`Stored results, ${C.n_lg} ${sxl} leagues, ${range}`, n0(st('stored')), ''],
     ['Stored twice', neg(st('dup')), 'The same game kept twice (league, day and teams): counted once.'],
     ['Walk-overs and incomplete scores', neg(st('walkover')), 'A set won 25–0, under 75 points in the match, or set scores missing.'],
     ['Games played', n0(st('played')), ''],
