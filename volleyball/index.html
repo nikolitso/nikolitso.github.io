@@ -737,7 +737,8 @@ function leagueGroups(){
   const cut = (DATA.even_cut || 0.112) * 100, E = DATA.evenness || {}, hx = new Set(((DATA.hcapx || {}).leagues || []).map(l => l.key));
   const all = [...DATA.leagues, ...((DATA.test || {}).leagues || []).map(l => Object.assign({women: true}, l)), ...((DATA.hcapx || {}).leagues || [])];   // test leagues are all women's
   const rows = all.map(l => { const e = E[l.key], ok = e && e.n >= 2, c = ok ? (e.avg * 100 < cut ? 'competitive' : 'not competitive') : 'too new';
-    const bets = c === 'not competitive' ? 'Favourites' : !DG_ON ? 'None' : hx.has(l.key) || !OV_ON ? 'Underdogs' : 'Over, underdogs';   // short, so the table fits (user, 26 Nov 2026)
+    const bets = c === 'not competitive' ? (RC_ML_ONLY.includes(l.key) || RC_FAV_DROP.includes(l.key) ? 'Match winner' : 'Favourites') :   // DROP / ONLY in update.py: no favourite picks there (13 Dec 2026)
+      !DG_ON ? 'None' : hx.has(l.key) || !OV_ON ? 'Underdogs' : 'Over, underdogs';   // short, so the table fits (user, 26 Nov 2026)
     const why = !ok ? `fewer than 2 earlier seasons: competitive rules` : c === 'competitive' ? `${(e.avg * 100).toFixed(1)} is under ${cut.toFixed(1)}` : `${(e.avg * 100).toFixed(1)} is ${cut.toFixed(1)} or more`;
     return {l, e, ok, c, bets, why}; }).sort((a, b) => (a.ok ? a.e.avg : 9) - (b.ok ? b.e.avg : 9));
   const col = c => c === 'competitive' ? 'var(--an-accent)' : c === 'not competitive' ? 'var(--an-warning)' : 'var(--an-muted)';
