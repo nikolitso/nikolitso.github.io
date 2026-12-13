@@ -164,6 +164,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 const D=window.WF;if(!D||!D.rules){document.getElementById('updated').textContent='Dataset unavailable';return}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct=x=>x==null?'—':(x*100).toFixed(1)+'%',sg=x=>x==null?'—':'<span class="'+(x>0?'pos':x<0?'neg':'')+'">'+(x>0?'+':'')+(x*100).toFixed(1)+'%</span>';
+// opening and closing in two colours on every view (owner, 13 Dec 2026): white and blue, with the caption as their key
+const pc1=x=>(x>0?'+':'')+(x*100).toFixed(1)+'%',OC=(o,c)=>'<span class="vo">'+o+'</span> / <span class="vc">'+c+'</span>',OCL='<span class="vo">opening</span> / <span class="vc">closing</span>';
 const gap=(a,b)=>{const g=(a-b)*100;return '<span class="'+(g>0?'pos':g<0?'neg':'')+'">'+(g>0?'+':'')+g.toFixed(1)+' pts</span>'};
 const fmtDate=d=>{const [y,m,dd]=d.split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y};
 document.getElementById('updated').textContent='Last update '+fmtDate(D.updated);
@@ -185,7 +187,7 @@ const RULE_TXT={'btts-model':'Back both teams to score: No when the opening pric
 function rules(){
   // a card per bet type (click to pick it, one at a time) and one for all three, then the chosen rule
   const one=[...T][0];
-  const card=(id,lab,S)=>{const a=summ(S),w=S.filter(b=>b.w).length;return '<div class="metric'+(id?' pick':'')+(id===one?' sel':'')+'"'+(id?' role="button" tabindex="0" aria-pressed="'+(id===one)+'" data-brule="'+id+'"':'')+'><small>'+esc(lab)+'</small><strong>'+(a?sg(a.ro)+' / '+sg(a.rc):'—')+'</strong><small>Record '+w+'–'+(S.length-w)+' · ROI open / close<br>'+S.length.toLocaleString('en')+' bets</small></div>'};
+  const card=(id,lab,S)=>{const a=summ(S),w=S.filter(b=>b.w).length;return '<div class="metric'+(id?' pick':'')+(id===one?' sel':'')+'"'+(id?' role="button" tabindex="0" aria-pressed="'+(id===one)+'" data-brule="'+id+'"':'')+'><small>'+esc(lab)+'</small><strong>'+(a?OC(pc1(a.ro),pc1(a.rc)):'—')+'</strong><small>Record '+w+'–'+(S.length-w)+' · ROI <span class="vo">open</span> / <span class="vc">close</span><br>'+S.length.toLocaleString('en')+' bets</small></div>'};
   document.getElementById('bt-pills').innerHTML=R.map(r=>card(r.id,short(r),FRB[r.id])).join('')+card('','All three',Object.values(FRB).flat());
   document.getElementById('bt-rule').textContent=RULE_TXT[one]+' Every bet settles at the opening and at the closing price, equal stakes. Every season before the live test.';
   document.querySelectorAll('[data-brule]').forEach(e=>{e.onclick=()=>{T=new Set([e.dataset.brule]);FS=F0();blim=50;history.replaceState(null,'','#view=backtest&rule='+e.dataset.brule);detail();const c=document.querySelector('#bt-pills [data-brule="'+e.dataset.brule+'"]');if(c&&e.closest('#bt-pills'))c.focus()};
@@ -280,10 +282,8 @@ function detail(){
   document.getElementById('f-reset').onclick=()=>{FS=F0();detail()};
   document.getElementById('f-count').textContent=(on?S.length.toLocaleString('en')+' of '+all.length.toLocaleString('en')+' bets match the filters.':'All '+all.length.toLocaleString('en')+' bets.')+(outside?' That price is outside the rule: the same conditions at a price the rule does not take, to explore it.':'');
   const a=summ(S);
-  // opening and closing in two colours (owner): white and blue, with the caption as their key
-const pc1=x=>(x>0?'+':'')+(x*100).toFixed(1)+'%',OC=(o,c)=>'<span class="vo">'+o+'</span> / <span class="vc">'+c+'</span>',OCL='<span class="vo">opening</span> / <span class="vc">closing</span>';
 const m=(l,v,s)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong><small>'+s+'</small></div>';
-  document.getElementById('d-metrics').innerHTML=a?m('ROI at opening / closing',OC(pc1(a.ro),pc1(a.rc)),a.n.toLocaleString('en')+' bets · '+OCL)+m('Won v fair',pct(a.hit)+'<small> v '+pct(a.fair)+'</small>','fair at opening')+m('Average price',OC(a.price.toFixed(2),a.close.toFixed(2)),OCL)+m('Closing line value',sg(a.clv),'opening price over closing, minus one'):m('Bets','—','no bets');
+  document.getElementById('d-metrics').innerHTML=a?m('ROI at opening / closing',OC(pc1(a.ro),pc1(a.rc)),a.n.toLocaleString('en')+' bets · '+OCL)+m('Won v fair','<span class="vo">'+pct(a.hit)+'</span><small> v <span class="vc">'+pct(a.fair)+'</span></small>','<span class="vc">fair</span> at opening')+m('Average price',OC(a.price.toFixed(2),a.close.toFixed(2)),OCL)+m('Closing line value',sg(a.clv),'opening price over closing, minus one'):m('Bets','—','no bets');
   // every bet, latest first
   const BL=S.slice().sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:0),W=S.filter(b=>b.w).length;
   document.getElementById('bt-list-desc').textContent=(a?'Record '+W+'–'+(S.length-W)+' · ':'')+S.length.toLocaleString('en')+' bets'+(on?' after the filters':'')+', latest first. Model: the model\u2019s chance. Fair: the market\u2019s chance at the opening price. Edge: model chance times opening price, minus one.';
@@ -351,7 +351,7 @@ function live(){
   if(!W){document.getElementById('lv-upd').textContent='No live data yet';return}
   document.getElementById('lv-upd').textContent='Last update '+fmtDate(W.updated.slice(0,10))+' '+W.updated.slice(11);
   const P=LV;
-  const card=(k,lab,S)=>{const t=lstat(S);return '<div class="metric'+(k?' pick':'')+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><small>'+lab+'</small><strong>'+(t.n?sg(t.ro)+' / '+sg(t.rc):'—')+'</strong><small>Record '+t.w+'–'+t.l+' · ROI open / close<br>'+t.o+' open pick'+(t.o===1?'':'s')+'</small></div>'};
+  const card=(k,lab,S)=>{const t=lstat(S);return '<div class="metric'+(k?' pick':'')+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><small>'+lab+'</small><strong>'+(t.n?OC(pc1(t.ro),pc1(t.rc)):'—')+'</strong><small>Record '+t.w+'–'+t.l+' · ROI <span class="vo">open</span> / <span class="vc">close</span><br>'+t.o+' open pick'+(t.o===1?'':'s')+'</small></div>'};
   document.getElementById('lv-cards').innerHTML=['no','h','a'].map(k=>card(k,NAME[k],P.filter(x=>x.mk===k))).join('')+card('','All three',P);
   document.getElementById('lv-open').innerHTML=openTable(P.filter(x=>x.st==='sched').sort(byDate));
   // performance by bet type
@@ -395,12 +395,12 @@ function overview(){
   const tile=(href,l,v,n)=>'<a class="metric" href="'+href+'"><small>'+l+'</small><strong>'+v+'</strong><small>'+n+'</small></a>';
   document.getElementById('ov-tiles').innerHTML=tile('#view=live','Open picks',t.o,t.o?'to play':'none right now')+
     tile('#view=live','Settled picks',t.n?t.w+'–'+t.l:'—',t.n?pct(t.w/t.n)+' won · '+t.n+' settled':'none yet')+
-    tile('#view=live','Live test ROI',t.n?sg(t.ro)+' / '+sg(t.rc):'—','opening / closing price')+
-    tile('#view=backtest','Backtest ROI',bt?sg(bt.ro)+' / '+sg(bt.rc):'—',(bt?bt.n.toLocaleString('en'):0)+' bets · opening / closing');
+    tile('#view=live','Live test ROI',t.n?OC(pc1(t.ro),pc1(t.rc)):'—',OCL+' price')+
+    tile('#view=backtest','Backtest ROI',bt?OC(pc1(bt.ro),pc1(bt.rc)):'—',(bt?bt.n.toLocaleString('en'):0)+' bets · '+OCL);
   let h='<table><thead><tr><th>Rule</th><th class="num">Live record</th><th class="num">Live ROI open / close</th><th class="num">Open picks</th><th class="num">Backtest bets</th><th class="num">Backtest ROI open / close</th></tr></thead><tbody>';
   R.forEach(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),l=lstat(LV.filter(x=>x.mk===mk)),b=summ(FRB[r.id])||{n:0};
-    h+='<tr class="click" data-orule="'+r.id+'"><td>'+NAME[mk]+'<br><span class="tag">'+esc(FR[r.id].label)+'</span></td><td class="num">'+(l.n?l.w+'–'+l.l:'—')+'</td><td class="num">'+(l.n?sg(l.ro)+' / '+sg(l.rc):'—')+'</td><td class="num">'+l.o+'</td><td class="num">'+b.n.toLocaleString('en')+'</td><td class="num">'+(b.n?sg(b.ro)+' / '+sg(b.rc):'—')+'</td></tr>'});
-  h+='<tr class="tot"><td>All three</td><td class="num">'+(t.n?t.w+'–'+t.l:'—')+'</td><td class="num">'+(t.n?sg(t.ro)+' / '+sg(t.rc):'—')+'</td><td class="num">'+t.o+'</td><td class="num">'+(bt?bt.n.toLocaleString('en'):0)+'</td><td class="num">'+(bt?sg(bt.ro)+' / '+sg(bt.rc):'—')+'</td></tr>';
+    h+='<tr class="click" data-orule="'+r.id+'"><td>'+NAME[mk]+'<br><span class="tag">'+esc(FR[r.id].label)+'</span></td><td class="num">'+(l.n?l.w+'–'+l.l:'—')+'</td><td class="num">'+(l.n?OC(pc1(l.ro),pc1(l.rc)):'—')+'</td><td class="num">'+l.o+'</td><td class="num">'+b.n.toLocaleString('en')+'</td><td class="num">'+(b.n?OC(pc1(b.ro),pc1(b.rc)):'—')+'</td></tr>'});
+  h+='<tr class="tot"><td>All three</td><td class="num">'+(t.n?t.w+'–'+t.l:'—')+'</td><td class="num">'+(t.n?OC(pc1(t.ro),pc1(t.rc)):'—')+'</td><td class="num">'+t.o+'</td><td class="num">'+(bt?bt.n.toLocaleString('en'):0)+'</td><td class="num">'+(bt?OC(pc1(bt.ro),pc1(bt.rc)):'—')+'</td></tr>';
   document.getElementById('ov-rules').innerHTML=h+'</tbody></table>';
   document.querySelectorAll('[data-orule]').forEach(tr=>tr.onclick=()=>{location.hash='#view=backtest&rule='+tr.dataset.orule;scrollTo(0,0)});
   document.getElementById('ov-open').innerHTML=openTable(LV.filter(x=>x.st==='sched').sort(byDate));
