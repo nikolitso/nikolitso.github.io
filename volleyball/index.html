@@ -277,7 +277,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="data.js?v=33b2fd62"></script>
+<script src="data.js?v=b0cfec3b"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1112,6 +1112,16 @@ function compTable(){
   return `<div class="scroll"><table class="lops" style="max-width:640px;font-size:14px;margin:8px 0 6px"><thead><tr><th style="text-align:left">Bets on favourites</th><th>Not competitive leagues</th><th>Competitive leagues</th></tr></thead><tbody>${T.map(r => `<tr><td style="text-align:left">${r.label}</td><td><b>${c(r.nc)}</b></td><td>${c(r.c)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">Backtest at the opening price, 2021–22 to 2025–26, the same rule in both columns: favourites with an edge of 10% or more on the corrected chance. Each league's group in a season comes from its earlier seasons only. Picks are made only in the not competitive leagues.</p>`;
 }
+// the model against the market, every game, by group (user, 13 Dec 2026: "in leagues that are not competitive the model
+// predicts better than the market"; "yes add it")
+function accTable(){
+  const T = ((((DATA.rules || {}).comp_test || {}).accuracy) || {}).rows || [];
+  if (!T.length) return '';
+  const c = x => `${Math.round(x.lead)} points <span class="muted">(${x.n.toLocaleString('en-US')} games)</span>`;
+  return `<p>Why: in those leagues the model reads the games better than the market. Over every game, not only the bets, the model's chance for the favourite came closer to what happened than the market's in both groups, and about twice as close in the not competitive leagues:</p>
+  <div class="scroll"><table class="lops" style="max-width:640px;font-size:14px;margin:8px 0 6px"><thead><tr><th style="text-align:left">Model's lead over the market</th><th>Not competitive leagues</th><th>Competitive leagues</th></tr></thead><tbody>${T.map(r => `<tr><td style="text-align:left">${r.label}</td><td><b>${c(r.nc)}</b></td><td>${c(r.c)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Points: how much smaller the model's error (log loss of the corrected chance) is than the market's (its opening price, margin taken out), per 1,000 games, 2021–22 to 2025–26; each league's group in a season from its earlier seasons only. In competitive leagues the lead is too small to beat the bookmaker's margin often; in not competitive ones it is big enough to make a profit.</p>`;
+}
 function lopsidedBlock(){
   const U = ((DATA.rules || {}).universe) || {}, C = U.checked || {}, IN = new Set((DATA.rules || {}).leagues || []);
   const keys = Object.keys(C).filter(k => C[k].data_ok !== false).sort((a, b) => (IN.has(b) - IN.has(a)) || (C[b].balance || 0) - (C[a].balance || 0));
@@ -1122,6 +1132,7 @@ function lopsidedBlock(){
   return `<h3><span class="num">0</span>The leagues</h3>
   <p>A league is chosen on its data and on how one-sided its games have been, never on how its picks did. Three tests: odds on 80% or more of its regular-season games from 2022–23 to 2025–26; results from 2 or more earlier seasons, which the chance correction and the ratings need; and <b>not competitive</b> over those earlier seasons: the favourite's pre-game win chance, averaged over a season's games and then over the earlier seasons, at ${cut.toFixed(0)}% or more, the median of all league seasons. Checked season by season with each league's group taken from its earlier seasons only, the not competitive leagues made clearly more (table below). Picking leagues by their past profit was tested too and did not work: a league's profit in earlier seasons barely predicted its next season. The chance correction is fitted on every league that passes the data tests; picks come only from the not competitive ones.</p>
   ${compTable()}
+  ${accTable()}
   <div class="scroll"><table class="lops" style="max-width:760px;font-size:14px"><thead><tr><th style="text-align:left">League</th><th>Games<br>with odds</th><th>Earlier<br>seasons</th><th>Favourite's<br>chance</th><th>On the site</th></tr></thead><tbody>${keys.map(tr).join('')}</tbody></table></div>`;
 }
 function renderMethod(){
