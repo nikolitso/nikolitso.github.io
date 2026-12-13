@@ -275,7 +275,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
-<script src="data.js?v=557c1972"></script>
+<script src="data.js?v=544c1734"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -568,12 +568,12 @@ function mlHomeRow(){
 // the pricing bands of the site's leagues in one table, on Overview and How it works (user, 7 Dec 2026: "have this band somewhere visible")
 function bandsTable(){
   const L = Object.values(PJLG), row = (b, lab, need, picks) => { const ls = L.filter(l => (bandOf(l.key) || '') === b).map(l => chipName(l)).sort();
-    return ls.length ? `<tr><td><b>${lab}</b></td><td class="n">${ls.length}</td><td>${need}</td><td>${ls.join(', ')}</td></tr>` : ''; };
+    return ls.length ? `<tr><td><b>${lab}</b></td><td class="n">${ls.length}</td><td class="wr">${need}</td><td class="wr">${ls.join(', ')}</td></tr>` : ''; };
   return `<h2 id="bands">Pricing bands</h2><p class="note">How softly each league is priced, from its three previous seasons; the softer the league, the less edge a handicap pick needs. Match-winner picks are the same in every band. How it works has the details.</p>`
     + `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>Band</th><th class="n">Number</th><th>Handicap picks</th><th>Leagues</th></tr></thead><tbody>`
     + row('Soft', 'Soft', 'edge 20%+') + row('Middle', 'Middle', 'edge 25%+')
     + (() => { const ls = L.filter(l => bandOf(l.key) === 'Sharp'), w = ls.filter(l => isWomen(l.key)).map(chipName).sort(), m = ls.filter(l => !isWomen(l.key)).map(chipName).sort();
-        return ls.length ? `<tr><td><b>Sharp</b></td><td class="n">${ls.length}</td><td>women: none<br>men: edge 35%+</td><td>${[...w, ...m].join(', ')}</td></tr>` : ''; })()
+        return ls.length ? `<tr><td><b>Sharp</b></td><td class="n">${ls.length}</td><td class="wr">women: none<br>men: edge 35%+</td><td class="wr">${[...w, ...m].join(', ')}</td></tr>` : ''; })()
     + row('', 'No band', 'edge 20%+ (too little price history for a band)')
     + '</tbody></table></div>';
 }
@@ -1635,7 +1635,7 @@ function renderAnalysis(){
     ['Closing prices out of order', step('margin') ? '−' + n0(-step('margin')) : '0', "The books' margin on the line is under 0% or over 15%: a price is wrong, so the game is left out."],
     ['With a closing line: the base', n0(step('base')), `The closing line is the main over/under line on total points just before the first serve, its prices averaged over the books. Lines run from ${b.lo} to ${b.hi} points; ${(b.one_book * 100).toFixed(0)}% of them rest on one book. ${b.whole ? n0(b.whole) + ' are whole numbers, where a push is possible.' : 'None is a whole number, so no game lands on the line.'} ${n0(b.far)} games finished more than 60 points from the line, most of them five-set games: real results, kept in.`]];
   h += `<h2>Raw data</h2><p class="note">From the stored results to the games used on this page, with the check made at each step.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Step</th><th class="n">Games</th><th>Check</th></tr></thead><tbody>`
-    + rows.map((r, i) => `<tr${i === 3 || i === 6 ? ' style="font-weight:600"' : ''}><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join('') + '</tbody></table></div>';
+    + rows.map((r, i) => `<tr${i === 3 || i === 6 ? ' style="font-weight:600"' : ''}><td>${r[0]}</td><td class="n">${r[1]}</td><td class="wr">${r[2]}</td></tr>`).join('') + '</tbody></table></div>';   // Check wraps: no sideways scroll (13 Dec 2026)
   // base by league
   const yrs = A.seasons, cov = A.leagues.map(l => l.cover);
   const sumY = y => cov.reduce((a, c) => [a[0] + (c[y.slice(0, 4)] || [0, 0])[0], a[1] + (c[y.slice(0, 4)] || [0, 0])[1]], [0, 0]);
