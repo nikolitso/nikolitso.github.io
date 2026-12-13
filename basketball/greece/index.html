@@ -116,7 +116,7 @@ th[aria-sort=ascending]::after{content:" \25B2";font-size:max(14px,.7em)}th[aria
 html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page sizes its text in rem */section{scroll-margin-top:60px}
 @media (max-width:700px){.rule{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=6"><script src="/assets/rule-cards.js?v=1"></script>
+<link rel="stylesheet" href="/assets/an.css?v=7"><script src="/assets/rule-cards.js?v=1"></script><script src="/assets/overview.js?v=1"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b67bbb76d0e24af196b24ded3ab71ad0"}'></script>
 <style>a.gm{color:inherit;text-decoration:none}a.gm:hover{text-decoration:underline}[hidden]{display:none!important}#rosHead,#rdHead,#mkHead{scroll-margin-top:16px}h4.mkSub{margin:14px 0 4px;font-size:max(14px,.95rem)}.noproj .proj{display:none!important}details.ros{margin-top:8px}ul.boxlist{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:4px}details.ros>summary{cursor:pointer;padding:6px 2px}</style>
 <!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
@@ -231,6 +231,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <details class="ros" id="mkPaNext" hidden><summary><b>Pace of the next games</b> <span class="muted small" id="mkPaNextN"></span></summary><div class="tbl"><table id="lPaceNext"></table></div></details>
   <details class="ros" id="mkGames" hidden><summary><b>Every game</b> <span class="muted small" id="mkCount"></span></summary><div class="tbl"><table id="lMkGames"></table></div></details>
   </div>
+  <div class="pane" data-pane="ov" data-name="Overview" hidden><div id="ovBox"></div></div>
   <div class="pane" data-pane="hc" data-name="Projections" hidden>
   <h3 id="hcHead" hidden>Projections</h3>
   <p class="small muted" id="hcNote" hidden></p>
@@ -526,18 +527,21 @@ function marketBlock(l){
 }
 /* one section at a time: a pill per section with content, Team strength first and outside links last;
    Team strength opens first */
-const PANE_ORDER=['hc','prj','news','str','prof','def','mk','std','rat','rd','lg','fat','ros'], OLD_ANCHOR={stdHead:'std',lgHead:'lg',mkHead:'mk',rosHead:'ros',fgHead:'ros',rdHead:'rd',offHead:'off'};
+const PANE_ORDER=['ov','hc','prj','news','str','prof','def','mk','std','rat','rd','lg','fat','ros'], OLD_ANCHOR={stdHead:'std',lgHead:'lg',mkHead:'mk',rosHead:'ros',fgHead:'ros',rdHead:'rd',offHead:'off'};
 /* one section failing must not take the pills and the other sections with it */
 function safe(fn,l){try{fn(l)}catch(e){console.error(fn.name,e)}}
 function panes(){
-  const live=PANE_ORDER.map(k=>$(`#league .pane[data-pane="${k}"]`)).filter(p=>p&&!(p.dataset.pane==='prj'&&D.showProjections===false)&&[...p.querySelectorAll('h3')].some(h=>!h.hidden&&!h.classList.contains('proj')));
+  const live=PANE_ORDER.map(k=>$(`#league .pane[data-pane="${k}"]`)).filter(p=>p&&!(p.dataset.pane==='prj'&&D.showProjections===false)&&(p.dataset.pane==='ov'?!!p.querySelector('.an-ov'):[...p.querySelectorAll('h3')].some(h=>!h.hidden&&!h.classList.contains('proj'))));
   if(!live.length)return;
   if(!$('#lLinks .chips'))$('#lLinks').innerHTML='<div class="chips"></div><div class="hcard" id="lPanel" hidden style="margin-top:10px"></div>';
   const box=$('#lLinks .chips'); $('#lLinks').hidden=false;
-  const home=(live.find(p=>p.dataset.pane==='hc')||live.find(p=>p.dataset.pane==='prj')||live.find(p=>p.dataset.pane==='str')||live.find(p=>p.dataset.pane==='std')||live.find(p=>p.dataset.pane==='rat')||live[0]).dataset.pane, first=box.firstChild;
+  const home=(live.find(p=>p.dataset.pane==='ov')||live.find(p=>p.dataset.pane==='hc')||live.find(p=>p.dataset.pane==='prj')||live.find(p=>p.dataset.pane==='str')||live.find(p=>p.dataset.pane==='std')||live.find(p=>p.dataset.pane==='rat')||live[0]).dataset.pane, first=box.firstChild;
   const show=k=>{live.forEach(p=>p.hidden=p.dataset.pane!==k);box.querySelectorAll('button[data-pane]').forEach(b=>b.classList.toggle('on',b.dataset.pane===k))};
   live.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.pane=p.dataset.pane;b.textContent=p.dataset.name;
     b.onclick=()=>{show(p.dataset.pane);try{history.replaceState(null,'',p.dataset.pane===home?location.pathname:'#'+p.dataset.pane)}catch(e){}};box.insertBefore(b,first)});
+  /* Overview links: the other pills, in their order; a link or Back switches the pane */
+  if(window.__ovCfg&&$('#ovBox')){window.__ovCfg.links=live.filter(p=>p.dataset.pane!=='ov').map(p=>({label:p.dataset.name,href:'#'+p.dataset.pane}));$('#ovBox').innerHTML=Overview.html(window.__ovCfg)}
+  addEventListener('hashchange',()=>{const k=location.hash.slice(1)||home;if(live.some(p=>p.dataset.pane===k)){show(k);scrollTo(0,0)}});
   const h=location.hash.slice(1), want=OLD_ANCHOR[h]||h;
   show(live.some(p=>p.dataset.pane===want)?want:home);
 }
@@ -728,7 +732,15 @@ function handicapBlock(l){
     $('#hcRules').innerHTML=RuleCards.html([{title:`${l.title||l.name} · handicap`,live:b,
       need:[`Both teams have played ${gp} or more games this season`,`The model's side has a 70% or higher chance to cover at the opening line`,`The model's side has a 70% or higher chance to cover at the current line, which becomes the closing line at tip-off`,`The same side at both lines`],
       not:[`Play-off games`,`The model's estimate exactly on the opening or the current line (no side)`],
-      note:`Model's side: the team the model's estimate puts ahead of the line. The chance of covering comes from the model's own past misses.`}],{basis:'line'});}
+      note:`Model's side: the team the model's estimate puts ahead of the line. The chance of covering comes from the model's own past misses.`}],{basis:'line'});
+    /* Overview (owner, 13 Dec 2026; assets/overview.js): the first pill, the same layout as every page with picks. The picks
+       of the rule card, counted the same way; no opening price on record, so ROI at the opening line is a dash. Links: panes() */
+    if(window.Overview&&$('#ovBox')){const hl=(s,L)=>{const v=s==='home'?-L:L;return (v>0?'+':v<0?'−':'')+Math.abs(v)}, tOf=g=>g.ts?new Date(g.ts*1000):g.when,
+        row=(g,s)=>({t:tOf(g),league:l.title||l.name,match:`${g.home} – ${g.away}`,pick:`${g[s]} ${hl(s,g.open)}`,opening:hl(s,g.open)});
+      window.__ovCfg={noOpening:true,rules:$('#hcRules').innerHTML,links:[],stats:{w:b.wo,l:b.lo,ro:null,rc:b.rc,open:FN.length},
+        open:FN.map(({g,x})=>{const s=g.mu>g.line?'home':'away';return Object.assign(row(g,s),{current:hl(s,g.line),model:Math.round(100*x.pc)+'%'})}),
+        settled:Q.map(g=>{const px=g.sc==='home'?g.hpx:g.apx;return Object.assign(row(g,g.so),{closing:`${hl(g.sc,g.line)}${px?' · '+px.toFixed(2):''}`,final:g.hp!=null?`${g.hp}–${g.ap}`:null,won:g.co==null?null:g.co})})};
+      $('#ovBox').innerHTML=Overview.html(window.__ovCfg);}}
   if(F.length){['hcNextHead','hcNextNote','hcNextBox'].forEach(i=>$('#'+i).hidden=false);
     $('#lHcNext').innerHTML=FN.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th>Opening</th><th>Diff</th><th>Chance</th><th>Line</th><th>Diff</th><th>Chance</th><th class="l">Model's side</th></tr></thead><tbody>${FN.map(({g,x})=>`<tr><td class="l">${(u=>when(u.slice(0,10),u.slice(11,16)))(g.ts?new Date(g.ts*1000).toISOString():g.when.replace(" ","T"))}</td><td class="l">${wl(g)}</td><td><b>${hc(g.mu)}</b></td><td>${hc(g.open)}</td><td>${f(Math.abs(g.mu-g.open),1)}</td><td>${f(100*x.po,0)}%</td><td>${hc(g.line)}</td><td>${f(Math.abs(g.mu-g.line),1)}</td><td>${f(100*x.pc,0)}%</td><td class="l"><b>${esc(x.side)}</b></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">No picks among the next ${F.length} games: none has the side of the model at 70%+ at both the opening and the current line.</td></tr></tbody>`;}
   ['hcPlHead','hcPlNote','hcPlBox'].forEach(i=>$('#'+i).hidden=false);
