@@ -62,6 +62,22 @@
     eq(h('.an-ov-settled'), ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result']);
     ok(d.textContent.includes('Open picks') && d.textContent.includes('Latest settled picks'), 'titles');
   });
+  test('idea_first', () => {
+    const d = doc(Overview.html(base({ idea: 'Lines <may> differ.' })));
+    const first = d.querySelector('.an-ov').firstElementChild;
+    ok(first.classList.contains('an-ov-idea'), 'idea block first, got ' + first.className);
+    eq(first.querySelector('h3').textContent, 'The idea');
+    eq(first.querySelector('p').textContent, 'Lines <may> differ.');
+  });
+  test('no_idea', () => {
+    ok(!Overview.html(base({ idea: '' })).includes('an-ov-idea'), 'empty idea: no block');
+  });
+  test('idea_by_page', () => {
+    eq(Overview.ideaFor('/basketball/women/').slice(0, 40), 'In women\u2019s basketball the first half ten');
+    eq(Overview.ideaFor('/handball/live-test/overs/').slice(0, 26), 'Goal lines in handball oft');
+    ok(Overview.ideaFor('/basketball/') === Overview.ideaFor('/basketball/greece/'), 'Greek League both paths');
+    eq(Overview.ideaFor('/nothing/'), '');
+  });
   test('escapes', () => {
     ok(!Overview.html(base({ open: [Object.assign({}, OPEN, { match: '<b>x</b>' })] })).includes('<b>x</b>'));
   });

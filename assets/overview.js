@@ -64,7 +64,28 @@
       }).join('') + '</tbody></table></div></section>';
   }
 
+  // The idea each page tests (owner, 13 Dec 2026: every prediction site starts from an idea that the data then tests).
+  // Neutral wording, no figures; the owner approves every text. Matched on the page path; /handball/ covers its sub-pages.
+  var IDEAS = {
+    "/superleague/": "Most attention goes to goals and results. Lines on match statistics such as shots, shots on target and saves get far less. A model built from how each team plays, and who referees, may read those lines differently from the market.",
+    "/football/conference-league/": "Many teams in this competition are little known outside their own country, and reputation can weigh on their prices. Ratings built only from results, once teams have played a few games, may give a different picture from the price.",
+    "/football/outrights/": "Title prices tend to move slowly. The prices of every match, added up over a season, hold the market\u2019s own view of each team. That view may point to a different title chance than the winner price.",
+    "/football/women/": "Women\u2019s football draws less attention than the men\u2019s game, and the gaps between teams are often wide. The idea is that prices may not fully reflect those gaps when a clear favourite plays.",
+    "/basketball/overs/": "A total is more than two teams\u2019 recent scores. Pace, the number of possessions each team plays, and how efficiently it uses them, shape how many points a game produces. A model built on that data may see some totals differently from the market.",
+    "/basketball/women/": "In women\u2019s basketball the first half tends to be higher scoring than the second. The first-half line is often taken as a plain share of the full-game total. The idea is that the market may not have caught up with how the points are split.",
+    "/volleyball/": "In some leagues the same few teams finish on top season after season. The idea is that in those leagues the favourite\u2019s real strength may not be fully in its price, either to win or on the points handicap.",
+    "/handball/": "Goal lines in handball often follow recent scores. A model of each team\u2019s attack and defence looks at strength instead. Where the two differ by a wide margin, the model\u2019s view may be the closer one.",
+    "/basketball/greece/": "A margin model gives each team\u2019s level from this season\u2019s games. News on who is missing, injured or rested changes that level before a game. Together they may see some handicaps differently from the market, and the picks are the games where that view holds at both the opening and the current line."
+  };
+  function ideaFor(path) {
+    path = String(path || '');
+    if (path === '/basketball/' || path === '/basketball/index.html') return IDEAS['/basketball/greece/'];
+    for (var k in IDEAS) { if (path === k || path === k + 'index.html' || (k === '/handball/' && path.indexOf(k) === 0)) return IDEAS[k]; }
+    return '';
+  }
+
   function html(cfg) {
+    var idea = cfg.idea != null ? cfg.idea : ideaFor(typeof location !== 'undefined' ? location.pathname : '');
     var s = cfg.stats || {}, n = s.open || 0;
     var pills = '<div class="an-pills an-ov-pills">'
       + '<span class="an-pill">' + (s.w || 0) + '–' + (s.l || 0) + ' record</span>'
@@ -76,7 +97,7 @@
     var settled = (cfg.settled || []).slice().sort(function (a, b) { return byT(b, a); }).slice(0, 10);
     var common = [function (r) { return esc(when(r.t)); }, function (r) { return cell(r.league); }, function (r) { return cell(r.match); }, function (r) { return cell(r.pick); }];
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
-    return '<div class="an-ov">' + pills
+    return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
       + table('an-ov-open', 'Open picks', 'No open picks right now.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], open,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }]))
       + table('an-ov-settled', 'Latest settled picks', 'No pick has settled yet.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'], settled,
@@ -86,7 +107,7 @@
       + '</div>';
   }
 
-  var api = {html: html, when: when, stats: stats};
+  var api = {html: html, when: when, stats: stats, ideaFor: ideaFor};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Overview = api;
 })(this);
