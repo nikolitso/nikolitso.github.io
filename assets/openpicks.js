@@ -119,6 +119,7 @@
   function scan() {
     [].forEach.call(document.querySelectorAll("h2, h3"), function (h) {
       if (!HEAD.test(h.textContent)) return;
+      if (h.closest(".an-ov")) return;               // the Overview tab (assets/overview.js) keeps its own, shared look
       var table = tableAfter(h);
       if (!table || !table.tBodies.length) return;
       card(h, table);
