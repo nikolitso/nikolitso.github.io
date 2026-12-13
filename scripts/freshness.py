@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "assets" / "freshness.json"
-PAGES = {"index.html": "WebPage", "books/index.html": "CollectionPage"}    # page -> the JSON-LD type that gets dateModified
+PAGES = {"index.html": "WebPage", "projects/index.html": "CollectionPage", "books/index.html": "CollectionPage"}    # page -> the JSON-LD type that gets dateModified
 SPAN = re.compile(r"(<span data-fresh>)(.*?)(</span>)")
 LD = re.compile(r'(<script type="application/ld\+json">)(.*?)(</script>)', re.S)
 

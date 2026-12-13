@@ -572,7 +572,7 @@ def page(*, path, title, h1, desc, body, tab, script="", kicker="Football · Car
 <style>{CSS}</style>
 </head>
 <body>
-<nav class="an-sitebar" aria-label="Main site"><div><a href="/books/">Books</a><a href="/#projects">Projects</a><a href="/about/">About</a><a href="/" aria-label="Main site">⌂</a></div></nav>
+<nav class="an-sitebar" aria-label="Main site"><div><a href="/books/">Books</a><a href="/projects/">Projects</a><a href="/about/">About</a><a href="/" aria-label="Main site">⌂</a></div></nav>
 {menu(URL)}
 <header class="an-head"><div><a class="an-home" href="{URL}">{home_h1}</a><a class="an-brand" href="{URL}"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#football"/></svg><span><small class="an-kicker">{esc(kicker)}</small></span></a><nav class="an-tabs" aria-label="Sections">{tabs}</nav></div></header>
 <main class="wrap">
