@@ -88,6 +88,9 @@
     });
     if (order.length < 2) { R.forEach(function (r) { r.hidden = false; }); return; }
     order.sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b); });
+    // groups the table names in data-last go to the end, in that order (Open picks: Outrights, user 13 Dec 2026)
+    var last = (table.dataset.last || "").split(",").map(function (s) { return s.trim(); }).filter(function (k) { return k in count; });
+    order = order.filter(function (k) { return last.indexOf(k) < 0; }).concat(last);
     var sel = h._opSel && h._opSel in count ? h._opSel : "";
     bar = document.createElement("div");
     bar.className = "an-opf";

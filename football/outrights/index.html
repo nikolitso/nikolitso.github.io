@@ -43,9 +43,10 @@ td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
 select{font:16px var(--an-body);color:var(--an-ink);background:var(--an-paper);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;max-width:100%}.pick-lg{margin:4px 0 12px}.pick-lg label{font-size:15px;color:var(--an-muted);margin-right:6px}.lg-note{display:block;margin-top:8px;font-size:16px;color:var(--an-muted)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' B2';font-size:.75em}th.desc::after{content:' BC';font-size:.75em}
 a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
-@media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:13px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:13px;padding:7px 3px}#pt th{font-size:11.5px;padding:7px 3px}}
+@media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:13px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:13px;padding:7px 3px}#pt th{font-size:11.5px;padding:7px 3px}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
 </style>
 <script src="data.js?v=1"></script>
+<script src="/assets/rule-cards.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Outrights: league winner chances v the outright market">
@@ -130,8 +131,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 
 <div class="view" id="v-picks">
 <section><h2>Picks</h2>
-<p class="lede">A team is picked when its win chance is over <span id="rule-win">60%</span> and the edge at the bookmaker's winner price is <span id="rule-edge">10%</span> or more. One pick per team a season, at the price when it was picked. It wins if the team wins the league.</p>
-<div class="an-pills" id="pk-pills"></div>
+<div id="pk-rules"></div>
 <h3>Open picks</h3>
 <table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num">Market price</th><th class="num">Edge</th><th class="num wide">Current price</th></tr></thead><tbody></tbody></table>
 <h3>Settled picks</h3>
@@ -238,11 +238,21 @@ window.addEventListener('hashchange',fromHash);fromHash();
 document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
 draw();picks();backtest();
 function picks(){
-  const P=O.picks||{rows:[],summary:{}}, S=P.summary||{}, R=P.rows||[];
-  if(P.rule){document.getElementById('rule-win').textContent=Math.round(100*P.rule.win)+'%';document.getElementById('rule-edge').textContent=Math.round(100*P.rule.edge)+'%';}
-  const n=(S.won||0)+(S.lost||0), roi=x=>(x>0?'+':'')+(100*x).toFixed(1)+'%';
-  const pill=t=>'<span class="an-pill">'+t+'</span>';
-  document.getElementById('pk-pills').innerHTML=(n?pill('Record '+S.won+'–'+S.lost+' · n='+n)+pill('ROI at picked price '+roi(S.roi_open))+pill('ROI at closing price '+roi(S.roi_close)):pill('No settled picks yet'))+pill(S.open?(S.open+' open pick'+(S.open>1?'s':'')):'No open picks');
+  const P=O.picks||{rows:[],summary:{}}, R=P.rows||[];
+  // the rule card, the same on every site (owner, 13 Dec 2026): assets/rule-cards.js. Its lines follow log_picks in
+  // BettingSignal outrights/outrights.py (PICK_WIN, PICK_EDGE come in data.js as P.rule); change them together
+  const RW=Math.round(100*((P.rule||{}).win??0.6)), RE=Math.round(100*((P.rule||{}).edge??0.1));
+  const ret=r=>({o:r.result==='W'?r.price-1:-1,c:r.close?(r.result==='W'?r.close-1:-1):null});
+  const L=RuleCards.stats(R.filter(r=>r.result),ret), no=R.filter(r=>!r.result).length, op=no+' open pick'+(no===1?'':'s');
+  L.extra=L.n?L.n+' settled · '+no+' open':op;
+  document.getElementById('pk-rules').innerHTML=RuleCards.html([{title:'League winner',live:L,
+    need:['Win chance over '+RW+'%, after the last completed round',
+      'Edge '+RE+'% or more at the market price for the league winner: win chance times market price, minus 1',
+      'Games still to play in the season (in the regular season, in the leagues with play-offs)',
+      'The league is shown: every team has five games with match odds'],
+    not:['The team was already picked this season: one pick per team a season'],
+    note:'Checked at every price read. A pick keeps the price when it was picked; it wins if the team wins the league.'}],
+    {basis:'price',key:'opening: the price when picked; closing: the last price before the next round starts'});
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
   // the league name opens that league's table on Projections (when the league is shown)

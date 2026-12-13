@@ -9,7 +9,7 @@ import head_nav
 READING_KEY = re.compile(r'(<div class="an-data-key"[^>]*>.*?</div>)', re.DOTALL)
 GUIDE = '<details class="an-reading-guide"><summary>How to read the numbers</summary>'
 SPORTS_PAGES = (
-    "index.html", "superleague", "football/greek-cup", "football/cups", "football/women", "football/conference-league", "football/outrights",
+    "index.html", "projects/index.html", "superleague", "football/greek-cup", "football/cups", "football/women", "football/conference-league", "football/outrights",
     "football/cards-and-referees", "basketball", "volleyball", "handball",
     "paok-hub", "paok-basketball",
 )
@@ -23,7 +23,7 @@ INTRO = {
     "/football/greek-cup/": "Explore Greek Cup match stats, first-half numbers, team profiles and how the two divisions compare.",
     "/football/cups/": "Compare goals and cards in the Italian, German and Spanish cups by season, round, division, team or referee.",
     "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the bookmaker's winner price.",
-    "/football/women/": "See which women's football games the model picks. The live test follows new picks, and the backtest shows how the rules did in past seasons.",
+    "/football/women/": "See which women's football games the model picks: home and away favourites it rates well above their price. The live test follows new picks, and the backtest shows how the rule did in past seasons.",
     "/paok-hub/": "Explore PAOK's seasons, results, standings and player ratings. See how the team performed compared with what the numbers predicted.",
     "/paok-basketball/": "Find PAOK Basketball's fixtures, results, standings, box scores and player stats in one place.",
 }
@@ -157,7 +157,7 @@ def fix(text, path):
     project = head_nav.NAV_CURRENT.search(nav[0]) if nav else None
     if nav and "an-project-menu" in nav[0]:      # every page with the new menu needs the stylesheet that lays it out
         text = text.replace('/assets/an.css?v=5"', '/assets/an.css?v=6"', 1)
-    if page != "/" and (not project or project[1] not in head_nav.NAMES):
+    if page not in ("/", "/projects/") and (not project or project[1] not in head_nav.NAMES):
         return text
     if project and GUIDE not in text:
         text = READING_KEY.sub(lambda m: GUIDE + m[1] + "</details>", text, count=1)
@@ -165,7 +165,7 @@ def fix(text, path):
         marker = '<span class="an-project-context__label">Scope</span><span>'
         text = re.sub(re.escape(marker) + r'.*?(?=</span></div>)',
                       lambda _: marker + INTRO[page], text, count=1, flags=re.DOTALL)
-    for old, new in COPY.get(page, ()):
+    for old, new in COPY.get("/" if page == "/projects/" else page, ()):   # the project cards moved to /projects/
         text = text.replace(old, new)
     return text
 
