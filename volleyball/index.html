@@ -277,7 +277,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="data.js?v=3bd9d197"></script>
+<script src="data.js?v=33b2fd62"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1916,24 +1916,22 @@ function ruleCards(which){
   const mid = band('Middle'), shp = band('Sharp'), dropped = DATA.ml_dropped || [];
   const cards = [];
   const E2 = pc0(((DATA.rules || {}).edge) || .1), HM = (DATA.rules || {}).hcap_min || 5.5;
-  const lgs2 = `One of the site’s ${((DATA.rules || {}).leagues || []).length} leagues: odds on 80%+ of games, 2+ earlier seasons, not competitive over them`;
+  const lgs2 = `One of the site’s ${((DATA.rules || {}).leagues || []).length} not competitive leagues (<a href="#view=method">list and tests in How it works</a>)`;
   if (which !== 'ml') cards.push({title: 'Favourite, points handicap', live: lv(HP, hRet, 'line'), bt: bt(HB, '#view=backtest&m=hcap&s=fav', 'line'),
     need: ['The favourite, giving points, at the market’s main handicap line',
            `A market handicap of ${HM} points or more`,
            `Edge ${E2} or more: corrected chance × the average price − 1`,
-           'Prices from 2+ sources at that line; the pick is logged at their average',
            `Both teams have played ${DATA.min_games || 5}+ league games this season`,
            lgs2,
-           'Logged before the first serve; its line and price then stay, whatever the market does'],
-    not: [po, 'Underdogs', held]});
+           'Logged before the first serve at the average line and price; they then stay, whatever the market does'],
+    not: [po, 'Underdogs']});
   if (which !== 'fav') cards.push({title: 'Match winner', live: lv(MP, mRet, 'price'), bt: bt(M, '#view=backtest&m=ml', 'price'),
     need: ['The market favourite, the side with the lower average price, at home or away',
-           'Prices from 2+ sources',
            `Edge ${E2} or more: corrected chance × the average price − 1`,
            `Both teams have played ${DATA.min_games || 5}+ league games this season`,
            lgs2,
-           'Logged before the first serve; its price then stays, whatever the market does'],
-    not: [po, 'Underdogs', held],
+           'Logged before the first serve at the average price; it then stays, whatever the market does'],
+    not: [po, 'Underdogs'],
     note: 'Every month, every price.'});
   return RuleCards.html(cards, {basis: 'price', key: 'the handicap at its line and price'});
 }
