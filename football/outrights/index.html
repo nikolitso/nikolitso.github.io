@@ -34,13 +34,16 @@ th.num,td.num{text-align:right}td.num{white-space:nowrap;font-family:var(--an-mo
 .pos{color:var(--win);font-weight:700}.neg{color:var(--an-muted)}
 tr.others td{color:var(--an-muted);font-size:14.5px}
 .how p{font-size:16px;max-width:80ch;margin:0 0 12px;color:var(--an-muted)}.how b{color:var(--an-ink)}
+.how ol{font-size:16px;max-width:80ch;margin:0 0 18px;padding-left:22px;color:var(--an-muted)}.how li{margin:0 0 8px}
+details.more{max-width:80ch;margin:0 0 12px}details.more summary{cursor:pointer;color:var(--an-ink);font-weight:600;font-size:16px;margin:0 0 10px}#v-backtest details.more{max-width:none;margin-top:22px}
+.ph-only{display:none}
 .an-pills{margin:14px 0 18px}.empty{color:var(--an-muted);font-size:16px}
 .sb td.win{color:var(--win);font-weight:700}
 td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
 select{font:16px var(--an-body);color:var(--an-ink);background:var(--an-paper);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;max-width:100%}.pick-lg{margin:4px 0 12px}.pick-lg label{font-size:15px;color:var(--an-muted);margin-right:6px}.lg-note{display:block;margin-top:8px;font-size:16px;color:var(--an-muted)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' B2';font-size:.75em}th.desc::after{content:' BC';font-size:.75em}
 a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
-@media(max-width:700px){#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:13px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:13px;padding:7px 3px}#pt th{font-size:11.5px;padding:7px 3px}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
+@media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:13px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:12.5px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:13px;padding:7px 3px}#pt th{font-size:11.5px;padding:7px 3px}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
 </style>
 <script src="data.js?v=1"></script>
 <script src="/assets/rule-cards.js?v=1"></script>
@@ -91,30 +94,38 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 
 <div class="view on" id="v-projections">
 <section><h2 id="lg-name">Projections</h2>
+<p class="lede">Who is most likely to win the league? Each team's title chance from the model, next to the league-winner market. The model rates the teams from the odds of every match and plays out the fixtures still to play.</p>
 <p class="lede" id="lg-note"></p>
 <div class="lgs" role="group" aria-label="Top divisions" id="lg1"><span>Top divisions</span></div>
 <div class="lgs" role="group" aria-label="Top divisions with play-offs" id="lgp"><span>Top divisions with play-offs</span></div>
 <div class="lgs" role="group" aria-label="Second divisions" id="lg2"><span>Second divisions</span></div>
 <div class="an-pills" id="lg-pills"></div>
 <table id="pt"><thead></thead><tbody></tbody></table>
-<p class="lede" style="margin-top:12px"><b>Rating</b>: goals a game better (+) or worse (−) than an average team of the league, on a neutral ground. <b>Exp. pts</b> and <b>Exp. position</b>: the team's average final points and place. <b>Win chance</b>: how often it finishes first. <b>Market chance</b>: the chance in the market price, with the bookmaker's margin removed. <b>Fair price</b>: 1 divided by the win chance. <b>Market price</b>: the bookmaker's price for the league winner. <b>Edge</b>: win chance times market price, minus 1.</p>
+<p class="lede" id="pt-ex" style="margin-top:12px"></p>
 <p class="lede" id="waiting"></p>
 </section>
 </div>
 
 <div class="view" id="v-backtest">
 <section><h2>Backtest</h2>
-<p class="lede">The title chances rebuilt in past seasons as this page would have shown them, using only what was known at the time, then checked against the real champion. No winner prices are used: this tests the chances themselves. <span id="bt-scope"></span></p>
+<p class="lede" id="bt-lead"></p>
 <div class="an-pills" id="bt-pills"></div>
 <h3>At which checkpoint does the model get it right?</h3>
 <p class="lede">After each share of the season: how often the model's favourite went on to win the league, the chance the model gave that favourite, and the chance it gave the real champion. When the chances are right, the favourite wins about as often as the model said.</p>
 <div class="an-pills" id="bt-div"></div>
-<table id="bt-cal"><thead><tr><th>Season played</th><th class="num">Favourite won</th><th class="num">Model gave favourite</th><th class="num">Model gave champion</th></tr></thead><tbody></tbody></table>
+<table id="bt-cal"><thead><tr><th>Season played</th><th class="num">Favourite won</th><th class="num">Forecast for favourite</th><th class="num">Table leader won</th><th class="num wide">Forecast for champion</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-fav" style="margin-top:12px"></p>
+<details class="more"><summary>More detail: chances by size, and the Brier score</summary>
+<p class="lede">Every team's win chance at every checkpoint, grouped by size, against how often those teams won the league. When the chances are right, teams given about 70% win about 70% of the time.</p>
+<table id="bt-band"><thead><tr><th>Win chance</th><th class="num">Chances</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
+<p class="lede" style="margin-top:18px">The Brier score at each checkpoint: for every team, the square of its win chance minus 1 if it won the league and 0 if not, added over the league and averaged over the seasons. 0 is perfect; lower is better. Next to it, the score of giving every team the same chance.</p>
+<table id="bt-brier"><thead><tr><th>Season played</th><th class="num">Model</th><th class="num">Same chance for every team</th></tr></thead><tbody></tbody></table>
+</details>
 <h3>Every season</h3>
 <p class="lede">The real champion and the win chance the model gave it after 30%, 40% and so on up to 90% of the season, with the round under each; the favourite is the model's at 90%.</p>
 <p class="pick-lg"><label for="bt-lg">League</label> <select id="bt-lg"></select> <span class="lg-note" id="bt-lg-note"></span></p>
-<table id="bt-seasons"><thead><tr><th>League</th><th>Champion</th><th class="num">30%</th><th class="num wide">40%</th><th class="num">50%</th><th class="num wide">60%</th><th class="num">70%</th><th class="num wide">80%</th><th class="num">90%</th><th class="wide">Favourite at 90%</th></tr></thead><tbody></tbody></table>
+<div class="an-pills ph-only" id="bt-set"><button type="button" class="an-pill on" data-s="a">30 · 50 · 70 · 90%</button><button type="button" class="an-pill" data-s="b">40 · 60 · 80%</button></div>
+<table id="bt-seasons"><thead><tr><th>League</th><th>Champion</th><th class="num s-a">30%</th><th class="num s-b">40%</th><th class="num s-a">50%</th><th class="num s-b">60%</th><th class="num s-a">70%</th><th class="num s-b">80%</th><th class="num s-a">90%</th><th class="wide">Favourite at 90%</th></tr></thead><tbody></tbody></table>
 </section>
 </div>
 
@@ -130,15 +141,21 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 
 <div class="view how" id="v-method">
 <section><h2>How it works</h2>
+<ol>
+<li><b>Rate the teams.</b> Every team gets an attack and a defence rating from the closing match odds of its games. Recent games count more: a game from <span class="hl">8</span> games ago counts half.</li>
+<li><b>Play out the season.</b> From the current table, the games left are played <span class="runs">10,000</span> times, play-offs included where the league has them. A team's win chance is the share of those seasons it finishes first.</li>
+<li><b>Compare with the market.</b> Fair price is 1 divided by the win chance. Market chance is the bookmaker's winner price with its margin removed. Edge is win chance times market price, minus 1.</li>
+</ol>
 <p><b>Leagues.</b> European top and second divisions where the final table decides the champion, and top divisions whose champion comes out of championship play-offs or a split after the regular season, which are played out too. Where the bookmaker prices the league winner, its price and the edge are shown.</p>
 <p><b>Team ratings.</b> Each team gets an attack and a defence rating from the closing match odds of its games, margin removed: a betting exchange's closing prices where they are published (most leagues, a few days after each game), otherwise the average closing price of about 20 bookmakers. Recent games count more: a game's weight halves every <span class="hl">8</span> games. A league shows once every team has five games with match odds.</p>
 <p><b>Rating</b> puts the two together in one number: the goal difference a game the team is expected to have against an average team of its league, on a neutral ground. +1.20 means 1.2 goals a game better than average; 0 is average.</p>
 <p><b>The rest of the season.</b> After each completed round, the games left are played <span class="runs">10,000</span> times, starting from the current table. In each game, the two teams' ratings and home advantage give each side's expected goals; the goals are drawn at random around them, and a win is worth 3 points, a draw 1. Teams level on points are split by the league's own rules.</p>
-<p><b>Play-offs.</b> In some top divisions the champion comes out of a second phase after the regular season. Greece and Bulgaria: the top 4 after 26 rounds play each other twice more, keeping all their points. Denmark and Austria: the top 6 after 22 rounds play each other twice more, keeping all their points. Romania: the top 6 after 30 rounds play each other twice more, starting from half their points, rounded up. Scotland and Switzerland: after 33 rounds the top 6 play each other once more, keeping all their points; their venues are not known in advance, so those games are played on neutral ground. In every case the champion is first after those games. Each simulated season plays the regular season, makes the groups by the league's rules, then plays the second-phase games with the same ratings. These leagues have two views. Regular season: Exp. pts and Exp. position at the end of the regular season, and Top 4 or Top 6, the chance to make the championship group. Play-offs: the teams that can make it, with Exp. pts and Exp. position after the second phase (over the simulated seasons in which the team makes it), Win chance and the prices. Picks follow the same rule as in the other leagues, during the regular season only: the second-phase games are not followed round by round, so no new pick is made once the regular season is over. A pick is settled once every game of the championship group is played, with the champion worked out from the results by the league's rules.</p>
+<details class="more"><summary>Play-offs: each league's rules</summary><p>In some top divisions the champion comes out of a second phase after the regular season. Greece and Bulgaria: the top 4 after 26 rounds play each other twice more, keeping all their points. Denmark and Austria: the top 6 after 22 rounds play each other twice more, keeping all their points. Romania: the top 6 after 30 rounds play each other twice more, starting from half their points, rounded up. Scotland and Switzerland: after 33 rounds the top 6 play each other once more, keeping all their points; their venues are not known in advance, so those games are played on neutral ground. In every case the champion is first after those games. Each simulated season plays the regular season, makes the groups by the league's rules, then plays the second-phase games with the same ratings. These leagues have two views. Regular season: Exp. pts and Exp. position at the end of the regular season, and Top 4 or Top 6, the chance to make the championship group. Play-offs: the teams that can make it, with Exp. pts and Exp. position after the second phase (over the simulated seasons in which the team makes it), Win chance and the prices. Picks follow the same rule as in the other leagues, during the regular season only: the second-phase games are not followed round by round, so no new pick is made once the regular season is over. A pick is settled once every game of the championship group is played, with the champion worked out from the results by the league's rules.</p></details>
 <p><b>Exp. pts</b> is a team's points now plus its average points from the games left, over all the simulated seasons. A team on 31 points with 81.5 expected is expected to take about 50 more.</p>
 <p><b>Exp. position</b> is a team's average final place over the simulated seasons. A team that finishes 1st in 60% of them and 2nd in 40% has 1.4. <b>Win chance</b> is the share of seasons it finishes first.</p>
-<p><b>Prices.</b> The market price is one bookmaker's price for the league winner, read every few hours. Market chance turns those prices into chances: together they add up to more than 100%, the bookmaker's margin, and the margin is removed by Shin's method, which takes most of it off the outsiders, where bookmakers put it, rather than the same share off every team. Fair price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
-<p><b>Backtest.</b> The same model run on past seasons of the leagues on this page: after 30%, 40% and so on up to 90% of the season (of the regular season where there are play-offs), at the nearest full round, the title chances are rebuilt only from what was known then (ratings from the closing match prices of the games played so far, here the average closing price of about 20 bookmakers; the table from the results; the rest of the season played 4,000 times) and every team's chance is checked against the real champion. In the leagues with play-offs each past season is played with its own rules (Greece's top 6 in 2023-24, Bulgaria's top 6 meeting once in 2023-24, Austria's halved points, rounded down), and the champion is worked out from the results by those rules. The table by checkpoint shows how often the model's favourite went on to win the league against the chance the model gave it, and the chance it gave the real champion; when the chances are right, the favourite wins about as often as the model said. No winner prices are needed for this.</p>
+<p><b>Prices.</b> The market price is one bookmaker's price for the league winner, read every few hours. Fair price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
+<details class="more"><summary>Market chance: how the margin is removed</summary><p>Market chance turns those prices into chances: together they add up to more than 100%, the bookmaker's margin, and the margin is removed by Shin's method, which takes most of it off the outsiders, where bookmakers put it, rather than the same share off every team.</p></details>
+<p><b>Backtest.</b> The same model run on past seasons of the leagues on this page: after 30%, 40% and so on up to 90% of the season (of the regular season where there are play-offs), at the nearest full round, the title chances are rebuilt only from what was known then (ratings from the closing match prices of the games played so far, here the average closing price of about 20 bookmakers; the table from the results; the rest of the season played 4,000 times) and every team's chance is checked against the real champion. In the leagues with play-offs each past season is played with its own rules (Greece's top 6 in 2023-24, Bulgaria's top 6 meeting once in 2023-24, Austria's halved points, rounded down), and the champion is worked out from the results by those rules. A checkpoint uses only the games played by then: a postponed game played weeks later is still to play there. The table by checkpoint shows how often the model's favourite went on to win the league against the chance the model gave it, how often the table leader at that point did, and the chance the model gave the real champion; when the chances are right, the favourite wins about as often as the model said. No winner prices are needed for this.</p>
 <p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the bookmaker's price is 10% or more, once a season, at the price when it was picked. The current price is the latest read; the closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the picked and at the closing price.</p>
 </section>
 </div>
@@ -170,7 +187,7 @@ function draw(){
   const tb=document.querySelector('#pt tbody');
   if(!L){document.getElementById('lg-name').textContent='Projections';document.getElementById('lg-note').textContent='No league is ready yet.';tb.innerHTML='';return;}
   document.getElementById('lg-name').textContent=L.name;
-  document.getElementById('lg-note').textContent='After round '+L.after_round+': the table and win chances as they stood when that round was complete ('+L.left+' games left'+(L.playoff?' in the regular season':'')+').'+(L.playoff?' '+L.playoff:'');
+  document.getElementById('lg-note').textContent='Model: the table and win chances after round '+L.after_round+' ('+L.left+' games left'+(L.playoff?' in the regular season':'')+'). Prices: '+(O.updated?'read '+O.updated:'not read yet')+'.'+(L.playoff?' '+L.playoff:'');
   // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
   const P=document.getElementById('lg-pills'), mode=L.top_n?ph:'all', N=L.top_n;
   P.hidden=!N;
@@ -196,7 +213,22 @@ const MT='The chance the market price gives the team, with the bookmaker\'s marg
     ts.forEach((t,i)=>{h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(t.team)+'</td><td class="num">'+pct(t.top)+'</td><td class="num wide">'+f1(t.po_pts)+'</td><td class="num wide">'+f1(t.po_pos)+'</td>'+mkt(t)+'</tr>';});
   } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='all'?' wide':'')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mkt(t))+'</tr>';
   tb.innerHTML=h;sortable(document.getElementById('pt'));
+  document.getElementById('pt-ex').innerHTML=example(L,mode);
   document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs five games with match odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
+}
+// one worked example under the table, from the league shown: the team with the biggest edge (outside review)
+function example(L,mode){
+  const R=(O.picks&&O.picks.rule)||{win:0.6,edge:0.1}, W=Math.round(100*R.win)+'%', E=Math.round(100*R.edge)+'%';
+  const more=' Every column is explained under <a class="lgl" href="#view=method">How it works</a>.';
+  if(mode==='reg') return 'Top '+L.top_n+' is the chance to make the championship group. Win chance, prices and edge are on the Play-offs view.'+more;
+  const po=mode==='po'?'Win chance includes the chance of making the top '+L.top_n+'; Exp. pts and Exp. position are averages over the simulated seasons in which the team makes it. ':'';
+  const ts=L.teams.filter(t=>t.avg&&t.win!=null&&t.edge_avg!=null&&t.fair);
+  if(!ts.length) return po+'No winner prices for this league yet.'+more;
+  const t=ts.reduce((a,b)=>b.edge_avg>a.edge_avg?b:a), e=(t.edge_avg>0?'+':'')+(100*t.edge_avg).toFixed(0)+'%';
+  const why=t.win>R.win&&t.edge_avg>=R.edge?'That is over the '+W+' win chance and the '+E+' edge a pick needs, so it meets the pick rule.'
+    :t.win<=R.win?'Its win chance is not over the '+W+' a pick needs, so it is not a pick, however big the edge.'
+    :'Its edge is under the '+E+' a pick needs, so it is not a pick.';
+  return po+'<b>Example.</b> After round '+L.after_round+', the model gives '+esc(t.team)+' a '+pct(t.win)+' title chance, a fair price of '+pr(t.fair)+'. The market price is '+pr(t.avg)+', an edge of '+e+'. '+why+more;
 }
 function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ph==='po'&&(ready.find(l=>l.key===cur)||{}).top_n?'&ph=po':''));}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
@@ -233,14 +265,18 @@ function backtest(){
   const B=O.backtest, pill=t=>'<span class="an-pill">'+t+'</span>';
   if(!B){document.getElementById('bt-pills').innerHTML=pill('No backtest yet');return;}
   const yr=s=>s.slice(0,4)+'-'+s.slice(-2);
-  document.getElementById('bt-scope').textContent=B.leagues+' leagues, seasons '+yr(B.seasons_from)+' to '+yr(B.seasons_to)+', checked after '+B.stages.slice(0,-1).map(x=>x+'%').join(', ')+' and '+B.stages[B.stages.length-1]+'% of each season (of the regular season in the leagues with play-offs).';
+  const st=k=>B.by_stage.find(x=>x.stage===k), s0=st(B.stages[0]), s9=st(B.stages[B.stages.length-1]);
+  const inBt=new Set(B.seasons_list.map(r=>r.key)), out=O.leagues.filter(l=>!inBt.has(l.key)).map(l=>esc(l.name));
+  document.getElementById('bt-lead').innerHTML=B.seasons+' past seasons of '+B.leagues+' leagues, '+yr(B.seasons_from)+' to '+yr(B.seasons_to)+', were played again with the model, using only what was known at the time, and checked after '+B.stages.slice(0,-1).map(x=>x+'%').join(', ')+' and '+B.stages[B.stages.length-1]+'% of each season (of the regular season in the leagues with play-offs). The model\'s favourite won '+Math.round(s0.won*s0.n)+' of '+s0.n+' titles at the '+s0.stage+'% checkpoint and '+Math.round(s9.won*s9.n)+' of '+s9.n+' at '+s9.stage+'%. No winner prices are used: this scores the title chances themselves against the real champion; the picks\' returns are in the live record on Picks.'+(out.length?' Not in the backtest: '+out.join(' and ')+', whose past seasons were played in a different format.':'');
   document.getElementById('bt-pills').innerHTML=pill(B.seasons+' seasons · '+B.checkpoints.toLocaleString('en')+' checkpoints')+pill('Favourite won '+pct(B.fav.won)+' · model said '+pct(B.fav.said))+pill('Champion\'s average chance '+pct(B.champ_chance));
   let sel='all';
   function cal(){
     const X=sel==='all'?B:B.by_tier[sel];
     document.getElementById('bt-div').innerHTML=[['all','All leagues'],['1','Top divisions'],['p','Top divisions with play-offs'],['2','Second divisions']].filter(([k])=>k==='all'||B.by_tier[k]).map(([k,n])=>'<button type="button" class="an-pill'+(sel===k?' on':'')+'" data-d="'+k+'">'+n+'</button>').join('');
     document.querySelectorAll('#bt-div button').forEach(b=>b.onclick=()=>{sel=b.dataset.d;cal();});
-    document.querySelector('#bt-cal tbody').innerHTML=X.by_stage.map(c=>'<tr><td data-v="'+c.stage+'">After '+c.stage+'%</td><td class="num" data-v="'+c.won+'">'+pct(c.won)+'<small>'+Math.round(c.won*c.n)+' of '+c.n+'</small></td><td class="num" data-v="'+c.said+'">'+pct(c.said)+'</td><td class="num" data-v="'+c.champ+'">'+pct(c.champ)+'</td></tr>').join('');
+    document.querySelector('#bt-cal tbody').innerHTML=X.by_stage.map(c=>'<tr><td data-v="'+c.stage+'">After '+c.stage+'%</td><td class="num" data-v="'+c.won+'">'+pct(c.won)+'<small>'+Math.round(c.won*c.n)+' of '+c.n+'</small></td><td class="num" data-v="'+c.said+'">'+pct(c.said)+'</td><td class="num" data-v="'+(c.leader??'')+'">'+(c.leader==null?'–':pct(c.leader))+'</td><td class="num wide" data-v="'+c.champ+'">'+pct(c.champ)+'</td></tr>').join('');
+    document.querySelector('#bt-band tbody').innerHTML=X.calib.filter(c=>c.n).map(c=>'<tr><td>'+(100*c.lo).toFixed(0)+'–'+(100*c.hi).toFixed(0)+'%</td><td class="num">'+c.n.toLocaleString('en')+'</td><td class="num">'+pct(c.said)+'</td><td class="num">'+pct(c.won)+'</td></tr>').join('');
+    document.querySelector('#bt-brier tbody').innerHTML=X.by_stage.map(c=>'<tr><td>After '+c.stage+'%</td><td class="num">'+(c.brier==null?'–':c.brier.toFixed(3))+'</td><td class="num">'+(c.brier_flat==null?'–':c.brier_flat.toFixed(3))+'</td></tr>').join('');
     document.getElementById('bt-fav').innerHTML='<b>The favourite</b> (the team with the highest win chance) at each of the '+X.fav.n.toLocaleString('en')+' checkpoints: the model gave it '+pct(X.fav.said)+' on average, and it won the league '+pct(X.fav.won)+' of the time.';
   }
   cal();
@@ -252,10 +288,12 @@ function backtest(){
   function seasons(){
     const k=sel2.value, L=B.seasons_list.filter(r=>!k||r.key===k), right=L.filter(r=>r.fav_end===r.champion).length;
     document.getElementById('bt-lg-note').textContent='The favourite at 90% of the season won the league in '+right+' of '+L.length+' season'+(L.length>1?'s':'')+'.';
-    document.querySelector('#bt-seasons tbody').innerHTML=B.seasons_list.filter(r=>!k||r.key===k).map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+esc(r.name)+'<small>'+yr(r.season)+'</small></td><td>'+esc(r.champion)+'</td>'+B.stages.map(x=>'<td class="num'+(x%20?'':' wide')+'" data-v="'+(r.at[x]??'')+'">'+at(r,String(x))+'</td>').join('')+'<td class="wide '+(r.fav_end===r.champion?'rw':'rl')+'">'+esc(r.fav_end)+'</td></tr>').join('');
+    document.querySelector('#bt-seasons tbody').innerHTML=B.seasons_list.filter(r=>!k||r.key===k).map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+esc(r.name)+'<small>'+yr(r.season)+'</small></td><td>'+esc(r.champion)+'</td>'+B.stages.map(x=>'<td class="num '+(x%20?'s-a':'s-b')+'" data-v="'+(r.at[x]??'')+'">'+at(r,String(x))+'</td>').join('')+'<td class="wide '+(r.fav_end===r.champion?'rw':'rl')+'">'+esc(r.fav_end)+'</td></tr>').join('');
     document.querySelectorAll('#bt-seasons th').forEach(t=>t.classList.remove('asc','desc'));
   }
   sel2.onchange=seasons;seasons();
+  // phones: the seven checkpoints in two sets
+  document.querySelectorAll('#bt-set button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#bt-set button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('bt-seasons').classList.toggle('alt',b.dataset.s==='b');});
   sortable(document.getElementById('bt-cal'));sortable(document.getElementById('bt-seasons'));
 }
 // click a column head to sort: numbers high to low first, text A to Z; click again to turn it round. Numbers are
