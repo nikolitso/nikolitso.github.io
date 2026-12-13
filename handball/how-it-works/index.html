@@ -114,6 +114,8 @@ footer{font-size:max(14px,.82rem);color:var(--muted);border-top:1px solid var(--
 .dual .h-a{color:var(--h-a)}.dual .h-b{color:var(--h-b)}.dual .h-up{color:var(--up)}.dual .h-dn{color:var(--dn)}.dual b{color:inherit!important;font-weight:inherit}
 .tiles.lt .sp{display:block;font:400 14px var(--an-mono);margin-bottom:4px;visibility:hidden}
 @media (max-width:760px){.dual,.tiles.lt .tile:nth-child(-n+3) .dual{font-size:19px;gap:6px}.tiles.lt .tile:nth-child(-n+3) .stat{font-size:30px}.dual i{white-space:normal}}
+/* rule cards: an.css sizes them, but its 'html[data-site] p' (1rem) outranks the card classes on this page; the card sizes again (13 Dec 2026) */
+html[data-site] .an-rules-wrap .an-rc-key{font-size:15px}html[data-site] .an-rules-wrap .an-rc-t{font-size:19px}html[data-site] .an-rules-wrap .an-rc-k,html[data-site] .an-rules-wrap .an-rc-lb,html[data-site] .an-rules-wrap .an-rc-n{font-size:14px}html[data-site] .an-rules-wrap .an-rc-v{font-size:19px}html[data-site] .an-rules-wrap .an-rc-big{font-size:24px}html[data-site] .an-rules-wrap .an-rc-none,html[data-site] .an-rules-wrap .an-rc-c{font-size:16px}
 #ltSides>p{margin-bottom:14px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .wrap header{padding-bottom:6px}
@@ -180,6 +182,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 <!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
 <nav class="an-sitebar" aria-label="Main site"><div><a href="/books/">Books</a><a href="/#projects">Projects</a><a href="/about/">About</a><a href="/" title="Main site: antonisnikolitsopoulos.com" aria-label="Main site"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></svg></a></div></nav>
 <!-- sitebar:end -->
+<script src="/assets/rule-cards.js?v=1"></script>
 <script defer src="/assets/openpicks.js"></script>
 <script defer src="/assets/clv-tile.js"></script>
 <nav class="an-project-nav" aria-label="Sports analytics projects"><div><a class="an-navhome" href="/">Home</a>
@@ -235,6 +238,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div><h2>Handball goal model</h2></div>
   <p class="muted" id="hmLead"></p>
   <p class="small dwarn" id="hmWarn" hidden></p>
+  <div id="hmRules"></div>
   <div class="tiles" id="sgTiles"></div>
   <div class="opbox" id="sgQBox"><div class="ophd"><h3 id="sgQH">Open picks</h3><span class="opn" id="sgQN"></span></div><div class="tbl"><table id="sgQ"></table></div><p class="small muted" id="sgQNote"></p><div id="sgMd" hidden><h3 class="sub">Done by the Break · Magdeburg 1st half</h3><div class="tbl"><table id="sgMdT"></table></div><p class="small muted" id="sgMdNote"></p></div></div>
   <div id="sgPicks" hidden><div class="pks" id="sgPickPills"><a href="#" data-m="all" class="on">All</a><a href="#" data-m="over">Overs</a><a href="#" data-m="under">Unders</a><span class="small muted" id="sgPicksSum" style="margin-left:6px;align-self:center"></span></div><div class="tbl"><table id="sgPicksT"></table></div></div>
@@ -277,6 +281,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 <section id="projections">
   <div><h2 id="ltH">Live test</h2></div>
   <div class="chips ltchips" id="ltChips"></div>
+  <div id="ltRules"></div>
   <div id="ltSides"></div>
   <h3 id="ltOpenH">Open picks</h3>
   <div class="tbl"><table id="ltOpen"></table></div>
@@ -450,6 +455,23 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   const btd=(x,L)=>{const v=bt(x,L);return v==null?'–':`<b class="${cls(v)}">${sg(v,1)}</b>`};
   // line movement (14 Nov 2026): every settled pick graded three ways — at the line and price taken when flagged, at the opening line and at the closing line (each with its own price)
   const gradeAt=(x,o)=>{if(x.total==null||!o||o.line==null)return null;const pr=x.side==='under'?o.under:o.over;if(!pr)return null;if(x.total===o.line)return {st:'push',p:0};const w=x.side==='under'?x.total<o.line:x.total>o.line;return {st:w?'won':'lost',p:w?pr-1:-1}};
+  // rule cards (owner, 13 Dec 2026): one card per pick rule, the same on every site (/assets/rule-cards.js). Live test = the Live test tiles: graded at
+  // the opening and at the closing line with that line's price, pushes left out of ROI; backtest = the Backtest tiles; the rule = signals.py (qualifies, ok_gap, POS_BLOCK)
+  const rcCard=sd=>{const A=S.filter(x=>x.side===sd),Dn=A.filter(x=>x.status!=='open'&&x.total!=null),
+      at=k=>{const R=Dn.map(x=>gradeAt(x,x[k])).filter(Boolean),w=R.filter(r=>r.st==='won').length,l=R.filter(r=>r.st==='lost').length;return {w,l,n:R.length,roi:w+l?R.reduce((t,r)=>t+r.p,0)/(w+l):null}},
+      o=at('open'),c=at('close'),B=(G.archive||[]).filter(a=>a.side===sd),BO=B.filter(a=>a.open&&a.open.line!=null),
+      bo=a=>{const p=sd==='under'?a.open.under:a.open.over;return a.act===a.open.line?0:((a.act>a.open.line)===(sd==='over'))?p-1:-1},
+      roi=(R,g)=>{const d=R.filter(a=>g(a)!==0);return d.length?R.reduce((t,a)=>t+g(a),0)/d.length:null},
+      lg=L.filter(l=>onS(l.side,sd)).map(l=>l.name.split(' · ')[0]),and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]||'none',
+      ov=sd==='over',g0=(L[0]||{}).gap||2.2,n0=(L[0]||{}).start||6,cap=ov?3.5:4.5,dir=ov?'above':'below';
+    return {title:ov?'Overs':'Unders',
+      live:{n:Dn.length,ro:o.roi,rc:c.roi,wo:o.w,lo:o.l,wc:c.w,lc:c.l,nc:c.n,extra:`${Dn.length} settled · ${liveOpen(A).length} open`},
+      bt:B.length?{n:B.length,ro:roi(BO,bo),rc:roi(BO,a=>a.profit),wo:BO.filter(a=>bo(a)>0).length,lo:BO.filter(a=>bo(a)<0).length,wc:B.filter(a=>a.status==='won').length,lc:B.filter(a=>a.status==='lost').length,nc:B.length,extra:`${B.length} picks, 2022–23 to 2025–26`}:null,
+      need:[`A league followed on ${ov?'overs':'unders'}: ${and(lg)}`,`Both teams have played ${n0}+ games this season`,`The model's total ${g0}+ goals ${dir} the market's line when the match is flagged`,`The model's total ${g0}+ goals ${dir} the opening line too: the pick is graded there`,'Flagged before throw-off and shown on this site before the game starts'],
+      not:[`The model's total more than ${cap} goals ${dir} the line, when flagged or at the opening line`,...(ov?['Bottom v bottom: both teams in the bottom half of the table','Bottom v top: home team in the bottom half, away team in the top half']:['Top v bottom: home team in the top half, away team in the bottom half','Top v top: both teams in the top half of the table'])],
+      note:`Each league follows one side, chosen on its 2022–23 to 2025–26 backtest: +15% ROI or better at the opening line, +10% or better at the closing line, a profit in at least half its seasons at the opening or the closing line, and a signal test (t) of 2 or more. A league also needs a line on 80%+ of its games${lg.includes('Norway')?' (Norway: missing lines added by hand)':''}${lg.includes('Israel')?' (Israel: 67%, followed as it passes both tests)':''}. Table halves: points a game from this season's earlier games, home team first. Games a league played this season before it joined the live test are replayed under the same rule and count in the live record. A total on the line is a push, left out of ROI.`}};
+  const rcHTML=sds=>window.RuleCards?RuleCards.html(sds.map(rcCard),{basis:'line'}):'';
+  $('#hmRules').innerHTML=rcHTML(['over','under']);
   const lmHTML=D0=>{const D=D0.filter(x=>x.status!=='open'&&x.total!=null);if(!D.length)return '<tbody><tr><td class="l empty">No settled picks yet.</td></tr></tbody>';
     const row=(lab,note,get)=>{const G=D.map(x=>[x,get(x)]).filter(([,g])=>g),w=G.filter(([,g])=>g.st==='won').length,l=G.filter(([,g])=>g.st==='lost').length,pr=G.reduce((a,[,g])=>a+g.p,0),
       L=G.map(([x])=>lab==='opening'?x.open.line:lab==='closing'?x.close.line:x.line),ln=L.length?L.reduce((a,b)=>a+b,0)/L.length:null,
@@ -543,6 +565,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   const L0=L,U0=U,S0=S;
   window.__lt=sd=>{const L=L0.filter(l=>onS(l.side,sd)),U=U0.filter(x=>onS(x.lg.side,sd)),S=S0.filter(x=>x.side===sd);
   $('#ltH').textContent='Live test · '+(sd==='over'?'Overs':'Unders');
+  $('#ltRules').innerHTML=rcHTML([sd]);
   $('#ltChips').outerHTML=ltChips(sd,null).replace('<div class="chips ltchips">','<div class="chips ltchips" id="ltChips">');
   $('#ltSides').innerHTML=`<p class="muted">${LSn(sd)}: every pick since the league joined, graded at the opening line and at the closing line.</p>${ltTiles(S)}`;
   {const lgN=x=>lgS(x.league,(x.leagueName||'').split(' · ')[0]), O=liveOpen(S), Dn=S.filter(x=>x.status!=='open').sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')));
