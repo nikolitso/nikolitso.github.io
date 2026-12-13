@@ -229,7 +229,7 @@ $('round').textContent=C.name+' · '+C.round+' · '+C.season;$('read').textConte
 $('before').textContent='over '+C.before;$('n').textContent=C.games+' games';$('ha').textContent=C.ha.toFixed(2);
 const cell=(tr,t,c)=>{const x=tr.insertCell();if(c)x.className=c;x.textContent=t;return x},small=(c,t)=>{const x=document.createElement('small');x.textContent=t;c.append(x)};
 const E=C.edge??.1,ep=v=>v==null?'–':(v<0?'−':'+')+Math.abs(Math.round(v*100))+'%',ec=v=>v==null?'':v>=E?' val':v<0?' neg':'';
-const P=C.picks||[],pick=p=>p.side==='1'?p.h:p.a,picked=new Set(P.map(p=>p.id+':'+p.side)),pill=(id,ts)=>$(id).replaceChildren(...ts.map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
+const P=C.picks||[],pick=p=>p.side==='1'?p.h:p.a,picked=new Set(P.map(p=>p.id+':'+p.side)),pill=(id,ts)=>$(id).replaceChildren(...ts.map(t=>{const x=document.createElement('span');x.className='an-pill'+(/ at opening$/.test(t)?' an-open':/ at closing$/.test(t)?' an-close':'');x.textContent=t;return x}));   // opening white, closing blue (owner, 13 Dec 2026)
 const ecell=(tr,g,i,c)=>{const v=g.e&&g.e[i],x=cell(tr,ep(v),'num'+c+(picked.has(g.id+':'+(i?'2':'1'))?' val':v!=null&&v<0?' neg':''));return x};
 C.odds.forEach(g=>{const tr=$('odds').insertRow();small(cell(tr,g.h+' – '+g.a,'game'),g.s?g.k+' · '+g.s:g.k);
   [['Model',g.m],['Opening',g.o],[Date.parse(g.t)<=Date.now()?'Closing':'Latest',g.c]].forEach(q=>{cell(tr,q[0],'lbl');[0,2].forEach(i=>cell(tr,q[1]?q[1][i].toFixed(2):'–','num'+(i?' e2':' first')))});
@@ -355,7 +355,7 @@ function render(){const pos=S.filter(KIND[side]).filter(s=>s.e>=-1e-9),base=odd=
   document.querySelectorAll('#v-backtest .flt [data-o]').forEach(b=>{const on=b.dataset.o===odd;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#v-backtest .flt [data-side]').forEach(b=>{const on=b.dataset.side===side;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#v-backtest .flt [data-e]').forEach(b=>{const on=+b.dataset.e===emin;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  $('bt-pills').replaceChildren(...(r.n?[r.n+' bets · '+r.w+'–'+(r.n-r.w),'ROI '+pc(r.roi_o)+' at opening','ROI '+pc(r.roi_c)+' at closing','CLV '+pc(r.clv)]:['No bets']).concat([verdict]).map(t=>{const x=document.createElement('span');x.className='an-pill';x.textContent=t;return x}));
+  $('bt-pills').replaceChildren(...(r.n?[r.n+' bets · '+r.w+'–'+(r.n-r.w),'ROI '+pc(r.roi_o)+' at opening','ROI '+pc(r.roi_c)+' at closing','CLV '+pc(r.clv)]:['No bets']).concat([verdict]).map(t=>{const x=document.createElement('span');x.className='an-pill'+(/ at opening$/.test(t)?' an-open':/ at closing$/.test(t)?' an-close':'');x.textContent=t;return x}));
   fill('bt-odds',ODDS.map(([l,a,b])=>[l,zo.filter(s=>s.odds>=a&&s.odds<b)]),zo);
   fill('bt-round',T.rounds.map(l=>[l,z.filter(s=>G[s.g].rd===l)]),z);
   fill('bt-edge',EDGE.map(([l,a,b])=>[l,base.filter(s=>s.e>=a-1e-9&&s.e<b-1e-9)]),base);list(z)}
