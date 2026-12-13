@@ -277,7 +277,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="data.js?v=c8c36528"></script>
+<script src="data.js?v=98864217"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1737,18 +1737,18 @@ function renderComebacks(){
   const table = (first, rows, lab, total, bold) => `<div class="scroll"><table style="max-width:1000px">${head(first)}<tbody>`
     + rows.map(r => `<tr${bold && bold(r) ? ' style="font-weight:600"' : ''}><td>${lab(r)}</td>${cells(r)}</tr>`).join('')
     + (total ? `<tr style="font-weight:600;border-top:2px solid var(--line)"><td>All comebacks</td>${cells(T)}</tr>` : '') + '</tbody></table></div>';
-  const c12 = C.cum.find(r => r.min === 12);
+  const tmin = sx === 'men' ? 8 : 12, c12 = C.cum.find(r => r.min === tmin);   // men's edge starts about 8 points, women's about 12 (user, 13 Dec 2026)
   const tiles = [['Comebacks', n0(T.n), `2–0 became 2–2, of ${n0(T.n_two_all)} games at 2–2`],
                  ['Comeback team won set 5', p1(T.won), `90% range ${rng(T.lo, T.hi)}`],
                  ['Expected from strength', p1(T.exp), 'from the closing match prices'],
                  ['Above strength', `<span class="${cls(T.gap)}">${sgn(T.gap * 100, 1)}</span>`, `points, 90% range ${gr(T.gap_lo, T.gap_hi)}`],
-                 ['Won sets 3–4 by 12+ points', p1(c12.won), `${n0(c12.n)} games, ${sgn(c12.gap * 100, 1)} above strength`]];
+                 [`Won sets 3–4 by ${tmin}+ points`, p1(c12.won), `${n0(c12.n)} games, ${sgn(c12.gap * 100, 1)} above strength`]];
   let h = sw + `<h2>Comebacks</h2><p class="note">${SX} games in which one team won the first two sets and the other won the next two, so the match went to a fifth set at 2–2. Did the team that came back win the fifth set more often than the team that had led 2–0? The ${C.n_lg} ${sxl} leagues with odds on 80% or more of their games and 2 or more earlier seasons (How it works, section 0), competitive ones included; seasons ${range}, play-offs included.</p>`
     + `<div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`
     + `<p class="note"><b>Expected from strength</b> is how often a team of the same strength won the fifth set, home or away, in the ${n0(T.n_seesaw)} games that reached 2–2 set by set (1–1 after two sets), where nobody came back from 0–2. Strength is the chance before the match from the closing match-winner prices, each source’s margin taken out. In the tables, <b>Won set 5</b> is the comeback team’s share of fifth sets won and <b>Expected</b> what its strength alone gives. <b>Above strength</b> is the difference, in percentage points: it is what the comeback itself adds. ${p1(T.odds_share)} of the comebacks have prices; the expected and above-strength columns use those games.</p>`;
   // the deciding table: how clearly the comeback team won sets 3 and 4
   h += `<h2>By the margin in sets 3 and 4</h2><p class="note">The comeback team’s points minus the other team’s points over sets 3 and 4 together: 25–18 and 25–20 is a margin of 12. Each row holds every game at that margin or more.</p>`
-    + table('Margin in sets 3–4', C.cum, r => r.min == null ? 'Any margin' : `${r.min} or more`, null, r => r.min === 12);
+    + table('Margin in sets 3–4', C.cum, r => r.min == null ? 'Any margin' : `${r.min} or more`, null, r => r.min === tmin);
   h += `<h2>By the margin in sets 3 and 4, band by band</h2><p class="note">The same games, each in one band only.</p>`
     + table('Margin in sets 3–4', C.exact, r => r.to == null ? `${r.from} or more` : `${r.from} to ${r.to}`, T);
   h += `<h2>Competitive and not competitive leagues</h2><p class="note">Competitive as in How it works, section 0: leagues whose favourites, over the earlier seasons, had a pre-match chance under the cut. The picks use the not competitive leagues only.</p>`
