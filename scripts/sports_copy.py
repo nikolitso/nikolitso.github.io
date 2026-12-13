@@ -23,7 +23,7 @@ INTRO = {
     "/football/greek-cup/": "Explore Greek Cup match stats, first-half numbers, team profiles and how the two divisions compare.",
     "/football/cups/": "Compare goals and cards in the Italian, German and Spanish cups by season, round, division, team or referee.",
     "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the bookmaker's winner price.",
-    "/football/women/": "See which women's football games the model picks. The live test follows new picks, and the backtest shows how the rules did in past seasons.",
+    "/football/women/": "See the model's home and away win chances in women's football leagues, and a backtest with filters for setting the betting rules. The live test follows the picks once the rules are set.",
     "/paok-hub/": "Explore PAOK's seasons, results, standings and player ratings. See how the team performed compared with what the numbers predicted.",
     "/paok-basketball/": "Find PAOK Basketball's fixtures, results, standings, box scores and player stats in one place.",
 }
