@@ -120,7 +120,7 @@ function navigation(main) {
 
   const magdeburg = byId("done-by-the-break");
   if (magdeburg) magdeburg.textContent = "Magdeburg at half-time";
-  order.push(byId("data"), magdeburg, byId("how"));
+  order.push(byId("data"), magdeburg, byId("greek-league"), byId("how"));   // How it works last, as on every site
   nav.prepend(...order.filter(Boolean));
   nav.setAttribute("aria-label", "Handball pages");
 }
