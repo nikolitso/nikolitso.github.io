@@ -39,6 +39,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 @media(max-width:560px){.wrap{padding:20px 14px 60px}.intro h2{font-size:32px}.section-head h2{font-size:27px}td{font-size:14px;padding:8px 5px}th{font-size:13px;padding:7px 5px}}
 .frow{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px}.frow>b{font:600 13px var(--an-mono);color:var(--an-muted);min-width:110px;text-transform:uppercase;letter-spacing:.04em}.frow .segment{margin:0;flex:1}.frow .segment button{padding:5px 11px;font-size:13px}.reset{border:1px solid var(--an-rule);border-radius:99px;background:transparent;color:var(--an-muted);font:13px var(--an-mono);padding:3px 10px;cursor:pointer;margin-left:6px}
 </style>
+<script src="/assets/rule-cards.js?v=1"></script>
 <script src="data.js?v=1"></script>
 <script src="live.js?v=1"></script>
 <meta property="og:image:alt" content="Women Football: how the market prices women's leagues">
@@ -86,7 +87,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <div class="view on" id="v-overview">
 <section class="section"><div class="section-head"><h2>Overview</h2><span class="eyebrow" id="ov-upd"></span></div>
 <div class="metric-grid" id="ov-tiles"></div>
-<div class="panel" style="margin-top:14px"><h3>The rule</h3><p class="desc">One rule for both sides: back the home or the away team when it is the favourite at an opening price of 1.50 to 1.99 and the model's chance is 70% or more. Live test: settled picks this season. Backtest: every season from 2022-23. ROI at the opening / closing price, equal stakes. Click a bet type to see its bets in the backtest.</p><div class="tw" id="ov-rules"></div></div>
+<div class="panel" style="margin-top:14px"><h3>The rule</h3><p class="desc">One rule for both sides. Live test: settled picks this season. Backtest: every season from 2022-23.</p><div class="tw" id="ov-rules"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Greek time. Current: the latest price, averaged over two or more books; the pick stays at its opening price. Fair: the market's chance at the opening price. Click a match for its page.</p><div class="tw" id="ov-open"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Latest settled picks</h3><p class="desc">The last ten. Every pick is on the <a href="#view=live">Live test</a> tab.</p><div class="tw" id="ov-settled"></div></div>
 </section>
@@ -214,6 +215,8 @@ function pass(b,F=FS){
 }
 // the rule (owner, 13 Dec 2026): favourite at an opening price of 1.50-1.99, model chance 70%+, both teams on six or more league games
 const FAV70=b=>b.g>=6&&b.po>=1.5&&b.po<2&&b.p>=.7;
+// RULE_TEXT: the rule as lines on the rule cards (assets/rule-cards.js); change it together with FAV70 and BettingSignal women-football/live.py rule_ok
+const RULE_TEXT=side=>({need:[side+' team the favourite, opening price 1.50–1.99','Model chance 70% or more','Both teams 6+ league games this season','Both teams 5+ games in the past year'],not:[]});
 const FR={'home-model':{f:FAV70,label:'opening price 1.50–1.99 · chance 70%+'},'away-model':{f:FAV70,label:'opening price 1.50–1.99 · chance 70%+'}};
 const FRB=Object.fromEntries(Object.keys(FR).map(id=>[id,ALL.filter(b=>b.k===id&&FR[id].f(b))]));
 const RB=Object.values(FRB).flat();
@@ -362,11 +365,15 @@ function overview(){
     tile('#view=live','Settled picks',t.n?t.w+'–'+t.l:'—',t.n?pct(t.w/t.n)+' won · '+t.n+' settled':'none yet')+
     tile('#view=live','Live test ROI',t.n?OC(pc1(t.ro),pc1(t.rc)):'—',OCL+' price')+
     tile('#view=backtest','Backtest ROI',bt?OC(pc1(bt.ro),pc1(bt.rc)):'—',(bt?bt.n.toLocaleString('en'):0)+' bets · '+OCL);
-  let h='<table><thead><tr><th>Bet type</th><th class="num">Live record</th><th class="num">Live ROI open / close</th><th class="num">Open picks</th><th class="num">Backtest bets</th><th class="num">Backtest ROI open / close</th></tr></thead><tbody>';
-  R.forEach(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),l=lstat(LV.filter(x=>x.mk===mk)),b=summ(FRB[r.id])||{n:0};
-    h+='<tr class="click" data-orule="'+r.id+'"><td>'+NAME[mk]+'<br><span class="tag">'+esc(FR[r.id].label)+'</span></td><td class="num">'+(l.n?l.w+'–'+l.l:'—')+'</td><td class="num">'+(l.n?OC(pc1(l.ro),pc1(l.rc)):'—')+'</td><td class="num">'+l.o+'</td><td class="num">'+b.n.toLocaleString('en')+'</td><td class="num">'+(b.n?OC(pc1(b.ro),pc1(b.rc)):'—')+'</td></tr>'});
-  h+='<tr class="tot"><td>Both</td><td class="num">'+(t.n?t.w+'–'+t.l:'—')+'</td><td class="num">'+(t.n?OC(pc1(t.ro),pc1(t.rc)):'—')+'</td><td class="num">'+t.o+'</td><td class="num">'+(bt?bt.n.toLocaleString('en'):0)+'</td><td class="num">'+(bt?OC(pc1(bt.ro),pc1(bt.rc)):'—')+'</td></tr>';
-  document.getElementById('ov-rules').innerHTML=h+'</tbody></table>';
+  // one rule card per bet type, the same on every site (owner, 13 Dec 2026): assets/rule-cards.js
+  const ret=p=>({o:p.w?p.po-1:-1,c:p.pc?(p.w?p.pc-1:-1):null});
+  document.getElementById('ov-rules').innerHTML=RuleCards.html(R.map(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),S=LV.filter(x=>x.mk===mk),
+      l=RuleCards.stats(S.filter(x=>x.w!==null),ret),b=RuleCards.stats(FRB[r.id]||[],ret);
+    l.extra=l.n+' settled · '+S.filter(x=>x.st==='sched').length+' open';
+    b.extra=b.n.toLocaleString('en')+' bets · <a href="#view=backtest&rule='+r.id+'">every bet →</a>';
+    return {title:NAME[mk],live:l,bt:b,...RULE_TEXT(mk==='h'?'Home':'Away'),
+      note:'A game is logged once, before kick-off, at its opening price, and never dropped or changed. Games of this season played before the rule was set are scored with the same rule and count.'};}),
+    {basis:'price'});
   document.querySelectorAll('[data-orule]').forEach(tr=>tr.onclick=()=>{location.hash='#view=backtest&rule='+tr.dataset.orule;scrollTo(0,0)});
   document.getElementById('ov-open').innerHTML=openTable(LV.filter(x=>x.st==='sched').sort(byDate));
   document.getElementById('ov-settled').innerHTML=settledTable(LV.filter(x=>x.w!==null).sort(byDate).reverse().slice(0,10));
