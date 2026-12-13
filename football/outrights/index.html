@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://antonisnikolitsopoulos.com/og.png?v=7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <style>
 :root{--an-wrap:1180px}
 *{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}
@@ -44,6 +44,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 </style>
 <script src="data.js?v=1"></script>
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Outrights: league winner chances v the outright market">
@@ -83,13 +84,16 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <main class="wrap">
 <div class="topline"><span class="eyebrow">Model v outright market</span><span class="status" id="read">Loading…</span></div>
 <nav class="an-tabs" id="tabs" aria-label="Sections">
-<a href="#view=projections" data-view="projections" class="on">Projections</a>
+<a href="#view=overview" data-view="overview" class="on">Overview</a>
+<a href="#view=projections" data-view="projections">Projections</a>
 <a href="#view=picks" data-view="picks">Picks</a>
 <a href="#view=backtest" data-view="backtest">Backtest</a>
 <a href="#view=method" data-view="method">How it works</a>
 </nav>
 
-<div class="view on" id="v-projections">
+<div class="view on" id="v-overview"><section><div id="ov"></div></section></div>
+
+<div class="view" id="v-projections">
 <section><h2 id="lg-name">Projections</h2>
 <p class="lede" id="lg-note"></p>
 <div class="lgs" role="group" aria-label="Top divisions" id="lg1"><span>Top divisions</span></div>
@@ -198,7 +202,7 @@ const MT='The chance the market price gives the team, with the bookmaker\'s marg
   tb.innerHTML=h;sortable(document.getElementById('pt'));
   document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs five games with match odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
 }
-function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'projections';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ph==='po'&&(ready.find(l=>l.key===cur)||{}).top_n?'&ph=po':''));}
+function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ph==='po'&&(ready.find(l=>l.key===cur)||{}).top_n?'&ph=po':''));}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=q.get('ph')==='po'?'po':'reg';if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;draw();}}
@@ -221,6 +225,11 @@ function picks(){
     not:['The team was already picked this season: one pick per team a season'],
     note:'Checked at every price read. A pick keeps the price when it was picked; it wins if the team wins the league.'}],
     {basis:'price',key:'opening: the price when picked; closing: the last price before the next round starts'});
+  // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
+  {const row=r=>({t:r.time,league:r.name,match:null,pick:r.team+' to win the league',opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
+   document.getElementById('ov').innerHTML=Overview.html({open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win)})),
+     settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W'})),stats:st,
+     rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Picks'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});}
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
   // the league name opens that league's table on Projections (when the league is shown)
