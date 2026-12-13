@@ -166,7 +166,7 @@ th{font-size:14px}
 @media(max-width:700px){body{font-size:16.5px}.wrap{padding-left:14px;padding-right:14px}h2{font-size:26px}td{font-size:15px}}
 
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Greek Super League projections: every game, stat by stat">
@@ -277,6 +277,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <script src="data.js?v=bae29e05"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -597,7 +598,7 @@ function renderHome(){
   // model version and coverage (roadmap Batch 6, 29 Nov 2026)
   const nlg = DATA.leagues.length + ((DATA.test || {}).leagues || []).length + ((DATA.hcapx || {}).leagues || []).length, AC = DATA.accuracy;
   const ver = `<p class="note" style="margin-top:14px">Model ${AC ? AC.model_version.replace('volleyball-prod-', '') : ''} · ${nlg} leagues with projections${AC ? ` · checked on ${AC.historical.toLocaleString('en-US')} past matches: <a href="#view=accuracy">Model accuracy</a>` : ''}</p>`;
-  return homeTiles() + liveBoxes() + ver + bandsTable() + `<div class="doc">
+  return ver + `<div class="doc">
   <h2>How the rules did in past seasons</h2>
   <p>From ${B.first.slice(0, 4)}–${(+B.first.slice(2, 4) + 1)} to 2025–26 handicap favourites returned ${r(fav)} and the match winner ${r((((DATA.mlbt || {}).open) || {}).all)}, at the opening price. Each season was judged with the model's chance corrected on earlier seasons only. The handicap figure is stronger than the live games have shown so far, so the ${DATA.season.replace('-', '–')} live record above tracks picks logged before each match.</p>
   <p>Only in not competitive leagues, where the data shows the edge is bigger:</p>
@@ -1787,7 +1788,7 @@ function renderComebacks(){
   return h;
 }
 
-const RENDER = {greek: renderGreek, home: renderHome, projections: renderProjections, picks: renderPicks, season: renderSeason, history: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy, analysis: renderAnalysis, comebacks: renderComebacks};
+const RENDER = {greek: renderGreek, home: renderOverview, projections: renderProjections, picks: renderPicks, season: renderSeason, history: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy, analysis: renderAnalysis, comebacks: renderComebacks};
 const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> set-by-set points from every game this season. Each team gets a rating for how often it wins a rally, plus a home advantage fitted per league on past seasons.</li><li><b>How it projects:</b> from the chance of winning a rally, it works out the exact chance of every set and match score (sets to 25, deciding set to 15, win by 2), rally by rally with the serve in it, with no simulation noise. While the teams have played few games, the chances are kept less sure.</li><li><b>When it picks:</b> the favourite only, in not competitive leagues, when its edge on the corrected chance is 10% or more; on the points handicap the market line must also be 5.5 points or more. Both teams need 5 or more games, and playoffs are excluded.</li><li><b>How it is checked:</b> game-by-game backtests on unseen games, plus closing prices on every pick.</li></ul></div>";
 RENDER["method"] = (f => () => MODEL_BOX + f())(RENDER["method"]);   // How the model works box (30 Nov 2026, user)
 // Live test and Backtest each carry the totals first, then the points handicap, with separate records (user, 22 Nov 2026)
@@ -1886,6 +1887,27 @@ function allSettledOf(wom){
 // (assets/rule-cards.js). Live test at the opening and the closing line and price, the backtest of the same rule, then
 // every condition of the code that picks (update.py: h_rule and num_h for the favourite, rule_ml for the match winner);
 // change the two together. Leagues a rule leaves out (update.py ONLY, DROP and SHARP_OUT):
+// the cards' profit at opening and closing, also the Overview's pills (13 Dec 2026)
+const VB_MG = p => (p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1);
+const VB_HRET = p => { const c = p.close; if (!c || !c.px || c.line == null) return {o: p.profit, c: null}; const m = VB_MG(p) + c.line; return {o: p.profit, c: m > 0 ? c.px - 1 : m < 0 ? -1 : 0}; };
+const VB_MRET = p => ({o: p.profit, c: p.close && p.close.px ? (p.won ? p.close.px - 1 : -1) : null});
+// Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks. The picks of the two rule
+// cards: favourites on the points handicap and the match winner. The tiles and the women's and men's tables are on Live test;
+// the backtest summary and the rules text moved to the top of Backtest.
+function renderOverview(){
+  const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1), f2 = x => x == null ? null : (+x).toFixed(2);
+  const HP = (((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])).filter(p => p.line < 0), MP = DATA.mlshadow || [];
+  const isO = p => !('won' in p), row = p => ({t: p.dt, league: lgShort(p.lg), match: `${p.home} – ${p.away}`, opening: f2(p.px)});
+  const res = p => p.profit > 0 ? true : p.profit < 0 ? false : null;
+  const hNow = p => { const c = p.close; if (!c || c.px == null) return null; return c.line != null && c.line !== p.line ? `${hc(c.line)} · ${f2(c.px)}` : f2(c.px); };
+  const open = HP.filter(isO).map(p => Object.assign(row(p), {pick: `${p.team} ${hc(p.line)}`, current: hNow(p), model: Math.round(p.p * 100) + '%'}))
+    .concat(MP.filter(isO).map(p => Object.assign(row(p), {pick: `${p.team} to win`, current: f2(p.px_now ?? (p.close || {}).px), model: Math.round(p.p * 100) + '%'})));
+  const settled = HP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: `${p.team} ${hc(p.line)}`, closing: hNow(p), final: p.home_pts == null ? null : `${p.home_pts}–${p.away_pts}`, won: res(p)}))
+    .concat(MP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: `${p.team} to win`, closing: f2((p.close || {}).px), final: p.sets ? `${p.sets.replace('-', '–')} sets` : null, won: res(p)})));
+  const st = Overview.stats([{picks: HP.filter(p => !isO(p)), f: VB_HRET}, {picks: MP.filter(p => !isO(p)), f: VB_MRET}]); st.open = open.length;
+  return Overview.html({open, settled, stats: st, rules: ruleCards('all'),
+    links: [['picks', 'Live test'], ['projections', 'Projections'], ['season', 'Team ratings'], ['greek', 'Greek League'], ['backtest&m=all', 'Backtest'], ['accuracy', 'Model accuracy'], ['analysis', 'Lines vs Results'], ['comebacks', 'Comebacks'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+}
 const RC_FAV_DROP = ['balti-liiga-women', 'nacionala-liga-women'];                   // DROP: no favourites
 const RC_ML_ONLY = ['belgium-volley-league-women', 'turkey-1-ligi-women'];            // ONLY: match winner only
 const RC_FAV_ONLY = ['serbia-superliga-women'];                                       // ONLY: handicap only
@@ -1903,9 +1925,7 @@ function ruleCards(which){
   const lgs = 'One of the Live test leagues: one-sided, and not competitive over its 2+ earlier seasons';
   // live test: opening = the line and price logged (the page's own profit); closing = the last line and price seen before
   // the first serve (close), counted only for the picks that have one
-  const mg = p => (p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1);
-  const hRet = p => { const c = p.close; if (!c || !c.px || c.line == null) return {o: p.profit, c: null}; const m = mg(p) + c.line; return {o: p.profit, c: m > 0 ? c.px - 1 : m < 0 ? -1 : 0}; };
-  const mRet = p => ({o: p.profit, c: p.close && p.close.px ? (p.won ? p.close.px - 1 : -1) : null});
+  const hRet = VB_HRET, mRet = VB_MRET;
   const lv = (P, f, what) => { const d = P.filter(p => 'won' in p), b = RuleCards.stats(d, f);
     b.extra = `${b.n} settled · ${P.length - d.length} open` + (b.n && b.nc < b.n ? ` · closing: the ${b.nc} with a closing ${what}` : ''); return b; };
   const bt = (X, href, what) => { const o = X && X.open && X.open.all, c = X && X.close && X.close.all;
@@ -1945,7 +1965,7 @@ const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
 const _lgs = RENDER.leagues;
 RENDER.leagues = _lgs;   // team ratings moved to Season Rating (user, 22 Nov 2026): Leagues = games and picks only
-RENDER.history = () => market === 'all' ? allBacktest() : market === 'hcap' && DATA.hcap && DATA.hcap.backtest ? hcapBacktest() : market === 'ml' ? mlBacktest() : market === 's1' ? set1Backtest() : _bt();
+RENDER.history = () => market === 'all' ? renderHome() + allBacktest() : market === 'hcap' && DATA.hcap && DATA.hcap.backtest ? hcapBacktest() : market === 'ml' ? mlBacktest() : market === 's1' ? set1Backtest() : _bt();
 // Backtest, All picks pill (user, 4 Dec 2026): every bet type's backtest in one record, opening and closing price
 function allBacktest(){
   const Hs = (((DATA.hcap || {}).backtest || {}).by_side) || {}, M = DATA.mlbt || {}, S1 = ((DATA.set1 || {}).backtest) || {};
