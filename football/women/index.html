@@ -384,14 +384,14 @@ document.getElementById('m-gloss').innerHTML=(window.Overview&&Overview.glossary
     ['CLV','Opening price \u00f7 closing price \u2212 1. Above zero, the market moved toward the pick.']]}):'');
 function overview(){
   const W=window.WFL;
-  if(W)document.getElementById('ov-upd').textContent='Last update '+fmtDate(W.updated.slice(0,10))+' '+W.updated.slice(11);
+  if(W)document.getElementById('ov-upd').textContent=UPD(W.updated);
   const t=lstat(LV),bt=summ(Object.values(FRB).flat());
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks; the 4 tiles became its pills
   const ret=p=>({o:p.w?p.po-1:-1,c:p.pc?(p.w?p.pc-1:-1):null}),f2=x=>x==null?null:(+x).toFixed(2);
   const rules=RuleCards.html(R.map(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),S=LV.filter(x=>x.mk===mk),
       l=RuleCards.stats(S.filter(x=>x.w!==null),ret),b=RuleCards.stats(FRB[r.id]||[],ret);
     l.extra=l.n+' settled · '+S.filter(x=>x.st==='sched').length+' open';
-    b.extra=b.n.toLocaleString('en')+' bets · <a href="#view=backtest&rule='+r.id+'">every bet →</a>';
+    b.extra=b.n.toLocaleString('en')+' picks · <a href="#view=backtest&rule='+r.id+'">every pick →</a>';
     return {title:NAME[mk],live:l,bt:b,...RULE_TEXT(mk==='h'?'Home':'Away'),
       note:'A game is logged once, before kick-off, at its opening price, and never dropped or changed. Games of this season played before the rule was set are scored with the same rule and count.'};}),
     {basis:'price'});
