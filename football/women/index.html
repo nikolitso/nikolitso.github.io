@@ -185,10 +185,11 @@ const RULE_TXT={'btts-model':'Back both teams to score: No when the opening pric
 function rules(){
   // a card per bet type (click to pick it, one at a time) and one for all three, then the chosen rule
   const one=[...T][0];
-  const card=(id,lab,S)=>{const a=summ(S),w=S.filter(b=>b.w).length;return '<div class="metric'+(id?' pick':'')+(id===one?' sel':'')+'"'+(id?' data-brule="'+id+'"':'')+'><small>'+esc(lab)+'</small><strong>'+(a?sg(a.ro)+' / '+sg(a.rc):'—')+'</strong><small>Record '+w+'–'+(S.length-w)+' · ROI open / close<br>'+S.length.toLocaleString('en')+' bets</small></div>'};
+  const card=(id,lab,S)=>{const a=summ(S),w=S.filter(b=>b.w).length;return '<div class="metric'+(id?' pick':'')+(id===one?' sel':'')+'"'+(id?' role="button" tabindex="0" aria-pressed="'+(id===one)+'" data-brule="'+id+'"':'')+'><small>'+esc(lab)+'</small><strong>'+(a?sg(a.ro)+' / '+sg(a.rc):'—')+'</strong><small>Record '+w+'–'+(S.length-w)+' · ROI open / close<br>'+S.length.toLocaleString('en')+' bets</small></div>'};
   document.getElementById('bt-pills').innerHTML=R.map(r=>card(r.id,short(r),FRB[r.id])).join('')+card('','All three',Object.values(FRB).flat());
   document.getElementById('bt-rule').textContent=RULE_TXT[one]+' Every bet settles at the opening and at the closing price, equal stakes. Every season before the live test.';
-  document.querySelectorAll('[data-brule]').forEach(e=>e.onclick=()=>{T=new Set([e.dataset.brule]);FS=F0();blim=50;history.replaceState(null,'','#view=backtest&rule='+e.dataset.brule);detail()});
+  document.querySelectorAll('[data-brule]').forEach(e=>{e.onclick=()=>{T=new Set([e.dataset.brule]);FS=F0();blim=50;history.replaceState(null,'','#view=backtest&rule='+e.dataset.brule);detail();const c=document.querySelector('#bt-pills [data-brule="'+e.dataset.brule+'"]');if(c&&e.closest('#bt-pills'))c.focus()};
+    if(e.getAttribute('role')==='button')e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();e.onclick()}}});
 }
 let region='all',lsort={k:'n',d:-1};
 const regionPills=(id,val,set)=>{document.getElementById(id).innerHTML=['all','Europe','Americas','Asia','Oceania','Africa'].map(x=>'<button class="'+(x===val?'on':'')+'" data-r="'+x+'">'+(x==='all'?'All leagues':x)+'</button>').join('');document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>set(b.dataset.r))};
