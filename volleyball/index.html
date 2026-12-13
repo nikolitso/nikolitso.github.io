@@ -1187,7 +1187,7 @@ function renderMethod(){
   <p>It plays each set rally by rally with the serve in it: the team that wins a rally serves the next one, and the receiving side wins slightly more rallies than the serving side. It also allows for how much a rating can still be trusted: early in the season, when the two teams have played few games, the chances are kept less sure, and they firm up as the games add up. How strong both effects are was fitted on past seasons, separately for women's and men's leagues, by how well the model then called match winners, four-set matches and totals in seasons it had not seen. On those seasons it calls the number of 3- and 5-set matches better than the model before it (3 sets: 46.4% expected against 47.5% played, was 43.4%) and prices the points handicap better, and at the same edges its picks made about the same profit on fewer picks.</p>
   <h3><span class="num">3</span>Why totals have two humps</h3>
   <p class="muted">Totals are not picked at present; this is why the over/under behaves as it does.</p>
-  <p>A 3-0 ends around 131 points, a four-setter around 180 and a five-setter around 207. Few matches finish in between. The market sets its line either low (they expect a 3-0) or high (a long match), so the over/under is mostly a bet on whether the match ends in straight sets.</p>
+  <p>A 3-0 ends around 131 points, a four-setter around 180 and a five-setter around 207. Few matches finish in between. The market sets its line either low (they expect a 3-0) or high (a long match), so the over/under is mostly a question of whether the match ends in straight sets.</p>
   <h3><span class="num">4</span>Two kinds of pick</h3>
   <p><b>Favourite</b>: the same rally model gives each match's points margin, so it also prices the points handicap. The favourite is backed when the market handicap is ${(DATA.rules || {}).hcap_min || 5.5} points or more and its edge (corrected chance × average price − 1) is ${(((DATA.rules || {}).edge) || .1) * 100}% or more. Smaller handicaps made far less in the backtest, including in leagues that played no part in setting the rules, so they are never picked.</p>
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
@@ -1524,14 +1524,14 @@ function renderGreek(){
   h += '<h2 style="margin-top:34px">Match winner, in theory</h2>' + tiles(tile('Record', M));
   const sh = d => `${short(d)} ${d.slice(11)}`;
   if (H.open.length || M.open.length){
-    h += `<h3>Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Backing</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
+    h += `<h3>Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
       + [...H.open.map(p => ({...p, bet: 'Handicap', b: hLabel(p.team, p.line)})), ...M.open.map(p => ({...p, bet: 'Match winner', b: p.team}))].sort((a, b) => a.dt.localeCompare(b.dt))
-          .map(p => `<tr><td>${sh(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
+          .map(p => `<tr><td>${sh(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
   }
   const done = [...H.d.map(p => ({...p, bet: 'Handicap', b: hLabel(p.team, p.line), sc: p.home_pts != null ? `${p.home_pts}–${p.away_pts} pts` : p.sets})), ...M.d.map(p => ({...p, bet: 'Match winner', b: p.team, sc: (p.sets || '').replace('-', '–') + ' sets'}))].sort((a, b) => b.dt.localeCompare(a.dt));
-  if (done.length) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Bet</th><th>Backing</th><th class="n">Price</th><th class="n">Score</th><th class="n">Result</th><th class="n">Profit</th></tr></thead><tbody>`
-    + done.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${p.sc}</td><td class="n ${cls(p.profit)}">${p.won ? 'Won' : 'Lost'}</td><td class="n ${cls(p.profit)}">${sgn(p.profit, 2)}</td></tr>`).join('') + '</tbody></table></div>';
-  if (!(G.hpicks || []).length && !(G.mlpicks || []).length) h += '<p class="empty">Nothing logged yet. A bet appears here once a game fits the rules.</p>';
+  if (done.length) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Score</th><th class="n">Result</th></tr></thead><tbody>`
+    + done.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${p.sc}</td><td class="n ${cls(p.profit)}">${p.won ? 'Won' : 'Lost'}</td></tr>`).join('') + '</tbody></table></div>';
+  if (!(G.hpicks || []).length && !(G.mlpicks || []).length) h += '<p class="empty">No picks yet. A pick appears here once a game fits the rules.</p>';
   // the next 7 days, in the Projections table
   const F = DATA.fixtures, lg0 = lg;
   DATA.fixtures = G.fixtures || []; lg = L.key;

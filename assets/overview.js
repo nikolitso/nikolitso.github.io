@@ -121,7 +121,7 @@
       ['record', 'Record', 'Picks won and lost. Pushes and void picks are left out.', ''],
       ['roiOpen', 'ROI at opening', 'Profit divided by the total staked, with every pick settled at its opening ' + lp + '.', 'an-open'],
       ['roiClose', 'ROI at closing', 'The same picks settled at the closing ' + lp + '. It shows whether the market moved toward the picks.', 'an-close'],
-      ['live', 'Live test', 'Picks logged before the start by the rule in force, never changed or removed afterwards.', ''],
+      ['live', 'Live test', 'Picks logged before the start by the rule in force. A logged pick keeps the line and price it was logged at and is not dropped when the market moves.', ''],
       ['backtest', 'Backtest', 'The same rule run on past seasons, using only what was known before each game.', '']
     ];
     var rows = [];
