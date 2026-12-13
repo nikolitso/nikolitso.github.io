@@ -349,9 +349,9 @@ function live(){
   document.getElementById('lv-cards').innerHTML=['no','h','a'].map(k=>card(k,NAME[k],P.filter(x=>x.mk===k))).join('')+card('','All three',P);
   document.getElementById('lv-open').innerHTML=openTable(P.filter(x=>x.st==='sched').sort(byDate));
   // performance by bet type
-  const perf=S=>{const D_=S.filter(x=>x.w!==null),t=lstat(S);return {t,fair:D_.length?D_.reduce((a,x)=>a+(x.fair||0),0)/D_.length:null,px:D_.length?D_.reduce((a,x)=>a+x.po,0)/D_.length:null}};
-  let h='<table><thead><tr><th>Bet type</th><th class="num">Settled</th><th class="num">Won–Lost</th><th class="num">Won v fair</th><th class="num">Average price</th><th class="num">ROI open</th><th class="num">ROI close</th><th class="num">Open picks</th></tr></thead><tbody>';
-  const prow=(k,lab,S,cls)=>{const q=perf(S),t=q.t;return '<tr class="'+cls+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><td>'+lab+'</td><td class="num">'+t.n+'</td><td class="num">'+(t.n?t.w+'–'+t.l:'—')+'</td><td class="num">'+(t.n?pct(t.w/t.n)+' v '+pct(q.fair):'—')+'</td><td class="num">'+(q.px?q.px.toFixed(2):'—')+'</td><td class="num">'+(t.n?sg(t.ro):'—')+'</td><td class="num">'+(t.n?sg(t.rc):'—')+'</td><td class="num">'+t.o+'</td></tr>'};
+  const perf=S=>{const D_=S.filter(x=>x.w!==null),t=lstat(S);return {t,fair:D_.length?D_.reduce((a,x)=>a+(x.fair||0),0)/D_.length:null,px:D_.length?D_.reduce((a,x)=>a+x.po,0)/D_.length:null,pxc:(C=>C.length?C.reduce((a,x)=>a+x.pc,0)/C.length:null)(D_.filter(x=>x.pc))}};
+  let h='<table><thead><tr><th>Bet type</th><th class="num">Settled</th><th class="num">Won–Lost</th><th class="num">Won v fair</th><th class="num">Avg opening</th><th class="num">Avg closing</th><th class="num">ROI open</th><th class="num">ROI close</th><th class="num">Open picks</th></tr></thead><tbody>';
+  const prow=(k,lab,S,cls)=>{const q=perf(S),t=q.t;return '<tr class="'+cls+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><td>'+lab+'</td><td class="num">'+t.n+'</td><td class="num">'+(t.n?t.w+'–'+t.l:'—')+'</td><td class="num">'+(t.n?pct(t.w/t.n)+' v '+pct(q.fair):'—')+'</td><td class="num">'+(q.px?q.px.toFixed(2):'—')+'</td><td class="num">'+(q.pxc?q.pxc.toFixed(2):'—')+'</td><td class="num">'+(t.n?sg(t.ro):'—')+'</td><td class="num">'+(t.n?sg(t.rc):'—')+'</td><td class="num">'+t.o+'</td></tr>'};
   ['no','h','a'].forEach(k=>h+=prow(k,NAME[k],P.filter(x=>x.mk===k),'click'));
   document.getElementById('lv-perf').innerHTML=h+prow('','All three',P,'tot')+'</tbody></table>';
   // settled picks: one bet type at a time
