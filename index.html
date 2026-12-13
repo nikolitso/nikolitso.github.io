@@ -646,8 +646,11 @@ body { overflow-x: clip; }  /* safety net */
       var n = res.map(function (s) { return {k: s.sport, c: s.picks.length}; });
       n.sort(function (a, b) { return b.c - a.c || ORDER.indexOf(a.k) - ORDER.indexOf(b.k); });
       var total = n.reduce(function (t, x) { return t + x.c; }, 0);
+      // the four biggest sports, Outrights always last of them (user, 13 Dec 2026)
+      var top = n.filter(function (x) { return x.c; }).slice(0, 4);
+      top = top.filter(function (x) { return x.k !== 'Outrights'; }).concat(top.filter(function (x) { return x.k === 'Outrights'; }));
       var pills = [total ? total + ' open pick' + (total === 1 ? '' : 's') : 'No open picks']
-        .concat(n.filter(function (x) { return x.c; }).slice(0, 4).map(function (x) { return x.k + ' ' + x.c; }));
+        .concat(top.map(function (x) { return x.k + ' ' + x.c; }));
       meta.innerHTML = pills.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
     }, function () {});
   }

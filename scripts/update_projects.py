@@ -301,8 +301,9 @@ def open_picks():
     out = js_object("/football/outrights/data.js", r"window\.OUT\s*=")       # league-winner picks (12 Dec 2026)
     n["Outrights"] = sum(not p.get("result") for p in (out.get("picks") or {}).get("rows") or [])
     total = sum(n.values())
-    return [f"{total} open pick{'s' if total != 1 else ''}" if total else "No open picks"] + \
-           [f"{k} {c}" for k, c in sorted(n.items(), key=lambda kv: -kv[1]) if c][:4]
+    top = [(k, c) for k, c in sorted(n.items(), key=lambda kv: -kv[1]) if c][:4]
+    top = [kc for kc in top if kc[0] != "Outrights"] + [kc for kc in top if kc[0] == "Outrights"]   # Outrights last (user, 13 Dec 2026)
+    return [f"{total} open pick{'s' if total != 1 else ''}" if total else "No open picks"] + [f"{k} {c}" for k, c in top]
 
 
 CARDS = {                    # slug -> (card href on the homepage, reader)
