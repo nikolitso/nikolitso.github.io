@@ -278,7 +278,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=1"></script>
-<script src="data.js?v=b0cfec3b"></script>
+<script src="data.js?v=95d3af09"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1123,6 +1123,32 @@ function accTable(){
   <div class="scroll"><table class="lops" style="max-width:640px;font-size:14px;margin:8px 0 6px"><thead><tr><th style="text-align:left">Model's lead over the market</th><th>Not competitive leagues</th><th>Competitive leagues</th></tr></thead><tbody>${T.map(r => `<tr><td style="text-align:left">${r.label}</td><td><b>${c(r.nc)}</b></td><td>${c(r.c)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">Points: how much smaller the model's error (log loss of the corrected chance) is than the market's (its opening price, margin taken out), per 1,000 games, 2021–22 to 2025–26; each league's group in a season from its earlier seasons only. In competitive leagues the lead is too small to beat the bookmaker's margin often; in not competitive ones it is big enough to make a profit.</p>`;
 }
+// the proof, in three steps (user, 13 Dec 2026: "I want this as narrative with one table per step that proves our theory")
+function proofBlock(){
+  const P = (((DATA.rules || {}).comp_test) || {}).study;
+  if (!P) return '';
+  const pc = x => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`, n = x => x.toLocaleString('en-US');
+  const T = (head, body, w) => `<div class="scroll"><table class="lops" style="max-width:${w || 640}px;font-size:14px;margin:8px 0 6px"><thead><tr>${head.map((h, i) => `<th style="white-space:normal;${i ? '' : 'text-align:left'}">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const s1 = P.step1, s2 = P.step2, s3 = P.step3;
+  const t1 = T(['Season', "Women's leagues", "Men's leagues"], s1.rows.map(r => `<tr><td style="text-align:left">${r[0]}</td><td><b>${r[1]}%</b></td><td>${r[2]}%</td></tr>`).join(''));
+  const g = (a, b) => `<b>${pc(a[1])}</b> <span class="muted">(${n(a[0])})</span> v ${pc(b[1])} <span class="muted">(${n(b[0])})</span>`;
+  const t2 = T(['Called not competitive by', 'Handicap: not competitive v competitive', 'Match winner: not competitive v competitive'],
+    s2.rows.map(r => `<tr><td style="text-align:left">${r.label}</td><td>${g(r.hc[0], r.hc[1])}</td><td>${g(r.ml[0], r.ml[1])}</td></tr>`).join(''), 760);
+  const c = (x, cl) => `<td>${n(x[0])}</td><td class="${cl}">${pc(x[1])}</td>`;
+  const row = (r, b) => `<tr${b ? ' style="font-weight:700"' : ''}><td style="text-align:left">${r[0]}</td>${c(r[1], 'an-open')}<td class="an-close">${pc(r[2][1])}</td>${c(r[3], 'an-open')}<td class="an-close">${pc(r[4][1])}</td></tr>`;
+  const t3 = T(['Season', 'Handicap bets', 'ROI opening', '<span class="an-close">ROI closing</span>', 'Match winner bets', 'ROI opening', '<span class="an-close">ROI closing</span>'],
+    s3.rows.map(r => row(r)).join('') + row(s3.all, true) + `<tr class="muted">${row(s3.now).slice(4)}`, 820);
+  return `<h4 style="margin:18px 0 6px">Why only not competitive leagues: the proof in three steps</h4>
+  <p><b>Step 1. Women's volleyball is more one-sided.</b> A league is <b>not competitive</b> when its favourites usually start as clear favourites: in our model, the favourite's pre-game win chance averaged over the season's games is 75% or more, the middle of all league seasons. In every season from 2020–21 to 2025–26, a clearly larger share of women's league seasons passed that test than men's. Over all six seasons, ${s1.leagues.w[0]} of ${s1.leagues.w[1]} women's leagues are not competitive against ${s1.leagues.m[0]} of ${s1.leagues.m[1]} men's. The gap is in the size of the wins: the market's handicap line on the favourite averages ${s1.line.w} points in women's games and ${s1.line.m} in men's, while favourites win the match about equally often in both (${s1.favwon.w}% and ${s1.favwon.m}%).</p>
+  ${t1}
+  <p class="note">Share of league seasons that are not competitive. Regular season, leagues with 40 or more games in the season.</p>
+  <p><b>Step 2. Not competitive leagues can be told apart in advance.</b> The test uses a league's earlier seasons only, so it is known before a season starts. It is stable: a league's earlier seasons gave the same answer as the season that followed ${s2.stay}% of the time (${s2.n} league seasons). And it is not a quirk of our model: calling a league not competitive from the market's own prices instead splits the results the same way. Either way, the same bets made clearly more in the not competitive leagues. There, the model also reads the games better than the market: its chance came closer to what happened, about twice as close as in competitive leagues.</p>
+  ${t2}
+  <p class="note">ROI with the number of bets in brackets. Favourites with an edge of 10% or more on the corrected chance (handicap: a line of 5.5 points or more), opening price, 2021–22 to 2025–26. Each league's group in a season comes from its earlier seasons only.</p>
+  <p><b>Step 3. Backing the favourite there has made a profit through time.</b> In the not competitive leagues, the model's favourite bets made a profit in every season, on the points handicap and on the match winner, at the opening and at the closing price. The chance that a run like this is luck is tiny. This season is still too short to judge.</p>
+  ${t3}
+  <p class="note">Equal stakes. * 2020–21 has no earlier season, so its chance correction comes from the later ones; 2020–21 and 2021–22 have few bets as few leagues had two earlier seasons. The 5.5-point line and the 10% edge were chosen on these same seasons; the not competitive line was not tuned, it is the middle of all league seasons.</p>`;
+}
 function lopsidedBlock(){
   const U = ((DATA.rules || {}).universe) || {}, C = U.checked || {}, IN = new Set((DATA.rules || {}).leagues || []);
   const keys = Object.keys(C).filter(k => C[k].data_ok !== false).sort((a, b) => (IN.has(b) - IN.has(a)) || (C[b].balance || 0) - (C[a].balance || 0));
@@ -1131,9 +1157,9 @@ function lopsidedBlock(){
   const nm = k => { const l = C[k]; return l && l.name ? `${l.country} ${l.name}${l.women ? ' (W)' : ' (M)'}` : k; };
   const tr = k => `<tr${IN.has(k) ? '' : ' class="muted"'}><td style="text-align:left">${nm(k)}</td><td>${(C[k].cover * 100).toFixed(0)}%</td><td>${C[k].seasons}</td><td>${bal(k)}</td><td>${IN.has(k) ? 'Yes' : k === 'greece-volley-league' ? 'Greek tab' : 'No: competitive'}</td></tr>`;
   return `<h3><span class="num">0</span>The leagues</h3>
-  <p>A league is chosen on its data and on how one-sided its games have been, never on how its picks did. Three tests: odds on 80% or more of its regular-season games from 2022–23 to 2025–26; results from 2 or more earlier seasons, which the chance correction and the ratings need; and <b>not competitive</b> over those earlier seasons: the favourite's pre-game win chance, averaged over a season's games and then over the earlier seasons, at ${cut.toFixed(0)}% or more, the median of all league seasons. Checked season by season with each league's group taken from its earlier seasons only, the not competitive leagues made clearly more (table below). Picking leagues by their past profit was tested too and did not work: a league's profit in earlier seasons barely predicted its next season. The chance correction is fitted on every league that passes the data tests; picks come only from the not competitive ones.</p>
-  ${compTable()}
-  ${accTable()}
+  <p>A league is chosen on its data and on how one-sided its games have been, never on how its picks did. Three tests: odds on 80% or more of its regular-season games from 2022–23 to 2025–26; results from 2 or more earlier seasons, which the chance correction and the ratings need; and <b>not competitive</b> over those earlier seasons: the favourite's pre-game win chance, averaged over a season's games and then over the earlier seasons, at ${cut.toFixed(0)}% or more, the median of all league seasons. Picking leagues by their past profit was tested too and did not work: a league's profit in earlier seasons barely predicted its next season. The chance correction is fitted on every league that passes the data tests; picks come only from the not competitive ones.</p>
+  ${proofBlock()}
+  <h4 style="margin:18px 0 6px">The leagues, one by one</h4>
   <div class="scroll"><table class="lops" style="max-width:760px;font-size:14px"><thead><tr><th style="text-align:left">League</th><th>Games<br>with odds</th><th>Earlier<br>seasons</th><th>Favourite's<br>chance</th><th>On the site</th></tr></thead><tbody>${keys.map(tr).join('')}</tbody></table></div>`;
 }
 function renderMethod(){
