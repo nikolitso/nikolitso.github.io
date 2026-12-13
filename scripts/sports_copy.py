@@ -9,7 +9,7 @@ import head_nav
 READING_KEY = re.compile(r'(<div class="an-data-key"[^>]*>.*?</div>)', re.DOTALL)
 GUIDE = '<details class="an-reading-guide"><summary>How to read the numbers</summary>'
 SPORTS_PAGES = (
-    "index.html", "superleague", "football/greek-cup", "football/cups", "football/women", "football/conference-league", "football/outrights",
+    "index.html", "projects/index.html", "superleague", "football/greek-cup", "football/cups", "football/women", "football/conference-league", "football/outrights",
     "football/cards-and-referees", "basketball", "volleyball", "handball",
     "paok-hub", "paok-basketball",
 )
@@ -157,7 +157,7 @@ def fix(text, path):
     project = head_nav.NAV_CURRENT.search(nav[0]) if nav else None
     if nav and "an-project-menu" in nav[0]:      # every page with the new menu needs the stylesheet that lays it out
         text = text.replace('/assets/an.css?v=5"', '/assets/an.css?v=6"', 1)
-    if page != "/" and (not project or project[1] not in head_nav.NAMES):
+    if page not in ("/", "/projects/") and (not project or project[1] not in head_nav.NAMES):
         return text
     if project and GUIDE not in text:
         text = READING_KEY.sub(lambda m: GUIDE + m[1] + "</details>", text, count=1)
@@ -165,7 +165,7 @@ def fix(text, path):
         marker = '<span class="an-project-context__label">Scope</span><span>'
         text = re.sub(re.escape(marker) + r'.*?(?=</span></div>)',
                       lambda _: marker + INTRO[page], text, count=1, flags=re.DOTALL)
-    for old, new in COPY.get(page, ()):
+    for old, new in COPY.get("/" if page == "/projects/" else page, ()):   # the project cards moved to /projects/
         text = text.replace(old, new)
     return text
 

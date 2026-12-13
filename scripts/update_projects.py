@@ -1,8 +1,8 @@
-"""Refresh the pills on the homepage's "Data & models" cards from the live project sites.
+"""Refresh the pills on the Projects page's "Data & models" cards (/projects/; on the homepage until 13 Dec 2026) from the live project sites.
 
 Each card gets up to three short pills (when the data was last updated, what's next, a running
 record), read from the data the project pages themselves use. Everything between
-<!-- live:SLUG:start --> and <!-- live:SLUG:end --> in index.html is rewritten. A site that can't
+<!-- live:SLUG:start --> and <!-- live:SLUG:end --> in projects/index.html is rewritten. A site that can't
 be read keeps its current pills. Runs every two hours (.github/workflows/update-projects.yml).
 
 Usage:  python scripts/update_projects.py [--dry-run]
@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INDEX = ROOT / "index.html"
+INDEX = ROOT / "projects" / "index.html"
 SITE = "https://antonisnikolitsopoulos.com"
 
 try:
@@ -356,14 +356,14 @@ def main():
             card = re.compile(rf'(<a class="card" href="{re.escape(href)}"[^>]*>.*?)(\s*<span class="go">)', re.S)
             out, n = card.subn(lambda m: m.group(1) + "\n          " + block.rstrip("\n") + m.group(2), out, count=1)
             if not n:
-                print(f"{slug}: card not found on the homepage")
+                print(f"{slug}: card not found on the Projects page")
     if out == s:
         print("no change")
     elif dry:
-        print("dry run: index.html not written")
+        print("dry run: projects/index.html not written")
     else:
         INDEX.write_text(out, encoding="utf-8")
-        print("index.html updated")
+        print("projects/index.html updated")
 
 
 if __name__ == "__main__":
