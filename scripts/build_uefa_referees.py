@@ -2379,9 +2379,10 @@ SITEMAP_URL = re.compile(r"<url><loc>" + re.escape(SITE) + "(?:" + re.escape(URL
 
 
 def update_home(rows, n_refs, upcoming):
-    """The homepage card's stats line (between its live markers) and this section's entries in the root sitemap.
-    scripts/build_edge.py rebuilds the sitemap with every page of this folder too; this keeps it right in between."""
-    home = ROOT / "index.html"
+    """The project card's stats line (between its live markers) on /projects/ (the homepage until 13 Dec 2026) and this
+    section's entries in the root sitemap. scripts/build_edge.py rebuilds the sitemap with every page of this folder too;
+    this keeps it right in between."""
+    home = ROOT / "projects" / "index.html"
     text = home.read_text(encoding="utf-8")
     last = max(r["date"] for r in rows)
     nxt = next((ko for ko, m, ref in upcoming), None)
