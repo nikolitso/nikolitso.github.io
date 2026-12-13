@@ -25,7 +25,7 @@ const SPORTS = [
       px: b.odds, model: b.ours != null ? `Chance ${pct(b.ours)}` : '–', edge: b.ev}))};
   }},
   {sport: 'Women Football', href: '/football/women/#view=live', async read() {
-    const L = await load('/football/women/live.js', 'WFL'), bet = {no: 'Both teams to score: No', h: 'Home win', a: 'Away win'};
+    const L = await load('/football/women/live.js', 'WFL'), bet = {h: 'Home win', a: 'Away win'};
     return {updated: L.updated, picks: (L.picks || []).filter(b => b.st === 'sched').map(b => ({
       dt: `${b.d} ${b.t || ''}`.trim(), league: b.l, home: b.h.replace(/ W$/, ''), away: b.a.replace(/ W$/, ''),
       pick: bet[b.mk], px: b.po, model: `Chance ${pct(b.p)}`, edge: b.e}))};
