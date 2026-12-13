@@ -1,0 +1,74 @@
+// Tests for assets/overview.js. No Node on the build machine: load this file after
+// /assets/overview.js in a browser page and call window.OV_TESTS() -> {pass, fail:[...]}.
+(function () {
+  const T = [];
+  const test = (name, fn) => T.push([name, fn]);
+  const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
+  const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), (m || '') + ' expected ' + JSON.stringify(b) + ' got ' + JSON.stringify(a));
+  const doc = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+  const OPEN = { t: '2026-12-13 17:00', league: 'Greece', match: 'A – B', pick: 'Over 157.5', opening: '1.85', current: null, model: '165.2' };
+  const SET = (t, won) => ({ t, league: 'Greece', match: 'C – D', pick: 'Under 59.5', opening: '1.85', closing: null, final: '64', won });
+  const base = o => Object.assign({ open: [OPEN], settled: [SET('2026-12-12 19:00', true)], stats: { w: 24, l: 8, ro: .304, rc: .205, open: 5 }, rules: '<div class="an-rules-wrap">R</div>', links: [{ label: 'Live test', href: '#view=picks' }] }, o || {});
+
+  test('greek_time', () => {
+    eq(Overview.when('2026-12-17T20:00:00+00:00'), 'Thu 17 Dec, 22:00');
+    eq(Overview.when('2026-12-13 17:00'), 'Sun 13 Dec, 17:00');
+  });
+  test('order', () => {
+    const h = Overview.html(base());
+    const at = ['an-ov-pills', 'an-ov-open', 'an-ov-settled', 'an-ov-rules', 'an-ov-links'].map(c => h.indexOf(c));
+    ok(at.every(i => i >= 0), 'missing block ' + at);
+    eq(at.slice().sort((a, b) => a - b), at, 'order');
+  });
+  test('pills', () => {
+    const d = doc(Overview.html(base()));
+    const p = d.querySelector('.an-ov-pills');
+    ok(p.textContent.includes('24–8'), 'record');
+    ok(p.querySelector('.an-open').textContent.includes('+30.4%'), 'opening roi');
+    ok(p.querySelector('.an-close').textContent.includes('+20.5%'), 'closing roi');
+    ok(p.textContent.includes('5 open picks'), 'open count');
+    const d1 = doc(Overview.html(base({ stats: { w: 1, l: 0, ro: .8, rc: .7, open: 1 } })));
+    ok(d1.querySelector('.an-ov-pills').textContent.includes('1 open pick') && !d1.querySelector('.an-ov-pills').textContent.includes('1 open picks'), 'singular');
+  });
+  test('no_opening', () => {
+    ok(Overview.html(base({ noOpening: true })).includes('ROI at opening: –'));
+  });
+  test('empty_lists', () => {
+    ok(Overview.html(base({ open: [] })).includes('No open picks right now.'), 'open empty');
+    ok(Overview.html(base({ settled: [] })).includes('No pick has settled yet.'), 'settled empty');
+  });
+  test('push_row', () => {
+    const d = doc(Overview.html(base({ settled: [SET('2026-12-12 19:00', null), SET('2026-12-11 19:00', true), SET('2026-12-10 19:00', false)] })));
+    const r = [...d.querySelectorAll('.an-ov-settled tbody tr')].map(tr => tr.lastElementChild);
+    eq(r.map(x => x.textContent.trim()), ['Push', 'Won', 'Lost']);
+    ok(r[1].querySelector('.an-ov-w') || r[1].classList.contains('an-ov-w'), 'won class');
+    ok(r[2].querySelector('.an-ov-l') || r[2].classList.contains('an-ov-l'), 'lost class');
+  });
+  test('closing_missing', () => {
+    const s = Overview.stats([{ picks: [{ a: 1 }, { a: 2 }], f: p => p.a == 1 ? { o: .8, c: null } : { o: -1, c: -1 } }]);
+    eq([s.w, s.l, +s.ro.toFixed(4), s.rc], [1, 1, -.1, -1]);
+  });
+  test('latest_10', () => {
+    const rows = []; for (let i = 1; i <= 14; i++) rows.push(SET('2026-12-' + String(i).padStart(2, '0') + ' 19:00', true));
+    const d = doc(Overview.html(base({ settled: rows })));
+    const tr = d.querySelectorAll('.an-ov-settled tbody tr');
+    eq(tr.length, 10, 'rows');
+    ok(tr[0].firstElementChild.textContent.includes('14 Dec'), 'newest first: ' + tr[0].firstElementChild.textContent);
+  });
+  test('headers', () => {
+    const d = doc(Overview.html(base()));
+    const h = s => [...d.querySelectorAll(s + ' thead th')].map(x => x.textContent.trim());
+    eq(h('.an-ov-open'), ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model']);
+    eq(h('.an-ov-settled'), ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result']);
+    ok(d.textContent.includes('Open picks') && d.textContent.includes('Latest settled picks'), 'titles');
+  });
+  test('escapes', () => {
+    ok(!Overview.html(base({ open: [Object.assign({}, OPEN, { match: '<b>x</b>' })] })).includes('<b>x</b>'));
+  });
+
+  window.OV_TESTS = () => {
+    const fail = [];
+    for (const [n, f] of T) { try { if (typeof Overview === 'undefined') throw new Error('Overview is not defined'); f(); } catch (e) { fail.push(n + ': ' + e.message); } }
+    return { pass: T.length - fail.length, total: T.length, fail };
+  };
+})();
