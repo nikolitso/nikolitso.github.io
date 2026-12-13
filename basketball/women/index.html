@@ -143,6 +143,7 @@ th.rs{cursor:pointer;user-select:none} th.rs:hover,th.rs.on{color:var(--gold)}
   .card td{font-size:15.5px}.card td.n{font-size:14px}.full{display:none}.abbr{display:inline}.wdlt{flex-wrap:wrap;gap:2px 12px}}
 </style>
 <link rel="stylesheet" href="/assets/an.css?v=6">
+<script src="/assets/rule-cards.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Women Basketball: first-half overs">
@@ -248,6 +249,7 @@ a.tile:hover{border-color:var(--gold)}
 <span class="an-data-key__item"><i class="an-data-key__dot an-data-key__dot--actual" aria-hidden="true"></i><b>Actual</b> points scored in the first two quarters</span></div></details>
 
   <div class="sub an-meta-strip" id="sub" style="margin:0 0 12px"></div>
+  <div id="rcards"></div>
   <div id="top"></div>
   <div id="ftop"></div>
   <div id="btop"></div>
@@ -354,7 +356,28 @@ const BT_FT = () => DATA.h1bt ? ftRow(DATA.h1bt.picks, '', '', DATA.h1bt.picks.s
 
 // the 1H live test: open 1H picks, the note, settled 1H picks (14 Nov 2026, as the men's page)
 const H1GP = () => (DATA.h1bt && DATA.h1bt.gp) || [6, 999];   // 1H picks: both teams 6+ games in (3 Dec 2026, owner) (5 to 24 from 22 Nov 2026, no cap from 26 Nov 2026, user)
-const H1NOTE = H => `<p class="note" id="h1"><b>Model 1H</b>: built only from this season's earlier first halves: the league's first-half average and each team's first halves against it (every season starts from zero). Its chance of the over comes from the points between the projection and the line, against how widely first halves spread in each league (about 10.7 points), corrected on earlier seasons because the plain spread made it too confident. It never sees the full-game line. <b>The pick</b>: the over, the first time Model 1H is at least ${H.gap ?? 3} points above the first-half line (overs only), on a .5 line, regular season, both teams ${H1GP()[0]}+ games in, in the ${NLG()} leagues. Settled on first-half points (no overtime). <b>Backtest</b>: at the opening first-half lines and prices, ${BTS()}, in the ${BTN()} base leagues, the rule gave ${DATA.h1bt ? DATA.h1bt.picks.length : '–'} picks; the 1H backtest tab has the details.</p>`;
+const H1NOTE = (H, card) => `<p class="note" id="h1"><b>Model 1H</b>: built only from this season's earlier first halves: the league's first-half average and each team's first halves against it (every season starts from zero). Its chance of the over comes from the points between the projection and the line, against how widely first halves spread in each league (about 10.7 points), corrected on earlier seasons because the plain spread made it too confident. It never sees the full-game line.${card ? '' : ` <b>The pick</b>: the over, the first time Model 1H is at least ${H.gap ?? 3} points above the first-half line (overs only), on a .5 line, regular season, both teams ${H1GP()[0]}+ games in, in the ${NLG()} leagues. Settled on first-half points (no overtime).`} <b>Backtest</b>: at the opening first-half lines and prices, ${BTS()}, in the ${BTN()} base leagues, the rule gave ${DATA.h1bt ? DATA.h1bt.picks.length : '–'} picks; the 1H backtest tab has the details.</p>`;
+// the rule card (owner, 13 Dec 2026: one card per pick rule, the same on every site; assets/rule-cards.js). Every line is a condition of
+// wlive.log_h1 (BettingSignal women-totals): overs only (rules.json sides), Model 1H - line >= h1_gap_for(lg) (h1_gap, or the tier gap and price floor),
+// c[0] % 1 == .5, h1_gp_ok (both teams h1_gp[0]+ games), allowed_h1 (play-offs in, h1_playoffs), the page's leagues (main_leagues + h1_leagues),
+// not a league under the brake (h1_brake) and not while the edge-fade stop is on (h1_stop: 40+ games a month, 20+ picks). Change it with that code.
+// Figures as the 1H pills (hbTiles): opening = b.ret, closing = the first-half points against the closing line and price; pushes left out of ROI.
+const H1CARD = () => {
+  const H = LIVE.h1; if (!H || !window.RuleCards) return '';
+  const P = H.picks || [], done = P.filter(b => b.done && b.ret != null), K = H.brake || {}, T = TIERS();
+  const rc = (b, t) => b.close == null || b.cpx == null ? null : t > b.close ? b.cpx - 1 : t < b.close ? -1 : 0;
+  const f = t => b => { const c = rc(b, b[t]); return {o: b.ret === 0 ? null : b.ret, c: c === 0 ? null : c}; };
+  const l = RuleCards.stats(done, f('res')), BT = (DATA.h1bt || {}).picks || [], bt = BT.length ? RuleCards.stats(BT, f('total')) : null;
+  l.extra = `${done.length} settled · ${P.filter(b => !b.done).length} open`;
+  if (bt) bt.extra = `${BT.length.toLocaleString('en')} picks · ${BTS()} · <a href="#view=h1bt">every pick →</a>`;
+  const lgs = [...LIVE.leagues, ...H1XL.map(x => x.key)].map(lgShort).sort().join(', ');
+  return RuleCards.html([{title: 'First-half over', live: l, bt,
+    need: ['The over (overs only)', T ? RULEW() : `Model 1H at least ${H.gap ?? 5} points above the first-half line`, 'A .5 first-half line',
+      `Both teams ${H1GP()[0]}+ games in this season`, 'Regular season and play-offs', `One of the ${NLG()} leagues: ${lgs}`],
+    not: [`A league with ${K.min_picks ?? 15}+ settled picks this season and a return below −${Math.abs(Math.round((K.roi ?? -0.25) * 100))}% at both the opening and the closing line: the league brake (How it works, section 17)`,
+      'While the edge-fade stop is on: two calendar months in a row (40+ games each) in which the market gave first halves at least the share of the points they scored, and the picks of those months (20+) lost (How it works, section 11)'],
+    note: 'Taken the first time a game meets the rule, at that line and price. Settled on first-half points (no overtime).'}], {basis: 'line', single: true});
+};
 function renderH1Live(){
   const H = LIVE.h1 && {...LIVE.h1, picks: H1P()};   // the tip-off time chips filter the live picks (owner)
   if (!H) return '<p class="empty">No first-half data yet.</p>';
@@ -363,11 +386,11 @@ function renderH1Live(){
   if (H.stop && H.stop.on) h += `<p class="note"><b>Model 1H is paused.</b> For two calendar months in a row the books gave first halves at least the share of the points they scored, and the picks in those months lost: the edge-fade stop (How it works, section 11). Open picks still settle; new ones start again after a month in which first halves score a larger share than the books give them.</p>`;   // edge-fade stop (29 Nov 2026, owner)
   if (H.brake && (H.brake.paused || []).length) h += `<p class="note"><b>No new picks this season in ${H.brake.paused.map(lgShort).join(', ')}.</b> ${H.brake.paused.length > 1 ? 'These leagues have' : 'This league has'} ${H.brake.min_picks ?? 15} or more settled picks this season and a return below −${Math.abs(Math.round((H.brake.roi ?? -0.25) * 100))}% at both the opening and the closing line: the league brake (How it works, section 17). Open picks still settle.</p>`;   // league review option B (6 Dec 2026, owner)
   const open = H.picks.filter(b => !b.done);
-  h += open.length ? `<h2 id="h1open">Open first-half picks <span class="pill">Test</span></h2><p class="note">The over when Model 1H is at least ${e} points above the first-half line. Model vs Line: Model 1H minus the line taken; now: minus the first-half line on offer now; where none is on offer, the last line seen.</p><div class="scroll"><table class="proj fit"><thead><tr><th>Tip-off</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Model vs Line</th><th class="n">Line now</th><th class="n">Model vs Line now</th></tr></thead><tbody>` +
+  h += open.length ? `<h2 id="h1open">Open first-half picks <span class="pill">Test</span></h2><p class="note">Model vs Line: Model 1H minus the line taken; now: minus the first-half line on offer now; where none is on offer, the last line seen.</p><div class="scroll"><table class="proj fit"><thead><tr><th>Tip-off</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Price</th><th class="n">Model 1H</th><th class="n">Model vs Line</th><th class="n">Line now</th><th class="n">Model vs Line now</th></tr></thead><tbody>` +
     open.map(b => `<tr><td data-s="${b.dt}">${dayName(b.dt)} ${b.dt.slice(11)}</td><td>${lgShort(b.lg)}</td><td>${mlink(b)}</td><td class="n"><b>${side(b)}</b></td><td class="n">${b.px.toFixed(2)}</td><td class="n">${b.m1 != null ? b.m1.toFixed(1) : '–'}</td><td class="n">${b.m1 != null ? sgn(b.m1 - b.line, 1) : '–'}</td><td class="n">${b.now == null ? '–' : b.now_last ? `${b.now} <span class="muted">last seen</span>` : b.now}</td>${b.now != null && b.m1 != null ? gapCell(Math.round((b.m1 - b.now) * 10) / 10, e) : '<td class="n muted">–</td>'}</tr>`).join('') + '</tbody></table></div>'
     : '<p class="empty">No open 1H picks right now. New ones appear here as first-half lines open.</p>';
   h += h1GapTable(H, e) + tierTable() + h1Halves('live') + h1Books('live');   // 1H v 2H check (22 Nov 2026, user)                                       // Market v actual removed 22 Nov 2026 (user): one sentence in How it works instead
-  h += H1NOTE(H);   // the next 7 days moved to the Projections tab (29 Nov 2026, user)
+  h += H1NOTE(H, true);   // the pick sentence is on the rule card above (13 Dec 2026)   // the next 7 days moved to the Projections tab (29 Nov 2026, user)
   const done = H.picks.filter(b => b.done);
   if (done.length) {
     let run = 0;
@@ -1178,6 +1201,7 @@ function render(){
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}${hq}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('')
     + (HV[view] ? (chips.length ? '<span style="flex-basis:100%;height:0"></span>' : '') + HRS.map(([k, t]) => `<a href="#view=${view}${lg === 'all' || !CHIPS[view] ? '' : '&lg=' + lg}${k === 'all' ? '' : '&hr=' + k}" class="${k === hr ? 'on' : ''}">${t}</a>`).join('') : '');   // tip-off time chips, second row (owner)
   $('top').style.display = $('sub').style.display = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? 'none' : '';
+  $('rcards').innerHTML = view === 'h1' ? H1CARD() : '';   // the rule card on the 1H live test (owner, 13 Dec 2026): assets/rule-cards.js
   $('top').innerHTML = TOP_H1();
   $('ftop').innerHTML = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? '' : TOP_FT();   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
   (view === 'h1bt' ? $('btop') : view === 'h1' ? $('top') : $('out')).before($('chips'));   // the tip-off time chips above the live record (owner)   // league chips above the 1H backtest's tiles (3 Dec 2026, owner: as the handball backtest)
