@@ -253,6 +253,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <p>Projections shows the next 7 days, and Live test records each pick at the line and price when it was logged. Backtest covers 2022–23 to 2025–26, with a page for each league. A game's line is the median of the main market lines.</p>
 </section>
 </main>
+<script src="/assets/rule-cards.js?v=1"></script>
 <script src="data.js?v=rs25"></script>
 <script src="analysis.js?v=ld3"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
@@ -767,12 +768,39 @@ function h1Proj(){                                          // the next 7 days, 
 // leagues whose line moves toward the picks by 1.5 points or more on average in the backtest: take those picks at once (20 Nov 2026)
 const FASTMV = (() => { const m = {}; DATA.bets.forEach(b => { if (b.close != null && b.line != null) (m[b.lg] ||= []).push(b.close - b.line); });
   return new Set(Object.keys(m).filter(k => m[k].length >= 30 && m[k].reduce((a, v) => a + v, 0) / m[k].length >= 1.5)); })();
+// the rule card at the top of the Live test tab, the same on every site (owner, 13 Dec 2026): assets/rule-cards.js.
+// Live test: the figures of the ROI tile above (pushes left out; closing = the closing line and price). Backtest: DATA.bets
+// with the live rule's 60% chance condition added. The conditions are those of side_of() in BettingSignal basketball-overs/livetest.py.
+function ruleCard(){
+  const set = LIVE.picks.filter(b => b.done && b.ret != null), won = set.filter(b => b.ret > 0).length, lost = set.filter(b => b.ret < 0).length;
+  const cc = set.filter(b => b.close != null && b.cpx != null && b.total !== b.close), wc = cc.filter(b => b.total > b.close).length;
+  const live = {n: set.length, ro: won + lost ? set.reduce((a, b) => a + b.ret, 0) / (won + lost) : null, rc: cc.length ? cc.reduce((a, b) => a + (b.total > b.close ? b.cpx - 1 : -1), 0) / cc.length : null,
+    wo: won, lo: lost, wc, lc: cc.length - wc, nc: cc.length, extra: `${set.length} settled · ${LIVE.picks.filter(b => !b.done).length} open`};
+  const BB = DATA.bets.filter(b => !LIVE.min_p || b.p >= LIVE.min_p);
+  const bt = RuleCards.stats(BB, b => ({o: b.ret, c: b.close == null || b.cpx == null ? null : b.total === b.close ? 0 : b.total > b.close ? b.cpx - 1 : -1}));
+  bt.extra = `${BB.length.toLocaleString('en')} picks, 2022–23 to 2025–26${LIVE.min_p ? ` · the Backtest tab keeps every chance (${DATA.bets.length.toLocaleString('en')} picks)` : ''}`;
+  const ks = DATA.leagues.map(l => l.key).filter(RL), top = ks.filter(k => LG[k].tier !== 'second'), sec = ks.filter(k => LG[k].tier === 'second');
+  const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a.join('');
+  const need = ['The over',
+    `One of ${ks.length} leagues: the top division in ${list(top.map(k => LG[k].country))}${sec.length ? `, or the second division in ${list(sec.map(k => LG[k].country))}` : ''}`,
+    'Regular season (no play-offs, finals or placement rounds)',
+    'Half-point lines only (.5)',
+    `Both teams ${LIVE.min_gp ?? 3}+ games this season${GPL()}`,
+    ...(LIVE.max_line && LIVE.max_line < 999 ? [`Line under ${LIVE.max_line}`] : []),
+    `Pace ${PCm()} or more (not slower than the league average)`,
+    `The model's edge above ${Math.round(LE() * 100)}% at the line and average price on offer`,
+    ...(LIVE.min_p ? [`The model's chance ${Math.round(LIVE.min_p * 100)}% or more`] : [])];
+  const not = [`Hot or very cold 3-point shooting (luck ${LKs()} or more, or under −${Math.abs(LKm())})`, 'No pace or 3-point luck figure for the game',
+    ...((LIVE.skip_months || []).length ? [`Games in ${LIVE.skip_months.map(m => MON[m - 1]).join(', ')}`] : [])];
+  return RuleCards.html([{title: 'Over', live, bt, need, not}], {basis: 'line', key: 'opening: the line and price when the pick was logged'});
+}
+
 function renderPicks(){
   // open picks first, then this season's record: October bets (same rules, worked out from results) + bets logged live
   const open = LIVE.picks.filter(b => !b.done).sort((a, b) => a.dt < b.dt ? -1 : 1);
   const fx = Object.fromEntries(LIVE.fixtures.map(g => [g.home + '|' + g.away, g]));
-  const rules = `<p class="note"><b>The pick.</b> The over, when the model's edge is above ${Math.round(LE()*100)}%: regular season, half-point lines only (.5), both teams ${LIVE.min_gp ?? 3}+ games in${GPL()}${LIVE.max_line && LIVE.max_line < 999 ? `, line under ${LIVE.max_line}` : ''}, pace ${PCm()} or more (not slower than the league average), not after hot or very cold 3-point shooting (luck ${LKs()} or more, or under −${Math.abs(LKm())})${LIVE.min_p ? `, and the model's chance ${Math.round(LIVE.min_p * 100)}% or more (Live test only, for now: the Backtest keeps every chance)` : ''}.<br><b>When.</b> Every hour the model checks the next 7 days. A pick is logged the first time its edge clears the bar, at that line and the average price, and never changed. Take it early: the line usually moves toward it. <b>Line now</b> and <b>Price now</b> are what the market offers on the over now: the market can move toward a pick by cutting the price as well as by raising the line. <b>Edge now</b> is the edge at that line and price: yellow when it has fallen to the bar or below, red when it is gone.<br><b>Scoring.</b> Equal stakes. ROI is profit ÷ amount staked.</p>`;
-  let h = '';
+  const rules = `<p class="note"><b>When.</b> Every hour the model checks the next 7 days. A pick is logged the first time its edge clears the bar, at that line and the average price, and never changed. Take it early: the line usually moves toward it. <b>Line now</b> and <b>Price now</b> are what the market offers on the over now: the market can move toward a pick by cutting the price as well as by raising the line. <b>Edge now</b> is the edge at that line and price: yellow when it has fallen to the bar or below, red when it is gone.<br><b>Scoring.</b> Equal stakes. ROI is profit ÷ amount staked.</p>`;
+  let h = ruleCard();                                          // the rule card first (13 Dec 2026)
   // Market column (22 Nov 2026): has the line moved toward the over picked, not at all, or against it
   const MK = (now, line) => now == null ? '<td class="muted">–</td>' : now > line ? '<td class="pos">Toward</td>' : now < line ? '<td class="neg">Against</td>' : '<td class="muted">No move</td>';
   if (!open.length) h += '<p class="empty">No open picks right now. New ones appear here as lines open.</p>';
@@ -802,7 +830,7 @@ function renderPicks(){
     h += `<h2 id="settled">Settled picks</h2><p class="note">Latest first. Click a match for how its model total was built. Market: Toward when the closing line ended above the line picked, Against when below, No move when level.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n">Price</th><th class="n">Model total</th><th class="n">Edge</th><th class="n">Closing line</th><th>Market</th><th class="n">Total</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
   }
   h += `<h2>The ${sn(DATA.season)} record</h2>`;
-  h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck, an edge above ${Math.round(LE() * 100)}%, every top domestic division. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
+  h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
   if (!set.length) return h + '<p class="empty">No settled picks yet.</p>';
   h += calib(set.filter(b => !b.pre), `Settled live picks: how often they won against the chance the model gave them when they were logged. With few picks the bands say little; the backtest's are on the Backtest tab.`);
   h += liveTables(set.filter(b => !b.pre));
