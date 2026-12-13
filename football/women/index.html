@@ -87,7 +87,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <section class="section"><div class="section-head"><h2>Overview</h2><span class="eyebrow" id="ov-upd"></span></div>
 <div class="metric-grid" id="ov-tiles"></div>
 <div class="panel" style="margin-top:14px"><h3>The three rules</h3><p class="desc">Live test: settled picks this season. Backtest: every season from 2022-23. ROI at the opening / closing price, equal stakes. Click a rule to see its bets in the backtest.</p><div class="tw" id="ov-rules"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Fair: the market's chance at the opening price. Click a match for its page.</p><div class="tw" id="ov-open"></div></div>
+<div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Greek time. Current: the latest price, averaged over two or more books; the pick stays at its opening price. Fair: the market's chance at the opening price. Click a match for its page.</p><div class="tw" id="ov-open"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Latest settled picks</h3><p class="desc">The last ten. Every pick is on the <a href="#view=live">Live test</a> tab.</p><div class="tw" id="ov-settled"></div></div>
 </section>
 <section class="an-page-about" aria-label="About this page">
@@ -109,7 +109,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 <section class="section"><div class="section-head"><h2>Live test</h2><span class="eyebrow" id="lv-upd"></span></div>
 <p class="how">The three rules on the 2026-27 season (2026 for calendar-year leagues). A pick is logged with its opening price before kick-off and is never changed or dropped; it settles at the opening and at the closing price, equal stakes. Games played before the live test began are scored the same way.</p>
 <div class="metric-grid" id="lv-cards"></div>
-<div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Fair: the market's chance at the opening price. Click a match for its page.</p><div class="tw" id="lv-open"></div></div>
+<div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Greek time. Current: the latest price, averaged over two or more books; the pick stays at its opening price. Fair: the market's chance at the opening price. Click a match for its page.</p><div class="tw" id="lv-open"></div></div>
 <div class="panel" style="margin-top:14px"><h3>Performance</h3><p class="desc">Settled picks by bet type, equal stakes. Fair: the market's chance at the opening price. Click a bet type to see its picks below.</p><div class="tw" id="lv-perf"></div></div>
 <div class="panel" id="lv-settled-panel" style="margin-top:14px;scroll-margin-top:16px"><h3>Settled picks</h3><p class="desc">One bet type at a time, latest first. Model odds: one over the model's chance.</p><div class="segment" id="lv-cat"></div><div class="tw" id="lv-settled"></div></div>
 <div class="panel" style="margin-top:14px"><h3>By league</h3><p class="desc" id="lv-lgdesc"></p><div class="tw" id="lv-league"></div></div>
@@ -325,14 +325,14 @@ let lcat='no';
 const NAME={no:'BTTS No',h:'Home win',a:'Away win'},dd=d=>{const [y,m,x]=d.split('-');return +x+' '+MON[m-1]};
 const lstat=S=>{const D_=S.filter(x=>x.w!==null),w=D_.filter(x=>x.w).length,C=D_.filter(x=>x.pc);return{n:D_.length,w,l:D_.length-w,o:S.filter(x=>x.st==='sched').length,
   ro:D_.length?D_.reduce((a,x)=>a+(x.w?x.po-1:-1),0)/D_.length:null,rc:C.length?C.reduce((a,x)=>a+(x.w?x.pc-1:-1),0)/C.length:null}};
-const openTable=O=>{let h='<table><thead><tr><th>Date</th><th>League</th><th>Match</th><th>Bet</th><th class="num">Opening</th><th class="num">Model</th><th class="num">Fair</th><th class="num">Edge</th></tr></thead><tbody>';
-  O.forEach(x=>h+='<tr><td>'+dd(x.d)+'</td><td>'+esc(x.l)+'</td><td>'+gm(x)+'</td><td>'+NAME[x.mk]+'</td><td class="num">'+x.po.toFixed(2)+'</td><td class="num">'+pct(x.p)+'</td><td class="num">'+pct(x.fair)+'</td><td class="num">'+sg(x.e)+'</td></tr>');
-  return h+(O.length?'':'<tr><td colspan="8">No open picks right now.</td></tr>')+'</tbody></table>'};
+const openTable=O=>{let h='<table><thead><tr><th>Date</th><th>League</th><th>Match</th><th>Bet</th><th class="num">Opening</th><th class="num">Current</th><th class="num">Model</th><th class="num">Fair</th><th class="num">Edge</th></tr></thead><tbody>';
+  O.forEach(x=>h+='<tr><td style="white-space:nowrap">'+dd(x.d)+(x.t?' '+x.t:'')+'</td><td>'+esc(x.l)+'</td><td>'+gm(x)+'</td><td>'+NAME[x.mk]+'</td><td class="num">'+x.po.toFixed(2)+'</td><td class="num">'+(x.pn?x.pn.toFixed(2):'—')+'</td><td class="num">'+pct(x.p)+'</td><td class="num">'+pct(x.fair)+'</td><td class="num">'+sg(x.e)+'</td></tr>');
+  return h+(O.length?'':'<tr><td colspan="9">No open picks right now.</td></tr>')+'</tbody></table>'};
 const settledTable=S=>{let h='<table><thead><tr><th>Date</th><th>League</th><th>Match</th><th>Bet</th><th class="num">Score</th><th class="num">Model odds</th><th class="num">Opening</th><th class="num">Closing</th><th>Result</th></tr></thead><tbody>';
   S.forEach(x=>h+='<tr><td>'+dd(x.d)+'</td><td>'+esc(x.l)+'</td><td>'+esc(x.h)+' v '+esc(x.a)+'</td><td>'+NAME[x.mk]+'</td><td class="num">'+x.sc+'</td><td class="num">'+(x.p?(1/x.p).toFixed(2):'—')+'</td><td class="num">'+x.po.toFixed(2)+'</td><td class="num">'+(x.pc?x.pc.toFixed(2):'—')+'</td><td class="'+(x.w?'pos':'neg')+'">'+(x.w?'Won':'Lost')+'</td></tr>');
   return h+(S.length?'':'<tr><td colspan="9">No settled picks yet.</td></tr>')+'</tbody></table>'};
 const gm=x=>x.s?'<a class="gm" href="games/'+encodeURIComponent(x.s)+'/">'+esc(x.h)+' v '+esc(x.a)+'</a>':esc(x.h)+' v '+esc(x.a);
-const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:0;
+const byDate=(a,b)=>{const p=a.d+(a.t||''),q=b.d+(b.t||'');return p<q?-1:p>q?1:0};
 function live(){
   const W=window.WFL;
   if(!W){document.getElementById('lv-upd').textContent='No live data yet';return}
