@@ -14,7 +14,7 @@ says (og:title, og:description, og:image, <title>, meta description, canonical, 
   no structured data of its own
 - the heading-level repairs listed in OUTLINE, for templates kept in other repos
 - the full Person and WebSite records (read from the homepage) in the page's schema.org block
-- on the homepage, the card list in its WebPage kept in step with the cards on the page
+- on the homepage and the Projects page, the card list in its WebPage kept in step with the cards on the page
 
 It never changes a tag that is there, so running it twice changes nothing. A page it cannot read is skipped.
 """
@@ -165,8 +165,9 @@ WINE_H1 = ('<style id="keep-h1">h1#title[hidden]{display:block!important;positio
 def sync_home_cards(text):
     """The homepage's schema.org WebPage lists the page's cards (hasPart ItemList); rebuild that list from the cards
     themselves, so a renamed, added or removed card is reflected the next time this runs (Site · Person sync runs on
-    every homepage change). Other pages, and a homepage without the block, are left alone."""
-    if ('<link rel="canonical" href="' + SITE + '/">') not in text:
+    every homepage change). The Projects page (/projects/, its CollectionPage) is kept the same way. Other pages, and a
+    page without the block, are left alone."""
+    if not any(('<link rel="canonical" href="' + SITE + u + '">') in text for u in ("/", "/projects/")):
         return text
     b = LD.search(text)
     if not b:
@@ -175,7 +176,7 @@ def sync_home_cards(text):
         data = json.loads(b.group(2).replace("<\\/", "</"))
     except ValueError:
         return text
-    page = next((n for n in data.get("@graph", []) if isinstance(n, dict) and n.get("@type") == "WebPage"), None)
+    page = next((n for n in data.get("@graph", []) if isinstance(n, dict) and n.get("@type") in ("WebPage", "CollectionPage")), None)
     cards = [(html.unescape(re.sub(r"<[^>]+>", "", t)).strip(), h if h.startswith("http") else SITE + h)
              for h, t in re.findall(r'<a class="card" href="([^"]+)"[^>]*>.*?<h3>(.*?)</h3>', text, re.S)]
     if page is None or not cards:
