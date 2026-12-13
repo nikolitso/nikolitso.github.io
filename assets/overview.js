@@ -99,14 +99,44 @@
     return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
       + table('an-ov-open', 'Open picks', 'No open picks right now.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], open,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }]))
-      + table('an-ov-settled', 'Latest settled picks', 'No pick has settled yet.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'], settled,
+      + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'], settled,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res]))
       + '<div class="an-ov-rules">' + (cfg.rules || '') + '</div>'
       + '<nav class="an-pills an-ov-links" aria-label="More on this page">' + (cfg.links || []).map(function (l) { return '<a class="an-pill" href="' + esc(l.href) + '">' + esc(l.label) + '</a>'; }).join('') + '</nav>'
       + '</div>';
   }
 
-  var api = {html: html, when: when, stats: stats, ideaFor: ideaFor};
+  // The shared glossary at the end of every How it works tab (owner, 14 Dec 2026: same wording and explanations on every site).
+  // opts: opening / closing / chance / edge / market / live / backtest = site text, or false to leave the term out;
+  // lines: true for line markets (totals, handicaps); extra: [[term, definition], ...] appended.
+  function glossary(opts) {
+    var o = opts || {}, lp = o.lines ? 'line and price' : 'price';
+    var T = [
+      ['market', 'The market', 'The prices on offer for a game, averaged over the sources that quote it.', ''],
+      ['opening', 'Opening', 'The first ' + lp + ' on record for a game. Once recorded it is never changed.', 'an-open'],
+      ['closing', 'Closing', 'The last ' + lp + ' recorded before the start (Greek time).', 'an-close'],
+      ['chance', 'Model chance', 'The model\u2019s own chance that the pick wins.', ''],
+      ['edge', 'Edge', 'Model chance \u00d7 price \u2212 1. Above zero, the model rates the pick higher than its price does.', ''],
+      ['stakes', 'Equal stakes', 'Every pick has the same stake, so no pick counts more than another.', ''],
+      ['record', 'Record', 'Picks won and lost. Pushes and void picks are left out.', ''],
+      ['roiOpen', 'ROI at opening', 'Profit divided by the total staked, with every pick settled at its opening ' + lp + '.', 'an-open'],
+      ['roiClose', 'ROI at closing', 'The same picks settled at the closing ' + lp + '. It shows whether the market moved toward the picks.', 'an-close'],
+      ['live', 'Live test', 'Picks logged before the start by the rule in force, never changed or removed afterwards.', ''],
+      ['backtest', 'Backtest', 'The same rule run on past seasons, using only what was known before each game.', '']
+    ];
+    var rows = [];
+    T.forEach(function (t) {
+      var v = o[t[0]];
+      if (v === false) return;
+      rows.push([t[1], typeof v === 'string' ? v : t[2], t[3]]);
+    });
+    (o.extra || []).forEach(function (x) { rows.push([x[0], x[1], '']); });
+    return '<section class="an-gloss"><h2>Words used on this page</h2><dl>'
+      + rows.map(function (r) { return '<dt' + (r[2] ? ' class="' + r[2] + '"' : '') + '>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('')
+      + '</dl></section>';
+  }
+
+  var api = {html: html, when: when, stats: stats, ideaFor: ideaFor, glossary: glossary};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Overview = api;
 })(this);

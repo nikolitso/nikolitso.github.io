@@ -35,7 +35,7 @@
   });
   test('empty_lists', () => {
     ok(Overview.html(base({ open: [] })).includes('No open picks right now.'), 'open empty');
-    ok(Overview.html(base({ settled: [] })).includes('No pick has settled yet.'), 'settled empty');
+    ok(Overview.html(base({ settled: [] })).includes('No settled picks yet.'), 'settled empty');
   });
   test('push_row', () => {
     const d = doc(Overview.html(base({ settled: [SET('2026-12-12 19:00', null), SET('2026-12-11 19:00', true), SET('2026-12-10 19:00', false)] })));
@@ -77,6 +77,22 @@
     eq(Overview.ideaFor('/handball/live-test/overs/').slice(0, 26), 'Goal lines in handball oft');
     ok(Overview.ideaFor('/basketball/') === Overview.ideaFor('/basketball/greece/'), 'Greek League both paths');
     eq(Overview.ideaFor('/nothing/'), '');
+  });
+  test('glossary_defaults', () => {
+    const d = doc(Overview.glossary({}));
+    const g = d.querySelector('.an-gloss');
+    eq(g.querySelector('h2').textContent, 'Words used on this page');
+    eq([...g.querySelectorAll('dt')].map(x => x.textContent), ['The market', 'Opening', 'Closing', 'Model chance', 'Edge', 'Equal stakes', 'Record', 'ROI at opening', 'ROI at closing', 'Live test', 'Backtest']);
+    ok(g.querySelector('dt.an-open') && g.querySelector('dt.an-close'), 'opening white, closing blue terms');
+    ok(!/book|unit|our |we /i.test(g.textContent), 'house words');
+  });
+  test('glossary_options', () => {
+    const g = doc(Overview.glossary({ closing: 'The last price about five minutes before kick-off.', edge: false, backtest: false, lines: true, extra: [['Gap', 'Model total minus the line.']] })).querySelector('.an-gloss');
+    const terms = [...g.querySelectorAll('dt')].map(x => x.textContent);
+    ok(!terms.includes('Edge') && !terms.includes('Backtest'), 'omitted terms');
+    eq(terms[terms.length - 1], 'Gap');
+    ok(g.textContent.includes('about five minutes before kick-off'), 'site closing text');
+    ok(g.textContent.includes('opening line and price'), 'line markets');
   });
   test('escapes', () => {
     ok(!Overview.html(base({ open: [Object.assign({}, OPEN, { match: '<b>x</b>' })] })).includes('<b>x</b>'));
