@@ -19,7 +19,7 @@
 
 :root{
   --bg:#0c1424; --panel:#131d33; --line:#26334f; --text:#f1ead9; --muted:#9aa4ba;
-  --gold:#d4af37; --win:#6fcf97; --loss:#eb7a6c;
+  --gold:#d4af37;
   --serif:'Playfair Display',Georgia,serif; --body:'Source Serif 4',Georgia,serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
   /* shared base (assets/an.css): the page's own names mapped onto the tokens */
   --bg:var(--an-paper); --panel:var(--an-soft); --line:var(--an-rule); --text:var(--an-ink); --muted:var(--an-muted);
@@ -248,7 +248,7 @@ const f = (x, s) => x == null ? '–' : (+x).toFixed(s === 'possession' ? 0 : de
 const fa = x => x == null ? '–' : String(Math.round(x));
 let view = 'projections', pjMode = 'match', pjStat = 'goals', tmStat = 'goals', tmSort = ['for', -1];
 
-$('sub').textContent = `${D.season.replace('-','–')} · updated ${D.updated} (Athens) · ratings from the ${D.history.games} games since ${D.history.from}–${String(+D.history.from + 1).slice(2)}`;
+$('sub').textContent = `${D.season.replace('-','–')} · updated ${D.updated} (Greek time) · ratings from the ${D.history.games} games since ${D.history.from}–${String(+D.history.from + 1).slice(2)}`;
 
 function linesHtml(lines){
   if (!lines) return '';
@@ -450,8 +450,8 @@ function poisson(mu){ const p = [Math.exp(-mu)]; for (let i = 1; i <= 10; i++) p
 function renderMethod(){
   const A = D.accuracy, E = D.example, MD = D.market_drive;
   let h = '<div class="doc">';
-  h += `<h2 style="margin-top:0">The idea</h2>
-  <p>Every number on the Projections tab is built the same way. Start from what an average Super League game produces, then adjust it for how good or bad each team is at that stat. Goals and the result are our own, independent of the market, so they can be compared with the odds. The match odds are only used as an input for other stats: who is the favourite for cards, and a small adjustment to shots, SoT and saves. Cards also take into account who is the favourite (again from the odds), and cards and fouls take into account the referee.</p>`;
+  h += `<h2 style="margin-top:0">How the numbers are built</h2>
+  <p>Every number on the Projections tab is built the same way. Start from what an average Super League game produces, then adjust it for how good or bad each team is at that stat. Goals and the result come from the model alone, independent of the market, so they can be compared with the odds. The match odds are only used as an input for other stats: who is the favourite for cards, and a small adjustment to shots, SoT and saves. Cards also take into account who is the favourite (again from the odds), and cards and fouls take into account the referee.</p>`;
   if (E){
     const H = E.home, W = E.away, c = E.stats.corners, k = E.stats.cards, g = E.stats.goals;
     const tH = D.teams.find(t => t.team === H), tW = D.teams.find(t => t.team === W);
@@ -481,18 +481,18 @@ function renderMethod(){
     <p>${W} ${c.away_for > 1 ? 'win more corners than most teams' : 'win fewer corners than most teams'}, and ${H} ${c.home_against > 1 ? 'concede more than most' : 'concede fewer than most'}. ${H} ${c.home_for < 1 ? 'win fewer than most' : 'win more than most'}, against a side that ${c.away_against < 1 ? 'rarely concedes them' : 'concedes plenty'}.</p>
 
     <h3><span class="num">4</span>Turn the projection into an over chance</h3>
-    <p>${c.proj.total.toFixed(1)} is what this game would average if it could be played many times over. Any single game lands above or below. I measured how widely real totals have spread around their projections in more than 1,000 past games, and used that spread to get the chance of going over the line:</p>
+    <p>${c.proj.total.toFixed(1)} is what this game would average if it could be played many times over. Any single game lands above or below. How widely real totals have spread around their projections was measured in more than 1,000 past games, and that spread gives the chance of going over the line:</p>
     <div class="calc">${lines(c.proj.lines)}</div>
     <p>The line is the half-point next to the projected total: ${c.proj.total.toFixed(1)} corners gives over ${Math.floor(c.proj.total) + .5}, and 25.1 shots would give over 25.5. Goals always use 2.5, in every match.</p>
     <p><b>Team shots and team shots on target</b> (on the Live test tab only) are priced from that side's own projection, the Home or Away number in the Shots and SoT rows, against the market's line for that team. A single team's count spreads more than Poisson, so its chances use the spread measured on every team in past games.</p>
 
     <h3><span class="num">5</span>Cards: who is the favourite</h3>
-    <p>Cards are counted the way the bookmaker settles them: every yellow and red shown, so a player sent off for a second yellow counts as 3 cards (both yellows and the red). Cards start the same way, from each team's ratings:</p>
+    <p>Cards are counted the way the market settles them: every yellow and red shown, so a player sent off for a second yellow counts as 3 cards (both yellows and the red). Cards start the same way, from each team's ratings:</p>
     <div class="calc">
       ${H} cards = ${k.mu_home.toFixed(2)} × ${k.home_for.toFixed(2)} × ${k.away_against.toFixed(2)} = ${x(k.mu_home,k.home_for,k.away_against)}<br>
       ${W} cards = ${k.mu_away.toFixed(2)} × ${k.away_for.toFixed(2)} × ${k.home_against.toFixed(2)} = ${x(k.mu_away,k.away_for,k.home_against)}
     </div>
-    <p>Ratings know how many cards a club usually gets, but not how one-sided this particular game is. A team that's clearly better spends the game on the ball and commits fewer fouls, while even games get scrappy. In past games, a side expected to score 1.5 goals more than its opponent got about a quarter fewer cards than its usual level. Who is the favourite, and by how much, comes from the match odds: in testing on the ${MD.games} games since 2025–26, odds-based favourites cut the miss on match cards from ${MD.cards.teams_only.toFixed(2)} to ${MD.cards.market.toFixed(2)}, against ${MD.cards.model.toFixed(2)} using our own goal projections.</p>
+    <p>Ratings know how many cards a club usually gets, but not how one-sided this particular game is. A team that's clearly better spends the game on the ball and commits fewer fouls, while even games get scrappy. In past games, a side expected to score 1.5 goals more than its opponent got about a quarter fewer cards than its usual level. Who is the favourite, and by how much, comes from the match odds: in testing on the ${MD.games} games since 2025–26, odds-based favourites cut the miss on match cards from ${MD.cards.teams_only.toFixed(2)} to ${MD.cards.market.toFixed(2)}, against ${MD.cards.model.toFixed(2)} using the model's own goal projections.</p>
     <p>Here ${E.balance.home < E.balance.away ? H : W} are the favourites (the odds make them ${Math.abs(g.proj.home - g.proj.away).toFixed(1)} goals better, see step 7), so their cards go down and ${E.balance.home < E.balance.away ? W : H}'s ${(E.balance.home < E.balance.away ? E.balance.away : E.balance.home) >= 1 ? 'go up slightly' : 'barely change'}:</p>
     <div class="calc">${H} ${x(k.mu_home,k.home_for,k.away_against)} × ${E.balance.home.toFixed(2)} = <b>${bal(k.mu_home*k.home_for*k.away_against, E.balance.home)}</b> · ${W} ${x(k.mu_away,k.away_for,k.home_against)} × ${E.balance.away.toFixed(2)} = <b>${bal(k.mu_away*k.away_for*k.home_against, E.balance.away)}</b></div>
 
@@ -506,7 +506,7 @@ function renderMethod(){
       h += `<p>${E.ref ? `The referee, ${E.ref.name}, has no Super League games in the data` : 'The referee has not been announced yet'}, so there is no adjustment and the total stays at <b>${k.proj.total.toFixed(1)}</b>.</p>`;
     }
     const B = A.cards.balance;
-    h += `<p>A referee's factor is pulled hard toward ×1.00, because a referee's past is a weak guide here: in testing, games with the referees who looked strictest had no more cards than games with the most lenient. I also tested whether some referees go easier on Olympiakos, Panathinaikos, AEK and PAOK. Their past lean didn't repeat, and the team ratings already know the Big-4 get fewer cards.</p>
+    h += `<p>A referee's factor is pulled hard toward ×1.00, because a referee's past is a weak guide here: in testing, games with the referees who looked strictest had no more cards than games with the most lenient. A further test checked whether some referees go easier on Olympiakos, Panathinaikos, AEK and PAOK. Their past lean didn't repeat, and the team ratings already know the Big-4 get fewer cards.</p>
     <p>For fouls, the referee took the average miss on match fouls from ${A.fouls.mae.toFixed(2)} to ${A.fouls.ref_mae.toFixed(2)} in testing.</p>`;
 
     const ph = poisson(g.proj.home), pa = poisson(g.proj.away);
@@ -518,11 +518,11 @@ function renderMethod(){
       ${H} goals = ${g.mu_home.toFixed(2)} × ${g.home_for.toFixed(2)} × ${g.away_against.toFixed(2)} = <b>${E.model_goals[0].toFixed(2)}</b><br>
       ${W} goals = ${g.mu_away.toFixed(2)} × ${g.away_for.toFixed(2)} × ${g.home_against.toFixed(2)} = <b>${E.model_goals[1].toFixed(2)}</b>
     </div>
-    ${E.market_goals ? `<p>For comparison, the market's odds imply ${H} <b>${E.market_goals[0].toFixed(2)}</b> and ${W} <b>${E.market_goals[1].toFixed(2)}</b> goals. We keep our own numbers so they can be compared with the market (see Live test), but on goals the market has been the more accurate of the two in testing, so treat goal and result differences with caution.</p>` : ''}
+    ${E.market_goals ? `<p>For comparison, the market's odds imply ${H} <b>${E.market_goals[0].toFixed(2)}</b> and ${W} <b>${E.market_goals[1].toFixed(2)}</b> goals. The model keeps its own numbers so they can be compared with the market (see Live test), but on goals the market has been the more accurate of the two in testing, so treat goal and result differences with caution.</p>` : ''}
     <p>Goals are rare, random events. A team expected to score ${g.proj.home.toFixed(2)} scores 0 in ${pct(ph[0])} of games, 1 in ${pct(ph[1])} and 2 in ${pct(ph[2])}. Doing this for both teams gives a chance for every score, and the most likely is <b>${best[0]}–${best[1]}</b> (${pct(best[2])}). Adding up all the scores: <b>${H} win ${pct(E.result.home)}</b>, <b>draw ${pct(E.result.draw)}</b>, <b>${W} win ${pct(E.result.away)}</b>.</p>
 
     <h3><span class="num">8</span>The other stats</h3>
-    <p>Shots, SoT, fouls and saves all work like corners, each with its own averages and ratings. Shots, SoT and goalkeeper saves then get a small adjustment from the match odds: favourites take more shots and force more saves than their ratings alone suggest. In testing on 284 games since 2025–26 this made them about 1% more accurate (shots 1.4%, SoT 1.0%, saves 0.9%). I tested the same for corners and fouls, but the odds didn't help there, so those come from the ratings alone.</p>`;
+    <p>Shots, SoT, fouls and saves all work like corners, each with its own averages and ratings. Shots, SoT and goalkeeper saves then get a small adjustment from the match odds: favourites take more shots and force more saves than their ratings alone suggest. In testing on 284 games since 2025–26 this made them about 1% more accurate (shots 1.4%, SoT 1.0%, saves 0.9%). The same test on corners and fouls found that the odds didn't help there, so those come from the ratings alone.</p>`;
   }
   h += `<h2>Where the ratings come from</h2>
   <ul>
@@ -548,8 +548,8 @@ function renderMethod(){
     <li><b>Promoted teams</b> start from how promoted sides have usually done. For corners that's ${E ? Math.round((1 - E.newcomer[0])*100) : 15}% fewer won and ${E ? Math.round((E.newcomer[1] - 1)*100) : 12}% more conceded than average. Their own results take over as games come in.</li>
     ${(D.coach_window || []).length ? `<li><b>Same coach only.</b> For ${D.coach_window.map(s => lc(s)).join(', ')}, a team's own numbers start this season, or at its current coach's first game if he was already there before. Games under an earlier coach don't count. Until a new coach has enough games, the team is pulled toward the club's usual level, not the league average: replaying 2023–24 and 2024–25, this was as accurate as using every game, while dropping the club level as well made projections miss 2–6% more. Shots and fouls lost a little with this rule, so they still use every game, faded.</li>` : ''}
     ${Object.keys(D.rebuilt || {}).length ? `<li><b>Rebuilt clubs.</b> Sometimes a club's past says little about it now: a new coach and a new squad. For these teams the earlier games are dropped altogether, and the rating isn't pulled toward the club's usual level, only toward the league average until enough new games are in. ${Object.entries(D.rebuilt).map(([t, x]) => `<b>${t}</b>: only ${sinceText(x.since)} (${x.why}).`).join(' ')} This is a judgement call, set by hand, not something the model finds by itself.</li>` : ''}
-    <li><b>How these were picked.</b> For every stat I replayed each game since 2023–24 with 20 combinations of fade speed and earlier-season cut, and took the one that gives this season the most weight while missing no more than 0.05% more than the old setting (in practice, no difference). Pushing further did cost accuracy: for goals, giving this season more than about 55% made the projections miss more, because 7–10 games of one season are still mostly luck.</li>
-    <li><b>None of these settings are guesses.</b> For each stat I tried several combinations on every game since 2023–24, each time using only games played before that date, and kept the one that missed least.</li>
+    <li><b>How these were picked.</b> For every stat, each game since 2023–24 was replayed with 20 combinations of fade speed and earlier-season cut, and the one kept is the one that gives this season the most weight while missing no more than 0.05% more than the old setting (in practice, no difference). Pushing further did cost accuracy: for goals, giving this season more than about 55% made the projections miss more, because 7–10 games of one season are still mostly luck.</li>
+    <li><b>None of these settings are guesses.</b> For each stat several combinations were tried on every game since 2023–24, each time using only games played before that date, and the one that missed least was kept.</li>
   </ul>
 
   <h2>How accurate is it?</h2>
@@ -565,16 +565,28 @@ function renderMethod(){
   <p>Over chances have held up: when the page said 60%, it happened about 60% of the time. Cards went over a few points more often than shown.</p>
 
   <h2>Value picks</h2>
-  <p>A pick is listed on the Live test tab when the model's chance times the market's odds is at least 1.10, that is <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked, each only at a model chance of <b>65% or more</b> and odds of <b>1.70 or more</b>: shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>at the opening price</b>, the line and odds the pick was fixed at, and <b>at the closing price</b>, the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
+  <p>A pick is listed on the Live test tab when its edge, called <b>EV</b> on this site (model chance × the market's odds − 1), is 10% or more: <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked, each only at a model chance of <b>65% or more</b> and odds of <b>1.70 or more</b>: shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>ROI at opening</b>, at the line and odds the pick was fixed at, and <b>ROI at closing</b>, at the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
 
   <h2>Referee insights</h2>
   <p>When a Greek referee takes a game with exactly one Big-4 side (Olympiakos, Panathinaikos, AEK or PAOK), the Projections tab flags him if his card record in such games since 2024–25 leans hard one way: <b>8 or more games</b>, and the opponent got more cards in <b>80% or more</b> of them, or the Big-4 side in <b>50% or more</b>. Across all Greek referees the opponent gets more cards in about 57% of these games and the Big-4 side in about 19%. The insight is context only: the model does not use it.</p>
-  <h2>What it doesn't know</h2>
+  <h2>What it cannot see</h2>
   <p>The model only sees past match stats. It doesn't know about injuries, suspensions, rotation, a new coach, the weather, or how much a game matters (derbies, cup weeks, the end of the season). Factor those in yourself, especially for cards and fouls, where the model barely beats the league average.</p>
   <p>Research: <a href="/superleague/research/europe/">the Big 4 after a European game</a>, ten seasons of league games played three or four days after a European match, against small clubs and in derbies.</p>
   <p>Explainer: <a href="/superleague/research/big-four/">how dominant the Big 4 are</a>: against them, the other clubs score 23% fewer goals than their form predicts, in every season since 2019-20.</p>
   <p>Explainer: <a href="/superleague/research/accuracy/">how accurate football predictions are</a>: on results the closing odds beat this model; on match stats it beats a league average.</p>
   </div>`;
+  // shared glossary (assets/overview.js), set to what is true on this page: opening = the line and odds when the pick
+  // first reached the EV 10% rule, closing = the market's last price for that line in the last 45 minutes; no Backtest tab
+  h += (window.Overview && Overview.glossary ? Overview.glossary({
+    lines: true, backtest: false,
+    market: 'The prices on offer for each game and stat line.',
+    opening: 'The line and odds of a pick when it first reached the rule (EV 10% or more), not the first line on record. Once recorded it is never changed.',
+    closing: 'The market’s last price for the pick’s line, pulled in the final 45 minutes before kick-off. Picks whose line was gone by then are left out of the closing figures.',
+    edge: 'Model chance × the market’s odds − 1, called EV on this site. Above zero, the model rates the pick higher than its price does.',
+    roiClose: 'The same picks settled at the closing price for their line. It shows whether the market moved toward the picks.',
+    live: 'Picks logged before kick-off once they meet the rule, fixed at that line and price, and settled when the game’s stats arrive.',
+    extra: [['Main line', 'For each game and stat, the line the market prices closest to 50-50.']]
+  }) : '');
   return h;
 }
 
@@ -600,8 +612,8 @@ function summary(bs){
 function recordTable(title, groups, note, ord){
   const rows = Object.entries(groups).map(([k, bs]) => [k, summary(bs)]).sort(ord ? (a, b) => ord.key(a[0]) - ord.key(b[0]) : (a, b) => b[1].n - a[1].n);
   if (!rows.length) return '';
-  let h = `<h2>${title}</h2>${note ? `<p class="muted" style="margin:-4px 0 10px;font-size:15.5px">${note}</p>` : ''}<div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th${ord ? ' data-ord' : ''}>${ord ? ord.head : ''}</th><th class="n">Picks</th><th class="n">Won</th><th class="n">Hit rate</th><th class="n">Avg odds</th><th class="n">ROI</th></tr></thead><tbody>`;
-  for (const [k, r] of rows) h += `<tr><td>${k}</td><td class="n">${r.n}</td><td class="n">${r.won}</td><td class="n">${pct(r.hit)}</td><td class="n muted">${r.odds.toFixed(2)}</td><td class="n ${r.roi >= 0 ? 'w' : 'l'}">${evPct(r.roi)}</td></tr>`;
+  let h = `<h2>${title}</h2>${note ? `<p class="muted" style="margin:-4px 0 10px;font-size:15.5px">${note}</p>` : ''}<div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th${ord ? ' data-ord' : ''}>${ord ? ord.head : ''}</th><th class="n">Picks</th><th class="n">Won</th><th class="n">Hit rate</th><th class="n">Avg odds</th><th class="n an-open">ROI at opening</th></tr></thead><tbody>`;
+  for (const [k, r] of rows) h += `<tr><td>${k}</td><td class="n">${r.n}</td><td class="n">${r.won}</td><td class="n">${pct(r.hit)}</td><td class="n muted">${r.odds.toFixed(2)}</td><td class="n an-open">${evPct(r.roi)}</td></tr>`;
   return h + '</tbody></table></div>';
 }
 
@@ -621,18 +633,17 @@ function renderArchive(A){
   const open = [...(A.open || []), ...(A.started || [])].filter(sideOk), st = (A.settled || []).filter(sideOk), s = summary(st), c = closeRoi(st);
   let h = `<h2>Archive: cards and fouls</h2><p class="note">Cards and fouls are not picked, so they are kept here, apart from the live test record above. They follow the same rule (EV 10% or more, the main line, fixed at the price that first reached 10%) so the record is there if these markets come back. A few rounds are missing, when they were not logged.</p>
   <div class="metrics">
-    <div class="metric"><div class="lbl">Settled so far</div><div class="big">${s.n}</div></div>
-    <div class="metric"><div class="lbl">Hit rate</div><div class="big">${s.n ? pct(s.hit) : '–'}</div></div>
-    <div class="metric"><div class="lbl">ROI at opening price</div><div class="big an-open">${s.n ? evPct(s.roi) : '–'}</div></div>
-    <div class="metric"><div class="lbl">ROI at closing price${c.n ? ` · ${c.n} of ${s.n} picks` : ''}</div><div class="big an-close">${c.n ? evPct(c.roi) : '–'}</div></div></div>`;
+    <div class="metric"><div class="lbl">Record${s.n ? ` · ${pct(s.hit)} won` : ''}</div><div class="big">${s.n ? `${s.won}–${s.n - s.won}` : '–'}</div></div>
+    <div class="metric"><div class="lbl">ROI at opening</div><div class="big an-open">${s.n ? evPct(s.roi) : '–'}</div></div>
+    <div class="metric"><div class="lbl">ROI at closing${c.n ? ` · ${c.n} of ${s.n} picks` : ''}</div><div class="big an-close">${c.n ? evPct(c.roi) : '–'}</div></div></div>`;
   if (open.length){
     h += `<h3>Coming up and started</h3><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n">Market odds</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
     for (const b of open) h += `<tr><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${pct(b.ours)}</td><td class="n">${evPct(b.ev)}</td></tr>`;
     h += '</tbody></table></div>';
   }
   if (st.length){
-    h += `<h3>Settled</h3><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">EV</th><th class="n">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
-    for (const b of st) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won +' + (b.odds - 1).toFixed(2) : 'Lost −1'}</td></tr>`;
+    h += `<h3>Settled</h3><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">EV</th><th class="n">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
+    for (const b of st) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n an-open">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won' : 'Lost'}</td></tr>`;
     h += '</tbody></table></div>';
   }
   return h;
@@ -645,7 +656,7 @@ function renderValue(){
   const all = summary(settled);
   const started = (R.started || []).filter(b => b.ev >= valMin - 1e-9 && sideOk(b));
   // the explanations go to the bottom of the tab, after the record (user, 11 Dec 2026)
-  const notes = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> = model chance × market odds − 1, the expected return per 1 staked (EV +20% = 1.20 back per 1, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
+  const notes = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> is the edge: model chance × market odds − 1 (EV +20% means 1.20 back for every 1 staked, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
   <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line and odds once it reaches EV 10% and settled when the results come in; results and the record are further down this tab.</p>
   <p class="note">Every table on this tab, the record and the calibration use the rule on the cards at the top; the buttons under the cards show unders or overs.</p>`;
   // order (user, 11 Dec 2026): open picks first, then the record tables, then all settled picks, then the explanations;
@@ -653,10 +664,10 @@ function renderValue(){
   let h = ruleCards(V) + `<div class="chips" id="sdmk" style="margin:0 0 18px">${[['under', 'Unders'], ['over', 'Overs']]
     .map(([s, t]) => `<button class="chip${s === stSide ? ' on' : ''}" data-s="${s}">${t}</button>`).join('')}</div>
   <h2>Open picks</h2><div class="metrics">
-    <div class="metric"><div class="lbl">Value picks coming up</div><div class="big">${bets.length}</div></div>
+    <div class="metric"><div class="lbl">Open picks</div><div class="big">${bets.length + started.length}</div></div>
     <div class="metric"><div class="lbl">Started, waiting for result</div><div class="big">${started.length}</div></div>
     ${oddsPill([...bets, ...started, ...settled], 'Odds range, every pick')}</div>`;
-  if (!bets.length) h += `<p class="empty">No picks at EV 10% or more for the coming games.</p>`;
+  if (!bets.length) h += `<p class="empty">No open picks right now. Picks appear here once a coming game reaches EV 10% or more.</p>`;
   else {
     h += `<div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n">Market odds</th><th class="n">Model odds</th><th class="n">Market %</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
     // data-g: the stat, for the filter buttons above the table (assets/openpicks.js, 23 Nov 2026)
@@ -720,9 +731,9 @@ function calibTable(bs){
   const row = (name, g, cls = '') => {
     const m = mean(g.map(b => b.ours)), hit = g.filter(b => b.result === 'won').length / g.length;
     const op = mean(g.map(b => b.fair)), d = hit - m, roi = summary(g).roi;   // ROI column (user, 11 Dec 2026)
-    return `<tr class="${cls}"><td>${name}</td><td class="n">${g.length}</td><td class="n tot">${pct(m)}</td><td class="n">${pct(op)}</td><td class="n"><b>${pct(hit)}</b></td><td class="n ${d >= 0 ? 'w' : 'l'}">${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pts</td><td class="n ${roi >= 0 ? 'w' : 'l'}">${evPct(roi)}</td></tr>`;
+    return `<tr class="${cls}"><td>${name}</td><td class="n">${g.length}</td><td class="n tot">${pct(m)}</td><td class="n">${pct(op)}</td><td class="n"><b>${pct(hit)}</b></td><td class="n ${d >= 0 ? 'w' : 'l'}">${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pts</td><td class="n an-open">${evPct(roi)}</td></tr>`;
   };
-  let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 70% should win about 70% of the time. The market's chance is shown at the odds taken, and ROI is the profit at those odds (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n" title="Profit ÷ total staked, equal stakes">ROI</th></tr></thead><tbody>`;
+  let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 70% should win about 70% of the time. The market's chance is shown at the odds taken, and ROI at opening is the return at those odds (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n an-open" title="Profit ÷ total staked, equal stakes, at the price each pick was fixed at">ROI at opening</th></tr></thead><tbody>`;
   // Picks need a 65%+ model chance and odds of 1.70+ (user, 13 Dec 2026)
   bs = bs.filter(b => b.ours >= chanceMin - 1e-9 && b.odds >= oddsMin - 1e-9);
   for (const [lo, hi, name] of bins){ const g = bs.filter(b => b.ours >= lo && b.ours < hi); if (g.length) h += row(name, g); }
@@ -744,13 +755,12 @@ function renderSettled(settled, all){
   // opening and closing ROI pills (user, 11 Dec 2026): closing = the market's last price before kick-off at the pick's line
   const closed = settled.filter(b => b.close), closeRoi = closed.length ? closed.reduce((t, b) => t + (b.result === 'won' ? b.close - 1 : -1), 0) / closed.length : null;
   h += `<div class="metrics">
-    <div class="metric"><div class="lbl">Settled so far</div><div class="big">${all.n}</div></div>
-    <div class="metric"><div class="lbl">Hit rate</div><div class="big">${all.n ? pct(all.hit) : '–'}</div></div>
-    <div class="metric" title="Profit at the price each pick was fixed at, when it first reached EV 10%"><div class="lbl">ROI at opening price</div><div class="big an-open">${all.n ? evPct(all.roi) : '–'}</div></div>
-    <div class="metric" title="The same picks settled at the market's last price before kick-off; picks with no closing price are left out"><div class="lbl">ROI at closing price${closed.length ? ` · ${closed.length} of ${all.n} picks` : ''}</div><div class="big an-close">${closed.length ? evPct(closeRoi) : '–'}</div></div>
+    <div class="metric"><div class="lbl">Record${all.n ? ` · ${pct(all.hit)} won` : ''}</div><div class="big">${all.n ? `${all.won}–${all.n - all.won}` : '–'}</div></div>
+    <div class="metric" title="Return at the price each pick was fixed at, when it first reached EV 10%"><div class="lbl">ROI at opening</div><div class="big an-open">${all.n ? evPct(all.roi) : '–'}</div></div>
+    <div class="metric" title="The same picks settled at the market's last price before kick-off; picks with no closing price are left out"><div class="lbl">ROI at closing${closed.length ? ` · ${closed.length} of ${all.n} picks` : ''}</div><div class="big an-close">${closed.length ? evPct(closeRoi) : '–'}</div></div>
     ${oddsPill(settled, 'Odds range')}</div>`;
   if (settled.length) h += calibTable(settled);
-  if (!settled.length) return h + `<p class="muted" style="margin-top:18px">No settled picks yet: the record starts once results for logged picks are in the data.</p>`;
+  if (!settled.length) return h + `<p class="muted" style="margin-top:18px">No settled picks yet. The record starts once results for logged picks are in the data.</p>`;
   const group = key => settled.reduce((g, b) => ((g[key(b)] ||= []).push(b), g), {});
   // 5-point EV bands, 10–15% up to 30%+ (user, 11 Dec 2026)
   const band = b => { const lo = Math.floor(b.ev * 20 + 1e-9) * 5; return lo >= 30 ? '30%+' : `${lo}–${lo + 5}%`; };
@@ -763,8 +773,8 @@ function renderSettled(settled, all){
   h += recordTable('Record by odds', group(oddsBand), 'Settled picks grouped by the odds taken. A few dozen picks per range is still mostly luck.',
     {head: 'Odds', key: k => oddsBands.findIndex(x => x[2] === k)});
   // the full list of settled picks goes last (user, 23 Nov 2026)
-  h += `<h2>${stMkt === 'all' ? 'All settled picks' : `Settled ${mktName(stMkt).toLowerCase()} picks`}</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Every pick from EV +${Math.round(valMin * 100)}% with its result, newest first. Click a column heading to sort.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n">Odds</th><th class="n">EV</th><th class="n" title="What happened: the final score for 1X2 picks, the match total for the rest">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
-  for (const b of settled) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won +' + (b.odds - 1).toFixed(2) : 'Lost −1'}</td></tr>`;
+  h += `<h2>${stMkt === 'all' ? 'All settled picks' : `Settled ${mktName(stMkt).toLowerCase()} picks`}</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Every pick from EV +${Math.round(valMin * 100)}% with its result, newest first. Click a column heading to sort.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n an-open" title="The odds the pick was fixed at, when it first reached EV 10%">Opening</th><th class="n">EV</th><th class="n" title="What happened: the final score for 1X2 picks, the match total for the rest">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
+  for (const b of settled) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n an-open">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won' : 'Lost'}</td></tr>`;
   h += '</tbody></table></div>';
   return h;
 }
@@ -1026,7 +1036,7 @@ function renderRefs(){
   if (!R) return '<p class="empty">Referee data is not available.</p>';
   const all = refGameList(), T = all ? refTables(all) : R;
   const sec = [['rf-cards', 'Card averages'], ['rf-odds', 'By the odds'], ['rf-big4', 'Big-4 games'], ['rf-small', 'Other games'], ['rf-report', 'Referee reports'], ['rf-ked', 'Committee rulings'], ['rf-pts', 'Points from mistakes'], ['rf-rating', 'Greek ratings'], ['rf-rating-f', 'Foreign ratings']];
-  let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); comments are from diaititis.gr's referee reports; diaititis.gr gives no number, so the ratings are set from what each report says. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in our own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Athens). Cards are every yellow and red shown, so a sending-off for a second yellow is 3 cards (both yellows and the red), as the bookmaker settles them; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
+  let h = `<p class="note">How many cards each referee shows, how cards follow the odds, and how each referee did this season. Card numbers cover league games since 2024–25 (Big-4 against Big-4 since 2021–22); comments are from diaititis.gr's referee reports; diaititis.gr gives no number, so the ratings are set from what each report says. ${T.live ? `Worked out from all ${T.games} league games since 2024–25 in the site's own match data (the same games the model uses), refreshed with every update, so each round is in once its results are (last update ${window.SLREFGAMES.updated}, Greek time). Cards are every yellow and red shown, so a sending-off for a second yellow is 3 cards (both yellows and the red), as the market settles them; home odds are the market's average closing 1X2 price.` : `A snapshot from ${dayName(R.updated)}; it switches to tables worked out from every game once those have all been read.`} Click a referee's name to see their games.</p>
     <div class="jump">${sec.map(([id, t]) => `<button class="chip" data-jump="${id}">${t}</button>`).join('')}</div>`;
 
   h += `<h2 id="rf-cards">Cards per game by referee</h2><div class="scroll"><table class="mk sortable" style="max-width:620px"><thead><tr><th>Referee</th><th class="n">Games</th><th class="n">Cards</th><th class="n">Home</th><th class="n">Away</th></tr></thead><tbody>`;
@@ -1222,7 +1232,7 @@ function render(){
   document.querySelectorAll('#stmk .chip').forEach(b => b.onclick = () => { stMkt = b.dataset.s; try { localStorage.setItem('sl-stmkt', stMkt); } catch (e) {} render(); });
   document.querySelectorAll('th.sort').forEach(t => t.onclick = () => { const k = t.dataset.k; tmSort = [k, tmSort[0] === k ? -tmSort[1] : (k === 'team' ? 1 : -1)]; render(); });
 }
-const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> match statistics for every Super League game since 2019-20. Each team has an attack and a defence rating for each stat (goals, shots, corners, cards and more). Recent games count more, earlier seasons less, and only games under the current coach count for most stats. Cards also take the referee and derbies into account.</li><li><b>How it projects:</b> league average × own attack × opponent's defence, with home and away averages kept apart. Chances over a line come from a Poisson or negative-binomial distribution.</li><li><b>When it picks:</b> unders and overs on the market's main line, when the model's chance is 65% or more, the odds are 1.70 or more and the expected return is at least 10% at the market's odds. Goals and match result are never picked, because the market proved sharper there; corners only on one team, never the match total.</li><li><b>How it is checked:</b> every stat is tested game by game on games the model had not seen, against a simple baseline. Picks are compared with the closing price.</li></ul></div>";   // How the model works box (30 Nov 2026, user)
+const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> match statistics for every Super League game since 2019-20. Each team has an attack and a defence rating for each stat (goals, shots, corners, cards and more). Recent games count more, earlier seasons less, and only games under the current coach count for most stats. Cards also take the referee and derbies into account.</li><li><b>How it projects:</b> league average × own attack × opponent's defence, with home and away averages kept apart. Chances over a line come from a Poisson or negative-binomial distribution.</li><li><b>When it picks:</b> unders and overs on the market's main line, when the model's chance is 65% or more, the odds are 1.70 or more and the edge (EV: model chance × market odds − 1) is 10% or more. Goals and match result are never picked, because the market proved sharper there; corners only on one team, never the match total.</li><li><b>How it is checked:</b> every stat is tested game by game on games the model had not seen, against a simple baseline. Picks are compared with the closing price.</li><li><b>What it cannot see:</b> injuries, suspensions, rotation, the weather or how much a game matters; it sees past match stats only.</li></ul></div>";   // How the model works box (30 Nov 2026, user)
 function setView(v){
   if (['value', 'open', 'settled'].includes(v)) v = 'picks';   // old links
   view = ['overview','projections','picks','teams','refs','experts','research','method'].includes(v) ? v : 'overview';
