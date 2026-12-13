@@ -226,7 +226,7 @@ function picks(){
     note:'Checked at every price read. A pick keeps the price when it was picked; it wins if the team wins the league.'}],
     {basis:'price',key:'opening: the price when picked; closing: the last price before the next round starts'});
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
-  {const row=r=>({t:r.time,league:r.name,match:null,pick:r.team+' to win the league',opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
+  if(window.Overview){const row=r=>({t:r.time,league:r.name,match:null,pick:r.team+' to win the league',opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
    document.getElementById('ov').innerHTML=Overview.html({open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win)})),
      settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W'})),stats:st,
      rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Picks'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});}

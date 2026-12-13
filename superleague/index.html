@@ -700,6 +700,7 @@ function ruleCards(V){
 // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks: pills, open picks,
 // the latest settled picks, the rule cards, links. Both sides, by the rule on the cards (EV 10%+ on the main line).
 function renderOverview(){
+  if (!window.Overview) return '';   // assets/overview.js did not load: leave the tab empty, keep the rest of the page
   const V = D.value, R = V.record, ok = b => b.ev >= valMin - 1e-9 && (b.side === 'under' || b.side === 'over');
   const ret = b => ({o: b.profit, c: b.close ? (b.result === 'won' ? b.close - 1 : -1) : null});
   const open = [...V.bets.filter(ok), ...(R.started || []).filter(ok)], settled = R.settled.filter(ok);
