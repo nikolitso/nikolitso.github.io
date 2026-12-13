@@ -116,7 +116,7 @@ th[aria-sort=ascending]::after{content:" \25B2";font-size:max(14px,.7em)}th[aria
 html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page sizes its text in rem */section{scroll-margin-top:60px}
 @media (max-width:700px){.rule{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=6"><script src="/assets/rule-cards.js?v=1"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b67bbb76d0e24af196b24ded3ab71ad0"}'></script>
 <style>a.gm{color:inherit;text-decoration:none}a.gm:hover{text-decoration:underline}[hidden]{display:none!important}#rosHead,#rdHead,#mkHead{scroll-margin-top:16px}h4.mkSub{margin:14px 0 4px;font-size:max(14px,.95rem)}.noproj .proj{display:none!important}details.ros{margin-top:8px}ul.boxlist{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:4px}details.ros>summary{cursor:pointer;padding:6px 2px}</style>
 <!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
@@ -234,12 +234,13 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div class="pane" data-pane="hc" data-name="Projections" hidden>
   <h3 id="hcHead" hidden>Projections</h3>
   <p class="small muted" id="hcNote" hidden></p>
+  <div id="hcRules"></div>
   <div class="tiles" id="hcTiles"></div>
   <h4 class="mkSub" id="hcNextHead" hidden>Next games</h4>
-  <p class="small muted" id="hcNextNote" hidden><b>Only picks are listed:</b> games where the model's side has a 70% or higher chance to cover at both the opening line and the current line (the same side at both). The current line becomes the closing line at tip-off, so a game can join or leave the list as the line moves.</p>
+  <p class="small muted" id="hcNextNote" hidden><b>Only picks are listed:</b> the games that meet the rule above. The current line becomes the closing line at tip-off, so a game can join or leave the list as the line moves.</p>
   <div class="tbl" id="hcNextBox" hidden><table id="lHcNext"></table></div>
   <h4 class="mkSub" id="hcPlHead" hidden>Played this season</h4>
-  <p class="small muted" id="hcPlNote" hidden><b>Only picks are listed:</b> games where the model's side had a 70% or higher chance to cover at both the opening and the closing line (the same side at both). The tiles above count the same picks; the table just below shows every game by chance band. Each game's estimate from the games before that day, as it stood before tip-off, against the opening and closing handicap. Diff and Chance as in Next games, kept from before tip-off. Model's side: at the closing line (the opening side first when they differ); ✓ it covered, ✗ it did not.</p>
+  <p class="small muted" id="hcPlNote" hidden><b>Only picks are listed:</b> the games that met the rule above. The tiles above count the same picks; the table just below shows every game by chance band. Each game's estimate from the games before that day, as it stood before tip-off, against the opening and closing handicap. Diff and Chance as in Next games, kept from before tip-off. Model's side: at the closing line (the opening side first when they differ); ✓ it covered, ✗ it did not.</p>
   <div class="tbl" id="hcRecBox" style="margin-bottom:12px" hidden><table id="lHcRec"></table></div>
   <div class="tbl" id="hcPlBox" hidden><table id="lHcPlayed"></table></div>
   </div>
@@ -717,6 +718,17 @@ function handicapBlock(l){
     const sc=g.mu>g.line?'home':'away', so=g.mu>g.open?'home':'away';if(sc!==so)return null;
     const pc=sc==='home'?g.p:1-g.p, po=so==='home'?g.po_:1-g.po_;return pc>=.7&&po>=.7?{side:g[sc],pc,po}:null};
   const FN=F.map(g=>({g,x:nx(g)})).filter(r=>r.x);
+  /* rule card (owner, 13 Dec 2026), assets/rule-cards.js: the lines are the conditions of isPick (settled) and nx (next games) above, change them together.
+     Record as the tiles count it (a push is neither). ROI at the closing line from the closing price of the model's side (push 0); live.js has
+     no opening price, so ROI at the opening line stays empty. */
+  if(window.RuleCards){const b={n:Q.length,ro:null,rc:null,wo:0,lo:0,wc:0,lc:0,nc:0};let s=0;
+    Q.forEach(g=>{if(g.co!=null)g.co?b.wo++:b.lo++;if(g.cc!=null)g.cc?b.wc++:b.lc++;const x=g.sc==='home'?g.hpx:g.apx;if(x){b.nc++;s+=g.cc==null?0:g.cc?x-1:-1}});
+    if(b.nc)b.rc=s/b.nc;
+    b.extra=`${Q.length} settled · ${FN.length} open · ROI at the opening line: no opening price on record`;
+    $('#hcRules').innerHTML=RuleCards.html([{title:`${l.title||l.name} · handicap`,live:b,
+      need:[`Both teams have played ${gp} or more games this season`,`The model's side has a 70% or higher chance to cover at the opening line`,`The model's side has a 70% or higher chance to cover at the current line, which becomes the closing line at tip-off`,`The same side at both lines`],
+      not:[`Play-off games`,`The model's estimate exactly on the opening or the current line (no side)`],
+      note:`Model's side: the team the model's estimate puts ahead of the line. The chance of covering comes from the model's own past misses.`}],{basis:'line'});}
   if(F.length){['hcNextHead','hcNextNote','hcNextBox'].forEach(i=>$('#'+i).hidden=false);
     $('#lHcNext').innerHTML=FN.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th>Opening</th><th>Diff</th><th>Chance</th><th>Line</th><th>Diff</th><th>Chance</th><th class="l">Model's side</th></tr></thead><tbody>${FN.map(({g,x})=>`<tr><td class="l">${(u=>when(u.slice(0,10),u.slice(11,16)))(g.ts?new Date(g.ts*1000).toISOString():g.when.replace(" ","T"))}</td><td class="l">${wl(g)}</td><td><b>${hc(g.mu)}</b></td><td>${hc(g.open)}</td><td>${f(Math.abs(g.mu-g.open),1)}</td><td>${f(100*x.po,0)}%</td><td>${hc(g.line)}</td><td>${f(Math.abs(g.mu-g.line),1)}</td><td>${f(100*x.pc,0)}%</td><td class="l"><b>${esc(x.side)}</b></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">No picks among the next ${F.length} games: none has the side of the model at 70%+ at both the opening and the current line.</td></tr></tbody>`;}
   ['hcPlHead','hcPlNote','hcPlBox'].forEach(i=>$('#'+i).hidden=false);

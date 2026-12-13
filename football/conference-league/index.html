@@ -67,6 +67,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 </style>
 <script src="data.js?v=3"></script>
 <script src="backtest.js?v=7"></script>
+<script src="/assets/rule-cards.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Conference League: model v market">
@@ -172,11 +173,12 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 
 <div class="view on" id="v-live">
 <section><h2>Live test</h2>
+<div id="lt-rules"></div>
 <div class="an-pills" id="lt-pills"></div>
 <p class="lede">Every pick of the rule, kept with its opening price and never changed. <b>CLV</b> (closing line value) is the opening price against the closing price, both without the margin: above zero means the market moved towards the pick, the best early sign that the picks are good. Profit is worked out at the opening price and at the closing price, both with a 3.6% margin put back (the typical margin of the best opening price), with equal stakes. <span id="late"></span></p>
 <div class="flt" role="group" aria-label="Odds"><span>Odds</span><button type="button" class="an-pill" data-o="a">All odds</button><button type="button" class="an-pill" data-o="0">Under 1.50</button><button type="button" class="an-pill" data-o="1">1.50 to 1.99</button><button type="button" class="an-pill" data-o="2">2.00 to 2.99</button><button type="button" class="an-pill" data-o="3">3.00 to 4.99</button><button type="button" class="an-pill" data-o="4">5.00 and over</button></div>
 <div class="flt" role="group" aria-label="Edge at least"><span>Edge at least</span><button type="button" class="an-pill" data-e="0">0%</button><button type="button" class="an-pill" data-e="0.05">5%</button><button type="button" class="an-pill" data-e="0.1">10%</button><button type="button" class="an-pill" data-e="0.15">15%</button><button type="button" class="an-pill" data-e="0.2">20%</button></div>
-<p class="lede">Every pick is a favourite: the rule never picks an underdog. The tables count settled picks only.</p></section>
+<p class="lede">The tables count settled picks only.</p></section>
 <section><h2>By odds range</h2>
 <p class="lede">The opening price of the pick. This table shows every odds range, whatever odds are chosen above.</p>
 <table class="bk" id="lt-odds"><thead><tr><th>Odds</th><th class="num">Bets</th><th class="num">Record</th><th class="num">Average opening odds</th><th class="num">Average closing odds</th><th class="num">ROI at opening</th><th class="num">ROI at closing</th><th class="num">CLV</th></tr></thead><tbody></tbody></table></section>
@@ -278,6 +280,20 @@ function lt(){const inO=(p,i)=>p.open>=ODDS[i][1]&&p.open<ODDS[i][2],pos=P.filte
   list.forEach(p=>{const tr=$('done').insertRow();small(cell(tr,p.h+' – '+p.a,'game'),p.round+' · '+p.k+(p.before?'':' · worked out after kick-off'));lc(tr,pick(p)+' to win','Pick');
   lc(tr,o2(p.model),'Model odds','num');lc(tr,ep(p.e),'Edge','num');small(lc(tr,o2(p.open),'Opening price','num'),p.taken);lc(tr,o2(p.close),gone(p)?'Closing price':'Latest price','num');lc(tr,cv(p.clv),'CLV','num'+cc(p.clv));lc(tr,p.r?(p.r==='W'?'Won ':'Lost ')+p.s:'Waiting','Result','num '+(p.r||'neg'))})}
 lt();
+// the rule card (owner, 13 Dec 2026: one card per pick rule, the same on every site, assets/rule-cards.js): the live test at the
+// page's default filters (every odds, edge 0%+), the same rule replayed on the backtest, and every condition of
+// uecl_ratings.qualifies() and readings(); change the lines together with the rule there
+if(window.RuleCards){const pos=P.filter(p=>p.e>=-1e-9),T=window.BT,mx=(C.max||2).toFixed(2),st=C.start||4,
+    l=RuleCards.stats(pos.filter(p=>p.r),p=>({o:p.po,c:p.pc})),
+    b=T&&T.sides?RuleCards.stats(T.sides.filter(s=>s.t==='fav'&&s.e>=E-1e-9&&s.odds<(C.max||2)),s=>({o:s.po,c:s.pc})):null;
+  l.extra=l.n+' settled · '+pos.filter(p=>!p.r).length+' open';
+  if(b)b.extra=b.n+' bets · '+T.first.replace('-','–')+' to '+T.last.replace('-','–')+' · at the best opening odds';
+  $('lt-rules').innerHTML=RuleCards.html([{title:'Favourite to win, home or away',live:l,bt:b,
+    need:['A Conference League game of the league phase or a knockout round','Both teams have played '+st+' league-phase or knockout games of the season',
+      'The favourite at the opening price: the side, home or away, with the higher chance','Opening price under '+mx+', with the 3.6% margin put back',
+      'Edge '+Math.round(E*100)+'% or more at the opening price: the model\'s chance times that price, minus 1','Opening price read before kick-off'],
+    not:['Underdogs','Draws','Qualifying games'],
+    note:'Only the opening price counts: later prices never make, change or drop a pick. Settled on the score after 90 minutes.'}],{basis:'price',single:true})}
 $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 $('band2').textContent='±'+B.toFixed(2)+' goals';

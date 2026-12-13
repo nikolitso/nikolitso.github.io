@@ -275,6 +275,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
+<script src="/assets/rule-cards.js?v=1"></script>
 <script src="data.js?v=bd79c249"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -1322,7 +1323,7 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
     }
     h += '</tbody></table></div>';
   }
-  return h + `<p class="note">Opening and closing lines are shown from the home team’s side: plus means the home team is the favourite, minus the underdog. Part of the Live test record. The model plays out every set rally by rally, so it knows each match's points margin as well as its total; its handicap is the margin line where each side covers about half the time. A pick backs the side whose model chance × the average price is at least ${((DATA.hcap || {}).edge || .2) * 100}% above 1 for a favourite${DG_ON ? ` and ${((DATA.hcap || {}).dog_edge || .15) * 100}% for an underdog` : ''} (smaller edges barely broke even in the backtest, see By edge), when the market handicap is big enough for the league (favourites in not competitive leagues${DG_ON ? ", underdogs in women's leagues from 5.5 points" : ''}; see How it works), with more edge needed where the league is priced more sharply (25% Middle, 35% Sharp, no handicap picks in women's Sharp leagues), in the same games as the totals rule. A pick needs prices from at least two sources at its line; on one price the game waits for a second. A pick keeps the line and price it was logged at, whatever the market does afterwards; once played it is settled on the points margin. Model chance and Edge are the model's own, the numbers the rule uses; the model runs somewhat too confident on the handicap, so picks win less often than the chance shown (see Calibration). Equal stakes; lines end in .5, so there are no pushes.</p>`;
+  return h + `<p class="note">Opening and closing lines are shown from the home team’s side: plus means the home team is the favourite, minus the underdog. Part of the Live test record. The model plays out every set rally by rally, so it knows each match's points margin as well as its total; its handicap is the margin line where each side covers about half the time. A pick needs prices from at least two sources at its line; on one price the game waits for a second. A pick keeps the line and price it was logged at, whatever the market does afterwards; once played it is settled on the points margin. Model chance and Edge are the model's own, the numbers the rule uses; the model runs somewhat too confident on the handicap, so picks win less often than the chance shown (see Calibration). Equal stakes; lines end in .5, so there are no pushes.</p>`;
 }
 
 // Women Leagues test, Points handicap pill: the live handicap rule in the test leagues, no backtest (22 Nov 2026)
@@ -1489,8 +1490,8 @@ function mlShadow(){
   let h = `<h2>Match winner: Live test</h2><div class="metrics"><div class="metric"><div class="lbl">Record</div><div class="big">${w}–${n - w}</div><div class="sm">${n ? pct(w / n) + ' won' : 'none settled yet'}</div></div>`
     + `<div class="metric"><div class="lbl">ROI</div><div class="big"><span class="${cls(u)}">${n ? sgn(u / n * 100, 1) + '%' : '–'}</span></div><div class="sm">${'equal stakes'}</div></div>`
     + `<div class="metric"><div class="lbl">Open</div><div class="big">${open.length}</div><div class="sm">logged, not started</div></div></div>`;
-  h += `<p class="note">The Match winner rule, a Live test bet type and part of the record: in not competitive women’s and men’s leagues, the market favourite, at home or away, at a price of ${((DATA.mlbt || {}).min_px || 1.3).toFixed(2)} or more, when the model gives it ${(R.min_p || .65) * 100}% or more and an edge of ${(R.edge || .1) * 100}% or more, once both teams have played ${DATA.ml_min_games || 9} games. Logged before the first serve at the first price it qualifies at, the average of at least two sources, which then stays, whatever the market does afterwards. Settled on who wins, equal stakes. A league is dropped once it has ${DATA.ml_drop_n || 30} or more settled bets here and is losing on them, a rule fixed in advance.${(DATA.ml_dropped || []).length ? ' Dropped so far: ' + DATA.ml_dropped.map(k => PLG[k] ? PLG[k].country + ' ' + PLG[k].name : k).join(', ') + '.' : ' None dropped yet.'}</p>`;
-  h += venueTable(done, `The settled picks, by where the team backed was playing. The rule backs only a favourite playing at home, so the away row stays empty.`);
+  h += `<p class="note">Part of the Live test record. Settled on who wins, equal stakes.</p>`;
+  h += venueTable(done, `The settled picks, by where the team backed was playing.`);
   h += wmTableSide(done, `The same settled picks, by women's and men's leagues. Equal stakes.`);
   if (open.length) h += `<h3 id="mlopen">Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Backing</th><th class="n">Price</th><th class="n">Price now</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
     + open.map(p => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${p.home} – ${p.away}${lgLine(p)}</td><td>${p.team}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${p.px_now.toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
@@ -1799,9 +1800,73 @@ function allSettledOf(wom){
     + '</tbody></table></div><p class="note">All bet types together, latest first. Each type has its own record and table below.</p>';
 }
 
+// the rule cards at the top of Live test (owner, 13 Dec 2026): one card per pick rule, the same on every site
+// (assets/rule-cards.js). Live test at the opening and the closing line and price, the backtest of the same rule, then
+// every condition of the code that picks (update.py: h_rule and num_h for the favourite, rule_ml for the match winner);
+// change the two together. Leagues a rule leaves out (update.py ONLY, DROP and SHARP_OUT):
+const RC_FAV_DROP = ['balti-liiga-women', 'nacionala-liga-women'];                   // DROP: no favourites
+const RC_ML_ONLY = ['belgium-volley-league-women', 'turkey-1-ligi-women'];            // ONLY: match winner only
+const RC_FAV_ONLY = ['serbia-superliga-women'];                                       // ONLY: handicap only
+function ruleCards(which){
+  if (!window.RuleCards) return '';
+  const H = DATA.hcap || {}, HB = ((H.backtest || {}).by_side || {}).fav, M = DATA.mlbt || {}, BE = H.band_edge || {};
+  const nm = k => PJLG[k] ? chipName(PJLG[k]) : keyName(k), live = Object.keys(PJLG);
+  const names = ks => ks.filter(k => PJLG[k]).map(nm).sort().join(', '), and = ks => names(ks).replace(/, ([^,]*)$/, ' and $1');
+  const pc0 = x => Math.round(x * 100) + '%';
+  const sharpW = live.filter(k => bandOf(k) === 'Sharp' && isWomen(k));
+  const favLg = live.filter(k => !sharpW.includes(k) && !RC_FAV_DROP.includes(k) && !RC_ML_ONLY.includes(k));
+  const band = b => favLg.filter(k => bandOf(k) === b);
+  const held = 'A game held back by hand for what the model cannot see, such as rotation in a cup week';
+  const po = 'Playoffs, play-outs, placement games and finals';
+  const lgs = 'One of the Live test leagues: one-sided, and not competitive over its 2+ earlier seasons';
+  // live test: opening = the line and price logged (the page's own profit); closing = the last line and price seen before
+  // the first serve (close), counted only for the picks that have one
+  const mg = p => (p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1);
+  const hRet = p => { const c = p.close; if (!c || !c.px || c.line == null) return {o: p.profit, c: null}; const m = mg(p) + c.line; return {o: p.profit, c: m > 0 ? c.px - 1 : m < 0 ? -1 : 0}; };
+  const mRet = p => ({o: p.profit, c: p.close && p.close.px ? (p.won ? p.close.px - 1 : -1) : null});
+  const lv = (P, f, what) => { const d = P.filter(p => 'won' in p), b = RuleCards.stats(d, f);
+    b.extra = `${b.n} settled · ${P.length - d.length} open` + (b.n && b.nc < b.n ? ` · closing: the ${b.nc} with a closing ${what}` : ''); return b; };
+  const bt = (X, href, what) => { const o = X && X.open && X.open.all, c = X && X.close && X.close.all;
+    if (!o || !o.n) return null;
+    return {n: o.n, ro: o.pl / o.n, wo: o.w, lo: o.n - o.w, nc: c ? c.n : 0, rc: c && c.n ? c.pl / c.n : null, wc: c ? c.w : null, lc: c ? c.n - c.w : null,
+            extra: `${o.n.toLocaleString('en-US')} bets at the opening ${what} · ${c ? c.n.toLocaleString('en-US') : 0} at the closing · <a href="${href}">every bet →</a>`}; };
+  const HP = ((H.picks || []).concat(((DATA.hcapx || {}).picks) || [])).filter(p => p.line < 0), MP = DATA.mlshadow || [];
+  const mid = band('Middle'), shp = band('Sharp'), dropped = DATA.ml_dropped || [];
+  const cards = [];
+  if (which !== 'ml') cards.push({title: 'Favourite, points handicap', live: lv(HP, hRet, 'line'), bt: bt(HB, '#view=backtest&m=hcap&s=fav', 'line'),
+    need: [`The side with the bigger edge at the market’s main handicap line is the favourite, giving points; any handicap size`,
+           `Model chance of covering ${pc0(H.min_p || .7)} or more`,
+           `Edge ${pc0(Math.max(H.edge || .2, BE.Soft || 0))} or more: model chance × the average price − 1`,
+           ...(mid.length ? [`Edge ${pc0(BE.Middle || .25)} or more in the leagues priced Middle: ${names(mid)}`] : []),
+           ...(shp.length ? [`Edge ${pc0(BE.Sharp || .35)} or more in the leagues priced Sharp: ${names(shp)}`] : []),
+           'Prices from 2+ sources at that line; the pick is logged at their average',
+           `Both teams have played ${DATA.min_games || 5}+ league games this season`,
+           lgs,
+           'Logged before the first serve; its line and price then stay, whatever the market does'],
+    not: ['Games in October', po,
+          ...(sharpW.length ? [`Women’s leagues priced Sharp: ${names(sharpW)}`] : []),
+          ...(RC_FAV_DROP.some(k => PJLG[k]) ? [`${and(RC_FAV_DROP)}: no favourite picks`] : []),
+          ...(RC_ML_ONLY.some(k => PJLG[k]) ? [`${and(RC_ML_ONLY)}: match winner picks only`] : []),
+          held]});
+  if (which !== 'fav') cards.push({title: 'Match winner', live: lv(MP, mRet, 'price'), bt: bt(M, '#view=backtest&m=ml', 'price'),
+    need: ['The market favourite, the side with the lower average price, at home or away',
+           `Average price ${(M.min_px || 1.3).toFixed(2)} or more, from 2+ sources`,
+           `Model win chance ${pc0(M.min_p || .7)} or more`,
+           `Edge ${pc0(M.edge || .2)} or more: model chance × the average price − 1`,
+           `Both teams have played ${DATA.ml_min_games || 9}+ league games this season`,
+           lgs,
+           'Logged before the first serve; its price then stays, whatever the market does'],
+    not: [po,
+          ...(RC_FAV_ONLY.some(k => PJLG[k]) ? [`${and(RC_FAV_ONLY)}: handicap picks only`] : []),
+          `A league with ${DATA.ml_drop_n || 30}+ settled match winner picks that is losing on them${dropped.length ? ': ' + dropped.map(nm).join(', ') : ' (none so far)'}`,
+          held],
+    note: 'Every month, October included; the pricing bands do not apply.'});
+  return RuleCards.html(cards, {basis: 'price', key: 'the handicap at its line and price'});
+}
+
 const _picks = RENDER.picks, _bt = RENDER.history;
-RENDER.picks = () => market === 'all' ? [homeTiles(), liveSexTable(), liveVenueTable(), allOpen(), allSettled(), (OV_ON ? '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks() : ''), '<h2 style="margin-top:40px">' + (DG_ON ? 'Favourite and Underdog' : 'Favourite') + '</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), (S1ON ? '<div style="margin-top:40px"></div>' + set1Live() : ''), (sh_ => sh_ ? SEC('shadows', 'Shadow tests') + sh_ : '')((OV_ON ? shadowSection('over') : '') + shadowSection('fav') + (DG_ON ? shadowSection('dog') : '') + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])]) + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])], true))].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
-  : market === 'hcap' ? renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? mlShadow() + wtestML() : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
+RENDER.picks = () => market === 'all' ? [ruleCards('all'), homeTiles(), liveSexTable(), liveVenueTable(), allOpen(), allSettled(), (OV_ON ? '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks() : ''), '<h2 style="margin-top:40px">' + (DG_ON ? 'Favourite and Underdog' : 'Favourite') + '</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), (S1ON ? '<div style="margin-top:40px"></div>' + set1Live() : ''), (sh_ => sh_ ? SEC('shadows', 'Shadow tests') + sh_ : '')((OV_ON ? shadowSection('over') : '') + shadowSection('fav') + (DG_ON ? shadowSection('dog') : '') + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])]) + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])], true))].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
+  : market === 'hcap' ? (hside === 'dog' ? '' : ruleCards('fav')) + renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? ruleCards('ml') + mlShadow() + wtestML() : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
 const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
 const _lgs = RENDER.leagues;
