@@ -278,7 +278,7 @@ function detail(){
   document.getElementById('f-count').textContent=(on?S.length.toLocaleString('en')+' of '+all.length.toLocaleString('en')+' bets match the filters.':'All '+all.length.toLocaleString('en')+' bets.')+(outside?' That price is outside the rule: the same conditions at a price the rule does not take, to explore it.':'');
   const a=summ(S);
   const m=(l,v,s)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong><small>'+s+'</small></div>';
-  document.getElementById('d-metrics').innerHTML=a?m('ROI at opening price',sg(a.ro),a.n.toLocaleString('en')+' bets')+m('ROI at closing price',sg(a.rc),'same bets, closing price')+m('Won v fair',pct(a.hit)+'<small> v '+pct(a.fair)+'</small>','fair at opening')+m('Average price',a.price.toFixed(2)+'<small> / '+a.close.toFixed(2)+'</small>','opening / closing')+m('Closing line value',sg(a.clv),'opening price over closing, minus one'):m('Bets','—','no bets');
+  document.getElementById('d-metrics').innerHTML=a?m('ROI at opening price',sg(a.ro),a.n.toLocaleString('en')+' bets')+m('ROI at closing price',sg(a.rc),'same bets, closing price')+m('Won v fair',pct(a.hit)+'<small> v '+pct(a.fair)+'</small>','fair at opening')+m('Average price',a.price.toFixed(2)+' / '+a.close.toFixed(2),'opening / closing')+m('Closing line value',sg(a.clv),'opening price over closing, minus one'):m('Bets','—','no bets');
   // every bet, latest first
   const BL=S.slice().sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:0),W=S.filter(b=>b.w).length;
   document.getElementById('bt-list-desc').textContent=(a?'Record '+W+'–'+(S.length-W)+' · ':'')+S.length.toLocaleString('en')+' bets'+(on?' after the filters':'')+', latest first. Model: the model\u2019s chance. Fair: the market\u2019s chance at the opening price. Edge: model chance times opening price, minus one.';
@@ -345,7 +345,7 @@ function live(){
   if(!W){document.getElementById('lv-upd').textContent='No live data yet';return}
   document.getElementById('lv-upd').textContent='Last update '+fmtDate(W.updated.slice(0,10))+' '+W.updated.slice(11);
   const P=LV;
-  const card=(k,lab,S)=>{const t=lstat(S);return '<div class="metric'+(k?' pick':'')+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><small>'+lab+'</small><strong>'+(t.n?sg(t.ro)+'<small> / '+sg(t.rc)+'</small>':'—')+'</strong><small>Record '+t.w+'–'+t.l+' · ROI open / close<br>'+t.o+' open pick'+(t.o===1?'':'s')+'</small></div>'};
+  const card=(k,lab,S)=>{const t=lstat(S);return '<div class="metric'+(k?' pick':'')+(k===lcat?' sel':'')+'"'+(k?' data-cat="'+k+'"':'')+'><small>'+lab+'</small><strong>'+(t.n?sg(t.ro)+' / '+sg(t.rc):'—')+'</strong><small>Record '+t.w+'–'+t.l+' · ROI open / close<br>'+t.o+' open pick'+(t.o===1?'':'s')+'</small></div>'};
   document.getElementById('lv-cards').innerHTML=['no','h','a'].map(k=>card(k,NAME[k],P.filter(x=>x.mk===k))).join('')+card('','All three',P);
   document.getElementById('lv-open').innerHTML=openTable(P.filter(x=>x.st==='sched').sort(byDate));
   // performance by bet type
@@ -389,8 +389,8 @@ function overview(){
   const tile=(href,l,v,n)=>'<a class="metric" href="'+href+'"><small>'+l+'</small><strong>'+v+'</strong><small>'+n+'</small></a>';
   document.getElementById('ov-tiles').innerHTML=tile('#view=live','Open picks',t.o,t.o?'to play':'none right now')+
     tile('#view=live','Settled picks',t.n?t.w+'–'+t.l:'—',t.n?pct(t.w/t.n)+' won · '+t.n+' settled':'none yet')+
-    tile('#view=live','Live test ROI',t.n?sg(t.ro)+'<small> / '+sg(t.rc)+'</small>':'—','opening / closing price')+
-    tile('#view=backtest','Backtest ROI',bt?sg(bt.ro)+'<small> / '+sg(bt.rc)+'</small>':'—',(bt?bt.n.toLocaleString('en'):0)+' bets · opening / closing');
+    tile('#view=live','Live test ROI',t.n?sg(t.ro)+' / '+sg(t.rc):'—','opening / closing price')+
+    tile('#view=backtest','Backtest ROI',bt?sg(bt.ro)+' / '+sg(bt.rc):'—',(bt?bt.n.toLocaleString('en'):0)+' bets · opening / closing');
   let h='<table><thead><tr><th>Rule</th><th class="num">Live record</th><th class="num">Live ROI open / close</th><th class="num">Open picks</th><th class="num">Backtest bets</th><th class="num">Backtest ROI open / close</th></tr></thead><tbody>';
   R.forEach(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),l=lstat(LV.filter(x=>x.mk===mk)),b=summ(FRB[r.id])||{n:0};
     h+='<tr class="click" data-orule="'+r.id+'"><td>'+NAME[mk]+'<br><span class="tag">'+esc(FR[r.id].label)+'</span></td><td class="num">'+(l.n?l.w+'–'+l.l:'—')+'</td><td class="num">'+(l.n?sg(l.ro)+' / '+sg(l.rc):'—')+'</td><td class="num">'+l.o+'</td><td class="num">'+b.n.toLocaleString('en')+'</td><td class="num">'+(b.n?sg(b.ro)+' / '+sg(b.rc):'—')+'</td></tr>'});
