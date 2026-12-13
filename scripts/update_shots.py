@@ -29,6 +29,7 @@ SIZE = (1200, 675)
 # (card link on the homepage, image file name)
 SHOTS = [
     ("/wine/", "wine"),
+    ("/projects/", "projects"),       # the homepage's Projects card (13 Dec 2026)
     ("/superleague/", "superleague"),
     ("/football/greek-cup/", "greek-cup"),
     # ("/eurocup/", "eurocup"), ("/fibaeuropecup/", "fibaeuropecup"): hidden since 22 Nov 2026, no homepage card
