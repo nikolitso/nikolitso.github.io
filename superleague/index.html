@@ -229,6 +229,7 @@ th{font-size:14px}
 </main>
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
+<script src="/assets/rule-cards.js?v=1"></script>
 <script src="data.js?v=aae01165"></script>
 <script src="referees.js?v=e9fadab3"></script>
 <script src="referee-games.js?v=d11cf3bb" onerror="window.SLREFGAMES=null"></script>
@@ -585,6 +586,8 @@ const clvPct = x => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
 
 // the rule: a value pick needs EV 10% or more (user, 23 Nov 2026; the 10/20/30% switch was dropped)
 const valMin = .10;
+// and a 65%+ model chance and odds of 1.70+ (user, 13 Dec 2026): value.py side_ok, the calibration and the rule cards
+const chanceMin = .65, oddsMin = 1.70;
 
 function summary(bs){
   const n = bs.length, won = bs.filter(b => b.result === 'won').length, profit = bs.reduce((a, b) => a + b.profit, 0);
@@ -642,9 +645,10 @@ function renderValue(){
   // the explanations go to the bottom of the tab, after the record (user, 11 Dec 2026)
   const notes = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> = model chance × market odds − 1, the expected return per 1 staked (EV +20% = 1.20 back per 1, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
   <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line and odds once it reaches EV 10% and settled when the results come in; results and the record are further down this tab.</p>
-  <p class="note"><b>The rule:</b> a pick is listed only at <b>EV 10% or more</b>, overs and unders, cards and fouls included; every pick also needs a model chance of <b>65% or more</b> and odds of <b>1.70 or more</b>. Every table on this tab, the record and the calibration use that one rule; the buttons at the top show unders or overs.</p>`;
-  // order (user, 11 Dec 2026): open picks first, then the record tables, then all settled picks, then the explanations
-  let h = `<div class="chips" id="sdmk" style="margin:0 0 18px">${[['under', 'Unders'], ['over', 'Overs']]
+  <p class="note">Every table on this tab, the record and the calibration use the rule on the cards at the top; the buttons under the cards show unders or overs.</p>`;
+  // order (user, 11 Dec 2026): open picks first, then the record tables, then all settled picks, then the explanations;
+  // the rule cards go above everything (owner, 13 Dec 2026)
+  let h = ruleCards(V) + `<div class="chips" id="sdmk" style="margin:0 0 18px">${[['under', 'Unders'], ['over', 'Overs']]
     .map(([s, t]) => `<button class="chip${s === stSide ? ' on' : ''}" data-s="${s}">${t}</button>`).join('')}</div>
   <h2>Open picks</h2><div class="metrics">
     <div class="metric"><div class="lbl">Value picks coming up</div><div class="big">${bets.length}</div></div>
@@ -665,6 +669,32 @@ function renderValue(){
   }
   return h + renderSettled(settled, all) + `<h2>About these picks</h2>${notes}`;
 }
+// Rule cards (owner, 13 Dec 2026; assets/rule-cards.js): one card per side, as the Unders / Overs buttons split the record.
+// The figures are the page's own: ROI at opening price = profit at the odds each pick was fixed at; at closing price =
+// the market's last price before kick-off at the pick's line, picks with one only (so the closing record counts only those).
+// The lines are the conditions of value.py (value_bets, side_ok, FAIR_RANGE, SKIP, NO_BETS, the log's one pick per
+// game and stat) and of the filters above; change them together.
+function ruleCards(V){
+  const R = V.record, ok = s => b => b.ev >= valMin - 1e-9 && b.side === s;
+  const ret = b => ({o: b.profit, c: b.close ? (b.result === 'won' ? b.close - 1 : -1) : null});
+  const fr = V.fair_range.map(x => Math.round(x * 100));
+  return RuleCards.html([['under', 'Unders', 'Under'], ['over', 'Overs', 'Over']].map(([s, title, word]) => {
+    const live = RuleCards.stats(R.settled.filter(ok(s)), ret);
+    const open = V.bets.filter(ok(s)).length + (R.started || []).filter(ok(s)).length;
+    live.extra = `${live.n} settled${live.n ? ` · ${live.nc} with a closing price` : ''} · ${open} open`;
+    return {title, live,
+      need: [`${word} on the market's main line for the game and stat, the one it prices closest to 50-50`,
+        `The market's own chance between ${fr[0]}% and ${fr[1]}%`,
+        `EV ${Math.round(valMin * 100)}% or more: model chance × market odds − 1`,
+        `Model chance ${Math.round(chanceMin * 100)}% or more`,
+        `Odds ${oddsMin.toFixed(2)} or more`,
+        'Match shots, shots on target, goalkeeper saves, cards or fouls; or one team\'s shots, shots on target or corners'],
+      not: ['Goals and match result: the market has been sharper than the model there',
+        'Corners on the match total: corners are picked only on one team',
+        'A second pick on a game and stat that already has one'],
+      note: 'Every pick is fixed at its line and odds once it reaches EV 10%, before kick-off, and settled at them.'};
+  }), {basis: 'price'});
+}
 // Calibration: settled picks grouped by the model's chance; does the model's % match how often the picks won?
 // The market's chance is shown at the odds taken. ROI at the closing price is a pill above the table (user, 11 Dec 2026).
 function calibTable(bs){
@@ -677,7 +707,7 @@ function calibTable(bs){
   };
   let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 70% should win about 70% of the time. The market's chance is shown at the odds taken, and ROI is the profit at those odds (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n" title="Profit ÷ total staked, equal stakes">ROI</th></tr></thead><tbody>`;
   // Picks need a 65%+ model chance and odds of 1.70+ (user, 13 Dec 2026)
-  bs = bs.filter(b => b.ours >= .65 - 1e-9 && b.odds >= 1.70 - 1e-9);
+  bs = bs.filter(b => b.ours >= chanceMin - 1e-9 && b.odds >= oddsMin - 1e-9);
   for (const [lo, hi, name] of bins){ const g = bs.filter(b => b.ours >= lo && b.ours < hi); if (g.length) h += row(name, g); }
   if (!bs.length) return h + '</tbody></table></div>';
   return h + row('All', bs, 'sum') + '</tbody></table></div>';
