@@ -22,7 +22,7 @@ INTRO = {
     "/basketball/women/": "See how many points both teams are expected to score before half-time in women's domestic leagues. Follow new picks in the live test and see how the rules did in past seasons.",
     "/football/greek-cup/": "Explore Greek Cup match stats, first-half numbers, team profiles and how the two divisions compare.",
     "/football/cups/": "Compare goals and cards in the Italian, German and Spanish cups by season, round, division, team or referee.",
-    "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the bookmaker's winner price.",
+    "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the market's winner price.",
     "/football/women/": "See which women's football games the model picks: home and away favourites it rates well above their price. The live test follows new picks, and the backtest shows how the rule did in past seasons.",
     "/paok-hub/": "Explore PAOK's seasons, results, standings and player ratings. See how the team performed compared with what the numbers predicted.",
     "/paok-basketball/": "Find PAOK Basketball's fixtures, results, standings, box scores and player stats in one place.",
@@ -40,6 +40,7 @@ COPY = {
         ('data-view="home" class="on">Home</a>', 'data-view="home" class="on">Overview</a>'),
         ('data-view="projections">Upcoming matches</a>', 'data-view="projections">Projections</a>'),   # user, 7 Dec 2026: Projections, Backtest, Lines vs Results on every site
         ('data-view="season">Season Ratings</a>', 'data-view="season">Team ratings</a>'),
+        ('data-view="season">Team Rating</a>', 'data-view="season">Team ratings</a>'),   # the template's newer label (14 Dec 2026)
         ('style="display:none">Data Analysis</a>', 'style="display:none">Lines vs Results</a>'),
         ('style="display:none">League Data</a>', 'style="display:none">Lines vs Results</a>'),
         ("</b> set chances and line on total points", "</b> set probabilities and model points line"),
@@ -52,7 +53,7 @@ COPY = {
         ("record above, logged before every first serve, is the real test.",
          "live record on Live test tracks picks logged before each match."),
         ('${(a.w / a.n * 100).toFixed(1)}% won, all picks →', '${a.n} settled · ${(a.w / a.n * 100).toFixed(1)}% won →'),
-        ("tile('ROI', roiV(a),", "tile('Return on stakes', roiV(a),"),
+        ("tile('ROI', roiV(a),", "tile('ROI at opening', roiV(a),"),   # house words (14 Dec 2026)
         ('let h = `<div class="metrics"><div class="metric"><div class="lbl"><a href="${oFirst}"',
          'let h = `<div class="metrics" data-clv-summary><div class="metric"><div class="lbl"><a href="${oFirst}"'),
         ('${name}</a></h3><div class="metrics">`\n      + tile(\'Record\', r.n ?',
@@ -148,6 +149,17 @@ COPY = {
 }
 
 
+def copy_key(page):
+    """Which COPY rules a page gets: every handball page and the second Greek League page read like their site's first page."""
+    if page == "/projects/":                      # the project cards moved to /projects/
+        return "/"
+    if page.startswith("/handball/"):
+        return "/handball/"
+    if page == "/basketball/greece/":
+        return "/basketball/"
+    return page
+
+
 def fix(text, path):
     try:
         page = head_nav.url_of(path)
@@ -161,11 +173,13 @@ def fix(text, path):
         return text
     if project and GUIDE not in text:
         text = READING_KEY.sub(lambda m: GUIDE + m[1] + "</details>", text, count=1)
-    if page in INTRO:
+    if copy_key(page) in INTRO and page in (copy_key(page), "/basketball/greece/"):
+        page_intro = INTRO[copy_key(page)]
         marker = '<span class="an-project-context__label">Scope</span><span>'
         text = re.sub(re.escape(marker) + r'.*?(?=</span></div>)',
-                      lambda _: marker + INTRO[page], text, count=1, flags=re.DOTALL)
-    for old, new in COPY.get("/" if page == "/projects/" else page, ()):   # the project cards moved to /projects/
+                      lambda _: marker + page_intro, text, count=1, flags=re.DOTALL)
+    for old, new in COPY.get(copy_key(page), ()):
+
         text = text.replace(old, new)
     return text
 
