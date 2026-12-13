@@ -138,7 +138,7 @@ th.rs{cursor:pointer;user-select:none} th.rs:hover,th.rs.on{color:var(--gold)}
 .tiles.vb.q4{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media(max-width:760px){.tiles.vb.q4{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .tiles.vb .tile .stat{font:500 24px var(--mono)!important;margin-top:4px;color:var(--gold)}.tiles.vb .tile .stat .pos{color:var(--up)}.tiles.vb .tile .stat .neg{color:var(--dn)}
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Men Basketball: overs at the opening line">
@@ -229,7 +229,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 <header class="an-head"><div><a class="an-home" href="/basketball/overs/"><h1>Men Basketball</h1></a>
   <a class="an-brand" href="/basketball/overs/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#basketball"/></svg><span><small class="an-kicker">Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
-    <a href="#view=home" data-view="home" class="on">Home</a>
+    <a href="#view=home" data-view="home" class="on">Overview</a>
     <a href="#view=livetest" data-view="livetest">Live test</a>
     <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=backtest" data-view="backtest">Backtest</a>
@@ -254,6 +254,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <script src="data.js?v=rs25"></script>
 <script src="analysis.js?v=ld3"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
@@ -771,11 +772,15 @@ const FASTMV = (() => { const m = {}; DATA.bets.forEach(b => { if (b.close != nu
 // the rule card at the top of the Live test tab, the same on every site (owner, 13 Dec 2026): assets/rule-cards.js.
 // Live test: the figures of the ROI tile above (pushes left out; closing = the closing line and price). Backtest: DATA.bets
 // with the live rule's 60% chance condition added. The conditions are those of side_of() in BettingSignal basketball-overs/livetest.py.
-function ruleCard(){
+// the card's live block, also the Overview's pills (13 Dec 2026), so the two always agree
+function ruleLive(){
   const set = LIVE.picks.filter(b => b.done && b.ret != null), won = set.filter(b => b.ret > 0).length, lost = set.filter(b => b.ret < 0).length;
   const cc = set.filter(b => b.close != null && b.cpx != null && b.total !== b.close), wc = cc.filter(b => b.total > b.close).length;
-  const live = {n: set.length, ro: won + lost ? set.reduce((a, b) => a + b.ret, 0) / (won + lost) : null, rc: cc.length ? cc.reduce((a, b) => a + (b.total > b.close ? b.cpx - 1 : -1), 0) / cc.length : null,
+  return {n: set.length, ro: won + lost ? set.reduce((a, b) => a + b.ret, 0) / (won + lost) : null, rc: cc.length ? cc.reduce((a, b) => a + (b.total > b.close ? b.cpx - 1 : -1), 0) / cc.length : null,
     wo: won, lo: lost, wc, lc: cc.length - wc, nc: cc.length, extra: `${set.length} settled · ${LIVE.picks.filter(b => !b.done).length} open`};
+}
+function ruleCard(){
+  const live = ruleLive();
   const BB = DATA.bets.filter(b => !LIVE.min_p || b.p >= LIVE.min_p);
   const bt = RuleCards.stats(BB, b => ({o: b.ret, c: b.close == null || b.cpx == null ? null : b.total === b.close ? 0 : b.total > b.close ? b.cpx - 1 : -1}));
   bt.extra = `${BB.length.toLocaleString('en')} picks, 2022–23 to 2025–26${LIVE.min_p ? ` · the Backtest tab keeps every chance (${DATA.bets.length.toLocaleString('en')} picks)` : ''}`;
@@ -795,6 +800,19 @@ function ruleCard(){
   return RuleCards.html([{title: 'Over', live, bt, need, not}], {basis: 'line', key: 'opening: the line and price when the pick was logged'});
 }
 
+// Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks. The tiles stay on
+// Live test, where they already are; the study moved to the top of Backtest.
+function renderOverview(){
+  const fx = Object.fromEntries(LIVE.fixtures.map(g => [g.home + '|' + g.away, g])), L = ruleLive();
+  const open = LIVE.picks.filter(b => !b.done), done = LIVE.picks.filter(b => b.done && b.ret != null), f2 = x => x == null ? null : (+x).toFixed(2);
+  const row = b => ({t: b.dt, league: lgShort(b.lg), match: `${b.home} – ${b.away}`, pick: `Over ${b.line}`, opening: f2(b.px)});
+  return Overview.html({
+    open: open.map(b => { const g = fx[b.home + '|' + b.away] || fx[b.away + '|' + b.home] || {}, nl = g.nl ?? g.line, np = g.nop ?? g.op, m = g.ma ?? g.mu ?? b.ma ?? b.mu;
+      return Object.assign(row(b), {current: np == null ? null : nl != null && nl !== b.line ? `${nl} · ${f2(np)}` : f2(np), model: m == null ? null : (+m).toFixed(1)}); }),
+    settled: done.map(b => Object.assign(row(b), {closing: b.close == null ? null : b.cpx != null ? `${b.close} · ${f2(b.cpx)}` : `${b.close}`, final: b.total, won: b.ret > 0 ? true : b.ret < 0 ? false : null})),
+    stats: {w: L.wo, l: L.lo, ro: L.ro, rc: L.rc, open: open.length}, rules: ruleCard(),
+    links: [['livetest', 'Live test'], ['projections', 'Projections'], ['backtest', 'Backtest'], ['data', 'Lines vs Results'], ['how-it-works', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+}
 function renderPicks(){
   // open picks first, then this season's record: October bets (same rules, worked out from results) + bets logged live
   const open = LIVE.picks.filter(b => !b.done).sort((a, b) => a.dt < b.dt ? -1 : 1);
@@ -979,7 +997,7 @@ document.addEventListener('click', e => {
   const r = e.target.closest('tr[data-ld]'); if (!r) return;
   ldOpen = ldOpen === r.dataset.ld ? null : r.dataset.ld; const y = window.scrollY; $('out').innerHTML = renderData(); window.scrollTo(0, y);
 });
-const RENDER = {home: renderFindings, livetest: renderPicks, league: renderLeague, backtest: renderBacktest, projections: renderProjections, data: renderData, 'how-it-works': renderMethod};
+const RENDER = {home: renderOverview, livetest: renderPicks, league: renderLeague, backtest: () => renderFindings() + renderBacktest(), projections: renderProjections, data: renderData, 'how-it-works': renderMethod};
 const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> this season's results and total-points lines for 16 European leagues. Each team has a scoring tendency, with recent games counting more. Pace, three-point luck, playoff games and how teams have done against recent lines also go in.</li><li><b>When it picks:</b> overs only, on x.5 lines, in the regular season, when the expected return is above 7% and both teams have played 3 or more games.</li><li><b>Left out:</b> injuries, rest days and roster moves, which the model can't see.</li><li><b>How it is checked:</b> a backtest that froze each projection 4 days before the game, plus closing-price checks on every live pick.</li></ul></div>";
 RENDER["how-it-works"] = (f => () => MODEL_BOX + f())(RENDER["how-it-works"]);   // How the model works box (30 Nov 2026, user)
 const CHIPS = {projections: 1};
@@ -997,6 +1015,7 @@ function render(){
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'backtest' || view === 'data' ? 'none' : '';
+  if (view === 'league' || view === 'home') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026)
   if (view === 'league') $('top').style.display = 'none';      // the live record stays off a league's page (15 Nov 2026)
   $('top').innerHTML = view === 'h1' ? TOP_H1 : TOP_MAIN;     // 1H tabs show the 1H record                  // the 1H Live test tab has its own record tiles   // the main live record stays off the Backtest and 1H Live test tabs     // the live record stays off the Backtest tab
   $('out').innerHTML = RENDER[view]();
