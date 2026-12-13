@@ -28,7 +28,11 @@ NOW = datetime.now(ATHENS)
 
 
 def get(path):
-    req = urllib.request.Request(SITE + path, headers={"User-Agent": "antonisnikolitsopoulos.com project pills"})
+    # past the CDN's 10-minute cache, as the pages read their data (no-cache): a stale copy made the Open picks card
+    # disagree with the Open picks page (user, 13 Dec 2026)
+    sep = "&" if "?" in path else "?"
+    req = urllib.request.Request(f"{SITE}{path}{sep}v={int(datetime.now().timestamp())}",
+                                 headers={"User-Agent": "antonisnikolitsopoulos.com project pills", "Cache-Control": "no-cache"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8")
 
