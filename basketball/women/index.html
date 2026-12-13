@@ -142,8 +142,9 @@ th.rs{cursor:pointer;user-select:none} th.rs:hover,th.rs.on{color:var(--gold)}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.ln span{min-width:0;margin-left:8px}.card{padding:14px 10px 8px}td,th{padding:6px 4px}
   .card td{font-size:15.5px}.card td.n{font-size:14px}.full{display:none}.abbr{display:inline}.wdlt{flex-wrap:wrap;gap:2px 12px}}
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Women Basketball: first-half overs">
@@ -230,7 +231,7 @@ a.tile:hover{border-color:var(--gold)}
 <header class="an-head"><div><a class="an-home" href="/basketball/women/"><h1>Women Basketball</h1></a>
   <a class="an-brand" href="/basketball/women/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#basketball"/></svg><span><small class="an-kicker">Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
-    <a href="#view=home" data-view="home" class="on">Home</a>
+    <a href="#view=home" data-view="home" class="on">Overview</a>
     <a href="#view=h1" data-view="h1">1H live test</a>
     <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=h1bt" data-view="h1bt">Backtest</a>
@@ -362,11 +363,12 @@ const H1NOTE = (H, card) => `<p class="note" id="h1"><b>Model 1H</b>: built only
 // c[0] % 1 == .5, h1_gp_ok (both teams h1_gp[0]+ games), allowed_h1 (play-offs in, h1_playoffs), the page's leagues (main_leagues + h1_leagues),
 // not a league under the brake (h1_brake) and not while the edge-fade stop is on (h1_stop: 40+ games a month, 20+ picks). Change it with that code.
 // Figures as the 1H pills (hbTiles): opening = b.ret, closing = the first-half points against the closing line and price; pushes left out of ROI.
+const H1RC = (b, t) => b.close == null || b.cpx == null ? null : t > b.close ? b.cpx - 1 : t < b.close ? -1 : 0;
+const H1F = t => b => { const c = H1RC(b, b[t]); return {o: b.ret === 0 ? null : b.ret, c: c === 0 ? null : c}; };   // the card's figures, also the Overview's pills (13 Dec 2026)
 const H1CARD = () => {
   const H = LIVE.h1; if (!H || !window.RuleCards) return '';
   const P = H.picks || [], done = P.filter(b => b.done && b.ret != null), K = H.brake || {}, T = TIERS();
-  const rc = (b, t) => b.close == null || b.cpx == null ? null : t > b.close ? b.cpx - 1 : t < b.close ? -1 : 0;
-  const f = t => b => { const c = rc(b, b[t]); return {o: b.ret === 0 ? null : b.ret, c: c === 0 ? null : c}; };
+  const f = H1F;
   const l = RuleCards.stats(done, f('res')), BT = (DATA.h1bt || {}).picks || [], bt = BT.length ? RuleCards.stats(BT, f('total')) : null;
   l.extra = `${done.length} settled · ${P.filter(b => !b.done).length} open`;
   if (bt) bt.extra = `${BT.length.toLocaleString('en')} picks · ${BTS()} · <a href="#view=h1bt">every pick →</a>`;
@@ -378,6 +380,18 @@ const H1CARD = () => {
       'While the edge-fade stop is on: two calendar months in a row (40+ games each) in which the market gave first halves at least the share of the points they scored, and the picks of those months (20+) lost (How it works, section 11)'],
     note: 'Taken the first time a game meets the rule, at that line and price. Settled on first-half points (no overtime).'}], {basis: 'line', single: true});
 };
+// Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks. The record tiles stay
+// on the 1H live test, where they already are; the study moved to the top of Backtest. Current: the first-half line on offer now.
+function renderOverview(){
+  const P = (LIVE.h1 || {}).picks || [], open = P.filter(b => !b.done), done = P.filter(b => b.done && b.ret != null), f2 = x => x == null ? null : (+x).toFixed(2);
+  const row = b => ({t: b.dt, league: lgShort(b.lg), match: `${b.home} – ${b.away}`, pick: `1H over ${b.line}`, opening: f2(b.px)});
+  const st = Overview.stats([{picks: done, f: H1F('res')}]); st.open = open.length;
+  return Overview.html({
+    open: open.map(b => Object.assign(row(b), {current: b.now == null ? null : String(b.now), model: b.m1 == null ? null : b.m1.toFixed(1)})),
+    settled: done.map(b => Object.assign(row(b), {closing: b.close == null ? null : b.cpx != null ? `${b.close} · ${f2(b.cpx)}` : String(b.close), final: b.res == null ? null : `1H ${b.res}`, won: b.ret > 0 ? true : b.ret < 0 ? false : null})),
+    stats: st, rules: H1CARD(),
+    links: [['h1', '1H live test'], ['projections', 'Projections'], ['h1bt', 'Backtest'], ['data', 'Lines vs Results'], ['pricing', 'Pricing'], ['checks', 'Model checks'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+}
 function renderH1Live(){
   const H = LIVE.h1 && {...LIVE.h1, picks: H1P()};   // the tip-off time chips filter the live picks (owner)
   if (!H) return '<p class="empty">No first-half data yet.</p>';
@@ -1189,7 +1203,7 @@ function renderData(){
 }
 
 const renderProj = () => LIVE.h1 ? h1Proj() + H1NOTE(LIVE.h1) : '<p class="empty">No first-half data yet.</p>';   // Projections tab back, first halves (29 Nov 2026, user)
-const RENDER = {home: renderFindings, h1: renderH1Live, projections: renderProj, h1bt: renderH1Bt, data: renderData, pricing: renderPricing, checks: renderChecks, method: renderMethod};   // Model checks tab: research checks (h1lab, site_export.py)   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
+const RENDER = {home: renderOverview, h1: renderH1Live, projections: renderProj, h1bt: () => renderFindings() + renderH1Bt(), data: renderData, pricing: renderPricing, checks: renderChecks, method: renderMethod};   // Model checks tab: research checks (h1lab, site_export.py)   // first halves only since 29 Nov 2026 (user): Live test, Backtest and Projections removed
 const CHIPS = {projections: 1, h1bt: 1};   // league chips on the 1H backtest (3 Dec 2026, owner: as the handball backtest)
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view}${lg === 'all' || !CHIPS[a.dataset.view] ? '' : '&lg=' + lg}`; });
@@ -1201,9 +1215,10 @@ function render(){
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}${hq}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('')
     + (HV[view] ? (chips.length ? '<span style="flex-basis:100%;height:0"></span>' : '') + HRS.map(([k, t]) => `<a href="#view=${view}${lg === 'all' || !CHIPS[view] ? '' : '&lg=' + lg}${k === 'all' ? '' : '&hr=' + k}" class="${k === hr ? 'on' : ''}">${t}</a>`).join('') : '');   // tip-off time chips, second row (owner)
   $('top').style.display = $('sub').style.display = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? 'none' : '';
+  if (view === 'home') $('top').style.display = 'none';   // the Overview has its own pills (13 Dec 2026)
   $('rcards').innerHTML = view === 'h1' ? H1CARD() : '';   // the rule card on the 1H live test (owner, 13 Dec 2026): assets/rule-cards.js
   $('top').innerHTML = TOP_H1();
-  $('ftop').innerHTML = view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? '' : TOP_FT();   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
+  $('ftop').innerHTML = view === 'home' || view === 'h1bt' || view === 'projections' || view === 'checks' || view === 'data' || view === 'pricing' ? '' : TOP_FT();   // the 1H record on every tab but the 1H backtest (the full-game record removed 29 Nov 2026, user)
   (view === 'h1bt' ? $('btop') : view === 'h1' ? $('top') : $('out')).before($('chips'));   // the tip-off time chips above the live record (owner)   // league chips above the 1H backtest's tiles (3 Dec 2026, owner: as the handball backtest)
   $('btop').innerHTML = view === 'h1bt' ? h1BtTiles() : '';   // the full-game row is under More detail (9 Dec 2026, owner)
   $('out').innerHTML = RENDER[view]();
