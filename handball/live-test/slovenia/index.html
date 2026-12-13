@@ -221,7 +221,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 <noscript><p style="max-width:60ch;margin:2rem auto;padding:0 1rem;font-family:sans-serif">This page builds its tables in the browser. Please turn on JavaScript to see the handball projections.</p></noscript>
 <header class="an-head"><div><a class="an-home" href="/handball/"><h1>Handball</h1></a>
   <a class="an-brand" href="/handball/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#handball"/></svg><span><small class="an-kicker">Projections</small></span></a>
-  <nav class="tabs an-tabs" aria-label="Pages"><a data-id="home" href="/handball/">Home</a><a data-id="lt-overs" href="/handball/live-test/overs/">Live test overs</a><a data-id="lt-unders" href="/handball/live-test/unders/">Live test unders</a><a data-id="games" href="/handball/projections/">Projections</a><a data-id="bt-overs" href="/handball/historical/results/">Backtest overs</a><a data-id="bt-unders" href="/handball/historical/results/unders/">Backtest unders</a><a data-id="greek-league" href="/handball/greek-league/">Greek League</a><a data-id="done-by-the-break" href="/handball/done-by-the-break/">Done by the Break</a><a data-id="data" href="/handball/data-analysis/">Lines vs Results</a><a data-id="how" href="/handball/how-it-works/">How it works</a></nav>
+  <nav class="tabs an-tabs" aria-label="Pages"><a data-id="home" href="/handball/">Overview</a><a data-id="lt-overs" href="/handball/live-test/overs/">Live test overs</a><a data-id="lt-unders" href="/handball/live-test/unders/">Live test unders</a><a data-id="games" href="/handball/projections/">Projections</a><a data-id="bt-overs" href="/handball/historical/results/">Backtest overs</a><a data-id="bt-unders" href="/handball/historical/results/unders/">Backtest unders</a><a data-id="greek-league" href="/handball/greek-league/">Greek League</a><a data-id="done-by-the-break" href="/handball/done-by-the-break/">Done by the Break</a><a data-id="data" href="/handball/data-analysis/">Lines vs Results</a><a data-id="how" href="/handball/how-it-works/">How it works</a></nav>
 </div></header>
 <main class="wrap" data-page="slovenia" data-base="/handball/">
 <div class="an-top">
@@ -247,9 +247,6 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div class="tiles" id="sgTiles"></div>
   <div class="opbox" id="sgQBox"><div class="ophd"><h3 id="sgQH">Open picks</h3><span class="opn" id="sgQN"></span></div><div class="tbl"><table id="sgQ"></table></div><p class="small muted" id="sgQNote"></p><div id="sgMd" hidden><h3 class="sub">Done by the Break · Magdeburg 1st half</h3><div class="tbl"><table id="sgMdT"></table></div><p class="small muted" id="sgMdNote"></p></div></div>
   <div id="sgPicks" hidden><div class="pks" id="sgPickPills"><a href="#" data-m="all" class="on">All</a><a href="#" data-m="over">Overs</a><a href="#" data-m="under">Unders</a><span class="small muted" id="sgPicksSum" style="margin-left:6px;align-self:center"></span></div><div class="tbl"><table id="sgPicksT"></table></div></div>
-  <h3>Line movement</h3>
-  <p class="small muted">Each settled pick graded three ways: at the opening line, which is also the line of the record above, and at the closing line, each with that line's price. Beat line by = goals the real total landed past the line in the pick's direction. Graded at the closing line is the harder test: it shows whether the edge survives the market's final view.</p>
-  <div class="tbl"><table id="sgLM"></table></div>
   <h3>Explore</h3>
   <div class="tiles" id="hmPages"></div>
   </div>
@@ -290,6 +287,9 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h3 id="hmCalH">Calibration</h3>
   <p class="small muted" id="hmCalNote"></p>
   <div id="hmCalW"><div class="tbl"><table id="hmCal"></table></div><div class="tbl"><table id="hmCal2"></table></div></div>
+  <h3>Line movement</h3>
+  <p class="small muted">Each settled pick graded three ways: at the opening line, which is also the line of the record above, and at the closing line, each with that line's price. Beat line by = goals the real total landed past the line in the pick's direction. Graded at the closing line is the harder test: it shows whether the edge survives the market's final view.</p>
+  <div class="tbl"><table id="sgLM"></table></div>
   <h3 id="ltFormH">Leagues this season</h3>
   <p class="small muted">Every league in the live test, overs and unders together, graded at the opening line. <b>In form</b>: a profit on 5 or more settled picks this season. The highlight is information only: it changes no pick and no rule.</p>
   <div class="tbl"><table id="ltForm"></table></div>
@@ -584,6 +584,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   $('#ltRules').innerHTML=rcHTML([sd]);
   $('#ltChips').outerHTML=ltChips(sd,null).replace('<div class="chips ltchips">','<div class="chips ltchips" id="ltChips">');
   calRun(S);
+  $('#sgLM').innerHTML=lmHTML(S);   // Line movement, this side only
   $('#ltSides').innerHTML=`<p class="muted">${LSn(sd)}: every pick since the league joined, graded at the opening line and at the closing line.</p>${ltTiles(S)}`;
   $('#ltForm').innerHTML=formHTML();
   {const lgN=x=>lgS(x.league,(x.leagueName||'').split(' · ')[0]), O=liveOpen(S), Dn=S.filter(x=>x.status!=='open').sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')));
