@@ -50,7 +50,7 @@ COPY = {
         ("Treat those figures as optimistic: the rules, including where each bet is made, were chosen on these same seasons. The ",
          "The rules were chosen using these same seasons, so these returns may overstate how they will do in new matches. The "),
         ("record above, logged before every first serve, is the real test.",
-         "live record above tracks picks logged before each match."),
+         "live record on Live test tracks picks logged before each match."),
         ('${(a.w / a.n * 100).toFixed(1)}% won, all picks →', '${a.n} settled · ${(a.w / a.n * 100).toFixed(1)}% won →'),
         ("tile('ROI', roiV(a),", "tile('Return on stakes', roiV(a),"),
         ('let h = `<div class="metrics"><div class="metric"><div class="lbl"><a href="${oFirst}"',

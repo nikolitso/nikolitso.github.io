@@ -166,7 +166,7 @@ th{font-size:14px}
 @media(max-width:700px){body{font-size:16.5px}.wrap{padding-left:14px;padding-right:14px}h2{font-size:26px}td{font-size:15px}}
 
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Greek Super League projections: every game, stat by stat">
@@ -207,7 +207,8 @@ th{font-size:14px}
 <header class="an-head"><div><a class="an-home" href="/superleague/"><h1>Greek Super League</h1></a>
   <a class="an-brand" href="/superleague/"><svg class="an-mark" aria-hidden="true"><use href="/assets/marks.svg#football"/></svg><span><small class="an-kicker">Football · Projections</small></span></a>
   <nav class="tabs an-tabs" id="tabs" aria-label="Sections">
-    <a href="#view=projections" data-view="projections" class="on">Projections</a>
+    <a href="#view=overview" data-view="overview" class="on">Overview</a>
+    <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=picks" data-view="picks">Live test</a>
     <a href="#view=teams" data-view="teams">Teams</a>
     <a href="#view=refs" data-view="refs">Referees</a>
@@ -230,6 +231,7 @@ th{font-size:14px}
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <script src="data.js?v=e2c6a753"></script>
 <script src="referees.js?v=e9fadab3"></script>
 <script src="referee-games.js?v=70da9beb" onerror="window.SLREFGAMES=null"></script>
@@ -694,6 +696,21 @@ function ruleCards(V){
         'A second pick on a game and stat that already has one'],
       note: 'Every pick is fixed at its line and odds once it reaches EV 10%, before kick-off, and settled at them.'};
   }), {basis: 'price'});
+}
+// Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks: pills, open picks,
+// the latest settled picks, the rule cards, links. Both sides, by the rule on the cards (EV 10%+ on the main line).
+function renderOverview(){
+  if (!window.Overview) return '';   // assets/overview.js did not load: leave the tab empty, keep the rest of the page
+  const V = D.value, R = V.record, ok = b => b.ev >= valMin - 1e-9 && (b.side === 'under' || b.side === 'over');
+  const ret = b => ({o: b.profit, c: b.close ? (b.result === 'won' ? b.close - 1 : -1) : null});
+  const open = [...V.bets.filter(ok), ...(R.started || []).filter(ok)], settled = R.settled.filter(ok);
+  const st = Overview.stats([{picks: settled, f: ret}]);
+  const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: b.odds.toFixed(2)});
+  return Overview.html({
+    open: open.map(b => Object.assign(row(b), {current: null, model: pct(b.ours)})),
+    settled: settled.map(b => Object.assign(row(b), {closing: b.close ? b.close.toFixed(2) : null, final: b.actual ?? null, won: b.result === 'won' ? true : b.result === 'lost' ? false : null})),
+    stats: Object.assign(st, {open: open.length}), rules: ruleCards(V),
+    links: [['projections', 'Projections'], ['picks', 'Live test'], ['teams', 'Teams'], ['refs', 'Referees'], ['experts', 'Expert view'], ['research', 'Research'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
 }
 // Calibration: settled picks grouped by the model's chance; does the model's % match how often the picks won?
 // The market's chance is shown at the odds taken. ROI at the closing price is a pill above the table (user, 11 Dec 2026).
@@ -1195,7 +1212,7 @@ function render(){
   // Live test: the Scope text, the links and the updated line go under the tab's content (user, 11 Dec 2026)
   const top = ['.an-project-context', '.games-link', '#sub'].map(s => document.querySelector(s)).filter(Boolean);
   if (view === 'picks') $('out').after(...top); else $('out').before(...top);
-  $('out').innerHTML = {projections: renderProjections, picks: renderValue, teams: renderTeams, refs: renderRefs, experts: renderExperts, research: renderResearch, method: () => MODEL_BOX + renderMethod()}[view]();
+  $('out').innerHTML = {overview: renderOverview, projections: renderProjections, picks: renderValue, teams: renderTeams, refs: renderRefs, experts: renderExperts, research: renderResearch, method: () => MODEL_BOX + renderMethod()}[view]();
   if (view === 'refs') bindRefs();
   if (view === 'picks') document.querySelectorAll('table.sortable').forEach(makeSortable);   // sortable pick tables (user, 27 Nov 2026)
   document.querySelectorAll('#pjmode button').forEach(b => b.onclick = () => { pjMode = b.dataset.m; render(); });
@@ -1208,12 +1225,14 @@ function render(){
 const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> match statistics for every Super League game since 2019-20. Each team has an attack and a defence rating for each stat (goals, shots, corners, cards and more). Recent games count more, earlier seasons less, and only games under the current coach count for most stats. Cards also take the referee and derbies into account.</li><li><b>How it projects:</b> league average × own attack × opponent's defence, with home and away averages kept apart. Chances over a line come from a Poisson or negative-binomial distribution.</li><li><b>When it picks:</b> unders and overs on the market's main line, when the model's chance is 65% or more, the odds are 1.70 or more and the expected return is at least 10% at the market's odds. Goals and match result are never picked, because the market proved sharper there; corners only on one team, never the match total.</li><li><b>How it is checked:</b> every stat is tested game by game on games the model had not seen, against a simple baseline. Picks are compared with the closing price.</li></ul></div>";   // How the model works box (30 Nov 2026, user)
 function setView(v){
   if (['value', 'open', 'settled'].includes(v)) v = 'picks';   // old links
-  view = ['projections','picks','teams','refs','experts','research','method'].includes(v) ? v : 'projections';
+  view = ['overview','projections','picks','teams','refs','experts','research','method'].includes(v) ? v : 'overview';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.view === view));
   render();
 }
 document.querySelectorAll('#tabs a').forEach(a => a.onclick = e => { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); setView(a.dataset.view); });
 setView(new URLSearchParams(location.hash.slice(1)).get('view'));
+// the Overview's links change the hash (13 Dec 2026)
+addEventListener('hashchange', () => { const v = new URLSearchParams(location.hash.slice(1)).get('view'); if ((v || 'overview') !== view) { setView(v); scrollTo(0, 0); } });
 </script>
 </body>
 </html>

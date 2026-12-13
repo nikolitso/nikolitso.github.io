@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://antonisnikolitsopoulos.com/og.png?v=7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <style>
 :root{--an-wrap:1180px;--dn:#e76624;--up:#338ced;--mid:#71809a;--band:#161e31}
 *{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}
@@ -68,6 +68,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <script src="data.js?v=3"></script>
 <script src="backtest.js?v=7"></script>
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Conference League: model v market">
@@ -108,7 +109,8 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <div class="topline"><span class="eyebrow" id="round">Market ratings</span><span class="status" id="read">Loading…</span></div>
 <nav class="an-pills cups" id="cups" aria-label="Competition"></nav>
 <nav class="an-tabs" id="tabs" aria-label="Sections">
-<a href="#view=live" data-view="live" class="on">Live test</a>
+<a href="#view=overview" data-view="overview" class="on">Overview</a>
+<a href="#view=live" data-view="live">Live test</a>
 <a href="#view=backtest" data-view="backtest">Backtest</a>
 <a href="#view=rating" data-view="rating">Team Ratings</a>
 <a href="#view=projections" data-view="projections">Projections</a>
@@ -171,7 +173,9 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p class="empty" id="open-none" hidden>No open picks. Picks show here as soon as a game's opening price gives the home or the away side enough edge, and stay until they are settled.</p></section>
 </div>
 
-<div class="view on" id="v-live">
+<div class="view on" id="v-overview"><section><div id="ov"></div></section></div>
+
+<div class="view" id="v-live">
 <section><h2>Live test</h2>
 <div id="lt-rules"></div>
 <div class="an-pills" id="lt-pills"></div>
@@ -294,6 +298,12 @@ if(window.RuleCards){const pos=P.filter(p=>p.e>=-1e-9),T=window.BT,mx=(C.max||2)
       'Edge '+Math.round(E*100)+'% or more at the opening price: the model\'s chance times that price, minus 1','Opening price read before kick-off'],
     not:['Underdogs','Draws','Qualifying games'],
     note:'Only the opening price counts: later prices never make, change or drop a pick. Settled on the score after 90 minutes.'}],{basis:'price',single:true})}
+// Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks; the rule's picks (edge 0%+)
+if(window.Overview){const pos=P.filter(p=>p.e>=-1e-9),row=p=>({t:p.t,league:'Conference League',match:p.h+' – '+p.a,pick:pick(p)+' to win',opening:o2(p.open)}),
+    po=pos.filter(p=>!p.r),ps=pos.filter(p=>p.r),st=Overview.stats([{picks:ps,f:p=>({o:p.po,c:p.pc})}]);st.open=po.length;
+  $('ov').innerHTML=Overview.html({open:po.map(p=>Object.assign(row(p),{current:o2(p.close),model:p.model?Math.round(100/p.model)+'%':null})),
+    settled:ps.map(p=>Object.assign(row(p),{closing:o2(p.close),final:p.s||null,won:p.r==='W'?true:p.r==='L'?false:null})),stats:st,rules:$('lt-rules').innerHTML,
+    links:[['live','Live test'],['backtest','Backtest'],['rating','Team Ratings'],['projections','Projections'],['picks','Picks'],['method','How it works']].map(x=>({label:x[1],href:'#cup='+cup+'&view='+x[0]}))})}
 $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 $('band2').textContent='±'+B.toFixed(2)+' goals';
@@ -337,9 +347,9 @@ const tb=document.querySelector('#t tbody');
 rows=function(){tb.replaceChildren(...D.slice().sort((a,b)=>dir*(key==='n'?a.n.localeCompare(b.n):a[key]-b[key])).map(d=>{
   const tr=document.createElement('tr');cell(tr,d.n);cell(tr,f(d.r),'num');return tr}))};rows()}
 let key='r',dir=-1;
-const views=['live','backtest','rating','projections','picks','method'];
+const views=['overview','live','backtest','rating','projections','picks','method'];
 function go(){const m=location.hash.match(/view=([a-z]+)/),c=location.hash.match(/cup=([a-z]+)/);
-  view=m&&views.includes(m[1])?m[1]:'live';const want=(CUPS.find(x=>c&&x[0]===c[1])||CUPS.find(x=>x[0]===cup)||CUPS[0]);
+  view=m&&views.includes(m[1])?m[1]:'overview';const want=(CUPS.find(x=>c&&x[0]===c[1])||CUPS.find(x=>x[0]===cup)||CUPS[0]);
   if(want[0]!==cup){cup=want[0];render(want[1])}
   views.forEach(x=>$('v-'+x).classList.toggle('on',x===view));
   document.querySelectorAll('#tabs a').forEach(a=>{a.classList.toggle('on',a.dataset.view===view);a.href='#cup='+cup+'&view='+a.dataset.view});

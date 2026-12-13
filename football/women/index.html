@@ -18,7 +18,7 @@
 <meta name="twitter:creator" content="@nikolitso">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="/assets/an.css?v=6">
+<link rel="stylesheet" href="/assets/an.css?v=7">
 <style>
 :root{--an-wrap:1180px;--win:var(--an-positive);--loss:var(--an-negative)}*{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}a{color:inherit}
 .wrap{max-width:1180px;margin:auto;padding:28px 20px 80px}.eyebrow{font:600 14px/1.4 var(--an-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--an-muted)}
@@ -40,6 +40,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 .frow{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 8px}.frow>b{font:600 13px var(--an-mono);color:var(--an-muted);min-width:110px;text-transform:uppercase;letter-spacing:.04em}.frow .segment{margin:0;flex:1}.frow .segment button{padding:5px 11px;font-size:13px}.reset{border:1px solid var(--an-rule);border-radius:99px;background:transparent;color:var(--an-muted);font:13px var(--an-mono);padding:3px 10px;cursor:pointer;margin-left:6px}
 </style>
 <script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/overview.js?v=1"></script>
 <script src="data.js?v=1"></script>
 <script src="live.js?v=1"></script>
 <meta property="og:image:alt" content="Women Football: how the market prices women's leagues">
@@ -85,12 +86,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 </nav>
 
 <div class="view on" id="v-overview">
-<section class="section"><div class="section-head"><h2>Overview</h2><span class="eyebrow" id="ov-upd"></span></div>
-<div class="metric-grid" id="ov-tiles"></div>
-<div class="panel" style="margin-top:14px"><h3>The rule</h3><p class="desc">One rule for both sides. Live test: settled picks this season. Backtest: every season from 2022-23.</p><div class="tw" id="ov-rules"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Open picks</h3><p class="desc">Logged, not yet played. Greek time. Current: the latest market price, an average of two or more prices; the pick stays at its opening price. Fair: the market's chance at the opening price. Click a match for its page.</p><div class="tw" id="ov-open"></div></div>
-<div class="panel" style="margin-top:14px"><h3>Latest settled picks</h3><p class="desc">The last ten. Every pick is on the <a href="#view=live">Live test</a> tab.</p><div class="tw" id="ov-settled"></div></div>
-</section>
+<section class="section"><p class="eyebrow" id="ov-upd" style="margin:0 0 14px"></p><div id="ov"></div></section>
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p id="lede"></p>
@@ -362,23 +358,21 @@ function overview(){
   const W=window.WFL;
   if(W)document.getElementById('ov-upd').textContent='Last update '+fmtDate(W.updated.slice(0,10))+' '+W.updated.slice(11);
   const t=lstat(LV),bt=summ(Object.values(FRB).flat());
-  const tile=(href,l,v,n)=>'<a class="metric" href="'+href+'"><small>'+l+'</small><strong>'+v+'</strong><small>'+n+'</small></a>';
-  document.getElementById('ov-tiles').innerHTML=tile('#view=live','Open picks',t.o,t.o?'to play':'none right now')+
-    tile('#view=live','Settled picks',t.n?t.w+'–'+t.l:'—',t.n?pct(t.w/t.n)+' won · '+t.n+' settled':'none yet')+
-    tile('#view=live','Live test ROI',t.n?OC(pc1(t.ro),pc1(t.rc)):'—',OCL+' price')+
-    tile('#view=backtest','Backtest ROI',bt?OC(pc1(bt.ro),pc1(bt.rc)):'—',(bt?bt.n.toLocaleString('en'):0)+' bets · '+OCL);
-  // one rule card per bet type, the same on every site (owner, 13 Dec 2026): assets/rule-cards.js
-  const ret=p=>({o:p.w?p.po-1:-1,c:p.pc?(p.w?p.pc-1:-1):null});
-  document.getElementById('ov-rules').innerHTML=RuleCards.html(R.map(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),S=LV.filter(x=>x.mk===mk),
+  // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks; the 4 tiles became its pills
+  const ret=p=>({o:p.w?p.po-1:-1,c:p.pc?(p.w?p.pc-1:-1):null}),f2=x=>x==null?null:(+x).toFixed(2);
+  const rules=RuleCards.html(R.map(r=>{const mk=Object.keys(MKR).find(k=>MKR[k]===r.id),S=LV.filter(x=>x.mk===mk),
       l=RuleCards.stats(S.filter(x=>x.w!==null),ret),b=RuleCards.stats(FRB[r.id]||[],ret);
     l.extra=l.n+' settled · '+S.filter(x=>x.st==='sched').length+' open';
     b.extra=b.n.toLocaleString('en')+' bets · <a href="#view=backtest&rule='+r.id+'">every bet →</a>';
     return {title:NAME[mk],live:l,bt:b,...RULE_TEXT(mk==='h'?'Home':'Away'),
       note:'A game is logged once, before kick-off, at its opening price, and never dropped or changed. Games of this season played before the rule was set are scored with the same rule and count.'};}),
     {basis:'price'});
-  document.querySelectorAll('[data-orule]').forEach(tr=>tr.onclick=()=>{location.hash='#view=backtest&rule='+tr.dataset.orule;scrollTo(0,0)});
-  document.getElementById('ov-open').innerHTML=openTable(LV.filter(x=>x.st==='sched').sort(byDate));
-  document.getElementById('ov-settled').innerHTML=settledTable(LV.filter(x=>x.w!==null).sort(byDate).reverse().slice(0,10));
+  const row=x=>({t:x.d+' '+x.t,league:x.l,match:x.h+' – '+x.a,pick:NAME[x.mk],opening:f2(x.po)}),O=LV.filter(x=>x.st==='sched'),S=LV.filter(x=>x.w!==null);
+  if(!window.Overview)return;   // assets/overview.js did not load
+  const st=Overview.stats([{picks:S,f:ret}]);st.open=O.length;
+  document.getElementById('ov').innerHTML=Overview.html({open:O.map(x=>Object.assign(row(x),{current:f2(x.pn),model:x.p==null?null:Math.round(x.p*100)+'%'})),
+    settled:S.map(x=>Object.assign(row(x),{closing:f2(x.pc),final:x.sc,won:x.w})),stats:st,rules,
+    links:[['projections','Projections'],['live','Live test'],['backtest','Backtest'],['lines','Lines vs Results'],['method','How it works']].map(v=>({label:v[1],href:'#view='+v[0]}))});
 }
 detail();lines();live();projections();overview();fromHash();
 })();
