@@ -40,7 +40,7 @@ details.more{max-width:80ch;margin:0 0 12px}details.more summary{cursor:pointer;
 .an-pills{margin:14px 0 18px}.empty{color:var(--an-muted);font-size:16px}
 .sb td.win{color:var(--win);font-weight:700}
 td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
-select{font:16px var(--an-body);color:var(--an-ink);background:var(--an-paper);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;max-width:100%}.pick-lg{margin:4px 0 12px}.pick-lg label{font-size:15px;color:var(--an-muted);margin-right:6px}.lg-note{display:block;margin-top:8px;font-size:16px;color:var(--an-muted)}
+select{font:16px var(--an-body);color:var(--an-ink);background:var(--an-paper);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;max-width:100%}.pick-lg{margin:4px 0 12px}.pick-lg label{font-size:15px;color:var(--an-muted);margin-right:6px}.upd{margin:2px 0 10px;font-size:16px;color:var(--an-ink)}.upd b{color:var(--an-muted);font-weight:500}.lg-note{display:block;margin-top:8px;font-size:16px;color:var(--an-muted)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' \25B2';font-size:.75em}th.desc::after{content:' \25BC';font-size:.75em}
 @media(max-width:1000px){#bt-seasons td.num{white-space:normal}}/* the checkpoint rounds wrap on a tablet, so Every season fits */
 a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
@@ -99,6 +99,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 
 <div class="view" id="v-projections">
 <section><h2 id="lg-name">Projections</h2>
+<p class="upd" id="lg-upd"></p>
 <p class="lede">Who is most likely to win the league? Each team's title chance from the model, next to the league-winner market. The model rates the teams from the odds of every match and plays out the fixtures still to play.</p>
 <p class="lede" id="lg-note"></p>
 <div class="lgs" role="group" aria-label="Top divisions" id="lg1"><span>Top divisions</span></div>
@@ -199,7 +200,8 @@ function draw(){
   const tb=document.querySelector('#pt tbody');
   if(!L){document.getElementById('lg-name').textContent='Projections';document.getElementById('lg-note').textContent='No league is ready yet.';tb.innerHTML='';return;}
   document.getElementById('lg-name').textContent=L.name;
-  document.getElementById('lg-note').textContent='Model: the table and win chances after round '+L.after_round+' ('+L.left+' games left'+(L.playoff?' in the regular season':'')+'). Prices: '+(O.updated?'read '+O.updated+' (Greek time)':'not read yet')+'.'+(L.playoff?' '+L.playoff:'');
+  document.getElementById('lg-note').textContent='Model: the table and win chances after round '+L.after_round+' ('+L.left+' games left'+(L.playoff?' in the regular season':'')+'). They move on once round '+(L.after_round+1)+' is complete (a postponed game is left for later). Prices: '+(O.updated?'read at the last update':'not read yet')+'.'+(L.playoff?' '+L.playoff:'');
+  document.getElementById('lg-upd').innerHTML='<b>Last update:</b> '+(O.updated?O.updated+' (Greek time)':'not yet');
   // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
   const P=document.getElementById('lg-pills'), mode=L.top_n?ph:'all', N=L.top_n;
   P.hidden=!N;
