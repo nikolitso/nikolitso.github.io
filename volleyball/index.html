@@ -249,7 +249,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
     <a href="#view=home" data-view="home" class="on">Overview</a>
     <a href="#view=picks" data-view="picks">Live test</a>
     <a href="#view=projections" data-view="projections">Projections</a>
-    <a href="#view=season" data-view="season">Team ratings</a>
+    <a href="#view=season" data-view="season">Team Rating</a>
     <a href="#view=greek" data-view="greek">Greek League</a>
     <a href="#view=backtest&m=all" data-view="history">Backtest</a>
     <a href="#view=accuracy" data-view="accuracy">Model accuracy</a>
@@ -272,13 +272,13 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>Projections for women's and men's volleyball leagues: each match's points handicap and win chance, from one rating per team. Two kinds of pick are logged before the first serve and kept on Live test: the favourite on the points handicap and the favourite to win the match; How it works has the rules.</p>
-<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team Rating shows how the model rates each team in the not competitive leagues. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=2"></script>
-<script src="data.js?v=acba6a18"></script>
+<script src="data.js?v=1c6a2cb2"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -389,7 +389,7 @@ const btLeagues = () => { const H = ((DATA.hcap || {}).backtest || {}).by_side |
 const setSub = () => {   // each Backtest tab counts its own leagues and says whose they are (user, 26 Nov 2026)
   if (view === 'greek'){ $('sub').textContent = `Greece, men's Volley League · in theory, not in the live test · ${DATA.season.replace('-','–')} · updated ${DATA.updated} (Athens)`; return; }
   const H = ((DATA.hcap || {}).backtest || {}).by_side || {};
-  const keys = view === 'season' ? btLeagues() : view !== 'history' ? Object.keys(PJLG)
+  const keys = view === 'season' ? ((DATA.rules || {}).leagues || btLeagues()) : view !== 'history' ? Object.keys(PJLG)
     : market === 'all' ? btLeagues()   // every tab counts all the site's leagues (user, 3 Dec 2026)
     : market === 'ml' ? ((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)
     : market === 's1' ? ((((DATA.set1 || {}).backtest || {}).open) || {leagues: []}).leagues.map(c => c.lg)
@@ -598,7 +598,12 @@ function renderHome(){
   // model version and coverage (roadmap Batch 6, 29 Nov 2026)
   const nlg = DATA.leagues.length + ((DATA.test || {}).leagues || []).length + ((DATA.hcapx || {}).leagues || []).length, AC = DATA.accuracy;
   const ver = `<p class="note" style="margin-top:14px">Model ${AC ? AC.model_version.replace('volleyball-prod-', '') : ''} · ${nlg} leagues with projections${AC ? ` · checked on ${AC.historical.toLocaleString('en-US')} past matches: <a href="#view=accuracy">Model accuracy</a>` : ''}</p>`;
-  return ver + `<div class="doc">
+  // the idea in a few lines, near the top (user, 14 Dec 2026: "where is the idea of volleyball?" ... "yes add it")
+  const nL = ((DATA.rules || {}).leagues || []).length;
+  const idea = `<div class="mbox" style="border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:18px 0 22px;background:var(--an-soft);max-width:900px"><h3 style="margin:0 0 6px">The idea</h3>
+  <p style="margin:0 0 6px">In some volleyball leagues the favourite usually starts as a clear favourite: these are the <b>not competitive</b> leagues, and many of them are women's leagues. In those leagues the model reads the games better than the market, about twice as well as in competitive leagues.</p>
+  <p style="margin:0">So the site backs only the favourite, only in the ${nL} not competitive leagues, and only when the model sees an edge of 10% or more, on the points handicap and on the match winner. In the backtest that has made a profit in every season. <a href="#view=method">The proof, step by step →</a></p></div>`;
+  return idea + ver + `<div class="doc">
   <h2>How the rules did in past seasons</h2>
   <p>From ${B.first.slice(0, 4)}–${(+B.first.slice(2, 4) + 1)} to 2025–26 handicap favourites returned ${r(fav)} and the match winner ${r((((DATA.mlbt || {}).open) || {}).all)}, at the opening price. Each season was judged with the model's chance corrected on earlier seasons only. The handicap figure is stronger than the live games have shown so far, so the ${DATA.season.replace('-', '–')} live record on Live test tracks picks logged before each match.</p>
   <p>Only in not competitive leagues, where the data shows the edge is bigger:</p>
@@ -1184,7 +1189,7 @@ function renderMethod(){
   <p>The earlier rules had many parts: leagues picked by how one-sided they were, pricing bands with different edges, a minimum model chance, months left out, leagues left out of one bet type. Each was chosen on the same past seasons it was then scored on, so the backtest looked better than the rules could be. A review tested every part on leagues the rules had never seen and season by season, using only what was known before each season. Two held up: the 5.5-point handicap minimum and leaving out competitive leagues, judged on each league's earlier seasons; the months, the chance floor, the minimum price, the games played and the league choices made no real difference, so they were dropped. What is left has one edge setting for both markets, one handicap minimum and one league test.</p>
   <p>The handicap backtest is still stronger than anything the live games have shown so far, so treat it with care: the record on Live test is the real test. The rules stay as they are until each market has 300 settled live bets.</p>
   <h3><span class="num">6</span>The leagues</h3>
-  <p>The leagues of section 0, women's and men's: Live test, Projections, Season Ratings, the backtests, the accuracy figures and Lines vs Results all use them, under the same rules. Their picks are part of Live test and its record, and the Backtest tab covers them all, so the backtest and the live record count the same leagues.</p>
+  <p>The leagues of section 0, women's and men's: Live test, Projections, Team Rating, the backtests, the accuracy figures and Lines vs Results all use them, under the same rules. Their picks are part of Live test and its record, and the Backtest tab covers them all, so the backtest and the live record count the same leagues.</p>
   <h3><span class="num">7</span>What it cannot see</h3>
   <p>No news: injuries, transfers and rested players are invisible to it. Top teams rotate in Champions League and cup weeks, so those matches can be flagged by hand and the pick held back.</p>
   <h3><span class="num">8</span>Comebacks</h3>
@@ -1434,11 +1439,11 @@ function renderRatings(base = 'leagues'){
         + '</tbody></table></div>').join(''); };
     const grid = keys => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 32px;margin-top:14px">${keys.map(card).join('')}</div>`;
     // every league in one list: men, then women; tier 1 before tier 2 and 3, A-Z within each (user, 22 Nov 2026)
-    const BT = new Set(btLeagues());
+    const BT = new Set((DATA.rules || {}).leagues || btLeagues());   // Team Rating: the not competitive leagues only (user, 14 Dec 2026)
     const all = [...DATA.leagues.map(l => l.key), ...Object.keys(TL), ...Object.keys(XL)].filter(k => base !== 'season' || BT.has(k));   // Team ratings: the Backtest leagues (user, 4 Dec 2026)
     const women = k => LG[k] ? !!LG[k].women : TL[k] ? true : !!XL[k].women;
     const az = keys => keys.sort((a, b) => tierOf(a) - tierOf(b) || meta(a).name.localeCompare(meta(b).name));   // tier 1 first, then A-Z
-    return `<h2>Team ratings</h2>` + note + `<h2 style="margin-top:44px">Men</h2>` + grid(az(all.filter(k => !women(k))))
+    return `<h2>Team Rating</h2>` + note + `<h2 style="margin-top:44px">Men</h2>` + grid(az(all.filter(k => !women(k))))
       + `<h2 style="margin-top:44px">Women</h2>` + grid(az(all.filter(women)))
       + '<p class="note" style="margin-top:20px">Click a league for its full table: sets, points won and the home advantage.</p>';
   }
@@ -1761,10 +1766,11 @@ function loadComebacks(){
 function renderComebacks(){
   const ALL = window.COMEBACKS;
   if (!ALL) { loadComebacks(); return '<p class="empty">Loading the comeback data…</p>'; }
-  // Women | Men (user, 13 Dec 2026: "Yes, add men"): #view=comebacks&sx=men
-  const sx = /[&#]sx=men/.test(location.hash) && ALL.men ? 'men' : 'women', C = ALL[sx] || ALL;
+  // women only (user, 13 Dec 2026: "Comebacks should be only for women"; the men's gap, +2.5 points, was within chance)
+  const sx = 'women', C = ALL.women || ALL;
   const SX = sx === 'men' ? 'Men’s' : 'Women’s', sxl = sx === 'men' ? 'men’s' : 'women’s';
-  const sw = `<div class="chips"><a href="#view=comebacks" class="${sx === 'women' ? 'on' : ''}">Women</a><a href="#view=comebacks&sx=men" class="${sx === 'men' ? 'on' : ''}">Men</a></div>`;
+  const M = (ALL.men || {}).top;
+  const sw = '';
   const n0 = x => x.toLocaleString('en-US'), p1 = x => x == null ? '–' : (x * 100).toFixed(1) + '%';
   const pts = x => x == null ? '–' : `<span class="${cls(x)}">${sgn(x * 100, 1)}</span>`;
   const rng = (a, b) => a == null ? '–' : `${(a * 100).toFixed(1)}–${(b * 100).toFixed(1)}%`;
@@ -1782,6 +1788,7 @@ function renderComebacks(){
                  ['Above strength', `<span class="${cls(T.gap)}">${sgn(T.gap * 100, 1)}</span>`, `points, 90% range ${gr(T.gap_lo, T.gap_hi)}`],
                  [`Won sets 3–4 by ${tmin}+ points`, p1(c12.won), `${n0(c12.n)} games, ${sgn(c12.gap * 100, 1)} above strength`]];
   let h = sw + `<h2>Comebacks</h2><p class="note">${SX} games in which one team won the first two sets and the other won the next two, so the match went to a fifth set at 2–2. Did the team that came back win the fifth set more often than the team that had led 2–0? The ${C.n_lg} ${sxl} leagues with odds on 80% or more of their games and 2 or more earlier seasons (How it works, section 0), competitive ones included; seasons ${range}, play-offs included.</p>`
+    + (M ? `<p class="note">Women’s games only. Men’s games were checked the same way: ${n0(M.n)} comebacks, the comeback team won the fifth set ${p1(M.won)} against ${p1(M.exp)} expected, ${sgn(M.gap * 100, 1)} points, a gap that chance alone could produce.</p>` : '')
     + `<div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`
     + `<p class="note"><b>Expected from strength</b> is how often a team of the same strength won the fifth set, home or away, in the ${n0(T.n_seesaw)} games that reached 2–2 set by set (1–1 after two sets), where nobody came back from 0–2. Strength is the chance before the match from the closing match-winner prices, each source’s margin taken out. In the tables, <b>Won set 5</b> is the comeback team’s share of fifth sets won and <b>Expected</b> what its strength alone gives. <b>Above strength</b> is the difference, in percentage points: it is what the comeback itself adds. ${p1(T.odds_share)} of the comebacks have prices; the expected and above-strength columns use those games.</p>`;
   // the deciding table: how clearly the comeback team won sets 3 and 4
