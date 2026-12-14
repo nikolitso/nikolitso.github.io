@@ -255,7 +255,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="/assets/overview.js?v=3"></script>
+<script src="/assets/overview.js?v=4"></script>
 <script src="data.js?v=rs26"></script>
 <script src="analysis.js?v=ld3"></script>
 <script>document.write('<script src="live.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>')</script>
@@ -811,7 +811,8 @@ function renderOverview(){
   const row = b => ({t: b.dt, league: lgShort(b.lg), match: `${b.home} – ${b.away}`, pick: `Over ${b.line}`, opening: f2(b.px)});
   return Overview.html({
     open: open.map(b => { const g = fx[b.home + '|' + b.away] || fx[b.away + '|' + b.home] || {}, nl = g.nl ?? g.line, np = g.nop ?? g.op, m = g.ma ?? g.mu ?? b.ma ?? b.mu;
-      return Object.assign(row(b), {current: np == null ? null : nl != null && nl !== b.line ? `${nl} · ${f2(np)}` : f2(np), model: m == null ? null : (+m).toFixed(1)}); }),
+      const slug = g.slug || b.slug;
+      return Object.assign(row(b), {href: slug ? `games/${slug}/` : null, current: np == null ? null : nl != null && nl !== b.line ? `${nl} · ${f2(np)}` : f2(np), model: m == null ? null : (+m).toFixed(1)}); }),
     settled: done.map(b => Object.assign(row(b), {closing: b.close == null ? null : b.cpx != null ? `${b.close} · ${f2(b.cpx)}` : `${b.close}`, final: b.total, won: b.ret > 0 ? true : b.ret < 0 ? false : null})),
     stats: {w: L.wo, l: L.lo, ro: L.ro, rc: L.rc, open: open.length}, rules: ruleCard(),
     links: [['livetest', 'Live test'], ['projections', 'Projections'], ['backtest', 'Backtest'], ['data', 'Lines vs Results'], ['how-it-works', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
@@ -1033,7 +1034,7 @@ function render(){
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'backtest' || view === 'data' ? 'none' : '';
-  if (view === 'league' || view === 'home') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026)
+  if (view === 'league' || view === 'home' || view === 'how-it-works') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
   if (view === 'league') $('top').style.display = 'none';      // the live record stays off a league's page (15 Nov 2026)
   $('top').innerHTML = view === 'h1' ? TOP_H1 : TOP_MAIN;     // 1H tabs show the 1H record                  // the 1H Live test tab has its own record tiles   // the main live record stays off the Backtest and 1H Live test tabs     // the live record stays off the Backtest tab
   $('rulecard').innerHTML = view === 'livetest' ? ruleCard() : '';   // Live test: the rule card first, then the tiles (house standard)

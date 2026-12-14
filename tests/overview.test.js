@@ -29,6 +29,12 @@
     eq([...r.querySelectorAll('tbody td')].map(x => x.textContent), ['24–8', '+30.4%', '+20.5%', '5']);
     ok(r.querySelector('tbody td.an-open') && r.querySelector('tbody td.an-close'), 'opening white, closing blue');
   });
+  test('open_picks_link', () => {          // owner, 14 Dec 2026: every site links to the open-picks page
+    for (const o of [base(), base({ open: [] })]) {
+      const a = doc(Overview.html(o)).querySelector('.an-ov-open a.an-ov-all');
+      ok(a, 'a link in Open picks'); eq(a.getAttribute('href'), '/open-picks/');
+    }
+  });
   test('no_opening', () => {
     const r = doc(Overview.html(base({ noOpening: true }))).querySelector('.an-ov-record');
     eq(r.querySelectorAll('tbody td')[1].textContent, '–');
@@ -96,6 +102,35 @@
   });
   test('escapes', () => {
     ok(!Overview.html(base({ open: [Object.assign({}, OPEN, { match: '<b>x</b>' })] })).includes('<b>x</b>'));
+  });
+
+  test('no_match_column', () => {
+    const d = doc(Overview.html(base({ noMatch: true, settled: [] })));
+    const heads = [...d.querySelectorAll('.an-ov-open th')].map(t => t.textContent);
+    eq(heads, ['Date', 'League', 'Pick', 'Opening', 'Current', 'Model']);
+    eq(d.querySelector('.an-ov-open tbody tr').children.length, 6, 'cells match heads');
+    ok([...d.querySelectorAll('.an-ov-settled th')].every(t => t.textContent !== 'Match'), 'settled has no Match');
+    ok([...doc(Overview.html(base({}))).querySelectorAll('.an-ov-open th')].some(t => t.textContent === 'Match'), 'default keeps Match');
+  });
+
+  test('pick_label', () => {
+    const d = doc(Overview.html(base({ noMatch: true, pickLabel: 'Outright winner' })));
+    eq([...d.querySelectorAll('.an-ov-open th')].map(t => t.textContent), ['Date', 'League', 'Outright winner', 'Opening', 'Current', 'Model']);
+    eq([...d.querySelectorAll('.an-ov-settled th')][2].textContent, 'Outright winner');
+  });
+
+  test('rename_heads', () => {
+    const d = doc(Overview.html(base({ noMatch: true, rename: { Date: 'Picked', Opening: 'Price taken', Pick: 'Outright winner' } })));
+    eq([...d.querySelectorAll('.an-ov-open th')].map(t => t.textContent), ['Picked', 'League', 'Outright winner', 'Price taken', 'Current', 'Model']);
+    eq([...d.querySelectorAll('.an-ov-settled th')].map(t => t.textContent), ['Picked', 'League', 'Outright winner', 'Price taken', 'Closing', 'Final', 'Result']);
+  });
+
+  test('one_roi_hidden_until_settled', () => {
+    const rh = h => [...doc(h).querySelectorAll('.an-ov-rt th')].map(t => t.textContent);
+    eq(rh(Overview.html(base({ oneRoi: true, stats: { w: 0, l: 0, n: 0, ro: null, rc: null, open: 11 } }))), ['Won–lost', 'Open picks']);
+    const d = doc(Overview.html(base({ oneRoi: true, stats: { w: 1, l: 1, n: 2, ro: 0.25, rc: 0.1, open: 9 } })));
+    eq([...d.querySelectorAll('.an-ov-rt th')].map(t => t.textContent), ['Won–lost', 'ROI', 'Open picks']);
+    eq(d.querySelectorAll('.an-ov-rt td')[1].textContent, '+25.0%');
   });
 
   window.OV_TESTS = () => {

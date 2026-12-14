@@ -5,7 +5,7 @@
    won green and lost red (.an-ov-w / .an-ov-l). Every time is shown in Greek time.
 
    Overview.html(cfg) -> HTML string
-     cfg.open:    [{t, league, match, pick, opening, current, model}]
+     cfg.open:    [{t, league, match, pick, opening, current, model, href}]   href: optional, links the match (its game page)
      cfg.settled: [{t, league, match, pick, opening, closing, final, won}]   won: true / false / null (push)
      cfg.stats:   {w, l, ro, rc, open}      ro/rc as means (0.25 = +25%)
      cfg.rules:   HTML from RuleCards.html;  cfg.links: [{label, href}];  cfg.noOpening: no opening price on record
@@ -73,7 +73,7 @@
     "/football/women/": "Women\u2019s football draws less attention than the men\u2019s game, and the gaps between teams are often wide. The idea is that prices may not fully reflect those gaps when a clear favourite plays.",
     "/basketball/overs/": "A total is more than two teams\u2019 recent scores. Pace, the number of possessions each team plays, and how efficiently it uses them, shape how many points a game produces. A model built on that data may see some totals differently from the market.",
     "/basketball/women/": "In women\u2019s basketball the first half tends to be higher scoring than the second. The first-half line is often taken as a plain share of the full-game total. The idea is that the market may not have caught up with how the points are split.",
-    "/volleyball/": "In some leagues the same few teams finish on top season after season. The idea is that in those leagues the favourite\u2019s real strength may not be fully in its price, either to win or on the points handicap.",
+    "/volleyball/": "The model gives each team a rating for how often it wins a rally, plus a home advantage fitted per league on past seasons. The idea is that in leagues that are not competitive this model reads the favourite better than the market, to win and on the points handicap. The proof comes in three steps. 1. Women\u2019s volleyball is more one-sided: more of its leagues are not competitive. 2. Not competitive leagues can be told apart in advance, from their earlier seasons. 3. Backing the model\u2019s favourites in those leagues has made a profit through time, season after season.",
     "/handball/": "Goal lines in handball often follow recent scores. A model of each team\u2019s attack and defence looks at strength instead. Where the two differ by a wide margin, the model\u2019s view may be the closer one.",
     "/basketball/greece/": "A margin model gives each team\u2019s level from this season\u2019s games. News on who is missing, injured or rested changes that level before a game. Together they may see some handicaps differently from the market, and the picks are the games where that view holds at both the opening and the current line."
   };
@@ -88,18 +88,28 @@
     var idea = cfg.idea != null ? cfg.idea : ideaFor(typeof location !== 'undefined' ? location.pathname : '');
     var s = cfg.stats || {}, n = s.open || 0;
     // the record as a table, large figures (owner, 14 Dec 2026: "this table should be bigger and table")
-    var pills = '<section class="an-ov-record"><h3>Record</h3><table class="an-ov-rt"><thead><tr><th>Won–lost</th><th>ROI at opening</th><th>ROI at closing</th><th>Open picks</th></tr></thead>'
-      + '<tbody><tr><td>' + (s.w || 0) + '–' + (s.l || 0) + '</td><td class="an-open">' + (cfg.noOpening ? '–' : pc(s.ro)) + '</td>'
-      + '<td class="an-close">' + pc(s.rc) + '</td><td>' + n + '</td></tr></tbody></table></section>';
+    // oneRoi: a single ROI at the price taken, shown once a pick has settled (Outrights: owner, 14 Dec 2026)
+    var rh = cfg.oneRoi ? (s.n ? ['ROI'] : []) : ['ROI at opening', 'ROI at closing'];
+    var rd = cfg.oneRoi ? (s.n ? ['<td class="an-open">' + pc(s.ro) + '</td>'] : [])
+      : ['<td class="an-open">' + (cfg.noOpening ? '–' : pc(s.ro)) + '</td>', '<td class="an-close">' + pc(s.rc) + '</td>'];
+    var pills = '<section class="an-ov-record"><h3>Record</h3><table class="an-ov-rt"><thead><tr><th>Won–lost</th>' + rh.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '<th>Open picks</th></tr></thead>'
+      + '<tbody><tr><td>' + (s.w || 0) + '–' + (s.l || 0) + '</td>' + rd.join('') + '<td>' + n + '</td></tr></tbody></table></section>';
     var byT = function (a, b) { return plain(a.t) < plain(b.t) ? -1 : plain(a.t) > plain(b.t) ? 1 : 0; };
     var open = (cfg.open || []).slice().sort(byT);
     var settled = (cfg.settled || []).slice().sort(function (a, b) { return byT(b, a); }).slice(0, 10);
-    var common = [function (r) { return esc(when(r.t)); }, function (r) { return cell(r.league); }, function (r) { return cell(r.match); }, function (r) { return cell(r.pick); }];
+    var common = [function (r) { return esc(when(r.t)); }, function (r) { return cell(r.league); }, function (r) { return r.href && r.match ? '<a class="an-ov-gm" href="' + esc(r.href) + '">' + esc(r.match) + '</a>' : cell(r.match); }, function (r) { return cell(r.pick); }];
+    // noMatch: pages whose picks are not tied to one match (Outrights) drop the Match column (owner, 14 Dec 2026)
+    var oh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], sh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'];
+    if (cfg.noMatch) { common.splice(2, 1); oh.splice(2, 1); sh.splice(2, 1); }
+    // rename: page-specific column names, e.g. {Date: 'Picked', Opening: 'Price taken'} on Outrights (owner, 14 Dec 2026)
+    var rn = Object.assign({}, cfg.pickLabel ? {Pick: cfg.pickLabel} : {}, cfg.rename || {});
+    oh = oh.map(function (h) { return rn[h] || h; }); sh = sh.map(function (h) { return rn[h] || h; });
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
     return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
-      + table('an-ov-open', 'Open picks', 'No open picks right now.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], open,
+      + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }]))
-      + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'], settled,
+        .replace('</h3>', '</h3><a class="an-ov-all" href="/open-picks/">Every open pick, all sports \u2192</a>')   // owner, 14 Dec 2026: a link on every site
+      + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', sh, settled,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res]))
       + '<div class="an-ov-rules">' + (cfg.rules || '') + '</div>'
       + '<nav class="an-pills an-ov-links" aria-label="More on this page">' + (cfg.links || []).map(function (l) { return '<a class="an-pill" href="' + esc(l.href) + '">' + esc(l.label) + '</a>'; }).join('') + '</nav>'
