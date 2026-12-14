@@ -95,11 +95,15 @@
     var open = (cfg.open || []).slice().sort(byT);
     var settled = (cfg.settled || []).slice().sort(function (a, b) { return byT(b, a); }).slice(0, 10);
     var common = [function (r) { return esc(when(r.t)); }, function (r) { return cell(r.league); }, function (r) { return cell(r.match); }, function (r) { return cell(r.pick); }];
+    // noMatch: pages whose picks are not tied to one match (Outrights) drop the Match column (owner, 14 Dec 2026)
+    var oh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], sh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'];
+    if (cfg.noMatch) { common.splice(2, 1); oh.splice(2, 1); sh.splice(2, 1); }
+    if (cfg.pickLabel) { oh[oh.indexOf('Pick')] = cfg.pickLabel; sh[sh.indexOf('Pick')] = cfg.pickLabel; }
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
     return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
-      + table('an-ov-open', 'Open picks', 'No open picks right now.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], open,
+      + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }]))
-      + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'], settled,
+      + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', sh, settled,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res]))
       + '<div class="an-ov-rules">' + (cfg.rules || '') + '</div>'
       + '<nav class="an-pills an-ov-links" aria-label="More on this page">' + (cfg.links || []).map(function (l) { return '<a class="an-pill" href="' + esc(l.href) + '">' + esc(l.label) + '</a>'; }).join('') + '</nav>'

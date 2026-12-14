@@ -98,6 +98,21 @@
     ok(!Overview.html(base({ open: [Object.assign({}, OPEN, { match: '<b>x</b>' })] })).includes('<b>x</b>'));
   });
 
+  test('no_match_column', () => {
+    const d = doc(Overview.html(base({ noMatch: true, settled: [] })));
+    const heads = [...d.querySelectorAll('.an-ov-open th')].map(t => t.textContent);
+    eq(heads, ['Date', 'League', 'Pick', 'Opening', 'Current', 'Model']);
+    eq(d.querySelector('.an-ov-open tbody tr').children.length, 6, 'cells match heads');
+    ok([...d.querySelectorAll('.an-ov-settled th')].every(t => t.textContent !== 'Match'), 'settled has no Match');
+    ok([...doc(Overview.html(base({}))).querySelectorAll('.an-ov-open th')].some(t => t.textContent === 'Match'), 'default keeps Match');
+  });
+
+  test('pick_label', () => {
+    const d = doc(Overview.html(base({ noMatch: true, pickLabel: 'Outright winner' })));
+    eq([...d.querySelectorAll('.an-ov-open th')].map(t => t.textContent), ['Date', 'League', 'Outright winner', 'Opening', 'Current', 'Model']);
+    eq([...d.querySelectorAll('.an-ov-settled th')][2].textContent, 'Outright winner');
+  });
+
   window.OV_TESTS = () => {
     const fail = [];
     for (const [n, f] of T) { try { if (typeof Overview === 'undefined') throw new Error('Overview is not defined'); f(); } catch (e) { fail.push(n + ': ' + e.message); } }
