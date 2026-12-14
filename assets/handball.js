@@ -342,7 +342,7 @@ function drawLeagueChart(output, data) {
   control.addEventListener("click", () => { expanded = !expanded; draw(); });
   draw();
   refreshWith(output, () => {
-    if (!figure.isConnected) output.querySelector("h2")?.nextElementSibling?.after(figure);
+    if (!figure.isConnected) (output.querySelector(".an-reading-guide") ?? output.querySelector("h2")?.nextElementSibling)?.after(figure);
   });
 }
 

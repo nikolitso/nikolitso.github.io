@@ -34,6 +34,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 .details{border-top:1px solid var(--an-rule);padding:14px 0}.details:last-child{border-bottom:1px solid var(--an-rule)}summary{cursor:pointer;font-size:17px}details p{font-size:15.5px;color:var(--an-muted);max-width:80ch;margin:10px 0 0}
 .an-page-about{margin-top:34px}a.metric{display:block;text-decoration:none;color:inherit}a.metric:hover{border-color:var(--an-accent-line)}.metric.pick{cursor:pointer}.metric.pick:hover,.metric.sel{border-color:var(--an-accent-line)}.view{display:none}.view.on{display:block}.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#v-lines .lede{margin:0 0 6px}.an-reading-guide dl{margin:0 0 6px;font-size:15.5px;color:var(--an-muted);max-width:80ch}.an-reading-guide dt{color:var(--an-ink);font-weight:600;margin-top:8px}.an-reading-guide dd{margin:2px 0 0}#l-table tr.tot td{border-top:2px solid var(--an-rule)}p.empty{color:var(--an-muted);font-size:15.5px;margin:6px 0}
+@media(max-width:900px){#l-table th,#l-table td{padding-left:4px;padding-right:4px}}
 @media(max-width:900px){.columns{grid-template-columns:1fr}}
 @media(max-width:780px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.wrap{padding:20px 14px 60px}.intro h2{font-size:32px}.section-head h2{font-size:27px}td{font-size:14px;padding:8px 5px}th{font-size:14px;padding:7px 5px}}
@@ -136,9 +138,19 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{t
 </div>
 
 <div class="view" id="v-lines">
-<section class="section"><div class="section-head"><h2>Lines vs Results</h2><span class="eyebrow">Every priced game · all seasons</span></div>
+<section class="section"><div class="section-head"><h2>Lines vs Results</h2></div>
+<p class="lede" id="l-lede">The market's prices against the results, game by game. No model and no picks.</p>
+<details class="an-reading-guide"><summary>How to read the numbers</summary><dl>
+<dt>Opening price</dt><dd>The first price on record for the game, once two or more sources quote it.</dd>
+<dt>Closing price</dt><dd>The last price on record before kick-off.</dd>
+<dt>Market chance at opening / at closing</dt><dd>The market's chance for the side at that price, with the margin taken out in proportion across the three results.</dd>
+<dt>Won %</dt><dd>How often the side won.</dd>
+<dt>Won − market chance</dt><dd>Won % minus the market chance at opening, in percentage points. Above zero, the side won more often than the market's price said.</dd>
+<dt>ROI at opening / at closing</dt><dd>The return from backing the side in every game at that price, equal stakes.</dd>
+<dt>Seasons</dt><dd>In how many of its seasons the side won more often than the market chance at both opening and closing.</dd>
+</dl></details>
 <div class="segment" id="l-side"></div><div class="segment" id="l-region"></div>
-<div class="panel"><div class="tw" id="l-table"></div><p class="note">Actual: how often the side won. Market chance: the market's chance once the margin is taken out, at the opening and at the closing price. Gap: actual minus the market chance at opening. ROI: backing the side in every game, equal stakes. Seasons: in how many seasons the side won more often than both the opening and the closing market chance.</p></div></section>
+<div class="panel"><h3>By league</h3><p class="desc">One row per league for the chosen side. Click a column to sort.</p><div class="tw" id="l-table"></div></div></section>
 </div>
 
 <div class="view" id="v-method">
@@ -167,7 +179,8 @@ const pc1=x=>x==null?'—':(x>0?'+':'')+(x*100).toFixed(1)+'%',OC=(o,c)=>'<span 
 // ROI at opening / at closing: header and cells white (an-open) and blue (an-close), not green/red
 const RH='<th class="num an-open">ROI at opening</th><th class="num an-close">ROI at closing</th>',RO=x=>'<td class="num an-open">'+pc1(x)+'</td>',RC=x=>'<td class="num an-close">'+pc1(x)+'</td>';
 const UPD=s=>'Updated '+dd(s.slice(0,10))+(s.length>10?' '+s.slice(11,16):'')+' (Greek time)';
-const gap=(a,b)=>{const g=(a-b)*100;return '<span class="'+(g>0?'pos':g<0?'neg':'')+'">'+(g>0?'+':'')+g.toFixed(1)+' pts</span>'};
+// Won − market chance: plain ink, signed (green/red only for won/lost)
+const gap=(a,b)=>{const g=(a-b)*100;return (g>0?'+':'')+g.toFixed(1)+' pts'};
 const fmtDate=d=>{const [y,m,dd]=d.split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y};
 document.getElementById('updated').textContent='Updated '+fmtDate(D.updated);
 const B=D.base;
@@ -290,7 +303,11 @@ const m=(l,v,s)=>'<div class="metric"><small>'+l+'</small><strong>'+v+'</strong>
 
 // lines vs results
 let side='home',lreg='all',vsort={k:'gap',d:-1};
+// Lines vs Results standard: h2 + lede + reading guide, columns League · Region · Games · Market chance at opening / closing · Won % · Won − market chance · ROI at opening / closing · Seasons, total row last
 function lines(){
+  if(!D.lvr||!D.lvr.sides||!D.lvr.rows){document.getElementById('l-table').innerHTML='<p class="empty">No league data yet.</p>';return}
+  const NL=new Set(Object.values(D.lvr.rows).flat().map(x=>x.l)).size,SP=SEAS.map(s=>s[0]).filter(s=>s.includes('-')),CY=SEAS.map(s=>s[0]).filter(s=>!s.includes('-')),en=s=>s.replace('-','–');
+  document.getElementById('l-lede').textContent='The market’s prices against the results, game by game, in '+NL+' leagues'+(SP.length?', '+en(SP[0])+' to '+en(SP[SP.length-1])+(CY.length?' ('+CY[0]+' to '+CY[CY.length-1]+' for calendar-year leagues)':''):'')+'. No model and no picks.';
   document.getElementById('l-side').innerHTML=D.lvr.sides.map(s=>'<button class="'+(s.id===side?'on':'')+'" data-side="'+s.id+'">'+s.name+'</button>').join('');
   document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;lines()});
   regionPills('l-region',lreg,v=>{lreg=v;lines()});
@@ -299,9 +316,10 @@ function lines(){
   const tot=n?{l:'All leagues',r:'',n,hit:w('hit'),fair:w('fair'),fairc:w('fairc'),ro:w('ro'),rc:w('rc'),gap:w('hit')-w('fair'),beat:null,seasons:null}:null;
   rows.sort((x,y)=>vsort.d*((x[vsort.k]>y[vsort.k])-(x[vsort.k]<y[vsort.k])));
   const th=(k,l,num,c)=>'<th class="sort'+(num?' num':'')+(c?' '+c:'')+'" data-k="'+k+'">'+l+(vsort.k===k?(vsort.d<0?' ↓':' ↑'):'')+'</th>';
-  const row=(x,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(x.l)+'</td><td class="tag">'+esc(x.r)+'</td><td class="num">'+x.n.toLocaleString('en')+'</td><td class="num">'+pct(x.hit)+'</td><td class="num an-open">'+pct(x.fair)+'</td><td class="num an-close">'+pct(x.fairc)+'</td><td class="num">'+gap(x.hit,x.fair)+'</td>'+RO(x.ro)+RC(x.rc)+'<td class="num">'+(x.beat==null?'':x.beat+' of '+x.seasons)+'</td></tr>';
-  let h='<table><thead><tr>'+th('l','League')+th('r','Region')+th('n','Games',1)+th('hit','Actual',1)+th('fair','Market chance at opening',1,'an-open')+th('fairc','Market chance at closing',1,'an-close')+th('gap','Gap',1)+th('ro','ROI at opening',1,'an-open')+th('rc','ROI at closing',1,'an-close')+th('beat','Seasons',1)+'</tr></thead><tbody>';
-  if(tot)h+=row(tot,'tot');rows.forEach(x=>h+=row(x));
+  const row=(x,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(x.l)+'</td><td class="tag">'+esc(x.r)+'</td><td class="num">'+x.n.toLocaleString('en')+'</td><td class="num an-open">'+pct(x.fair)+'</td><td class="num an-close">'+pct(x.fairc)+'</td><td class="num">'+pct(x.hit)+'</td><td class="num">'+gap(x.hit,x.fair)+'</td>'+RO(x.ro)+RC(x.rc)+'<td class="num">'+(x.beat==null?'':x.beat+' of '+x.seasons)+'</td></tr>';
+  if(!rows.length){document.getElementById('l-table').innerHTML='<p class="empty">No league data yet.</p>';return}
+  let h='<table><thead><tr>'+th('l','League')+th('r','Region')+th('n','Games',1)+th('fair','Market chance at opening',1,'an-open')+th('fairc','Market chance at closing',1,'an-close')+th('hit','Won %',1)+th('gap','Won − market chance',1)+th('ro','ROI at opening',1,'an-open')+th('rc','ROI at closing',1,'an-close')+th('beat','Seasons',1)+'</tr></thead><tbody>';
+  rows.forEach(x=>h+=row(x));if(tot)h+=row(tot,'tot');
   document.getElementById('l-table').innerHTML=h+'</tbody></table>';
   document.querySelectorAll('#l-table th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k;vsort={k,d:vsort.k===k?-vsort.d:(k==='l'||k==='r'?1:-1)};lines()});
 }
