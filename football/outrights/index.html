@@ -43,7 +43,7 @@ td.rw{color:var(--win);font-weight:700}td.rl{color:var(--loss);font-weight:700}
 select{font:16px var(--an-body);color:var(--an-ink);background:var(--an-paper);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;max-width:100%}.pick-lg{margin:4px 0 12px}.pick-lg label{font-size:15px;color:var(--an-muted);margin-right:6px}.upd{margin:2px 0 10px;font-size:16px;color:var(--an-ink)}.upd b{color:var(--an-muted);font-weight:500}.lg-note{display:block;margin-top:8px;font-size:16px;color:var(--an-muted)}
 th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::after{content:' \25B2';font-size:.75em}th.desc::after{content:' \25BC';font-size:.75em}
 @media(max-width:1000px){#bt-seasons td.num{white-space:normal}}/* the checkpoint rounds wrap on a tablet, so Every season fits */
-a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover{text-decoration-color:var(--an-accent)}
+a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover,a.an-ov-lg:hover{text-decoration-color:var(--an-accent)}
 @media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:14px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:14px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:14px;padding:7px 2px}#pt th{font-size:14px;padding:7px 2px}#pt th,#pt td.num{font-family:var(--an-body)}#pt td:nth-child(2){overflow-wrap:anywhere}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
 </style>
 <script src="data.js?v=1"></script>
@@ -304,10 +304,12 @@ function picks(){
   document.getElementById('pk-pills').innerHTML=[[op,''],...(L.n?[['Record '+L.wo+'–'+L.lo,''],['ROI '+RuleCards.pc(L.ro),'']]:[['No settled picks yet.','']])]
     .map(([t,c])=>'<span class="an-pill'+c+'">'+esc(t)+'</span>').join('');
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
-  if(window.Overview){const row=r=>({t:r.time,league:r.name,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
+  if(window.Overview){const row=r=>({t:r.time,league:r.name,leagueHref:ready.some(l=>l.key===r.key)?'#view=projections&lg='+r.key:null,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
    document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win)})),
      settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W'})),stats:st,
-     rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Live test'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});}
+     rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Live test'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});
+   // Overview tables sort by any column; the league opens its table on Projections (owner, 14 Dec 2026)
+   document.querySelectorAll('#ov .an-ov-t').forEach(sortable);}
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
   // the league name opens that league's table on Projections (when the league is shown)

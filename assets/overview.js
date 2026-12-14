@@ -5,7 +5,7 @@
    won green and lost red (.an-ov-w / .an-ov-l). Every time is shown in Greek time.
 
    Overview.html(cfg) -> HTML string
-     cfg.open:    [{t, league, match, pick, opening, current, model, href}]   href: optional, links the match (its game page)
+     cfg.open:    [{t, league, match, pick, opening, current, model, href, leagueHref}]   href: optional, links the match (its game page); leagueHref: optional, links the league
      cfg.settled: [{t, league, match, pick, opening, closing, final, won}]   won: true / false / null (push)
      cfg.stats:   {w, l, ro, rc, open}      ro/rc as means (0.25 = +25%)
      cfg.rules:   HTML from RuleCards.html;  cfg.links: [{label, href}];  cfg.noOpening: no opening price on record
@@ -60,7 +60,8 @@
     if (!rows.length) return h + '<p class="an-ov-none">' + empty + '</p></section>';
     return h + '<div class="an-ov-scroll"><table class="an-ov-t"><thead><tr>' + heads.map(function (x) { return '<th>' + x + '</th>'; }).join('')
       + '</tr></thead><tbody>' + rows.map(function (r) {
-        return '<tr>' + fields.map(function (f, i) { return '<td data-l="' + heads[i] + '">' + f(r) + '</td>'; }).join('') + '</tr>';
+        // the first column is the time: data-v carries its sortable form for pages that sort these tables
+        return '<tr>' + fields.map(function (f, i) { return '<td data-l="' + heads[i] + '"' + (i === 0 ? ' data-v="' + esc(plain(r.t)) + '"' : '') + '>' + f(r) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></section>';
   }
 
@@ -97,7 +98,7 @@
     var byT = function (a, b) { return plain(a.t) < plain(b.t) ? -1 : plain(a.t) > plain(b.t) ? 1 : 0; };
     var open = (cfg.open || []).slice().sort(byT);
     var settled = (cfg.settled || []).slice().sort(function (a, b) { return byT(b, a); }).slice(0, 10);
-    var common = [function (r) { return esc(when(r.t)); }, function (r) { return cell(r.league); }, function (r) { return r.href && r.match ? '<a class="an-ov-gm" href="' + esc(r.href) + '">' + esc(r.match) + '</a>' : cell(r.match); }, function (r) { return cell(r.pick); }];
+    var common = [function (r) { return esc(when(r.t)); }, function (r) { return r.leagueHref && r.league ? '<a class="an-ov-lg" href="' + esc(r.leagueHref) + '">' + esc(r.league) + '</a>' : cell(r.league); }, function (r) { return r.href && r.match ? '<a class="an-ov-gm" href="' + esc(r.href) + '">' + esc(r.match) + '</a>' : cell(r.match); }, function (r) { return cell(r.pick); }];
     // noMatch: pages whose picks are not tied to one match (Outrights) drop the Match column (owner, 14 Dec 2026)
     var oh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], sh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'];
     if (cfg.noMatch) { common.splice(2, 1); oh.splice(2, 1); sh.splice(2, 1); }
