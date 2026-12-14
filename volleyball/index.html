@@ -272,13 +272,13 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>Projections for women's and men's volleyball leagues: each match's points handicap and win chance, from one rating per team. Two kinds of pick are logged before the first serve and kept on Live test: the favourite on the points handicap and the favourite to win the match; How it works has the rules.</p>
-<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team Rating shows how the model rates each team in the not competitive leagues. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team in the not competitive leagues. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="/assets/overview.js?v=1"></script>
-<script src="data.js?v=447a088f"></script>
+<script src="/assets/overview.js?v=3"></script>
+<script src="data.js?v=02d05f0f"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -607,12 +607,7 @@ function renderHome(){
   // model version and coverage (roadmap Batch 6, 29 Nov 2026)
   const nlg = DATA.leagues.length + ((DATA.test || {}).leagues || []).length + ((DATA.hcapx || {}).leagues || []).length, AC = DATA.accuracy;
   const ver = `<p class="note" style="margin-top:14px">Model ${AC ? AC.model_version.replace('volleyball-prod-', '') : ''} · ${nlg} leagues with projections${AC ? ` · checked on ${AC.historical.toLocaleString('en-US')} past matches: <a href="#view=accuracy">Model accuracy</a>` : ''}</p>`;
-  // the idea in a few lines, near the top (user, 14 Dec 2026: "where is the idea of volleyball?" ... "yes add it")
-  const nL = ((DATA.rules || {}).leagues || []).length;
-  const idea = `<div class="mbox" style="border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:18px 0 22px;background:var(--an-soft);max-width:900px"><h3 style="margin:0 0 6px">The idea</h3>
-  <p style="margin:0 0 6px">In some volleyball leagues the favourite usually starts as a clear favourite: these are the <b>not competitive</b> leagues, and many of them are women's leagues. In those leagues the model reads the games better than the market, about twice as well as in competitive leagues.</p>
-  <p style="margin:0">So the site backs only the favourite, only in the ${nL} not competitive leagues, and only when the model sees an edge of 10% or more, on the points handicap and on the match winner. In the backtest that has made a profit in every season. <a href="#view=method">The proof, step by step →</a></p></div>`;
-  return idea + ver + `<div class="doc">
+  return ver + `<div class="doc">
   <h2>How the rules did in past seasons</h2>
   <p>From ${B.first.slice(0, 4)}–${(+B.first.slice(2, 4) + 1)} to 2025–26 handicap favourites returned ${r(fav)} and the match winner ${r((((DATA.mlbt || {}).open) || {}).all)}, at the opening price. Each season was judged with the model's chance corrected on earlier seasons only. The handicap figure is stronger than the live games have shown so far, so the ${DATA.season.replace('-', '–')} live record on Live test tracks picks logged before each match.</p>
   <p>Only in not competitive leagues, where the data shows the edge is bigger:</p>
@@ -1454,11 +1449,11 @@ function renderRatings(base = 'leagues'){
         + '</tbody></table></div>').join(''); };
     const grid = keys => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 32px;margin-top:14px">${keys.map(card).join('')}</div>`;
     // every league in one list: men, then women; tier 1 before tier 2 and 3, A-Z within each (user, 22 Nov 2026)
-    const BT = new Set((DATA.rules || {}).leagues || btLeagues());   // Team Rating: the not competitive leagues only (user, 14 Dec 2026)
+    const BT = new Set((DATA.rules || {}).leagues || btLeagues());   // Team ratings: the not competitive leagues only (user, 14 Dec 2026)
     const all = [...DATA.leagues.map(l => l.key), ...Object.keys(TL), ...Object.keys(XL)].filter(k => base !== 'season' || BT.has(k));   // Team ratings: the Backtest leagues (user, 4 Dec 2026)
     const women = k => LG[k] ? !!LG[k].women : TL[k] ? true : !!XL[k].women;
     const az = keys => keys.sort((a, b) => tierOf(a) - tierOf(b) || meta(a).name.localeCompare(meta(b).name));   // tier 1 first, then A-Z
-    return `<h2>Team Rating</h2>` + note + `<h2 style="margin-top:44px">Men</h2>` + grid(az(all.filter(k => !women(k))))
+    return `<h2>Team ratings</h2>` + note + `<h2 style="margin-top:44px">Men</h2>` + grid(az(all.filter(k => !women(k))))
       + `<h2 style="margin-top:44px">Women</h2>` + grid(az(all.filter(women)))
       + '<p class="note" style="margin-top:20px">Click a league for its full table: sets, points won and the home advantage.</p>';
   }
