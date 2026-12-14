@@ -47,7 +47,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 @media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:14px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:14px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:14px;padding:7px 2px}#pt th{font-size:14px;padding:7px 2px}#pt th,#pt td.num{font-family:var(--an-body)}#pt td:nth-child(2){overflow-wrap:anywhere}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
 </style>
 <script src="data.js?v=1"></script>
-<script src="/assets/rule-cards.js?v=1"></script>
+<script src="/assets/rule-cards.js?v=2"></script>
 <script src="/assets/overview.js?v=5"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
@@ -152,7 +152,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <li><b>What goes in:</b> the closing match odds of every team's games, margin removed, with recent games counting more (a game's weight halves every <span class="hl">8</span> games), and the current table.</li>
 <li><b>How it projects:</b> the games left are played <span class="runs">10,000</span> times from the current table, play-offs included where the league has them. A team's win chance is the share of those seasons it finishes first; its model price is 1 divided by that chance.</li>
 <li><b>When it picks:</b> when a team's win chance is over 60% and its edge at the market price for the league winner is 10% or more, once a season per team, at the price when it was picked. In the leagues with play-offs, during the regular season only.</li>
-<li><b>How it is checked:</b> a pick wins if the team wins the league; record and ROI are at equal stakes, at the picked and at the closing price. The backtest plays past seasons again from checkpoints between 30% and 90% of the season, using only what was known then, and checks every team's title chance against the real champion.</li>
+<li><b>How it is checked:</b> a pick wins if the team wins the league; record and ROI are at equal stakes, at the price taken. The backtest plays past seasons again from checkpoints between 30% and 90% of the season, using only what was known then, and checks every team's title chance against the real champion.</li>
 </ul></div>
 <ol>
 <li><b>Rate the teams.</b> Every team gets an attack and a defence rating from the closing match odds of its games. Recent games count more: a game from <span class="hl">8</span> games ago counts half.</li>
@@ -169,7 +169,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 <p><b>Prices.</b> The market price is a single market price for the league winner, read every few hours. Model price is 1 divided by the win chance. Edge is win chance times market price, minus 1.</p>
 <details class="more"><summary>Market chance: how the margin is removed</summary><p>Market chance turns those prices into chances: together they add up to more than 100%, the market's margin, and the margin is removed by Shin's method, which takes most of it off the outsiders, where the market puts it, rather than the same share off every team.</p></details>
 <p><b>Backtest.</b> The same model run on past seasons of the leagues on this page: after 30%, 40% and so on up to 90% of the season (of the regular season where there are play-offs), at the nearest full round, the title chances are rebuilt only from what was known then (ratings from the closing match prices of the games played so far, here the average closing price of about 20 market sources; the table from the results; the rest of the season played 4,000 times) and every team's chance is checked against the real champion. In the leagues with play-offs each past season is played with its own rules (Greece's top 6 in 2023-24, Bulgaria's top 6 meeting once in 2023-24, Austria's halved points, rounded down), and the champion is worked out from the results by those rules. A checkpoint uses only the games played by then: a postponed game played weeks later is still to play there. The table by checkpoint shows how often the model's favourite went on to win the league against the chance the model gave it, how often the table leader at that point did, and the chance the model gave the real champion; when the chances are right, the favourite wins about as often as the model said. No winner prices are needed for this.</p>
-<p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the market price is 10% or more, once a season, at the price when it was picked. The current price is the latest read; the closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the picked and at the closing price.</p>
+<p><b>Picks.</b> A team is picked when its win chance is over 60% and its edge at the market price is 10% or more, once a season, at the price when it was picked. The current price is the latest read; the closing price is the last before the next round starts. A pick wins if the team wins the league. Record and ROI are at equal stakes, at the price taken.</p>
 </section>
 </div>
 </main>
@@ -276,9 +276,9 @@ function picks(){
       'The league is shown: every team has five games with match odds'],
     not:['The team was already picked this season: one pick per team a season'],
     note:'Checked at every price read. A pick keeps the price when it was picked; it wins if the team wins the league.'}],
-    {basis:'price',key:'opening: the price when picked; closing: the last price before the next round starts'});
-  // pills above Open picks, from the rule card's own figures: Open picks · Record · ROI at opening · ROI at closing
-  document.getElementById('pk-pills').innerHTML=[[op,''],...(L.n?[['Record '+L.wo+'–'+L.lo,''],['ROI '+RuleCards.pc(L.ro)+' at opening',' an-open'],['ROI '+RuleCards.pc(L.rc)+' at closing',' an-close']]:[['No settled picks yet.','']])]
+    {basis:'price',oneRoi:true});
+  // pills above Open picks, from the rule card's own figures: Open picks · Record · ROI at the price taken (one ROI: owner, 14 Dec 2026)
+  document.getElementById('pk-pills').innerHTML=[[op,''],...(L.n?[['Record '+L.wo+'–'+L.lo,''],['ROI '+RuleCards.pc(L.ro),'']]:[['No settled picks yet.','']])]
     .map(([t,c])=>'<span class="an-pill'+c+'">'+esc(t)+'</span>').join('');
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
   if(window.Overview){const row=r=>({t:r.time,league:r.name,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
