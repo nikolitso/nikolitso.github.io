@@ -205,6 +205,7 @@ th{font-size:14px}
 .cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
 td.wr{white-space:normal}
+tr.tot{font-weight:600;border-top:2px solid var(--line)}
 table.proj th.grp{text-align:center;border-bottom:1px solid var(--an-border)}table.proj tr.pk td{background:var(--an-accent-soft)}table.proj tr.pk td:first-child{box-shadow:inset 3px 0 var(--gold)}table.proj .flag{margin-top:4px;font-size:14px}
 .pos{color:var(--win)} .neg{color:var(--loss)}
 tr.sub td{color:var(--muted);font-size:max(14px,.94em)} td.tier{font:500 14px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
@@ -1669,83 +1670,95 @@ function loadAnalysis(){
 function renderAnalysis(){
   const A = window.ANALYSIS;
   if (!A) { loadAnalysis(); return '<p class="empty">Loading the league data…</p>'; }
+  if (!A.season || !A.season.length) return '<p class="empty">No league data yet.</p>';
   const n0 = x => x.toLocaleString('en-US'), f1 = x => x == null ? '–' : x.toFixed(1), d2 = x => x == null ? '–' : (x === 0 ? '0.00' : sgn(x, 2));
   const pc = x => x == null ? '–' : (x * 100).toFixed(1) + '%';
+  const sl = s => String(s).replace('-', '–');   // season label 2022–23 (Lines vs Results standard, 14 Dec 2026)
   const step = k => A.steps.find(s => s.step === k).n;
-  const range = `${A.first} to ${A.last}`;
-  const head = first => `<thead><tr><th>${first}</th><th class="n">Games</th><th class="n">Market line</th><th class="n">Points</th><th class="n">Points − line</th><th class="n">Went over</th><th class="n">Average miss</th></tr></thead>`;
-  const cells = r => `<td class="n">${n0(r.n)}</td><td class="n">${f1(r.line)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.diff)}</td><td class="n">${pc(r.over)}</td><td class="n">${r.miss.toFixed(1)}</td>`;
-  const tot = (r, l) => `<tr style="font-weight:600;border-top:2px solid var(--line)"><td>${l}</td>${cells(r)}</tr>`;
+  const range = `${sl(A.first)} to ${sl(A.last)}`;
+  const head = first => `<thead><tr><th>${first}</th><th class="n">Games</th><th class="n an-close">Closing line</th><th class="n">Points</th><th class="n">Points − line</th><th class="n">Over %</th><th class="n">Average miss</th></tr></thead>`;
+  const cells = r => `<td class="n">${n0(r.n)}</td><td class="n an-close">${f1(r.line)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.diff)}</td><td class="n">${pc(r.over)}</td><td class="n">${r.miss.toFixed(1)}</td>`;
+  const tot = (r, l) => `<tr class="tot"><td>${l}</td>${cells(r)}</tr>`;
   const table = (first, rows, lab, total, w) => `<div class="scroll"><table style="max-width:${w || 900}px">${head(first)}<tbody>`
     + rows.map(r => `<tr><td>${lab(r)}</td>${cells(r)}</tr>`).join('') + (total ? tot(total, total._l) : '') + '</tbody></table></div>';
   const last = arr => Object.assign({}, arr[arr.length - 1]);
   const allRow = (arr, l) => Object.assign(last(arr), {_l: l || `All ${A.n_lg} leagues`});
   const S = last(A.season);
-  let h = `<h2>Lines vs Results</h2><p class="note">Every game in the ${A.n_lg} leagues in which ${Math.round(A.cover * 100)}% or more of the games have a closing over/under line on total points: women's and men's, first and second divisions. Total points of the match, both teams, every set. Seasons ${range}.</p>`;
-  // raw data
-  const b = A.base;
-  const rows = [
-    [`Stored results, ${A.n_lg} leagues, ${range}`, n0(step('stored')), ''],
-    ['Stored twice', step('dup') ? '−' + n0(-step('dup')) : '0', 'The same game kept twice (league, day and teams): counted once.'],
-    ['Walk-overs and incomplete scores', '−' + n0(-step('walkover')), 'A set won 25–0, under 75 points in the match, or set scores missing: no real game to compare.'],
-    ['Games played', n0(step('played')), 'Play-offs and placing games stay in; they have their own table below.'],
-    ['No closing over/under line', '−' + n0(-step('noline')), 'The market did not price the game, or no price was kept.'],
-    ['Closing prices out of order', step('margin') ? '−' + n0(-step('margin')) : '0', "The market's margin on the line is under 0% or over 15%: a price is wrong, so the game is left out."],
-    ['With a closing line: the base', n0(step('base')), `The closing line is the main over/under line on total points just before the first serve, its prices averaged over the sources. Lines run from ${b.lo} to ${b.hi} points; ${(b.one_book * 100).toFixed(0)}% of them rest on one source. ${b.whole ? n0(b.whole) + ' are whole numbers, where a push is possible.' : 'None is a whole number, so no game lands on the line.'} ${n0(b.far)} games finished more than 60 points from the line, most of them five-set games: real results, kept in.`]];
-  h += `<h2>Raw data</h2><p class="note">From the stored results to the games used on this page, with the check made at each step.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Step</th><th class="n">Games</th><th>Check</th></tr></thead><tbody>`
-    + rows.map((r, i) => `<tr${i === 3 || i === 6 ? ' style="font-weight:600"' : ''}><td>${r[0]}</td><td class="n">${r[1]}</td><td class="wr">${r[2]}</td></tr>`).join('') + '</tbody></table></div>';   // Check wraps: no sideways scroll (13 Dec 2026)
-  // base by league
-  const yrs = A.seasons, cov = A.leagues.map(l => l.cover);
-  const sumY = y => cov.reduce((a, c) => [a[0] + (c[y.slice(0, 4)] || [0, 0])[0], a[1] + (c[y.slice(0, 4)] || [0, 0])[1]], [0, 0]);
-  h += `<h2>The base by league</h2><p class="note">Games with a closing line / games played, the highest share first. A league is on this page only if ${Math.round(A.cover * 100)}% or more of its games have a line.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>League</th>${yrs.map(y => `<th class="n">${y}</th>`).join('')}<th class="n">With a line</th></tr></thead><tbody>`
-    + A.leagues.map(l => `<tr><td>${l.name}</td>${yrs.map(y => { const c = l.cover[y.slice(0, 4)] || [0, 0]; return `<td class="n">${c[1] ? n0(c[0]) + ' / ' + n0(c[1]) : '–'}</td>`; }).join('')}<td class="n">${Math.round(l.share * 100)}%</td></tr>`).join('')
-    + (t => `<tr style="font-weight:600;border-top:2px solid var(--line)"><td>All ${A.n_lg} leagues</td>${yrs.map(y => { const c = sumY(y); return `<td class="n">${n0(c[0])} / ${n0(c[1])}</td>`; }).join('')}<td class="n">${Math.round(S.n / step('played') * 100)}%</td></tr>`)()
-    + '</tbody></table></div>';
-  // market v actual
+  // top of the tab: heading, one-line lede, reading guide (Lines vs Results standard)
+  const term = (t, d) => `<span class="an-data-key__item"><b>${t}</b> ${d}</span>`;
+  let h = `<h2>Lines vs Results</h2><p class="note">The market's line against what happened, game by game, in ${A.n_lg} leagues, ${range}. No model and no picks.</p>`
+    + `<details class="an-reading-guide"><summary>How to read the numbers</summary><div class="an-data-key" role="group" aria-label="How to read Lines vs Results">`
+    + term('Opening line', 'the first over/under line on total points on record for the game.')
+    + term('Closing line', 'the last line on record before the first serve: the main over/under line on total points, its prices averaged over the sources.')
+    + term('Points − line', "the match's total points (both teams, every set) minus the closing line; above zero, the games went over on average.")
+    + term('Over %', 'share of games that went over the closing line, pushes left out. The under is 100 minus it.')
+    + term('Average miss', 'the average distance between the closing line and the result, either way.')
+    + '</div></details>';
+  // 1. by season
   const nOver = A.season.slice(0, -1).filter(r => r.diff > 0).length;
-  h += `<h2>Market v actual</h2><p class="note">Does the market's line on total points match the points? Over all ${n0(S.n)} games the line was ${S.line.toFixed(2)} and the games produced ${S.pts.toFixed(2)} points: ${d2(S.diff)} a game, ${S.diff < 0 ? 'fewer' : 'more'} points than the line, ${S.diff < 0 ? 'fewer' : 'more'} in ${S.diff < 0 ? A.season.length - 1 - nOver : nOver} of ${A.season.length - 1} seasons. Market line: the average closing line. Points: the average total points. Went over: the share of games that finished above the line, games landing on it left out. Average miss: how far the points were from the line, either way.</p>`
-    + table('Season', A.season.slice(0, -1), r => r.season, allRow(A.season, range));
-  // sets: the thing that drives a volleyball total
-  const st = A.sets;
-  h += `<h2>Market v actual by number of sets</h2><p class="note">A volleyball total is decided mostly by how many sets are played: four-set games average ${Math.round(st[1].pts - st[0].pts)} points more than three-set ones, five-set games ${Math.round(st[2].pts - st[1].pts)} more again. The line sits between the three-set and the four-set totals, so the number of sets settles most over/under results before the points inside the sets do.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Match</th><th class="n">Games</th><th class="n">Share</th><th class="n">Market line</th><th class="n">Points</th><th class="n">Points − line</th><th class="n">Went over</th><th class="n">Average miss</th></tr></thead><tbody>`
-    + st.map((r, i) => `<tr${i === st.length - 1 ? ' style="font-weight:600;border-top:2px solid var(--line)"' : ''}><td>${i === st.length - 1 ? 'All games' : r.label}</td><td class="n">${n0(r.n)}</td><td class="n">${pc(r.share)}</td><td class="n">${f1(r.line)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.diff)}</td><td class="n">${pc(r.over)}</td><td class="n">${r.miss.toFixed(1)}</td></tr>`).join('') + '</tbody></table></div>';
-  h += `<h2>Women and men</h2>` + table('', A.sex.slice(0, -1), r => r.label, allRow(A.sex), 900)
-    + `<h2>Regular season and play-offs</h2><p class="note">Play-offs, play-outs and placing games, as the leagues name them.</p>` + table('', A.stage.slice(0, -1), r => r.label, allRow(A.stage), 900);
-  // by league, sortable, each opens to its seasons
-  const keyOf = {Games: r => r.all.n, 'Market line': r => r.all.line, Points: r => r.all.pts, 'Points − line': r => r.all.diff, 'Went over': r => r.all.over, 'Average miss': r => r.all.miss};
+  h += `<h2>By season</h2><p class="note">Does the market's line on total points match the points? Over all ${n0(S.n)} games the closing line was ${S.line.toFixed(2)} and the games produced ${S.pts.toFixed(2)} points: ${d2(S.diff)} a game, ${S.diff < 0 ? 'fewer' : 'more'} points than the line, ${S.diff < 0 ? 'fewer' : 'more'} in ${S.diff < 0 ? A.season.length - 1 - nOver : nOver} of ${A.season.length - 1} seasons.</p>`
+    + table('Season', A.season.slice(0, -1), r => sl(r.season), allRow(A.season, range));
+  // 2. by league, sortable, each opens to its seasons
+  const keyOf = {Games: r => r.all.n, 'Closing line': r => r.all.line, Points: r => r.all.pts, 'Points − line': r => r.all.diff, 'Over %': r => r.all.over, 'Average miss': r => r.all.miss};
   let L = A.leagues.slice().sort((a, b) => a.name.localeCompare(b.name));
   if (anaSort && keyOf[anaSort.k]) L.sort((a, b) => (keyOf[anaSort.k](a) - keyOf[anaSort.k](b)) * anaSort.d);
-  const sortTh = k => `<th class="n"><a href="#" data-asort="${k}" style="color:inherit;text-decoration:none">${k}${anaSort && anaSort.k === k ? (anaSort.d > 0 ? ' ▴' : ' ▾') : ''}</a></th>`;
-  h += `<h2>Market v actual by league</h2><p class="note">Click a league for its seasons, a column heading to sort.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th><a href="#" data-asort="League" style="color:inherit;text-decoration:none">League</a></th>${Object.keys(keyOf).map(sortTh).join('')}</tr></thead><tbody>`
+  const sortTh = k => `<th class="n${k === 'Closing line' ? ' an-close' : ''}"><a href="#" data-asort="${k}" style="color:inherit;text-decoration:none">${k}${anaSort && anaSort.k === k ? (anaSort.d > 0 ? ' ▴' : ' ▾') : ''}</a></th>`;
+  h += `<h2>By league</h2><p class="note">Click a league for its seasons, a column heading to sort.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th><a href="#" data-asort="League" style="color:inherit;text-decoration:none">League</a></th>${Object.keys(keyOf).map(sortTh).join('')}</tr></thead><tbody>`
     + L.map(l => `<tr data-alg="${l.key}" style="cursor:pointer"><td>${anaOpen.has(l.key) ? '▾' : '▸'} ${l.name}</td>${cells(l.all)}</tr>`
-      + (anaOpen.has(l.key) ? l.seasons.map(r => `<tr class="muted"><td style="padding-left:28px">${r.season}</td>${cells(r)}</tr>`).join('') : '')).join('')
+      + (anaOpen.has(l.key) ? l.seasons.map(r => `<tr class="muted"><td style="padding-left:28px">${sl(r.season)}</td>${cells(r)}</tr>`).join('') : '')).join('')
     + tot(S, `All ${A.n_lg} leagues`) + '</tbody></table></div>';
-  // month, all leagues
-  h += `<h2>Market v actual by month</h2><p class="note">Every season together, in season order. Months with few games, at the start and end of seasons, move more by chance.</p>`
-    + table('Month', A.month.slice(0, -1), r => r.month, allRow(A.month));
+  // 3. opening v closing, then when the line moved
+  const OC = A.open_close, OA = OC[OC.length - 1];
+  h += `<h2>Opening v closing line</h2><p class="note">The ${n0(OA.n)} games that also have an opening line, the first line on record. Move: closing minus opening line, on average. Moved up / down: the share of games whose line rose or fell by the first serve; the rest did not move. Miss: how far the points were from each line, either way: the smaller, the closer the line came.</p><div class="scroll"><table style="max-width:1100px"><thead><tr><th>Season</th><th class="n">Games</th><th class="n an-open">Opening line</th><th class="n an-close">Closing line</th><th class="n">Points</th><th class="n">Move</th><th class="n">Moved up</th><th class="n">Moved down</th><th class="n an-open">Miss from opening</th><th class="n an-close">Miss from closing</th></tr></thead><tbody>`
+    + OC.map((r, i) => `<tr${i === OC.length - 1 ? ' class="tot"' : ''}><td>${r.season === 'all' ? range : sl(r.season)}</td><td class="n">${n0(r.n)}</td><td class="n an-open">${f1(r.open)}</td><td class="n an-close">${f1(r.close)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.move)}</td><td class="n">${pc(r.up)}</td><td class="n">${pc(r.down)}</td><td class="n an-open">${r.miss_open.toFixed(2)}</td><td class="n an-close">${r.miss_close.toFixed(2)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<h2>When the line moved</h2><p class="note">How often the games went over each line, games landing on the line left out.</p><div class="scroll"><table style="max-width:800px"><thead><tr><th>Line</th><th class="n">Games</th><th class="n an-open">Over % at the opening line</th><th class="n an-close">Over % at the closing line</th></tr></thead><tbody>`
+    + A.moved.map(r => `<tr><td>${r.label}</td><td class="n">${n0(r.n)}</td><td class="n an-open">${pc(r.over_open)}</td><td class="n an-close">${pc(r.over_close)}</td></tr>`).join('') + '</tbody></table></div>';
   // per league pickers
   if (!anaLg || !A.leagues.find(l => l.key === anaLg)) anaLg = A.leagues.slice().sort((a, b) => b.all.n - a.all.n)[0].key;
   const LG1 = A.leagues.find(l => l.key === anaLg);
   const pick = id => ` <label class="small">League <select data-alg-pick="${id}" style="font:inherit;padding:2px 6px">${A.leagues.slice().sort((a, b) => a.name.localeCompare(b.name)).map(l => `<option value="${l.key}"${l.key === anaLg ? ' selected' : ''}>${l.name}</option>`).join('')}</select></label>`;
   const lgTot = Object.assign({}, LG1.all, {_l: LG1.name});
-  h += `<h2>Market v actual by month, per league</h2><p class="note">One league's games by month, every season together, in season order. A month with few games moves a lot by chance.${pick('m')}</p>`
-    + table('Month', LG1.months, r => r.month, lgTot);
-  const gpl = r => r.lo === 'all' ? '' : r.hi == null ? `${r.lo}+ games` : r.lo === r.hi ? `${r.lo} game${r.lo === 1 ? '' : 's'}` : `${r.lo} to ${r.hi} games`;
-  h += `<h2>Market v actual by games played</h2><p class="note">How many games the team with fewer games had played this season before the match. Every season starts again from zero.</p>`
-    + table('Games played', A.gp.slice(0, -1), gpl, allRow(A.gp));
-  h += `<h2>Market v actual by games played, per league</h2><p class="note">One league's games by how many games the team with fewer games had played this season before the match, every season starting from zero; wider bands than above, as one league has fewer games.${pick('g')}</p>`
-    + table('Games played', LG1.gp, gpl, lgTot);
+  // 4. by closing line, then per league
   const lnl = r => r.lo == null ? `${r.hi} or lower` : r.hi == null ? `${r.lo} or higher` : r.lo === r.hi ? String(r.lo) : `${r.lo} to ${r.hi}`;
-  h += `<h2>Points by market line</h2><p class="note">The same games in ${A.lines.length - 1} bands of the closing line, each with about the same number of games (${n0(A.lines_n[0])} to ${n0(A.lines_n[1])}); a line is never split between two bands.</p>`
+  h += `<h2>By closing line</h2><p class="note">The same games in ${A.lines.length - 1} bands of the closing line, each with about the same number of games (${n0(A.lines_n[0])} to ${n0(A.lines_n[1])}); a line is never split between two bands.</p>`
     + table('Line band', A.lines.slice(0, -1), lnl, allRow(A.lines));
-  h += `<h2>Market v actual by line, per league</h2><p class="note">One league's games in five bands of its closing line, each with about the same number of games; a line is never split between two bands.${pick('l')}</p>`
+  h += `<h2>By closing line, per league</h2><p class="note">One league's games in five bands of its closing line, each with about the same number of games; a line is never split between two bands.${pick('l')}</p>`
     + (LG1.lines.length ? table('Line band', LG1.lines, lnl, lgTot) : '<p class="empty">Too few games in this league for five bands.</p>');
-  // opening v closing
-  const OC = A.open_close, OA = OC[OC.length - 1];
-  h += `<h2>Opening v closing line</h2><p class="note">The ${n0(OA.n)} games that also have an opening line, the first line on record. Move: closing minus opening line, on average. Moved up / down: the share of games whose line rose or fell by the first serve; the rest did not move. Miss: how far the points were from each line, either way: the smaller, the closer the line came.</p><div class="scroll"><table style="max-width:1100px"><thead><tr><th>Season</th><th class="n">Games</th><th class="n">Opening line</th><th class="n">Closing line</th><th class="n">Points</th><th class="n">Move</th><th class="n">Moved up</th><th class="n">Moved down</th><th class="n">Miss from opening</th><th class="n">Miss from closing</th></tr></thead><tbody>`
-    + OC.map((r, i) => `<tr${i === OC.length - 1 ? ' style="font-weight:600;border-top:2px solid var(--line)"' : ''}><td>${r.season === 'all' ? range : r.season}</td><td class="n">${n0(r.n)}</td><td class="n">${f1(r.open)}</td><td class="n">${f1(r.close)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.move)}</td><td class="n">${pc(r.up)}</td><td class="n">${pc(r.down)}</td><td class="n">${r.miss_open.toFixed(2)}</td><td class="n">${r.miss_close.toFixed(2)}</td></tr>`).join('') + '</tbody></table></div>';
-  h += `<h2>When the line moved</h2><p class="note">How often the games went over each line, games landing on the line left out.</p><div class="scroll"><table style="max-width:800px"><thead><tr><th>Line</th><th class="n">Games</th><th class="n">Went over the opening line</th><th class="n">Went over the closing line</th></tr></thead><tbody>`
-    + A.moved.map(r => `<tr><td>${r.label}</td><td class="n">${n0(r.n)}</td><td class="n">${pc(r.over_open)}</td><td class="n">${pc(r.over_close)}</td></tr>`).join('') + '</tbody></table></div>';
+  // 5. by month, all leagues, then per league
+  h += `<h2>By month</h2><p class="note">Every season together, in season order. Months with few games, at the start and end of seasons, move more by chance.</p>`
+    + table('Month', A.month.slice(0, -1), r => r.month, allRow(A.month));
+  h += `<h2>By month, per league</h2><p class="note">One league's games by month, every season together, in season order. A month with few games moves a lot by chance.${pick('m')}</p>`
+    + table('Month', LG1.months, r => r.month, lgTot);
+  // 6. by games played, then per league
+  const gpl = r => r.lo === 'all' ? '' : r.hi == null ? `${r.lo}+ games` : r.lo === r.hi ? `${r.lo} game${r.lo === 1 ? '' : 's'}` : `${r.lo} to ${r.hi} games`;
+  h += `<h2>By games played</h2><p class="note">How many games the team with fewer games had played this season before the match. Every season starts again from zero.</p>`
+    + table('Games played', A.gp.slice(0, -1), gpl, allRow(A.gp));
+  h += `<h2>By games played, per league</h2><p class="note">One league's games by how many games the team with fewer games had played this season before the match, every season starting from zero; wider bands than above, as one league has fewer games.${pick('g')}</p>`
+    + table('Games played', LG1.gp, gpl, lgTot);
+  // 7. site-only: sets (the thing that drives a volleyball total), women and men, regular season and play-offs
+  const st = A.sets;
+  h += `<h2>By number of sets</h2><p class="note">A volleyball total is decided mostly by how many sets are played: four-set games average ${Math.round(st[1].pts - st[0].pts)} points more than three-set ones, five-set games ${Math.round(st[2].pts - st[1].pts)} more again. The line sits between the three-set and the four-set totals, so the number of sets settles most over/under results before the points inside the sets do.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Match</th><th class="n">Games</th><th class="n">Share</th><th class="n an-close">Closing line</th><th class="n">Points</th><th class="n">Points − line</th><th class="n">Over %</th><th class="n">Average miss</th></tr></thead><tbody>`
+    + st.map((r, i) => `<tr${i === st.length - 1 ? ' class="tot"' : ''}><td>${i === st.length - 1 ? 'All games' : r.label}</td><td class="n">${n0(r.n)}</td><td class="n">${pc(r.share)}</td><td class="n an-close">${f1(r.line)}</td><td class="n">${f1(r.pts)}</td><td class="n">${d2(r.diff)}</td><td class="n">${pc(r.over)}</td><td class="n">${r.miss.toFixed(1)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<h2>Women and men</h2>` + table('', A.sex.slice(0, -1), r => r.label, allRow(A.sex), 900)
+    + `<h2>Regular season and play-offs</h2><p class="note">Play-offs, play-outs and placing games, as the leagues name them.</p>` + table('', A.stage.slice(0, -1), r => r.label, allRow(A.stage), 900);
+  // 10. the base by league, then raw data: last
+  const b = A.base;
+  const yrs = A.seasons, cov = A.leagues.map(l => l.cover);
+  const sumY = y => cov.reduce((a, c) => [a[0] + (c[y.slice(0, 4)] || [0, 0])[0], a[1] + (c[y.slice(0, 4)] || [0, 0])[1]], [0, 0]);
+  h += `<h2>The base by league</h2><p class="note">Women's and men's leagues, first and second divisions. Games with a closing line / games played, the highest share first. A league is on this page only if ${Math.round(A.cover * 100)}% or more of its games have a closing over/under line on total points.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>League</th>${yrs.map(y => `<th class="n">${sl(y)}</th>`).join('')}<th class="n">With a line</th></tr></thead><tbody>`
+    + A.leagues.map(l => `<tr><td>${l.name}</td>${yrs.map(y => { const c = l.cover[y.slice(0, 4)] || [0, 0]; return `<td class="n">${c[1] ? n0(c[0]) + ' / ' + n0(c[1]) : '–'}</td>`; }).join('')}<td class="n">${Math.round(l.share * 100)}%</td></tr>`).join('')
+    + (t => `<tr class="tot"><td>All ${A.n_lg} leagues</td>${yrs.map(y => { const c = sumY(y); return `<td class="n">${n0(c[0])} / ${n0(c[1])}</td>`; }).join('')}<td class="n">${Math.round(S.n / step('played') * 100)}%</td></tr>`)()
+    + '</tbody></table></div>';
+  const rows = [
+    [`Stored results, ${A.n_lg} leagues, ${range}`, n0(step('stored')), ''],
+    ['Stored twice', step('dup') ? '−' + n0(-step('dup')) : '0', 'The same game kept twice (league, day and teams): counted once.'],
+    ['Walk-overs and incomplete scores', '−' + n0(-step('walkover')), 'A set won 25–0, under 75 points in the match, or set scores missing: no real game to compare.'],
+    ['Games played', n0(step('played')), 'Play-offs and placing games stay in; they have their own table above.'],
+    ['No closing over/under line', '−' + n0(-step('noline')), 'The market did not price the game, or no price was kept.'],
+    ['Closing prices out of order', step('margin') ? '−' + n0(-step('margin')) : '0', "The market's margin on the line is under 0% or over 15%: a price is wrong, so the game is left out."],
+    ['With a closing line: the base', n0(step('base')), `The closing line is the main over/under line on total points just before the first serve, its prices averaged over the sources. Lines run from ${b.lo} to ${b.hi} points; ${(b.one_book * 100).toFixed(0)}% of them rest on one source. ${b.whole ? n0(b.whole) + ' are whole numbers, where a push is possible.' : 'None is a whole number, so no game lands on the line.'} ${n0(b.far)} games finished more than 60 points from the line, most of them five-set games: real results, kept in.`]];
+  h += `<h2>Raw data</h2><p class="note">From the stored results to the games used on this page, with the check made at each step.</p><div class="scroll"><table style="max-width:1000px"><thead><tr><th>Step</th><th class="n">Games</th><th>Check</th></tr></thead><tbody>`
+    + rows.map((r, i) => `<tr${i === 3 || i === 6 ? ' style="font-weight:600"' : ''}><td>${r[0]}</td><td class="n">${r[1]}</td><td class="wr">${r[2]}</td></tr>`).join('') + '</tbody></table></div>';   // Check wraps: no sideways scroll (13 Dec 2026)
   return h;
 }
 document.addEventListener('click', e => {
