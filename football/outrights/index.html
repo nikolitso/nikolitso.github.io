@@ -119,18 +119,18 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p class="lede" id="bt-lead"></p>
 <div class="an-pills" id="bt-pills"></div>
 <h3>At which checkpoint does the model get it right?</h3>
-<p class="lede">After each share of the season: how often the model's favourite went on to win the league, the chance the model gave that favourite, and the chance it gave the real champion. When the chances are right, the favourite wins about as often as the model said.</p>
+<p class="lede">How often the model's favourite won the league against the chance it was given. Right chances: the two match.</p>
 <div class="an-pills" id="bt-div"></div>
 <table id="bt-cal"><thead><tr><th>Season played</th><th class="num">Favourite won</th><th class="num">Forecast for favourite</th><th class="num">Table leader won</th><th class="num wide">Forecast for champion</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-fav" style="margin-top:12px"></p>
 <details class="more"><summary>More detail: chances by size, and the Brier score</summary>
-<p class="lede">Every team's win chance at every checkpoint, grouped by size, against how often those teams won the league. When the chances are right, teams given about 70% win about 70% of the time.</p>
+<p class="lede">Every team's win chance, grouped, against how often it won.</p>
 <table id="bt-band"><thead><tr><th>Win chance</th><th class="num">Chances</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
-<p class="lede" style="margin-top:18px">The Brier score at each checkpoint: for every team, the square of its win chance minus 1 if it won the league and 0 if not, added over the league and averaged over the seasons. 0 is perfect; lower is better. Next to it, the score of giving every team the same chance.</p>
+<p class="lede" style="margin-top:18px">Brier score: 0 is perfect, lower is better. Next to it, every team given the same chance.</p>
 <table id="bt-brier"><thead><tr><th>Season played</th><th class="num">Model</th><th class="num">Same chance for every team</th></tr></thead><tbody></tbody></table>
 </details>
 <h3>Every season</h3>
-<p class="lede">The real champion and the win chance the model gave it after 30%, 40% and so on up to 90% of the season, with the round under each; the favourite is the model's at 90%.</p>
+<p class="lede">The champion's win chance at each checkpoint, round below.</p>
 <p class="pick-lg"><label for="bt-lg">League</label> <select id="bt-lg"></select> <span class="lg-note" id="bt-lg-note"></span></p>
 <div class="an-pills ph-only" id="bt-set"><button type="button" class="an-pill on" data-s="a">30 · 50 · 70 · 90%</button><button type="button" class="an-pill" data-s="b">40 · 60 · 80%</button></div>
 <table id="bt-seasons"><thead><tr><th>League</th><th>Champion</th><th class="num s-a">30%</th><th class="num s-b">40%</th><th class="num s-a">50%</th><th class="num s-b">60%</th><th class="num s-a">70%</th><th class="num s-b">80%</th><th class="num s-a">90%</th><th class="wide">Favourite at 90%</th></tr></thead><tbody></tbody></table>
@@ -325,7 +325,7 @@ function backtest(){
   const yr=s=>s.slice(0,4)+'-'+s.slice(-2);
   const st=k=>B.by_stage.find(x=>x.stage===k), s0=st(B.stages[0]), s9=st(B.stages[B.stages.length-1]);
   const inBt=new Set(B.seasons_list.map(r=>r.key)), out=O.leagues.filter(l=>!inBt.has(l.key)).map(l=>esc(l.name));
-  document.getElementById('bt-lead').innerHTML=B.seasons+' past seasons of '+B.leagues+' leagues, '+yr(B.seasons_from)+' to '+yr(B.seasons_to)+', were played again with the model (ratings with 15% xG, as live), using only what was known at the time, and checked after '+B.stages.slice(0,-1).map(x=>x+'%').join(', ')+' and '+B.stages[B.stages.length-1]+'% of each season (of the regular season in the leagues with play-offs). The model\'s favourite won '+Math.round(s0.won*s0.n)+' of '+s0.n+' titles at the '+s0.stage+'% checkpoint and '+Math.round(s9.won*s9.n)+' of '+s9.n+' at '+s9.stage+'%. No winner prices are used: this scores the title chances themselves against the real champion; the picks\' returns are in the Live test.'+(out.length?' Not in the backtest: '+out.join(' and ')+', whose past seasons were played in a different format.':'');
+  document.getElementById('bt-lead').innerHTML=B.seasons+' past seasons of '+B.leagues+' leagues ('+yr(B.seasons_from)+' to '+yr(B.seasons_to)+') replayed with the model, 15% xG as live, using only what was known then. The favourite won '+Math.round(s0.won*s0.n)+' of '+s0.n+' titles at '+s0.stage+'% of the season and '+Math.round(s9.won*s9.n)+' of '+s9.n+' at '+s9.stage+'%. No prices used; returns are in the Live test.'+(out.length?' '+out.length+' league'+(out.length>1?'s':'')+' on the page '+(out.length>1?'are':'is')+' not in it.':'');
   document.getElementById('bt-pills').innerHTML=pill(B.seasons+' seasons · '+B.checkpoints.toLocaleString('en')+' checkpoints')+pill('Favourite won '+pct(B.fav.won)+' · model said '+pct(B.fav.said))+pill('Champion\'s average chance '+pct(B.champ_chance));
   let sel='all';
   function cal(){
@@ -335,7 +335,7 @@ function backtest(){
     document.querySelector('#bt-cal tbody').innerHTML=X.by_stage.map(c=>'<tr><td data-v="'+c.stage+'">After '+c.stage+'%</td><td class="num" data-v="'+c.won+'">'+pct(c.won)+'<small>'+Math.round(c.won*c.n)+' of '+c.n+'</small></td><td class="num" data-v="'+c.said+'">'+pct(c.said)+'</td><td class="num" data-v="'+(c.leader??'')+'">'+(c.leader==null?'–':pct(c.leader))+'</td><td class="num wide" data-v="'+c.champ+'">'+pct(c.champ)+'</td></tr>').join('');
     document.querySelector('#bt-band tbody').innerHTML=X.calib.filter(c=>c.n).map(c=>'<tr><td>'+(100*c.lo).toFixed(0)+'–'+(100*c.hi).toFixed(0)+'%</td><td class="num">'+c.n.toLocaleString('en')+'</td><td class="num">'+pct(c.said)+'</td><td class="num">'+pct(c.won)+'</td></tr>').join('');
     document.querySelector('#bt-brier tbody').innerHTML=X.by_stage.map(c=>'<tr><td>After '+c.stage+'%</td><td class="num">'+(c.brier==null?'–':c.brier.toFixed(3))+'</td><td class="num">'+(c.brier_flat==null?'–':c.brier_flat.toFixed(3))+'</td></tr>').join('');
-    document.getElementById('bt-fav').innerHTML='<b>The favourite</b> (the team with the highest win chance) at each of the '+X.fav.n.toLocaleString('en')+' checkpoints: the model gave it '+pct(X.fav.said)+' on average, and it won the league '+pct(X.fav.won)+' of the time.';
+    document.getElementById('bt-fav').innerHTML='<b>Favourite</b>, '+X.fav.n.toLocaleString('en')+' checkpoints: given '+pct(X.fav.said)+', won '+pct(X.fav.won)+'.';
   }
   cal();
   const at=(r,k)=>r.at[k]==null?'–':pct(r.at[k])+'<small>round '+r.rounds[k]+'</small>';
@@ -345,7 +345,7 @@ function backtest(){
   sel2.innerHTML='<option value="">All leagues</option>'+[['1','Top divisions'],['p','Top divisions with play-offs'],['2','Second divisions']].map(([t,n])=>{const o=lgs.filter(x=>x.tier===t);return o.length?'<optgroup label="'+n+'">'+o.map(x=>'<option value="'+x.key+'">'+esc(x.name)+'</option>').join('')+'</optgroup>':'';}).join('');
   function seasons(){
     const k=sel2.value, L=B.seasons_list.filter(r=>!k||r.key===k), right=L.filter(r=>r.fav_end===r.champion).length;
-    document.getElementById('bt-lg-note').textContent='The favourite at 90% of the season won the league in '+right+' of '+L.length+' season'+(L.length>1?'s':'')+'.';
+    document.getElementById('bt-lg-note').textContent='Favourite at 90% won '+right+' of '+L.length+'.';
     document.querySelector('#bt-seasons tbody').innerHTML=B.seasons_list.filter(r=>!k||r.key===k).map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+esc(r.name)+'<small>'+yr(r.season)+'</small></td><td>'+esc(r.champion)+'</td>'+B.stages.map(x=>'<td class="num '+(x%20?'s-a':'s-b')+'" data-v="'+(r.at[x]??'')+'">'+at(r,String(x))+'</td>').join('')+'<td class="wide '+(r.fav_end===r.champion?'rw':'rl')+'">'+esc(r.fav_end)+'</td></tr>').join('');
     document.querySelectorAll('#bt-seasons th').forEach(t=>t.classList.remove('asc','desc'));
   }
