@@ -293,8 +293,9 @@ const pct = x => Math.round(x*100) + '%';
 // walk-forward 2020-23 -> 2023-26 matched the cover rate in every band). Picks are still chosen on the model's raw edge.
 const HREAL = () => (DATA.hcap && DATA.hcap.backtest && DATA.hcap.backtest.real) || 0.65;
 const hP = p => p.p;   // the model's own chance, as the rule uses it (user, 30 Nov 2026: no shrunk chance shown)
-const hE = p => hP(p) * p.px - 1;
-// a pick keeps the line and price it was logged at (user, 1 Dec 2026); 'close' holds the latest line and prices seen:
+const hE = p => p.edge != null ? p.edge : hP(p) * p.px - 1;   // a pick's edge as the rule used it, at the price taken
+// a pick keeps the line it was logged at (user, 1 Dec 2026); 'px' is its opening price, the first price on record at its
+// line, 'px_taken' the price it was logged at (owner, 14 Dec 2026); 'close' holds the latest line and prices seen:
 // the price now, with the line in front once the market has moved to another line
 const nowPx = p => { const c = p.close; if (!c) return p.px_now != null ? p.px_now.toFixed(2) : '–';
   const x = c.over != null ? c.over : c.px; if (x == null) return '–';
@@ -1102,7 +1103,7 @@ function rulesBox(){
   <h3 style="margin-top:0">The rules</h3>
   ${ul('Every pick', [`Both teams have played ${DATA.min_games}+ league games this season; ratings use this season only`,
      'Regular season only: no playoffs, play-outs, placement games or finals',
-     'Two or more sources price the line; the pick is logged before the first serve at the line and average price of that moment, which then stay. Equal stakes'])}
+     'Two or more sources price the line; the pick is logged before the first serve at the line and average price of that moment, and keeps that line whatever the market does. ROI at opening uses the first price on record at the pick’s line; the price when it was logged shows as Price taken. Equal stakes'])}
   ${ul('The chance', ['The model is too sure of itself, so its chance is corrected once a season, using earlier seasons only: what the model said, what the market said, and how often the side actually won or covered. Every chance and edge on the site is the corrected one',
      'Edge = corrected chance × average price − 1'])}
   ${ul('Points handicap', [`The favourite, when the market handicap is ${R.hcap_min || 5.5} points or more and the edge is ${E}% or more`])}
@@ -1187,7 +1188,7 @@ function renderMethod(){
   <h3><span class="num">4</span>Two kinds of pick</h3>
   <p><b>Favourite</b>: the same rally model gives each match's points margin, so it also prices the points handicap. The favourite is backed when the market handicap is ${(DATA.rules || {}).hcap_min || 5.5} points or more and its edge (corrected chance × average price − 1) is ${(((DATA.rules || {}).edge) || .1) * 100}% or more. Smaller handicaps made far less in the backtest, including in leagues that played no part in setting the rules, so they are never picked.</p>
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
-  <p>Both: regular season only, every month, both teams ${DATA.min_games}+ games this season, logged before the first serve at the line and price of that moment, which a pick then keeps whatever the market does afterwards, equal stakes, each kind on its own record. Backtests are settled at the opening and at the closing price.</p>
+  <p>Both: regular season only, every month, both teams ${DATA.min_games}+ games this season, logged before the first serve at the line and price of that moment (a pick then keeps its line whatever the market does afterwards), equal stakes, each kind on its own record. The live test is scored at the opening price, the first price on record at the pick’s line, and at the closing price; Price taken shows the price when the pick was logged. Backtests are settled at the opening and at the closing price.</p>
   <p><b>The corrected chance.</b> The model is too sure of itself: in past seasons, handicap sides it gave 74% covered about 64% of the time. So before each season its chances are corrected on all earlier seasons, with what the market said alongside, and that corrected chance is the one shown and used everywhere on the site. In the backtest each season is corrected with the seasons before it only, so no season is judged with anything learned from itself.</p>
   <p><b>Two prices, not one.</b> A pick's price is the average of the prices on offer at its line, and a pick is logged only when at least two sources price that line. One price alone can be out of date or simply a mistake, and there is nothing to check it against. A game that passes a rule on one price waits, marked <i>needs a 2nd price</i>, and becomes a pick once a second source prices the same line, if it still passes at the average then.</p>
   <h3><span class="num">5</span>Why the rules are this simple</h3>
@@ -1200,7 +1201,7 @@ function renderMethod(){
   <h3><span class="num">8</span>Comebacks</h3>
   <p>The Comebacks tab is research, not a rule: no pick is made from it. It takes the women’s and men’s games, each on its own, in which one team led 2–0 in sets and the other came back to 2–2, and shows who won the fifth set against what the teams’ strength before the match, from the closing match-winner prices, would expect. It uses every league in the section 0 table that passes the two data tests, competitive ones included, and shows the two groups apart.</p>
   ${OV_ON ? worked() : ''}</div>` + (window.Overview && Overview.glossary ? Overview.glossary({lines: true,   // shared glossary (house standard, 14 Dec 2026)
-    opening: 'Live test: the line and price a pick was logged at, the average of two or more sources at that moment before the first serve; once logged it is never changed. Backtest: the first line and price on record for the game.',
+    opening: 'Live test: the line a pick was logged at, and the first price on record at the pick’s line, the average of two or more sources; Price taken is the price when the pick was logged. Backtest: the first line and price on record for the game.',
     closing: 'The last line and price recorded before the first serve.',
     chance: 'The model’s chance that the pick wins, corrected once a season on earlier seasons only, because the raw model is too sure of itself.',
     edge: 'Corrected model chance × the average price − 1. Above zero, the model rates the pick higher than its price does.',
@@ -1363,23 +1364,23 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
   h += '<h2 id="hopen">Open picks</h2>';
   if (!open.length) h += '<p class="empty">No open picks right now. New ones appear once the market posts a points handicap for a match that qualifies.</p>';
   else {
-    h += `<div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n" title="From the home team’s side: plus, the home team is the favourite; minus, the underdog">Opening line</th><th class="n">Price</th><th class="n">Price now</th><th class="n">Model handicap</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`;
+    h += `<div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n" title="From the home team’s side: plus, the home team is the favourite; minus, the underdog">Opening line</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Price now</th><th class="n">Model handicap</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`;
     for (const p of open)
-      h += `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}${lgCell(p)}</td><td><b>${pickTxt(p)}</b></td><td class="n">${hHome(p, p.line_open)}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${p.hcap != null ? hc(p.side === 'home' ? p.hcap : -p.hcap) : '–'}</td><td class="n">${pct(hP(p))}</td><td class="n ${cls(hE(p))}">${sgn(hE(p) * 100, 0)}%</td></tr>`;
+      h += `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}${lgCell(p)}</td><td><b>${pickTxt(p)}</b></td><td class="n">${hHome(p, p.line_open)}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${p.hcap != null ? hc(p.side === 'home' ? p.hcap : -p.hcap) : '–'}</td><td class="n">${pct(hP(p))}</td><td class="n ${cls(hE(p))}">${sgn(hE(p) * 100, 0)}%</td></tr>`;
     h += '</tbody></table></div>';
   }
   const showDone = !(market === 'all' && part === 'live');   // the combined Settled picks table at the top lists these (user, 28 Nov 2026)
   if (showDone) h += '<h2 id="settled">Settled picks, latest first</h2>';
   if (showDone && !n) h += '<p class="empty">No settled picks yet.</p>';
   else if (showDone) {
-    h += `<div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open" title="From the home team’s side: plus, the home team is the favourite; minus, the underdog">Opening line</th><th class="n an-close" title="From the home team’s side: plus, the home team is the favourite; minus, the underdog">Closing line</th><th class="n">Price</th><th class="n">Points</th><th class="n">Margin</th><th class="n">Result</th></tr></thead><tbody>`;
+    h += `<div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open" title="From the home team’s side: plus, the home team is the favourite; minus, the underdog">Opening line</th><th class="n an-close" title="From the home team’s side: plus, the home team is the favourite; minus, the underdog">Closing line</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Points</th><th class="n">Margin</th><th class="n">Result</th></tr></thead><tbody>`;
     for (const p of done.slice().sort((a, b) => b.dt.localeCompare(a.dt))){
       const mg = (p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1);
-      h += `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}${lgCell(p)}</td><td>${pickTxt(p)}</td><td class="n an-open">${hHome(p, p.line_open)}</td><td class="n an-close">${hHome(p, p.line_close)}</td><td class="n">${p.px.toFixed(2)}</td><td class="n">${p.home_pts}–${p.away_pts}</td><td class="n">${hc(mg)}</td>${resCell(p)}</tr>`;
+      h += `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}${lgCell(p)}</td><td>${pickTxt(p)}</td><td class="n an-open">${hHome(p, p.line_open)}</td><td class="n an-close">${hHome(p, p.line_close)}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${p.home_pts}–${p.away_pts}</td><td class="n">${hc(mg)}</td>${resCell(p)}</tr>`;
     }
     h += '</tbody></table></div>';
   }
-  return h + `<p class="note">Opening and closing lines are shown from the home team’s side: plus means the home team is the favourite, minus the underdog. Part of the Live test record. The model plays out every set rally by rally, so it knows each match's points margin as well as its total; its handicap is the margin line where each side covers about half the time. A pick needs prices from at least two sources at its line; on one price the game waits for a second. A pick keeps the line and price it was logged at, whatever the market does afterwards; once played it is settled on the points margin. Model chance and Edge are the model's own, the numbers the rule uses; the model runs somewhat too confident on the handicap, so picks win less often than the chance shown (see Calibration). Equal stakes; lines end in .5, so there are no pushes.</p>`;
+  return h + `<p class="note">Opening and closing lines are shown from the home team’s side: plus means the home team is the favourite, minus the underdog. Part of the Live test record. The model plays out every set rally by rally, so it knows each match's points margin as well as its total; its handicap is the margin line where each side covers about half the time. A pick needs prices from at least two sources at its line; on one price the game waits for a second. A pick keeps the line it was logged at, whatever the market does afterwards; once played it is settled on the points margin at its opening price, the first price on record at the pick's line, and Price taken shows the price when it was logged. Model chance and Edge are the model's own, the numbers the rule uses; the model runs somewhat too confident on the handicap, so picks win less often than the chance shown (see Calibration). Equal stakes; lines end in .5, so there are no pushes.</p>`;
 }
 
 // Women Leagues test, Points handicap pill: the live handicap rule in the test leagues, no backtest (22 Nov 2026)
@@ -1520,13 +1521,13 @@ function renderGreek(){
   h += '<h2 style="margin-top:34px">Match winner, in theory</h2>' + tiles(tile('Record', M));
   const sh = d => `${short(d)} ${d.slice(11)}`;
   if (H.open.length || M.open.length){
-    h += `<h3>Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
+    h += `<h3>Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
       + [...H.open.map(p => ({...p, bet: 'Handicap', b: hLabel(p.team, p.line)})), ...M.open.map(p => ({...p, bet: 'Match winner', b: p.team}))].sort((a, b) => a.dt.localeCompare(b.dt))
-          .map(p => `<tr><td>${sh(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
+          .map(p => `<tr><td>${sh(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
   }
   const done = [...H.d.map(p => ({...p, bet: 'Handicap', b: hLabel(p.team, p.line), sc: p.home_pts != null ? `${p.home_pts}–${p.away_pts} pts` : p.sets})), ...M.d.map(p => ({...p, bet: 'Match winner', b: p.team, sc: (p.sets || '').replace('-', '–') + ' sets'}))].sort((a, b) => b.dt.localeCompare(a.dt));
-  if (done.length) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Score</th><th class="n">Result</th></tr></thead><tbody>`
-    + done.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${p.sc}</td><td class="n ${cls(p.profit)}">${p.won ? 'Won' : 'Lost'}</td></tr>`).join('') + '</tbody></table></div>';
+  if (done.length) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Score</th><th class="n">Result</th></tr></thead><tbody>`
+    + done.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}</td><td>${p.bet}</td><td>${p.b}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${p.sc}</td><td class="n ${cls(p.profit)}">${p.won ? 'Won' : 'Lost'}</td></tr>`).join('') + '</tbody></table></div>';
   if (!(G.hpicks || []).length && !(G.mlpicks || []).length) h += '<p class="empty">No picks yet. A pick appears here once a game fits the rules.</p>';
   // the next 7 days, in the Projections table
   const F = DATA.fixtures, lg0 = lg;
@@ -1548,13 +1549,13 @@ function mlShadow(){
     + `<div class="metric"><div class="lbl">Record</div><div class="big">${w}–${n - w}</div><div class="sm">${n ? pct(w / n) + ' won' : 'none settled yet'}</div></div>`
     + `<div class="metric"><div class="lbl">ROI at opening</div><div class="big"><span class="an-open">${n ? sgn(u / n * 100, 1) + '%' : '–'}</span></div><div class="sm">equal stakes</div></div>`
     + `<div class="metric"><div class="lbl">ROI at closing</div><div class="big">${cl.v}</div><div class="sm">${cl.n ? `the ${cl.n} with a closing price` : 'no closing prices yet'}</div></div></div>`;
-  h += `<p class="note">Part of the Live test record. Settled on who wins, equal stakes.</p>`;
+  h += `<p class="note">Part of the Live test record. Settled on who wins at the opening price, the first price on record, equal stakes; Price taken shows the price when the pick was logged.</p>`;
   h += venueTable(done, `The settled picks, by where the team backed was playing.`);
   h += wmTableSide(done, `The same settled picks, by women's and men's leagues. Equal stakes.`);
-  if (open.length) h += `<h3 id="mlopen">Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
-    + open.map(p => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${p.home} – ${p.away}${lgLine(p)}</td><td>${p.team}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${p.px_now.toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
-  if (done.length) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Sets</th><th class="n">Result</th></tr></thead><tbody>`
-    + done.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}${lgLine(p)}</td><td>${p.team}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${p.sets.replace('-', '–')}</td>${resCell(p)}</tr>`).join('') + '</tbody></table></div>';
+  if (open.length) h += `<h3 id="mlopen">Open</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
+    + open.map(p => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${p.home} – ${p.away}${lgLine(p)}</td><td>${p.team}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${p.px_now.toFixed(2)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
+  if (done.length) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Sets</th><th class="n">Result</th></tr></thead><tbody>`
+    + done.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}${lgLine(p)}</td><td>${p.team}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${p.sets.replace('-', '–')}</td>${resCell(p)}</tr>`).join('') + '</tbody></table></div>';
   if (!L.length) h += '<p class="empty">No picks yet. A pick appears here once a game fits the rule.</p>';
   return h;
 }
@@ -1874,8 +1875,8 @@ function allOpenOf(wom){
     .concat(s1Of().filter(p => !('won' in p)).map(p => ({p, k: 'First set', pick: `${p.team} ${hc(p.line)} in set 1`, ch: null, e: null})))   // own record (2 Dec 2026)
     .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => a.p.dt.localeCompare(b.p.dt));
   if (!rows.length) return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm}</h2><p class="empty">No open picks right now. New ones appear once the market posts prices for a match that qualifies.</p>`;
-  return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm} <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th>Home/away</th><th class="n an-open">Opening price</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
-    + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td>${k === 'Over, low totals' ? '<span class="muted">Total</span>' : p.side === 'home' ? 'Home' : p.side === 'away' ? 'Away' : '–'}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
+  return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm} <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th>Home/away</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
+    + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td>${k === 'Over, low totals' ? '<span class="muted">Total</span>' : p.side === 'home' ? 'Home' : p.side === 'away' ? 'Away' : '–'}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
     + '</tbody></table></div>' + (rows.some(r => r.k === 'First set') ? '<p class="note">First set: the favourite of a Favourite pick on the first-set handicap, with its own record. The model does not price a single set, so it has no chance or edge of its own.</p>' : '');
 }
 
@@ -1947,8 +1948,8 @@ function allSettledOf(wom){
     .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => b.p.dt.localeCompare(a.p.dt));
   if (!rows.length) return `<h2 id="${id}" style="margin-top:40px">Settled picks, ${nm}</h2><p class="empty">No settled picks yet.</p>`;
   const w = rows.filter(r => r.p.won).length, u = rows.reduce((s, r) => s + r.p.profit, 0);
-  return `<h2 id="${id}" style="margin-top:40px">Settled picks, ${nm} <span class="muted" style="font-size:16px">${rows.length} · ${w}–${rows.length - w} · <span class="an-open">ROI at opening ${sgn(u / rows.length * 100, 1)}%</span></span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Final</th><th class="n">Result</th></tr></thead><tbody>`
-    + rows.map(({p, k, pick, res}) => `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${res}</td>${resCell(p)}</tr>`).join('')
+  return `<h2 id="${id}" style="margin-top:40px">Settled picks, ${nm} <span class="muted" style="font-size:16px">${rows.length} · ${w}–${rows.length - w} · <span class="an-open">ROI at opening ${sgn(u / rows.length * 100, 1)}%</span></span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price taken</th><th class="n">Final</th><th class="n">Result</th></tr></thead><tbody>`
+    + rows.map(({p, k, pick, res}) => `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td><td class="n">${res}</td>${resCell(p)}</tr>`).join('')
     + '</tbody></table></div><p class="note">All pick types together, latest first. Each type has its own record and table below.</p>';
 }
 
@@ -1993,7 +1994,8 @@ function ruleCards(which){
   const held = 'A game held back by hand for what the model cannot see, such as rotation in a cup week';
   const po = 'Playoffs, play-outs, placement games and finals';
   const lgs = 'One of the Live test leagues: one-sided, and not competitive over its 2+ earlier seasons';
-  // live test: opening = the line and price logged (the page's own profit); closing = the last line and price seen before
+  // live test: opening = the first price on record at the pick's line (update.py, picklog.shown: the page's own px and
+  // profit; owner, 14 Dec 2026); closing = the last line and price seen before
   // the first serve (close), counted only for the picks that have one
   const hRet = VB_HRET, mRet = VB_MRET;
   const lv = (P, f, what) => { const d = P.filter(p => 'won' in p), b = RuleCards.stats(d, f);
@@ -2013,14 +2015,14 @@ function ruleCards(which){
            `Edge ${E2} or more: corrected chance × the average price − 1`,
            `Both teams have played ${DATA.min_games || 5}+ league games this season`,
            lgs2,
-           'Logged before the first serve at the average line and price; they then stay, whatever the market does'],
+           'Logged before the first serve at the average line and price; the line then stays, whatever the market does'],
     not: [po, 'Underdogs']});
   if (which !== 'fav') cards.push({title: 'Match winner', live: lv(MP, mRet, 'price'), bt: bt(M, '#view=backtest&m=ml', 'price'),
     need: ['The market favourite, the side with the lower average price, at home or away',
            `Edge ${E2} or more: corrected chance × the average price − 1`,
            `Both teams have played ${DATA.min_games || 5}+ league games this season`,
            lgs2,
-           'Logged before the first serve at the average price; it then stays, whatever the market does'],
+           'Logged before the first serve at the average price; the pick then stays, whatever the market does'],
     not: [po, 'Underdogs'],
     note: 'Every month, every price.'});
   return RuleCards.html(cards, {basis: 'price', key: 'the handicap at its line and price'});
