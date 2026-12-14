@@ -47,7 +47,7 @@ a.lgl{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rul
 </style>
 <script src="data.js?v=1"></script>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="/assets/overview.js?v=2"></script>
+<script src="/assets/overview.js?v=3"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Outrights: league winner chances v the outright market">
@@ -258,8 +258,8 @@ function picks(){
     note:'Checked at every price read. A pick keeps the price when it was picked; it wins if the team wins the league.'}],
     {basis:'price',key:'opening: the price when picked; closing: the last price before the next round starts'});
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
-  if(window.Overview){const row=r=>({t:r.time,league:r.name,match:null,pick:r.team+' to win the league',opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
-   document.getElementById('ov').innerHTML=Overview.html({open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win)})),
+  if(window.Overview){const row=r=>({t:r.time,league:r.name,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
+   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,pickLabel:'Outright winner',open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win)})),
      settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W'})),stats:st,
      rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Picks'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});}
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
