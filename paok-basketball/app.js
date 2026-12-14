@@ -28,8 +28,8 @@ async function load() {
   const get = (f) => fetch(`data/${f}?v=${Date.now()}`).then((r) => r.json());
   let hidden;
   let additions;
-  [state.ec, state.gbl, state.scout, hidden, state.club, state.clubStaff, state.info, additions, state.league, state.power, state.highlights, state.oppSources, state.coach, state.ratings] = await Promise.all([get('eurocup.json'), get('gbl.json'),
-    get('scout.json').catch(() => ({ reports: [] })), get('excluded_players.json').catch(() => ({})), get('paokbc.json').catch(() => ({})), get('paokbc_staff.json').catch(() => []), get('player_info.json').catch(() => ({})), get('roster_additions.json').catch(() => ({})), get('league.json').catch(() => ({ comps: {} })), get('power.json').catch(() => ({ comps: {} })), get('highlights.json').catch(() => ({})), get('opponent_sources.json').catch(() => ({})), get('trinchieri.json').catch(() => ({ games: [] })), get('ratings.json').catch(() => ({ comps: {} }))]);
+  [state.ec, state.gbl, state.scout, hidden, state.club, state.clubStaff, state.info, additions, state.league, state.power, state.highlights, state.oppSources, state.coach, state.ratings, state.mb] = await Promise.all([get('eurocup.json'), get('gbl.json'),
+    get('scout.json').catch(() => ({ reports: [] })), get('excluded_players.json').catch(() => ({})), get('paokbc.json').catch(() => ({})), get('paokbc_staff.json').catch(() => []), get('player_info.json').catch(() => ({})), get('roster_additions.json').catch(() => ({})), get('league.json').catch(() => ({ comps: {} })), get('power.json').catch(() => ({ comps: {} })), get('highlights.json').catch(() => ({})), get('opponent_sources.json').catch(() => ({})), get('trinchieri.json').catch(() => ({ games: [] })), get('ratings.json').catch(() => ({ comps: {} })), get('projections_mb.json').catch(() => ({ games: [] }))]);
   // players hidden until their first game (e.g. youth players registered for depth)
   const surnameOf = (n) => n.toLowerCase().replace(/-/g, ' ').split(' ').pop();
   const played = new Set([...state.ec.games, ...state.gbl.games].flatMap((g) => (g.box ? g.box.players.filter((p) => p.sec > 0).map((p) => surnameOf(p.name)) : [])));
@@ -486,6 +486,26 @@ VIEWS.scout = function scout() {
   const outs = pr ? outLine(pr.paok, 'PAOK') + outLine(pr.opp, pick.opp) : '';
   const news = outs ? `<h2>Team news</h2><div class="card" style="max-width:640px"><div class="label">Out</div><ul class="leaders">${outs}</ul></div>` : '';
   const gf = (state.gameFiles || {})[`${pick.comp}-${pick.code}`];
+  // projected points: the Men Basketball method, its last projection before tip-off (data/projections_mb.json)
+  const mbGames = (state.mb && state.mb.games) || [];
+  const mb = mbGames.find((g) => g.comp === pick.comp && String(g.code) === String(pick.code));
+  const f1 = (x) => (x === null || x === undefined ? '–' : Number(x).toFixed(1));
+  const side = (a, an, b, bn) => (pick.home ? `${an} ${a} – ${b} ${bn}` : `${bn} ${b} – ${a} ${an}`);
+  const proj = mb ? `<h2>Projected score</h2><div class="card" style="max-width:640px">
+      ${mb.paok !== null ? `<div class="big" style="font-size:24px">${side(f1(mb.paok), 'PAOK', f1(mb.opp_pts), esc(pick.opp))}</div>
+      <div class="muted">Total ${f1(mb.total)} · margin PAOK ${mb.paok - mb.opp_pts >= 0 ? '+' : '−'}${f1(Math.abs(mb.paok - mb.opp_pts))}</div>`
+      : `<div class="big" style="font-size:24px">Total ${f1(mb.total)}</div><div class="muted">Each team's points will follow at the next update.</div>`}
+      <p class="note" style="margin:8px 0 0">The Men Basketball model: the projected total with every signal in, split between the two teams by their scoring and the opponent's defence this season. It updates until tip-off.</p></div>` : '';
+  const done = mbGames.filter((g) => g.played && g.us !== null && g.paok !== null);
+  const sgn = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${f1(Math.abs(x))}`;
+  const pva = mbGames.length ? `<h2>Projected v actual</h2>
+    ${done.length ? `<div class="table-wrap" style="max-width:860px"><table>
+      <thead><tr><th class="l">Date</th><th class="l">Game</th><th>Projected</th><th>Actual</th><th>Total: actual − projected</th><th>PAOK margin: actual − projected</th></tr></thead>
+      <tbody>${done.slice().reverse().map((g) => `<tr><td class="l">${fmtDate(g.date)}</td><td class="l">${esc(compName(g.comp))} · ${g.home ? 'vs' : '@'} ${esc(g.opp)}</td>
+        <td>${f1(g.paok)}–${f1(g.opp_pts)}</td><td><b>${g.us}–${g.them}</b></td><td>${sgn(g.us + g.them - g.total)}</td><td>${sgn((g.us - g.them) - (g.paok - g.opp_pts))}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="note">PAOK's score first. Average miss on the total ${f1(done.reduce((a, g) => a + Math.abs(g.us + g.them - g.total), 0) / done.length)} points, on the margin ${f1(done.reduce((a, g) => a + Math.abs((g.us - g.them) - (g.paok - g.opp_pts)), 0) / done.length)} points, over ${done.length} game${done.length > 1 ? 's' : ''}.</p>`
+    : '<p class="empty">Filled in after each game.</p>'}` : '';
   return `<h2>Next Game</h2>${tabs}
     <div class="card dark" style="margin-bottom:8px">
       <div class="label">${esc(compName(pick.comp))} · ${esc(pick.round)}</div>
@@ -493,6 +513,7 @@ VIEWS.scout = function scout() {
       <div class="muted">${fmtDate(pick.date, { weekday: 'long', year: 'numeric' })} · ${fmtTime(pick.date)} · ${esc(pick.venue)}${pick.url ? ` · <a class="report" style="color:inherit" href="${esc(pick.url)}" target="_blank" rel="noopener">Game page ↗</a>` : ''}</div>
       ${clubLinks(pick.opp) ? `<div class="muted" style="margin-top:4px">${esc(pick.opp)}: ${clubLinksHtml(pick.opp, 'report club-link')}</div>` : ''}
     </div>
+    ${proj}
     ${news}
     ${gf ? `<h2>${esc(pick.home ? `PAOK – ${pick.opp}` : `${pick.opp} – PAOK`)}: the game file</h2><div class="gamefile">${gf}</div>` : ''}
     <h2>${esc(pick.opp)}: impact players</h2>
@@ -504,7 +525,8 @@ VIEWS.scout = function scout() {
       <tbody>${rows.map(([l, a, b, k, dir]) => `<tr><td class="l">${l}</td><td><b>${withRank(a, meL, k, dir)}</b></td><td>${withRank(b, oppL, k, dir)}</td>${hasLg ? `<td>${k ? lgVal(pick.comp, k) : '–'}</td>` : ''}</tr>`).join('')}</tbody>
     </table></div>
     ${hasLg ? `<p class="note">Rank among the ${leagueOf(pick.comp).teams.length} ${esc(scopeLabel(pick.comp))} (1st = best).</p>` : ''}
-    ${pick.paokImpact.length ? `<h2>PAOK's key players (${esc(compName(pick.comp))})</h2><div class="grid three">${pick.paokImpact.slice(0, 3).map(card).join('')}</div>` : ''}`;
+    ${pick.paokImpact.length ? `<h2>PAOK's key players (${esc(compName(pick.comp))})</h2><div class="grid three">${pick.paokImpact.slice(0, 3).map(card).join('')}</div>` : ''}
+    ${pva}`;
 };
 
 /* opponents' own site and Instagram (data/opponent_sources.json) */
