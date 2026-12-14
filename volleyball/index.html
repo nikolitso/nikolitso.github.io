@@ -166,7 +166,7 @@ th{font-size:14px}
 @media(max-width:700px){body{font-size:16.5px}.wrap{padding-left:14px;padding-right:14px}h2{font-size:26px}td{font-size:15px}}
 
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=9">
+<link rel="stylesheet" href="/assets/an.css?v=10">
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Volleyball projections: handicap and match winner">
@@ -1348,7 +1348,7 @@ function renderHcap(part){   // 'live': on Live test; 'bt': on Backtest (merged 
         h += `<h2>Calibration: did the picks beat the price?</h2><p class="note">Only the picks the rule makes, at the opening line. <b>Model</b> is the chance the model gave the side, <b>Market</b> the chance in the two prices with the margin taken out, <b>Needed</b> the cover rate the price needs to break even, <b>Covered</b> how often the side covered. Covered above Needed is a profit; above Market, the model saw something the price did not.</p>`
           + `<div class="scroll"><table style="max-width:900px"><thead><tr><th>Model chance</th><th class="n">Picks</th><th class="n">Model</th><th class="n">Market</th><th class="n">Needed</th><th class="n">Covered</th><th class="n an-open">ROI at opening</th></tr></thead><tbody>`
           + B.calibration.map(c => row(c)).join('') + row(A, true) + '</tbody></table></div>'
-          + (L ? `<p class="note"><b>Could it be luck?</b> The ${L.n} picks covered ${L.won} times; their prices needed ${Math.round(L.need_wins)}. Replaying the same ${L.n} picks ${L.sims.toLocaleString('en-US')} times as if each only covered as often as its price needs, ${L.p > 0 ? `${(L.p * 100).toFixed(2)}% of replays` : 'not one replay'} reached ${L.won}. The model is too confident (it said ${pct(A.model)}, the sides covered ${pct(A.covered)}), so its chance is a ranking, not a promise; but the sides it picks cover far more often than the market's ${pct(A.market)}.</p>` : '');
+          + (L ? `<p class="note"><b>Could it be luck?</b> The ${L.n} picks covered ${L.won} times; their prices needed ${Math.round(L.need_wins)}. Replaying the same ${L.n} picks ${L.sims.toLocaleString('en-US')} times as if each only covered as often as its price needs, ${L.p > 0 ? `${(L.p * 100).toFixed(2)}% of replays` : 'not one replay'} reached ${L.won}. ${A.model > A.covered + 0.02 ? `The model's chance was too high (it said ${pct(A.model)}, the sides covered ${pct(A.covered)}), so it is a ranking more than a promise` : A.covered > A.model + 0.02 ? `The sides covered more often than even the model said (${pct(A.model)} said, ${pct(A.covered)} covered), so on these picks the corrected chance was cautious` : `The model's chance matched how often the sides covered (${pct(A.model)} said, ${pct(A.covered)} covered)`}${A.covered > A.market ? `, and the sides covered far more often than the market's ${pct(A.market)}` : `; the market's own chance was ${pct(A.market)}`}.</p>` : '');
       }
 
   }
