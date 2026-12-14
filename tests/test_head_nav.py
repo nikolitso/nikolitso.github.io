@@ -60,7 +60,7 @@ class OutsidePages(unittest.TestCase):
             self.assertEqual(head_nav.fix_menu(once), once)
 
     def test_a_page_with_the_new_menu_loads_the_new_stylesheet(self):
-        path = head_nav.ROOT / "track-record" / "index.html"
+        path = head_nav.ROOT / "projects" / "track-record" / "index.html"
         out = sports_copy.fix(head_nav.fix_menu(PAGE.format(PLAIN)), path)
         self.assertIn('/assets/an.css?v=6"', out)
         self.assertNotIn('/assets/an.css?v=5"', out)
