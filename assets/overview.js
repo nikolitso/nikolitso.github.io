@@ -87,11 +87,10 @@
   function html(cfg) {
     var idea = cfg.idea != null ? cfg.idea : ideaFor(typeof location !== 'undefined' ? location.pathname : '');
     var s = cfg.stats || {}, n = s.open || 0;
-    var pills = '<div class="an-pills an-ov-pills">'
-      + '<span class="an-pill">' + (s.w || 0) + '–' + (s.l || 0) + ' record</span>'
-      + (cfg.noOpening ? '<span class="an-pill an-open">ROI at opening: –</span>' : '<span class="an-pill an-open">ROI ' + pc(s.ro) + ' at opening</span>')
-      + '<span class="an-pill an-close">ROI ' + pc(s.rc) + ' at closing</span>'
-      + '<span class="an-pill">' + n + ' open pick' + (n === 1 ? '' : 's') + '</span></div>';
+    // the record as a table, large figures (owner, 14 Dec 2026: "this table should be bigger and table")
+    var pills = '<section class="an-ov-record"><h3>Record</h3><table class="an-ov-rt"><thead><tr><th>Won–lost</th><th>ROI at opening</th><th>ROI at closing</th><th>Open picks</th></tr></thead>'
+      + '<tbody><tr><td>' + (s.w || 0) + '–' + (s.l || 0) + '</td><td class="an-open">' + (cfg.noOpening ? '–' : pc(s.ro)) + '</td>'
+      + '<td class="an-close">' + pc(s.rc) + '</td><td>' + n + '</td></tr></tbody></table></section>';
     var byT = function (a, b) { return plain(a.t) < plain(b.t) ? -1 : plain(a.t) > plain(b.t) ? 1 : 0; };
     var open = (cfg.open || []).slice().sort(byT);
     var settled = (cfg.settled || []).slice().sort(function (a, b) { return byT(b, a); }).slice(0, 10);

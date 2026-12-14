@@ -16,22 +16,22 @@
   });
   test('order', () => {
     const h = Overview.html(base());
-    const at = ['an-ov-pills', 'an-ov-open', 'an-ov-settled', 'an-ov-rules', 'an-ov-links'].map(c => h.indexOf(c));
+    const at = ['an-ov-record', 'an-ov-open', 'an-ov-settled', 'an-ov-rules', 'an-ov-links'].map(c => h.indexOf(c));
     ok(at.every(i => i >= 0), 'missing block ' + at);
     eq(at.slice().sort((a, b) => a - b), at, 'order');
   });
-  test('pills', () => {
+  test('record_table', () => {
     const d = doc(Overview.html(base()));
-    const p = d.querySelector('.an-ov-pills');
-    ok(p.textContent.includes('24–8'), 'record');
-    ok(p.querySelector('.an-open').textContent.includes('+30.4%'), 'opening roi');
-    ok(p.querySelector('.an-close').textContent.includes('+20.5%'), 'closing roi');
-    ok(p.textContent.includes('5 open picks'), 'open count');
-    const d1 = doc(Overview.html(base({ stats: { w: 1, l: 0, ro: .8, rc: .7, open: 1 } })));
-    ok(d1.querySelector('.an-ov-pills').textContent.includes('1 open pick') && !d1.querySelector('.an-ov-pills').textContent.includes('1 open picks'), 'singular');
+    const r = d.querySelector('.an-ov-record');
+    ok(r && !d.querySelector('.an-ov-pills'), 'a record table, no pills');
+    eq(r.querySelector('h3').textContent, 'Record');
+    eq([...r.querySelectorAll('thead th')].map(x => x.textContent), ['Won–lost', 'ROI at opening', 'ROI at closing', 'Open picks']);
+    eq([...r.querySelectorAll('tbody td')].map(x => x.textContent), ['24–8', '+30.4%', '+20.5%', '5']);
+    ok(r.querySelector('tbody td.an-open') && r.querySelector('tbody td.an-close'), 'opening white, closing blue');
   });
   test('no_opening', () => {
-    ok(Overview.html(base({ noOpening: true })).includes('ROI at opening: –'));
+    const r = doc(Overview.html(base({ noOpening: true }))).querySelector('.an-ov-record');
+    eq(r.querySelectorAll('tbody td')[1].textContent, '–');
   });
   test('empty_lists', () => {
     ok(Overview.html(base({ open: [] })).includes('No open picks right now.'), 'open empty');
