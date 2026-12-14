@@ -387,7 +387,7 @@ const H1CARD = () => {
 function renderOverview(){
   if (!window.Overview) return '';   // assets/overview.js did not load: leave the tab empty, keep the rest of the page
   const P = (LIVE.h1 || {}).picks || [], open = P.filter(b => !b.done), done = P.filter(b => b.done && b.ret != null), f2 = x => x == null ? null : (+x).toFixed(2);
-  const row = b => ({t: b.dt, league: lgShort(b.lg), match: `${b.home} – ${b.away}`, pick: `1H over ${b.line}`, opening: f2(b.px)});
+  const row = b => ({t: b.dt, league: lgShort(b.lg), match: `${b.home} – ${b.away}`, pick: `1H over ${b.line}`, opening: f2(b.px), href: b.slug ? `games/${b.slug}/` : null});   // the match links to its game page (owner, 14 Dec 2026)
   const st = Overview.stats([{picks: done, f: H1F('res')}]); st.open = open.length;
   return Overview.html({
     open: open.map(b => Object.assign(row(b), {current: b.now == null ? null : String(b.now), model: b.m1 == null ? null : b.m1.toFixed(1)})),

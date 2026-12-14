@@ -720,7 +720,7 @@ function renderOverview(){
   const ret = b => ({o: b.profit, c: b.close ? (b.result === 'won' ? b.close - 1 : -1) : null});
   const open = [...V.bets.filter(ok), ...(R.started || []).filter(ok)], settled = R.settled.filter(ok);
   const st = Overview.stats([{picks: settled, f: ret}]);
-  const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: openPx(b).toFixed(2)});
+  const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: openPx(b).toFixed(2), href: gameHref(b)});   // the match links to its game page (owner, 14 Dec 2026)
   return Overview.html({
     open: open.map(b => Object.assign(row(b), {current: null, model: pct(b.ours)})),
     settled: settled.map(b => Object.assign(row(b), {closing: b.close ? b.close.toFixed(2) : null, final: b.actual ?? null, won: b.result === 'won' ? true : b.result === 'lost' ? false : null})),
