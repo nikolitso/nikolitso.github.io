@@ -29,6 +29,12 @@
     eq([...r.querySelectorAll('tbody td')].map(x => x.textContent), ['24–8', '+30.4%', '+20.5%', '5']);
     ok(r.querySelector('tbody td.an-open') && r.querySelector('tbody td.an-close'), 'opening white, closing blue');
   });
+  test('open_picks_link', () => {          // owner, 14 Dec 2026: every site links to the open-picks page
+    for (const o of [base(), base({ open: [] })]) {
+      const a = doc(Overview.html(o)).querySelector('.an-ov-open a.an-ov-all');
+      ok(a, 'a link in Open picks'); eq(a.getAttribute('href'), '/open-picks/');
+    }
+  });
   test('no_opening', () => {
     const r = doc(Overview.html(base({ noOpening: true }))).querySelector('.an-ov-record');
     eq(r.querySelectorAll('tbody td')[1].textContent, '–');
