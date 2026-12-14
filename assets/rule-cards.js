@@ -9,20 +9,21 @@
      cards: [{title, live: block, bt: block (optional), need: ['…'], not: ['…'], note: '…' (optional)}]
      block: {n, ro, rc, wo, lo, wc, lc, nc, extra}   n settled, ro/rc ROI at opening/closing (0.25 = +25%),
             wo–lo record at opening, wc–lc at closing, nc picks with a closing figure, extra text under it
-     opts:  {basis: 'price' | 'line', key: extra text for the key line, single: true for one wide card} */
+     opts:  {basis: 'price' | 'line', key: extra text for the key line, single: true for one wide card,
+             oneRoi: true for one ROI and record at the price taken, no closing figures (Outrights)} */
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); };
   var pc = function (x) { return x == null || isNaN(x) ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x * 100).toFixed(1) + '%'; };
   var rec = function (w, l) { return w == null || l == null ? '–' : w + '–' + l; };
   var pair = function (o, c) { return '<span class="an-open">' + o + '</span><span class="an-rc-sl"> / </span><span class="an-close">' + c + '</span>'; };
 
-  function block(label, b, big) {
+  function block(label, b, big, one) {
     if (!b || !b.n) return '<div class="an-rc-blk"><p class="an-rc-k">' + label + '</p><p class="an-rc-none">No settled picks yet</p>'
       + (b && b.extra ? '<p class="an-rc-n">' + b.extra + '</p>' : '') + '</div>';
     var cls = big ? 'an-rc-v an-rc-big' : 'an-rc-v';
     return '<div class="an-rc-blk"><p class="an-rc-k">' + label + '</p><div class="an-rc-two">'
-      + '<div><p class="an-rc-lb">ROI</p><p class="' + cls + '">' + pair(pc(b.ro), pc(b.rc)) + '</p></div>'
-      + '<div><p class="an-rc-lb">Record</p><p class="' + cls + '">' + pair(rec(b.wo, b.lo), rec(b.wc, b.lc)) + '</p></div></div>'
+      + '<div><p class="an-rc-lb">ROI</p><p class="' + cls + '">' + (one ? pc(b.ro) : pair(pc(b.ro), pc(b.rc))) + '</p></div>'
+      + '<div><p class="an-rc-lb">Record</p><p class="' + cls + '">' + (one ? rec(b.wo, b.lo) : pair(rec(b.wo, b.lo), rec(b.wc, b.lc))) + '</p></div></div>'
       + (b.extra ? '<p class="an-rc-n">' + b.extra + '</p>' : '') + '</div>';
   }
 
@@ -30,14 +31,14 @@
     opts = opts || {};
     var basis = opts.basis === 'line' ? 'line' : 'price';
     var anyNot = cards.some(function (c) { return (c.not || []).length; });
-    var key = '<p class="an-rc-key"><span class="an-open">Opening</span> / <span class="an-close">closing</span> ' + basis
+    var key = '<p class="an-rc-key">' + (opts.oneRoi ? 'Price taken' : '<span class="an-open">Opening</span> / <span class="an-close">closing</span> ' + basis)
       + ', equal stakes · a pick needs every <span class="an-rc-y">✓</span>' + (anyNot ? ' and none of the <span class="an-rc-x">✗</span>' : '')
       + (opts.key ? ' · ' + opts.key : '') + '</p>';
     return '<div class="an-rules-wrap">' + key + '<div class="an-rules' + (opts.single || cards.length === 1 ? ' an-rules-one' : '') + '">'
       + cards.map(function (c) {
         return '<div class="an-rule"><p class="an-rc-t">' + esc(c.title) + '</p>'
-          + block('Live test', c.live, true)
-          + (c.bt ? block('Backtest', c.bt, false) : '')
+          + block('Live test', c.live, true, opts.oneRoi)
+          + (c.bt ? block('Backtest', c.bt, false, opts.oneRoi) : '')
           + '<div class="an-rc-blk"><p class="an-rc-k">The rule</p>'
           + (c.need || []).map(function (t) { return '<p class="an-rc-c"><span class="an-rc-y" aria-label="needs">✓</span><span>' + t + '</span></p>'; }).join('')
           + (c.not || []).map(function (t) { return '<p class="an-rc-c"><span class="an-rc-x" aria-label="rules out">✗</span><span>' + t + '</span></p>'; }).join('')
