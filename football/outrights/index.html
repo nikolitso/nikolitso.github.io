@@ -234,7 +234,8 @@ const MT='The chance the market price gives the team, with the market\'s margin 
   const lead=t=>'<td class="num">'+t._pos+'</td><td>'+esc(t.team)+'</td>';
   const now=t=>'<td class="num wide">'+(t.p??'–')+'</td><td class="num">'+(t.pts??'–')+'</td><td class="num wide">'+(t.gd>0?'+':'')+t.gd+'</td><td class="num wide">'+rat(t)+'</td>';
   const mkt=t=>'<td class="num">'+pct(t.win)+'</td><td class="num">'+pct(t.mkt)+'</td><td class="num wide">'+pr(t.fair)+'</td><td class="num">'+pr(t.avg)+'</td><td class="num">'+ed(t.edge_avg)+'</td>';
-  const pc=t=>t.pl?t.pl[M]:null, pp=t=>(t.pp||{})[M]||{};
+  // until every league is rebuilt with the place chances, Top 4 falls back to the older top4 field (Codex review)
+  const pc=t=>t.pl?t.pl[M]:M==='top4'?t.top4??null:null, pp=t=>(t.pp||{})[M]||{};
   const plc=t=>'<td class="num">'+pct(pc(t))+'</td><td class="num">'+pct(pp(t).mkt)+'</td><td class="num wide">'+pr(pc(t)>0?1/pc(t):null)+'</td><td class="num">'+pr(pp(t).price)+'</td><td class="num">'+ed(pp(t).edge)+'</td>';
   if(mode==='po'){
     const ts=L.teams.filter(t=>(t.top||0)>=0.0005).sort((a,b)=>b.win-a.win||(b.top||0)-(a.top||0));
@@ -250,7 +251,7 @@ function example(L,mode){
   const more=' Every column is explained under <a class="lgl" href="#view=method">How it works</a>.';
   if(mode==='reg') return 'Top '+L.top_n+' is the chance to make the championship group. Win chance, prices and edge are on the Play-offs view.'+more;
   if(mode==='pl'){
-    const [lb,what]=PL[mk], c=t=>t.pl?t.pl[mk]:null, q=t=>(t.pp||{})[mk];
+    const [lb,what]=PL[mk], c=t=>t.pl?t.pl[mk]:mk==='top4'?t.top4??null:null, q=t=>(t.pp||{})[mk];
     const after=L.top_n?' Places are after the play-offs (or play-outs).':'';
     const ts=L.teams.filter(t=>q(t)&&q(t).edge!=null&&c(t)>0);
     if(!ts.length) return lb+' chance is the share of the simulated seasons in which the team '+what.replace('finish','finishes')+'.'+after+' No '+lb.toLowerCase()+' prices for this league.'+more;
