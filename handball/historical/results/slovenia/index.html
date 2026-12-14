@@ -604,7 +604,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
       OL=x=>x.open&&x.open.line!=null?x.open:{line:x.line,over:x.side==='over'?x.odds:null,under:x.side==='under'?x.odds:null},
       sideW=x=>x.side==='under'?'Under':'Over',
       now=x=>{const c=x.close;if(!c||c.line==null)return null;const p=c[x.side==='under'?'under':'over'];return c.line!==OL(x).line?`${c.line} · ${f2(p)}`:f2(p)},
-      row=x=>({t:(x.date||'')+(x.time?' '+x.time:''),league:(x.leagueName||'').split(' · ')[0],match:`${x.home} – ${x.away}`,pick:`${sideW(x)} ${OL(x).line}`,opening:f2(OL(x)[x.side==='under'?'under':'over'])}),
+      row=x=>({t:(x.date||'')+(x.time?' '+x.time:''),league:(x.leagueName||'').split(' · ')[0],match:`${x.home} – ${x.away}`,pick:`${sideW(x)} ${OL(x).line}`,opening:f2(OL(x)[x.side==='under'?'under':'over']),href:gUrl(x)}),
       O=liveOpen(S),Dn=S.filter(x=>x.status!=='open'&&x.total!=null);
     $('#hmOv').innerHTML=Overview.html({open:O.map(x=>Object.assign(row(x),{current:now(x),model:x.ours==null?null:(+x.ours).toFixed(1)})),
       settled:Dn.map(x=>{const g=gradeAt(x,OL(x));return Object.assign(row(x),{closing:now(x),final:x.total,won:g?(g.st==='won'?true:g.st==='lost'?false:null):null})}),
