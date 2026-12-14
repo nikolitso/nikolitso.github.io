@@ -113,6 +113,20 @@
     eq([...d.querySelectorAll('.an-ov-settled th')][2].textContent, 'Outright winner');
   });
 
+  test('rename_heads', () => {
+    const d = doc(Overview.html(base({ noMatch: true, rename: { Date: 'Picked', Opening: 'Price taken', Pick: 'Outright winner' } })));
+    eq([...d.querySelectorAll('.an-ov-open th')].map(t => t.textContent), ['Picked', 'League', 'Outright winner', 'Price taken', 'Current', 'Model']);
+    eq([...d.querySelectorAll('.an-ov-settled th')].map(t => t.textContent), ['Picked', 'League', 'Outright winner', 'Price taken', 'Closing', 'Final', 'Result']);
+  });
+
+  test('one_roi_hidden_until_settled', () => {
+    const rh = h => [...doc(h).querySelectorAll('.an-ov-rt th')].map(t => t.textContent);
+    eq(rh(Overview.html(base({ oneRoi: true, stats: { w: 0, l: 0, n: 0, ro: null, rc: null, open: 11 } }))), ['Won–lost', 'Open picks']);
+    const d = doc(Overview.html(base({ oneRoi: true, stats: { w: 1, l: 1, n: 2, ro: 0.25, rc: 0.1, open: 9 } })));
+    eq([...d.querySelectorAll('.an-ov-rt th')].map(t => t.textContent), ['Won–lost', 'ROI', 'Open picks']);
+    eq(d.querySelectorAll('.an-ov-rt td')[1].textContent, '+25.0%');
+  });
+
   window.OV_TESTS = () => {
     const fail = [];
     for (const [n, f] of T) { try { if (typeof Overview === 'undefined') throw new Error('Overview is not defined'); f(); } catch (e) { fail.push(n + ': ' + e.message); } }

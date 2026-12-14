@@ -88,9 +88,12 @@
     var idea = cfg.idea != null ? cfg.idea : ideaFor(typeof location !== 'undefined' ? location.pathname : '');
     var s = cfg.stats || {}, n = s.open || 0;
     // the record as a table, large figures (owner, 14 Dec 2026: "this table should be bigger and table")
-    var pills = '<section class="an-ov-record"><h3>Record</h3><table class="an-ov-rt"><thead><tr><th>Won–lost</th><th>ROI at opening</th><th>ROI at closing</th><th>Open picks</th></tr></thead>'
-      + '<tbody><tr><td>' + (s.w || 0) + '–' + (s.l || 0) + '</td><td class="an-open">' + (cfg.noOpening ? '–' : pc(s.ro)) + '</td>'
-      + '<td class="an-close">' + pc(s.rc) + '</td><td>' + n + '</td></tr></tbody></table></section>';
+    // oneRoi: a single ROI at the price taken, shown once a pick has settled (Outrights: owner, 14 Dec 2026)
+    var rh = cfg.oneRoi ? (s.n ? ['ROI'] : []) : ['ROI at opening', 'ROI at closing'];
+    var rd = cfg.oneRoi ? (s.n ? ['<td class="an-open">' + pc(s.ro) + '</td>'] : [])
+      : ['<td class="an-open">' + (cfg.noOpening ? '–' : pc(s.ro)) + '</td>', '<td class="an-close">' + pc(s.rc) + '</td>'];
+    var pills = '<section class="an-ov-record"><h3>Record</h3><table class="an-ov-rt"><thead><tr><th>Won–lost</th>' + rh.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '<th>Open picks</th></tr></thead>'
+      + '<tbody><tr><td>' + (s.w || 0) + '–' + (s.l || 0) + '</td>' + rd.join('') + '<td>' + n + '</td></tr></tbody></table></section>';
     var byT = function (a, b) { return plain(a.t) < plain(b.t) ? -1 : plain(a.t) > plain(b.t) ? 1 : 0; };
     var open = (cfg.open || []).slice().sort(byT);
     var settled = (cfg.settled || []).slice().sort(function (a, b) { return byT(b, a); }).slice(0, 10);
@@ -98,7 +101,9 @@
     // noMatch: pages whose picks are not tied to one match (Outrights) drop the Match column (owner, 14 Dec 2026)
     var oh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Current', 'Model'], sh = ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result'];
     if (cfg.noMatch) { common.splice(2, 1); oh.splice(2, 1); sh.splice(2, 1); }
-    if (cfg.pickLabel) { oh[oh.indexOf('Pick')] = cfg.pickLabel; sh[sh.indexOf('Pick')] = cfg.pickLabel; }
+    // rename: page-specific column names, e.g. {Date: 'Picked', Opening: 'Price taken'} on Outrights (owner, 14 Dec 2026)
+    var rn = Object.assign({}, cfg.pickLabel ? {Pick: cfg.pickLabel} : {}, cfg.rename || {});
+    oh = oh.map(function (h) { return rn[h] || h; }); sh = sh.map(function (h) { return rn[h] || h; });
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
     return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
       + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
