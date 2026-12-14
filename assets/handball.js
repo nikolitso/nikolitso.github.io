@@ -91,7 +91,7 @@ function navigation(main) {
   if (order[0]) order[0].textContent = "Overview";
 
   for (const [id, label, title] of [
-    ["lt", "Live results", "#ltH"], ["bt", "Backtest", "#arH"],
+    ["lt", "Live test", "#ltH"], ["bt", "Backtest", "#arH"],   // house words on every site (14 Dec 2026)
   ]) {
     const over = byId(`${id}-overs`);
     const under = byId(`${id}-unders`);
@@ -120,7 +120,7 @@ function navigation(main) {
 
   const magdeburg = byId("done-by-the-break");
   if (magdeburg) magdeburg.textContent = "Magdeburg at half-time";
-  order.push(byId("data"), magdeburg, byId("how"));
+  order.push(byId("data"), magdeburg, byId("greek-league"), byId("how"));   // How it works last, as on every site
   nav.prepend(...order.filter(Boolean));
   nav.setAttribute("aria-label", "Handball pages");
 }
@@ -128,6 +128,7 @@ function navigation(main) {
 function homepage(main) {
   const home = main.querySelector("#home");
   const title = home.querySelector("h2");
+  if (!title) return;   // the Overview (assets/overview.js) replaced the old home blocks (PR 437); nothing to rearrange
   const intro = home.querySelector("#hmLead");
   const picks = home.querySelector("#sgQBox");
   const pickTitle = picks.querySelector("#sgQH");
@@ -195,7 +196,9 @@ function homepage(main) {
 function methodology(main) {
   const section = main.querySelector("#how");
   const overview = section.querySelector(".mbox ul");
-  if (overview) overview.replaceChildren(
+  // the template's box carries the house labels (What goes in / How it projects / When it picks / How it is checked) and the
+  // current rule; the old unlabelled rewrite below still quoted the removed 4.5-goal under cap, so it runs only on an old page
+  if (overview && !overview.querySelector("b")) overview.replaceChildren(
     element("li", "The model uses this season’s results to rate how each team attacks and defends. It adjusts for the opposition and the league."),
     element("li", "Both teams must have played at least six matches. An over needs a projection at least 2.2 goals above the line. An under needs a projection from 2.2 to 4.5 goals below it."),
     element("li", "The base rating settings were fitted on 2022–23 through 2024–25. The league adjustments, selection of pick types and displayed chances also used 2025–26. The live results show how the picks performed after those choices were made."),
@@ -205,7 +208,7 @@ function methodology(main) {
     if (text.startsWith("A match is flagged")) {
       item.textContent = text.replace("Each league has one side: Over or Under.", "A league can be followed for overs, unders or both.");
     } else if (text.startsWith("A pick is graded")) {
-      item.textContent = "A match must meet the pick rule at the opening line. This is the first market total offered by at least two sources, and it stays fixed once recorded. The live record scores the pick using the line and odds recorded when it was flagged, at equal stakes. Return is profit divided by the amount staked on wins and losses. A tie at the line is excluded.";
+      item.textContent = "A match must meet the pick rule at the opening line. This is the first market total offered by at least two sources, and it stays fixed once recorded. The live record scores the pick using the line and odds recorded when it was flagged, at equal stakes. ROI is profit divided by the amount staked on won and lost picks. A push at the line is left out.";
     } else if (text.startsWith("Line movement:")) {
       item.textContent = "The results comparison scores each pick at the recorded, opening and closing lines, using the odds recorded for each line. The closing line is the last line before the match.";
     }
@@ -218,9 +221,8 @@ function captions(main) {
   projections.querySelector("p.small").textContent = "The difference is projected goals minus the market line. For played matches, the line shown is the last one recorded before the start.";
 
   const live = main.querySelector("#projections");
-  live.querySelector("#ltH").textContent = live.querySelector("#ltH").textContent.replace("Live test", "Live results");
   const open = live.querySelector("#ltOpenH");
-  open.textContent = "Upcoming picks";
+  open.textContent = "Open picks";
   live.querySelector("#ltDoneH").nextElementSibling.textContent = "Newest first. The pick and odds are those recorded when it was flagged. The opening and closing lines show how the market changed.";
   live.querySelector("#sgNext").closest(".tbl").nextElementSibling.textContent = "Matches in the next five days, once both teams have played at least six games. Projected goals are the model’s expected total. When the market line has moved, the table shows the opening line followed by the current one.";
   const allLeagues = live.querySelector("#ltSides > p");
@@ -235,7 +237,7 @@ function captions(main) {
   leagues.textContent = leagues.textContent.replace(/^The \d+ (?:League Data|Data Analysis|Lines vs Results) leagues on this side/, "The leagues covered in Lines vs Results");
   const calibration = [...section.querySelectorAll("h3")].find(heading => heading.textContent === "Calibration");
   calibration.textContent = "How accurate were the model’s chances?";
-  calibration.nextElementSibling.textContent = "Each dot compares the average predicted chance in a group with how often its picks won. The model’s chances were fitted using matches from 2022–23 through 2025–26, the same seasons shown here. The live results use later matches.";
+  calibration.nextElementSibling.textContent = "Each dot compares the average predicted chance in a group with how often its picks won. The model’s chances were fitted using matches from 2022–23 through 2025–26, the same seasons shown here. The live test uses later matches.";
 
   const magdeburg = main.querySelector("#done-by-the-break");
   magdeburg.querySelector("h2").textContent = "Magdeburg at half-time";
@@ -355,7 +357,7 @@ export function enhanceHandball(main) {
 
   const update = main.querySelector("#updTop");
   const time = update.querySelector("b")?.textContent;
-  if (time) update.textContent = `Updated ${time} · Athens time`;
+  if (time) update.textContent = `Updated ${time} (Greek time)`;
   if (main.dataset.page === "home") homepage(main);
   if (main.dataset.page === "how") methodology(main);
 

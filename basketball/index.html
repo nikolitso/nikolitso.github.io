@@ -26,7 +26,7 @@
   --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
   /* shared base (assets/an.css): the page's own names mapped onto the tokens */
   --bg:var(--an-paper); --surface:var(--an-soft); --ink:var(--an-ink); --ink2:var(--an-ink); --muted:var(--an-muted);
-  --pos:#4cc47a; --neg:#ef7a70; --warn:#f0b84a; --warn-bg:#2d2512; --md:#4cc47a; --md-soft:#16271d;
+  --pos:var(--an-positive); --neg:var(--an-negative); --warn:#f0b84a; --warn-bg:#2d2512; --md:#4cc47a; --md-soft:#16271d;
   --line:var(--an-rule); --grid:var(--an-rule); --accent:var(--an-accent); --accent-soft:var(--an-accent-soft);
   --display:var(--an-display); --body:var(--an-body); --an-wrap:1040px;
 }
@@ -70,7 +70,7 @@ td.l,th.l{text-align:left}
 tr:last-child td{border-bottom:0}
 #sgRules td,#sgRules th{white-space:normal;vertical-align:top}
 #sgRules .sig{white-space:normal;display:inline-block}
-tr.hot td{background:color-mix(in srgb,var(--pos) 8%,var(--surface))}
+tr.hot td{background:color-mix(in srgb,#d4af37 8%,var(--surface))}tr.hot td:first-child{box-shadow:inset 3px 0 0 #d4af37}
 tr.top td{background:var(--md-soft)}
 tr.tot td{border-top:2px solid var(--line)}
 tr.testrow td{font-weight:700}
@@ -116,7 +116,7 @@ th[aria-sort=ascending]::after{content:" \25B2";font-size:max(14px,.7em)}th[aria
 html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page sizes its text in rem */section{scroll-margin-top:60px}
 @media (max-width:700px){.rule{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/assets/an.css?v=8"><script src="/assets/rule-cards.js?v=1"></script><script src="/assets/overview.js?v=2"></script>
+<link rel="stylesheet" href="/assets/an.css?v=9"><script src="/assets/rule-cards.js?v=1"></script><script src="/assets/overview.js?v=3"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b67bbb76d0e24af196b24ded3ab71ad0"}'></script>
 <style>a.gm{color:inherit;text-decoration:none}a.gm:hover{text-decoration:underline}[hidden]{display:none!important}#rosHead,#rdHead,#mkHead{scroll-margin-top:16px}h4.mkSub{margin:14px 0 4px;font-size:max(14px,.95rem)}.noproj .proj{display:none!important}details.ros{margin-top:8px}ul.boxlist{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:4px}details.ros>summary{cursor:pointer;padding:6px 2px}</style>
 <!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
@@ -159,7 +159,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div class="tiles" id="bLeagues"></div>
   <p class="small muted an-meta-strip" id="bUpd"></p>
   <h2 class="proj sub">Matches flagged by the model</h2>
-  <p class="small muted proj">Every bet where the model is 5 or more points away from the market's line, on either side, once both teams have played 6 games.</p>
+  <p class="small muted proj">Every pick where the model is 5 or more points away from the market's line, on either side, once both teams have played 6 games.</p>
   <div class="tbl proj"><table id="bFlag"></table></div>
   <h2 class="proj sub">Season record</h2>
   <div class="tbl proj" id="bRec"></div>
@@ -235,6 +235,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <div class="pane" data-pane="hc" data-name="Projections" hidden>
   <h3 id="hcHead" hidden>Projections</h3>
   <p class="small muted" id="hcNote" hidden></p>
+  <h4 class="mkSub" id="hcLtHead" hidden>Live test</h4>
   <div id="hcRules"></div>
   <div class="tiles" id="hcTiles"></div>
   <h4 class="mkSub" id="hcNextHead" hidden>Next games</h4>
@@ -244,6 +245,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <p class="small muted" id="hcPlNote" hidden><b>Only picks are listed:</b> the games that met the rule above. The tiles above count the same picks; the table just below shows every game by chance band. Each game's estimate from the games before that day, as it stood before tip-off, against the opening and closing handicap. Diff and Chance as in Next games, kept from before tip-off. Model's side: at the closing line (the opening side first when they differ); ✓ it covered, ✗ it did not.</p>
   <div class="tbl" id="hcRecBox" style="margin-bottom:12px" hidden><table id="lHcRec"></table></div>
   <div class="tbl" id="hcPlBox" hidden><table id="lHcPlayed"></table></div>
+  <div id="hcHow" hidden></div>
   </div>
   <div class="pane" data-pane="prj" data-name="Projections" hidden>
   <div class="prjtop"><h3 id="prjHead" hidden>Projections</h3><span class="prjround" id="prjRound"></span></div>
@@ -275,7 +277,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
     <li><b>Available</b>: the team's rating with the players expected for the next game: those who played its last game, unless the news says otherwise. +6.0 = six points a game better than an average team. This is the number the projections will use: home rating − away rating + home court ≈ the projected handicap.</li>
     <li><b>Full strength</b>: the same with every rotation player available.</li>
     <li><b>Fatigue</b>: games played 1–3 days after a European game are rated as if the team had been rested, and the next game's projection includes the fatigue factor (see the Fatigue factor pill).</li>
-    <li><b>Out next game</b>: rotation players (10+ minutes a game) expected to miss the team's next game, and how much weaker the team is without each: −1.7 = 1.7 points a game. Expected out = ruled out by the club news we log before every round (injured, doubtful, left the club), or missed the team's last game and no news says he is back; an absent player always costs something: at least 0.3 points per 10 of his usual minutes (the pooled cost of a missing regular in 594 Greek League games), and a <b>key starter</b> (25+ minutes a game) at least 2.4 points (the measured cost of such absences; see What an absence costs, by role), or more when his own value says so; <b>confirmed out</b> marks absences confirmed by the news; <b>out all season</b> = confirmed absent and not played yet, so there is no data to value him (the rating already reflects playing without him). Players the team rates no worse without (their minutes go to players rated higher) are not listed, but still count in Available.</li>
+    <li><b>Out next game</b>: rotation players (10+ minutes a game) expected to miss the team's next game, and how much weaker the team is without each: −1.7 = 1.7 points a game. Expected out = ruled out by the club news logged before every round (injured, doubtful, left the club), or missed the team's last game and no news says he is back; an absent player always costs something: at least 0.3 points per 10 of his usual minutes (the pooled cost of a missing regular in 594 Greek League games), and a <b>key starter</b> (25+ minutes a game) at least 2.4 points (the measured cost of such absences; see What an absence costs, by role), or more when his own value says so; <b>confirmed out</b> marks absences confirmed by the news; <b>out all season</b> = confirmed absent and not played yet, so there is no data to value him (the rating already reflects playing without him). Players the team rates no worse without (their minutes go to players rated higher) are not listed, but still count in Available.</li>
     <li><b>Market</b>: the rating the market's balanced handicaps imply, with the absences they priced added back. Early in the season it carries most of the weight (6 ÷ (6 + games played)), because three games say little. It differs from <i>Line said</i> in Vs Market, which is the average handicap of the team's own games: Market is against an average team on a neutral court, so a team that has played weak opponents at home has a higher Line said than Market (Panathinaikos), and one that played without key players or tired after European games has a lower one (Olympiacos), because Market adds those back.</li>
     <li><b>Results</b>: scores only: points a game better than opponents, corrected for the opponents faced and home court.</li>
     <li><b>Players</b> (pick a team below): each player's Box, On/off and Value, in points per game in his usual minutes, with the columns explained under the team's table.</li>
@@ -351,8 +353,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* dates as Sun 18/10/26 */
 const dmy=x=>x.toLocaleDateString('en-GB',{weekday:'short'})+' '+String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+String(x.getFullYear()).slice(2);
 const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return dmy(new Date(+y,+m-1,+dd))};
-/* kick-off times are stored in UTC; show them in the visitor's local time */
-const when=(d,tm)=>{if(!d)return '–';if(!tm)return day(d);const x=new Date(d+'T'+tm+':00Z');return dmy(x)+' '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+/* kick-off times are stored in UTC; shown in Greek time (owner, 10 Dec 2026: every time on the site is Greek time) */
+const when=(d,tm)=>{if(!d)return '–';if(!tm)return day(d);const P=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(d+'T'+tm+':00Z')).map(p=>[p.type,p.value]));return `${P.weekday} ${P.day}/${P.month}/${P.year} ${P.hour}:${P.minute}`};
 const W=$('.wrap'), PAGE=W.dataset.page, BASE=W.dataset.base||'/basketball/';
 const LG=D.leagues.filter(l=>!l.hidden), byPage=Object.fromEntries(LG.map(l=>[l.page,l])), byLeague=Object.fromEntries(LG.map(l=>[l.key,l]));
 const href=l=>`${BASE}${l.page}/`;
@@ -371,8 +373,8 @@ function nextTable(el,rows,showLeague){
   el.innerHTML=head+`<tbody>${body||`<tr><td class="l empty" colspan="${showLeague?9:8}">No matches in the next 8 days where both teams have played 3 games.</td></tr>`}</tbody>`;
 }
 function logTable(el,S){
-  const st={open:'<span class="sig wait">To play</span>',won:'<span class="sig go">Win</span>',lost:'<span class="sig">Loss</span>',push:'<span class="sig">Push</span>'};
-  el.innerHTML=S.length?`<thead><tr><th class="l">League</th><th class="l">Match</th><th class="l">Date</th><th class="l">Bet</th><th>Odds</th><th>Model margin</th><th>Real margin</th><th class="l">Result</th></tr></thead><tbody>${S.map(x=>`<tr><td class="l muted">${esc(lname(byLeague[x.league]||{name:x.league}))}</td><td class="l m"><b>${esc(x.home)}</b> – ${esc(x.away)}</td><td class="l">${day(x.date)}</td><td class="l"><b>${call(x)}</b></td><td>${f(x.odds,2)}</td><td>${sg(x.ours)}</td><td>${x.margin==null?'–':sg(x.margin,0)}</td><td class="l">${st[x.status]}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged yet. Handicaps are logged here the first time they qualify.</td></tr></tbody>';
+  const st={open:'<span class="sig wait">To play</span>',won:'<span class="sig go">Won</span>',lost:'<span class="sig">Lost</span>',push:'<span class="sig">Push</span>'};
+  el.innerHTML=S.length?`<thead><tr><th class="l">League</th><th class="l">Match</th><th class="l">Date</th><th class="l">Pick</th><th>Odds</th><th>Model margin</th><th>Real margin</th><th class="l">Result</th></tr></thead><tbody>${S.map(x=>`<tr><td class="l muted">${esc(lname(byLeague[x.league]||{name:x.league}))}</td><td class="l m"><b>${esc(x.home)}</b> – ${esc(x.away)}</td><td class="l">${day(x.date)}</td><td class="l"><b>${call(x)}</b></td><td>${f(x.odds,2)}</td><td>${sg(x.ours)}</td><td>${x.margin==null?'–':sg(x.margin,0)}</td><td class="l">${st[x.status]}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged yet. Handicaps are logged here the first time they qualify.</td></tr></tbody>';
 }
 function recTable(el,rec){
   const R=Object.values(rec), sum=k=>R.reduce((a,x)=>a+x[k],0), n=sum('won')+sum('lost')+sum('push'), u=sum('units');
@@ -387,10 +389,10 @@ const FLAGS={
 const flagOf=l=>FLAGS[String(l.key).split('_')[0]];
 const flag=(l,cls='flag')=>{const F=flagOf(l);return F?`<span class="${cls}">${F.svg}</span>`:''};
 function overview(){
-  {const [d,t]=String(D.scraped||'').split(' ');$('#bUpd').innerHTML=d?`Last update: <b>${day(d)}${t?' '+esc(t):''}</b> (Athens time)`:''}
+  {const [d,t]=String(D.scraped||'').split(' ');$('#bUpd').innerHTML=d?`Updated <b>${day(d)}${t?' '+esc(t):''}</b> (Greek time)`:''}
   const flagged=up.filter(u=>u.flagged), R=Object.values(D.record), won=R.reduce((a,x)=>a+x.won,0), lost=R.reduce((a,x)=>a+x.lost,0), push=R.reduce((a,x)=>a+x.push,0), u=R.reduce((a,x)=>a+x.units,0);
   $('#bLeagues').innerHTML=LG.map(l=>`<a class="tile lg" href="${href(l)}" style="--fc:${(flagOf(l)||{}).c||'var(--accent)'}"><span class="lgtop">${flag(l)}<span class="klabel">${esc(l.name)}</span></span><span class="stat">${D.showProjections===false?l.nResults+'<small>results</small>':l.upcoming.length+'<small>next 8 days</small>'}</span><span class="small muted">${l.gamesMin===l.gamesMax?l.gamesMin:l.gamesMin+'–'+l.gamesMax} games played</span></a>`).join('');
-  $('#bFlag').innerHTML=flagged.length?`<thead><tr><th class="l">League</th><th class="l">Match</th><th class="l">Date</th><th class="l">Bet</th><th>Market Line</th><th>Model margin</th><th>Edge</th></tr></thead><tbody>${flagged.map(x=>`<tr class="hot"><td class="l muted">${esc(lname(x.lg))}</td><td class="l m"><b>${esc(x.home)}</b> – ${esc(x.away)}</td><td class="l">${when(x.date,x.time)}</td><td class="l"><span class="sig go">${call(x)}</span></td><td>${sg(-x.line)}</td><td>${sg(x.ours)}</td><td class="pos">+${f(Math.abs(x.edge))}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged right now.</td></tr></tbody>';
+  $('#bFlag').innerHTML=flagged.length?`<thead><tr><th class="l">League</th><th class="l">Match</th><th class="l">Date</th><th class="l">Pick</th><th>Market Line</th><th>Model margin</th><th>Edge</th></tr></thead><tbody>${flagged.map(x=>`<tr class="hot"><td class="l muted">${esc(lname(x.lg))}</td><td class="l m"><b>${esc(x.home)}</b> – ${esc(x.away)}</td><td class="l">${when(x.date,x.time)}</td><td class="l"><span class="sig go">${call(x)}</span></td><td>${sg(-x.line)}</td><td>${sg(x.ours)}</td><td class="pos">+${f(Math.abs(x.edge))}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">Nothing flagged right now.</td></tr></tbody>';
   recTable($('#bRec'),D.record); logTable($('#bLog'),D.signals);
 }
 function workings(l){
@@ -667,7 +669,7 @@ function fatigueBlock(l){
   const S=F.seasons||{};
   $('#fatSeason').innerHTML=`<thead><tr>${Object.keys(S).map(s=>`<th>${s.slice(2,4)}/${s.slice(7,9)}</th>`).join('')}</tr></thead><tbody><tr>${Object.values(S).map(v=>`<td>${v.rel==null?'–':`<span class="${cls(v.rel)}">${sg(v.rel)}</span><br><span class="muted small">n=${v.n}</span>`}</td>`).join('')}</tr></tbody>`;
   const neg=Object.values(S).filter(v=>v.rel!=null&&v.rel<0).length, tot=Object.values(S).filter(v=>v.rel!=null).length;
-  $('#fatKey').innerHTML=`<li>Worse after a European game in <b>${neg} of ${tot}</b> seasons; teams without European games: ${sg((F.none||{}).mean||0)} (n=${(F.none||{}).n||0}), i.e. the method itself is unbiased.</li><li>A European trip costs a little more than a home game (−1.6 against −0.8), but the gap is within the margin of error, so the projections use one figure for both.</li><li>The market already prices this (measured against their closing lines the effect is about zero), so fatigue makes the results-based rating fairer; it is not a bet on its own.</li><li>± is the margin of error: a number smaller than about twice its ± can be chance.</li>`;
+  $('#fatKey').innerHTML=`<li>Worse after a European game in <b>${neg} of ${tot}</b> seasons; teams without European games: ${sg((F.none||{}).mean||0)} (n=${(F.none||{}).n||0}), i.e. the method itself is unbiased.</li><li>A European trip costs a little more than a home game (−1.6 against −0.8), but the gap is within the margin of error, so the projections use one figure for both.</li><li>The market already prices this (measured against their closing lines the effect is about zero), so fatigue makes the results-based rating fairer; it is not a pick on its own.</li><li>± is the margin of error: a number smaller than about twice its ± can be chance.</li>`;
 }
 /* next round: Team strength projection (players, availability, fatigue) against the market line; a test until teams have 6 games */
 const MIN_GAMES=6;
@@ -701,7 +703,7 @@ function projectionsBlock(l){
   const up=now.map(u=>({u,E:(l.europe||{})[u.id]})).filter(x=>x.E&&(x.E.home||x.E.away));
   $('#prjEuroBox').hidden=!up.length;
   $('#prjEuro').innerHTML=`<ul class="boxlist small" style="margin-top:8px">${up.map(({u,E})=>`<li><span class="muted">${day(u.date)}</span> · <b>${esc(u.home)} – ${esc(u.away)}</b>: ${[euroInfo(u.home,E.home),euroInfo(u.away,E.away)].filter(Boolean).join('; ')}</li>`).join('')}</ul><p class="small muted">A team playing 2 days after a European game is projected ${D.fatigue&&D.fatigue.rule?sg(D.fatigue.rule.d2):''} points a game worse, 3 days after ${D.fatigue&&D.fatigue.rule?sg(D.fatigue.rule.d3):''} (Fatigue factor pill); from 4 days, no adjustment.</p>`;
-  $('#prjKey').innerHTML=`<li><b>Market Line</b>: the market's balanced handicap; positive = home favourite, negative = away favourite.</li><li><b>Fatigue</b>: what the fatigue factor does to the home margin (already in the projection): a home team 2 or 3 days after a European game lowers it, a tired away team raises it.</li><li><b>Projection</b>: the home margin the Team strength ratings expect, with the players available, home court and fatigue; same signs as the market line.</li><li><b>Score</b>: projected points, home team – away team: the model's expected total split by the projection.</li><li><b>Gap</b> = projection − market line, highlighted at 5 points or more; <b>Model leans</b> = the side it points to, at the market line, only for gaps of 5+. Bets are flagged only once both teams have played ${MIN_GAMES} games.</li>`;
+  $('#prjKey').innerHTML=`<li><b>Market Line</b>: the market's balanced handicap; positive = home favourite, negative = away favourite.</li><li><b>Fatigue</b>: what the fatigue factor does to the home margin (already in the projection): a home team 2 or 3 days after a European game lowers it, a tired away team raises it.</li><li><b>Projection</b>: the home margin the Team strength ratings expect, with the players available, home court and fatigue; same signs as the market line.</li><li><b>Score</b>: projected points, home team – away team: the model's expected total split by the projection.</li><li><b>Gap</b> = projection − market line, highlighted at 5 points or more; <b>Model leans</b> = the side it points to, at the market line, only for gaps of 5+. Picks are flagged only once both teams have played ${MIN_GAMES} games.</li>`;
 }
 /* the handicap section (13 Nov 2026): the margin model's estimates, match by match, read live from /basketball/handicap/live.js */
 function handicapBlock(l){
@@ -709,14 +711,14 @@ function handicapBlock(l){
   if(!H||!key)return;
   const P=(H.played||[]).filter(g=>g.lg===key), F=(H.fixtures||[]).filter(g=>g.lg===key&&!(g.ts&&g.ts*1000<Date.now()-5400e3)&&!P.some(x=>x.id===g.id)), T=(H.tally||{})[key], gp=H.min_gp||6;
   const wl=g=>`<a href="/basketball/handicap/#view=game&id=${encodeURIComponent(g.id)}">${esc(g.home)} – ${esc(g.away)}</a>`, hc=x=>x==null?'–':x===0?'0':sg(x), mk=v=>v==null?'–':v?'<b class="pos">✓</b>':'<b class="neg">✗</b>';
-  ['hcHead','hcNote'].forEach(i=>$('#'+i).hidden=false);
-  $('#hcNote').innerHTML=`Updated ${esc(H.updated)} · <a href="/basketball/handicap/#view=matches&lg=${key}">Handicap page</a> · <a href="/basketball/handicap/#view=method">How it works</a>`;
+  ['hcHead','hcNote','hcLtHead'].forEach(i=>$('#'+i).hidden=false);
+  $('#hcNote').innerHTML=`Updated ${esc(H.updated)} · <a href="/basketball/handicap/#view=matches&lg=${key}">Handicap page</a> · <a href="/basketball/handicap/#view=method">The handicap model's method page</a>`;
   /* 6 Dec 2026 (owner): tiles and Played this season list only picks: the model's side 70%+ to cover at BOTH the opening and the closing line, same side */
   const pk0=(g,k)=>{const s=k==='o'?g.so:g.sc, q=k==='o'?g.po_:g.p;return s&&q!=null?{s,p:s==='home'?q:1-q}:null};
   const isPick=g=>{const o=pk0(g,'o'),c=pk0(g,'c');return !!(o&&c&&o.s===c.s&&o.p>=.7&&c.p>=.7)};
   const Q=P.filter(isPick), wlc=k=>{const X=Q.map(g=>k==='o'?g.co:g.cc).filter(v=>v!=null);return [X.filter(v=>v).length,X.filter(v=>!v).length]};
   {const [ow,ol]=wlc('o'),[cw,cl]=wlc('c'),o=ow+ol,c=cw+cl;
-    tiles($('#hcTiles'),[['Picks',Q.length,`70%+ at both lines · of ${P.length} games`],['Covered at opening',o?`${ow}–${ol}`:'–',o?f(100*ow/o,1)+'% of picks':'no picks yet'],['Covered at closing',c?`${cw}–${cl}`:'–',c?f(100*cw/c,1)+'% of picks':'no picks yet']]);}
+    tiles($('#hcTiles'),[['Picks',Q.length,`70%+ at both lines · of ${P.length} games`],['Covered at opening',o?`<span class="an-open">${ow}–${ol}</span>`:'–',o?f(100*ow/o,1)+'% of picks':'no picks yet'],['Covered at closing',c?`<span class="an-close">${cw}–${cl}</span>`:'–',c?f(100*cw/c,1)+'% of picks':'no picks yet']]);}
   /* 6 Dec 2026 (owner): Next games lists only picks: model's side 70%+ at the opening AND the current line, same side */
   const nx=g=>{if(!g.ok||g.mu==null||g.line==null||g.open==null||g.p==null||g.po_==null||g.mu===g.line||g.mu===g.open)return null;
     const sc=g.mu>g.line?'home':'away', so=g.mu>g.open?'home':'away';if(sc!==so)return null;
@@ -742,7 +744,7 @@ function handicapBlock(l){
         settled:Q.map(g=>{const px=g.sc==='home'?g.hpx:g.apx;return Object.assign(row(g,g.so),{closing:`${hl(g.sc,g.line)}${px?' · '+px.toFixed(2):''}`,final:g.hp!=null?`${g.hp}–${g.ap}`:null,won:g.co==null?null:g.co})})};
       $('#ovBox').innerHTML=Overview.html(window.__ovCfg);}}
   if(F.length){['hcNextHead','hcNextNote','hcNextBox'].forEach(i=>$('#'+i).hidden=false);
-    $('#lHcNext').innerHTML=FN.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th>Opening</th><th>Diff</th><th>Chance</th><th>Line</th><th>Diff</th><th>Chance</th><th class="l">Model's side</th></tr></thead><tbody>${FN.map(({g,x})=>`<tr><td class="l">${(u=>when(u.slice(0,10),u.slice(11,16)))(g.ts?new Date(g.ts*1000).toISOString():g.when.replace(" ","T"))}</td><td class="l">${wl(g)}</td><td><b>${hc(g.mu)}</b></td><td>${hc(g.open)}</td><td>${f(Math.abs(g.mu-g.open),1)}</td><td>${f(100*x.po,0)}%</td><td>${hc(g.line)}</td><td>${f(Math.abs(g.mu-g.line),1)}</td><td>${f(100*x.pc,0)}%</td><td class="l"><b>${esc(x.side)}</b></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">No picks among the next ${F.length} games: none has the side of the model at 70%+ at both the opening and the current line.</td></tr></tbody>`;}
+    $('#lHcNext').innerHTML=FN.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Model</th><th class="an-open">Opening</th><th>Diff</th><th>Chance</th><th>Line now</th><th>Diff</th><th>Chance</th><th class="l">Model's side</th></tr></thead><tbody>${FN.map(({g,x})=>`<tr><td class="l">${(u=>when(u.slice(0,10),u.slice(11,16)))(g.ts?new Date(g.ts*1000).toISOString():g.when.replace(" ","T"))}</td><td class="l">${wl(g)}</td><td><b>${hc(g.mu)}</b></td><td class="an-open">${hc(g.open)}</td><td>${f(Math.abs(g.mu-g.open),1)}</td><td>${f(100*x.po,0)}%</td><td>${hc(g.line)}</td><td>${f(Math.abs(g.mu-g.line),1)}</td><td>${f(100*x.pc,0)}%</td><td class="l"><b>${esc(x.side)}</b></td></tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">No picks among the next ${F.length} games: none has the side of the model at 70%+ at both the opening and the current line.</td></tr></tbody>`;}
   ['hcPlHead','hcPlNote','hcPlBox'].forEach(i=>$('#'+i).hidden=false);
   const pc=(g,k)=>{const s=k==='o'?g.so:g.sc, q=k==='o'?g.po_:g.p, L=k==='o'?g.open:g.line;return s&&q!=null?{s,t:g[s],d:Math.abs(g.mu-L),p:s==='home'?q:1-q,c:k==='o'?g.co:g.cc}:null};
   const cell=x=>x?`<td>${f(x.d,1)}</td><td>${f(100*x.p,0)}%</td><td class="l">${x.c==null?'<span class="muted">push</span>':mk(x.c)}</td>`:'<td>–</td><td>–</td><td class="l">–</td>';
@@ -750,8 +752,21 @@ function handicapBlock(l){
   const rec=(k,lo,hi)=>{const X=P.map(g=>pc(g,k)).filter(x=>x&&x.p>=lo&&x.p<hi&&x.c!=null), w=X.filter(x=>x.c).length;return X.length?`${w}–${X.length-w} <span class="muted small">${f(100*w/X.length,0)}%</span>`:'<span class="muted">–</span>'};
   const B=[[0,.6,'Under 60%'],[.6,.7,'60–70%'],[.7,2,'70%+']];
   $('#hcRecBox').hidden=!P.length;
-  $('#lHcRec').innerHTML=`<thead><tr><th class="l">Model's side v</th><th>All games</th>${B.map(b=>`<th>Chance ${b[2]}</th>`).join('')}</tr></thead><tbody>${[['o','Opening line'],['c','Closing line']].map(([k,n])=>`<tr><td class="l">${n}</td><td><b>${rec(k,0,2)}</b></td>${B.map(b=>`<td>${rec(k,b[0],b[1])}</td>`).join('')}</tr>`).join('')}</tbody>`;
-  $('#lHcPlayed').innerHTML=Q.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Score</th><th>Model</th><th class="l">Model's side</th><th>Open</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th><th>Close</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th></tr></thead><tbody>${Q.map(g=>`<tr><td class="l">${day(g.date).replace(/\/\d\d$/,"")}</td><td class="l">${wl(g)}</td><td class="nw">${g.hp}–${g.ap}</td><td><b>${hc(g.mu)}</b></td><td class="l">${sideOf(g)}</td><td>${hc(g.open)}</td>${cell(pc(g,'o'))}<td>${hc(g.line)}</td>${cell(pc(g,'c'))}</tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">${P.length?'No picks yet: no game has had the side of the model at 70%+ at both the opening and the closing line.':`No games yet with both teams past ${gp} games.`}</td></tr></tbody>`;
+  $('#lHcRec').innerHTML=`<thead><tr><th class="l">Model's side v</th><th>All games</th>${B.map(b=>`<th>Chance ${b[2]}</th>`).join('')}</tr></thead><tbody>${[['o','Opening line'],['c','Closing line']].map(([k,n])=>`<tr><td class="l ${k==='o'?'an-open':'an-close'}">${n}</td><td><b>${rec(k,0,2)}</b></td>${B.map(b=>`<td>${rec(k,b[0],b[1])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#lHcPlayed').innerHTML=Q.length?`<thead><tr><th class="l">Date</th><th class="l">Match</th><th>Score</th><th>Model</th><th class="l">Model's side</th><th class="an-open">Opening</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th><th class="an-close">Closing</th><th>Diff</th><th>Chance</th><th class="l">Cov.</th></tr></thead><tbody>${Q.map(g=>`<tr><td class="l">${day(g.date).replace(/\/\d\d$/,"")}</td><td class="l">${wl(g)}</td><td class="nw">${g.hp}–${g.ap}</td><td><b>${hc(g.mu)}</b></td><td class="l">${sideOf(g)}</td><td class="an-open">${hc(g.open)}</td>${cell(pc(g,'o'))}<td class="an-close">${hc(g.line)}</td>${cell(pc(g,'c'))}</tr>`).join('')}</tbody>`:`<tbody><tr><td class="l muted">${P.length?'No picks yet: no game has had the side of the model at 70%+ at both the opening and the closing line.':`No games yet with both teams past ${gp} games.`}</td></tr></tbody>`;
+  /* house standard (owner, 14 Dec 2026): how a pick is made, in the rule card's own terms, and the shared glossary (assets/overview.js) */
+  {const hw=$('#hcHow');if(hw){hw.hidden=false;
+    hw.innerHTML=`<h4 class="mkSub">How a pick is made</h4><p class="small muted">The handicap model estimates each game's margin from the games before that day. A game is a pick when both teams have played ${gp} or more games this season and the model's side (the team its estimate puts ahead of the line) has a 70% or higher chance to cover at the opening line and at the current line, which becomes the closing line at tip-off: the same side at both lines. Play-off games are left out, and so is a game whose estimate sits exactly on the opening or the current line. The chance of covering comes from the model's own past misses. Each pick is graded at the opening and at the closing line; ROI is at the closing price, as no opening price is on record.</p>`
+      +(window.Overview&&Overview.glossary?Overview.glossary({lines:true,
+        market:'The handicap lines and prices on offer for a game.',
+        opening:'The first handicap line on record for a game. Once recorded it is never changed. No opening price is on record.',
+        closing:'The last handicap line and price recorded before tip-off (Greek time).',
+        chance:false,edge:false,backtest:false,
+        record:'Picks that covered the handicap and picks that did not. Pushes are left out.',
+        roiOpen:'Not shown: no opening price is on record, so the picks cannot be settled at the opening price.',
+        roiClose:'Profit divided by the total staked, with every pick settled at the closing line and its price.',
+        live:'This season’s picks, counted by the rule above from the estimates kept from before tip-off. A game is a pick only if the rule holds at the opening and at the closing line.',
+        extra:[['Cover chance','The model’s chance that the side covers the handicap.']]}):'')}}
 }
 function leaguePage(l){
   document.title=l.title||l.name+' · Basketball';
@@ -759,7 +774,7 @@ function leaguePage(l){
   $('#lNote').textContent='Flagged when the model is 5 or more points away from the market\'s handicap, on either side, once both teams have played 6 games.';
   const bt=l.backtest, ru=x=>x&&x.n?`${x.won}–${x.lost}${x.push?' ('+x.push+' push)':''}`:'–';
   const items=[['Games played',l.gamesMin===l.gamesMax?l.gamesMin:l.gamesMin+'–'+l.gamesMax,'per team'],['League average',l.avg?`${f(l.avg.muH,1)}–${f(l.avg.muA,1)}`:'–','home – away points'],['Next 8 days',l.upcoming.length,'matches projected'],['Margin error',`±${f(l.sd,0)}`,'typical miss, points']];
-  if(bt&&bt.lines)items.push(['Same rule, 2022-26',ru({n:bt.train.n+bt.test.n,won:bt.train.won+bt.test.won,lost:bt.train.lost+bt.test.lost,push:bt.train.push+bt.test.push,units:bt.train.units+bt.test.units}),(bt.train.n+bt.test.n)+' past bets']);
+  if(bt&&bt.lines)items.push(['Same rule, 2022-26',ru({n:bt.train.n+bt.test.n,won:bt.train.won+bt.test.won,lost:bt.train.lost+bt.test.lost,push:bt.train.push+bt.test.push,units:bt.train.units+bt.test.units}),(bt.train.n+bt.test.n)+' past picks']);
   tiles($('#lTiles'),D.showProjections===false?items.filter(x=>!/Next 8 days|Margin error|Same rule/.test(x[0])):items);
   nextTable($('#lNext'),l.upcoming.map(u=>({...u,lg:l})),false);
   safe(workings,l);
@@ -788,6 +803,6 @@ function leaguePage(l){
 if(PAGE==='projections'){$('#projections').hidden=false;overview()}
 else if(byPage[PAGE]){$('#league').hidden=false;leaguePage(byPage[PAGE])}
 else{$('#projections').hidden=false;overview()}
-$('#foot').innerHTML=`<span>Updated ${esc(D.scraped)}</span>`;
+{const [d,t]=String(D.scraped||'').split(' ');$('#foot').innerHTML=d?`<span>Updated ${day(d)}${t?' '+esc(t):''} (Greek time)</span>`:''}
 </script>
 </html>
