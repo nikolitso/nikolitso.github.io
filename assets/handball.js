@@ -197,10 +197,10 @@ function methodology(main) {
   const section = main.querySelector("#how");
   const overview = section.querySelector(".mbox ul");
   // the template's box carries the house labels (What goes in / How it projects / When it picks / How it is checked) and the
-  // current rule; the old unlabelled rewrite below still quoted the removed 4.5-goal under cap, so it runs only on an old page
+  // current rule; the old unlabelled rewrite below runs only on an old page
   if (overview && !overview.querySelector("b")) overview.replaceChildren(
     element("li", "The model uses this season’s results to rate how each team attacks and defends. It adjusts for the opposition and the league."),
-    element("li", "Both teams must have played at least six matches. An over needs a projection at least 2.2 goals above the line. An under needs a projection from 2.2 to 4.5 goals below it."),
+    element("li", "Both teams must have played at least six matches. An over needs a projection at least 2.2 goals above the line. An under needs a projection at least 2.2 goals below it."),
     element("li", "The base rating settings were fitted on 2022–23 through 2024–25. The league adjustments, selection of pick types and displayed chances also used 2025–26. The live results show how the picks performed after those choices were made."),
   );
   for (const item of section.querySelectorAll("ol > li")) {

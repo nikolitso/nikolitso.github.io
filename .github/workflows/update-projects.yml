@@ -3,6 +3,7 @@ name: Homepage · Project pills and screenshots
 # Every two hours (user, 22 Nov 2026; at 23 past the hour): read the live project sites, refresh the pills on the
 # project cards on /projects/ (scripts/update_projects.py) and retake their screenshots
 # (scripts/update_shots.py); also the closing-line value figures (BettingSignal record.py -> assets/clv.json).
+# The track record page (/projects/track-record/) is not written here: track-record.yml rebuilds it every day at 23:59.
 # Commits only when something changed.
 on:
   schedule:
@@ -36,7 +37,10 @@ jobs:
       - name: Refresh the pills
         run: python scripts/update_projects.py
       - name: Closing-line value for the 'Beat the close' tiles (assets/clv.json)
-        run: python _bs/record.py --site . > /tmp/record.log || echo "CLV figures not refreshed"; grep -i -E "not read|not written" /tmp/record.log || true
+        # the track record page is rebuilt once a day at 23:59 (track-record.yml): its pick list written here is put back
+        run: |
+          python _bs/record.py --site . > /tmp/record.log || echo "CLV figures not refreshed"; grep -i -E "not read|not written" /tmp/record.log || true
+          git checkout -- projects/track-record/
       - name: Freshness dates on the homepage and Books (they move only when the content changed)
         run: python scripts/freshness.py
       - name: Retake the screenshots
@@ -48,10 +52,10 @@ jobs:
         # change and 'git pull --rebase' refuses to run (assets/late-picks.json, written by record.py, did that
         # from 3 Dec 2026 and failed every run).
         run: |
-          if git diff --quiet -- index.html projects/index.html '*.jpg' assets/clv.json track-record/index.html track-record/picks.csv track-record/picks-first.json books/index.html assets/freshness.json assets/late-picks.json; then exit 0; fi
+          if git diff --quiet -- index.html projects/index.html '*.jpg' assets/clv.json books/index.html assets/freshness.json assets/late-picks.json; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u -- index.html projects/index.html '*.jpg' assets/clv.json track-record/index.html track-record/picks.csv track-record/picks-first.json books/index.html assets/freshness.json assets/late-picks.json   # tracked files only (some local .jpg files are gitignored)
+          git add -u -- index.html projects/index.html '*.jpg' assets/clv.json books/index.html assets/freshness.json assets/late-picks.json   # tracked files only (some local .jpg files are gitignored)
           git commit -m "Homepage: refresh project pills, screenshots and CLV figures"
           # Another workflow may push in the same seconds. Try up to four times; if the rebase clashes on index.html,
           # start again from the newest main and redo the refresh on top of it.
@@ -62,10 +66,11 @@ jobs:
             git fetch origin main && git reset --hard origin/main
             python scripts/update_projects.py
             python _bs/record.py --site . > /tmp/record.log || echo "CLV figures not refreshed"; grep -i -E "not read|not written" /tmp/record.log || true
+            git checkout -- projects/track-record/
             python scripts/freshness.py
             python scripts/update_shots.py
-            if git diff --quiet -- index.html projects/index.html '*.jpg' assets/clv.json track-record/index.html track-record/picks.csv track-record/picks-first.json books/index.html assets/freshness.json assets/late-picks.json; then exit 0; fi
-            git add -u -- index.html projects/index.html '*.jpg' assets/clv.json track-record/index.html track-record/picks.csv track-record/picks-first.json books/index.html assets/freshness.json assets/late-picks.json
+            if git diff --quiet -- index.html projects/index.html '*.jpg' assets/clv.json books/index.html assets/freshness.json assets/late-picks.json; then exit 0; fi
+            git add -u -- index.html projects/index.html '*.jpg' assets/clv.json books/index.html assets/freshness.json assets/late-picks.json
             git commit -m "Homepage: refresh project pills, screenshots and CLV figures"
             sleep $((i * 15))
           done

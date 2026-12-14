@@ -1,0 +1,75 @@
+name: Track record · daily at 23:59
+
+# The track record page (/projects/track-record/) is rebuilt once a day at 23:59 Greek time (user, 14 Dec 2026):
+# BettingSignal record.py --page writes the live-test table, and the pick list (picks.csv, picks-first.json) beside it.
+# GitHub's cron runs on UTC: 21:59 UTC is 23:59 in Greek winter time, 20:59 UTC in summer time; each run checks that
+# its own entry is the one that falls on 23:59 in Athens today, so the page is written once a day. Run workflow
+# (workflow_dispatch) rebuilds it at any time.
+on:
+  schedule:
+    - cron: "59 21 * * *"
+    - cron: "59 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: track-record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Is this the 23:59 run in Athens?
+        id: when
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -z "$SCHEDULE" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          off=$(TZ=Europe/Athens date +%z)          # +0200 in winter, +0300 in summer
+          if { [ "$off" = "+0200" ] && [ "$SCHEDULE" = "59 21 * * *" ]; } || { [ "$off" = "+0300" ] && [ "$SCHEDULE" = "59 20 * * *" ]; }; then
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=no" >> "$GITHUB_OUTPUT"; echo "Not 23:59 in Athens today ($off, $SCHEDULE): nothing to do"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.when.outputs.go == 'yes'
+        with:
+          fetch-depth: 0                    # the full history: record.py finds when each pick first appeared (proof.py)
+      - uses: actions/checkout@v5           # the live-test ledgers
+        if: steps.when.outputs.go == 'yes'
+        with:
+          repository: nikolitso/BettingSignal
+          token: ${{ secrets.SITES_TOKEN }}
+          path: _bs
+      - uses: actions/setup-python@v6
+        if: steps.when.outputs.go == 'yes'
+        with:
+          python-version: "3.12"
+      - name: Packages for record.py's handball trial-league rule, as handball.yml installs them
+        if: steps.when.outputs.go == 'yes'
+        run: pip install --quiet numpy scipy tzdata
+      - name: Rebuild the track record
+        if: steps.when.outputs.go == 'yes'
+        run: |
+          python _bs/record.py --site . --page > /tmp/record.log; grep -i -E "wrote|not read|not written" /tmp/record.log || true
+      - name: Save
+        if: steps.when.outputs.go == 'yes'
+        # only the track record's own files; everything else record.py writes is the two-hourly job's (update-projects.yml)
+        run: |
+          FILES="projects/track-record/index.html projects/track-record/picks.csv projects/track-record/picks-first.json"
+          git checkout -- . ':!projects/track-record'
+          if git diff --quiet -- $FILES; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- $FILES
+          git commit -m "Track record: daily update"
+          for i in 1 2 3 4; do
+            if git pull --rebase && git push; then exit 0; fi
+            echo "Save attempt $i failed; retrying"
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 15))
+          done
+          exit 1
