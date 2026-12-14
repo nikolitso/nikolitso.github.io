@@ -232,7 +232,7 @@ th{font-size:14px}
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=1"></script>
-<script src="data.js?v=665da76f"></script>
+<script src="data.js?v=46b82217"></script>
 <script src="referees.js?v=e9fadab3"></script>
 <script src="referee-games.js?v=f0c06f44" onerror="window.SLREFGAMES=null"></script>
 <script>
@@ -565,7 +565,7 @@ function renderMethod(){
   <p>Over chances have held up: when the page said 60%, it happened about 60% of the time. Cards went over a few points more often than shown.</p>
 
   <h2>Value picks</h2>
-  <p>A pick is listed on the Live test tab when its edge, called <b>EV</b> on this site (model chance × the market's odds − 1), is 10% or more: <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked, each only at a model chance of <b>65% or more</b> and odds of <b>1.70 or more</b>: shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line and odds it had when it first reached 10%, and the Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the odds taken. The record is shown twice: <b>ROI at opening</b>, at the line and odds the pick was fixed at, and <b>ROI at closing</b>, at the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
+  <p>A pick is listed on the Live test tab when its edge, called <b>EV</b> on this site (model chance × the market's odds − 1), is 10% or more: <b>EV 10% or more</b>. That is the one rule: there is no switch for 20% or 30%. <b>Overs and unders</b> are both picked, each only at a model chance of <b>65% or more</b> and odds of <b>1.70 or more</b>: shots, shots on target, saves, cards, fouls, and one team's shots, shots on target or corners (home team or away team). Corners are picked only on one team, never the match total, and <b>cards</b> and <b>fouls</b> are picked like the rest. Overs, cards and fouls were left off for a while, so their records have a gap. Every pick is fixed at the line it had when it first reached 10%, and the market's price at that moment is kept as the <b>price taken</b>. The Live test tab shows its record and a <b>calibration</b> table: picks grouped by the model's chance, against how often they actually won and what the market gave them at the price taken. The record is shown twice: <b>ROI at opening</b>, at the opening price, the first price on record at the pick's line (from the market's prices saved up to the moment the pick was logged), and <b>ROI at closing</b>, at the market's last price for the same line before kick-off (pulled in the last 45 minutes). Picks whose line was gone by then, or with no later pull, are left out of the closing figure.</p>
 
   <h2>Referee insights</h2>
   <p>When a Greek referee takes a game with exactly one Big-4 side (Olympiakos, Panathinaikos, AEK or PAOK), the Projections tab flags him if his card record in such games since 2024–25 leans hard one way: <b>8 or more games</b>, and the opponent got more cards in <b>80% or more</b> of them, or the Big-4 side in <b>50% or more</b>. Across all Greek referees the opponent gets more cards in about 57% of these games and the Big-4 side in about 19%. The insight is context only: the model does not use it.</p>
@@ -575,17 +575,18 @@ function renderMethod(){
   <p>Explainer: <a href="/superleague/research/big-four/">how dominant the Big 4 are</a>: against them, the other clubs score 23% fewer goals than their form predicts, in every season since 2019-20.</p>
   <p>Explainer: <a href="/superleague/research/accuracy/">how accurate football predictions are</a>: on results the closing odds beat this model; on match stats it beats a league average.</p>
   </div>`;
-  // shared glossary (assets/overview.js), set to what is true on this page: opening = the line and odds when the pick
-  // first reached the EV 10% rule, closing = the market's last price for that line in the last 45 minutes; no Backtest tab
+  // shared glossary (assets/overview.js), set to what is true on this page: opening = the first price on record at the
+  // pick's line, from the pulls up to the moment it was logged (owner, 14 Dec 2026), closing = the market's last price for that line in the last 45 minutes; no Backtest tab
   h += (window.Overview && Overview.glossary ? Overview.glossary({
     lines: true, backtest: false,
     market: 'The prices on offer for each game and stat line.',
-    opening: 'The line and odds of a pick when it first reached the rule (EV 10% or more), not the first line on record. Once recorded it is never changed.',
+    opening: 'The first price on record at the pick’s line, from the market’s prices saved up to the moment the pick was logged. Once recorded it is never changed.',
     closing: 'The market’s last price for the pick’s line, pulled in the final 45 minutes before kick-off. Picks whose line was gone by then are left out of the closing figures.',
     edge: 'Model chance × the market’s odds − 1, called EV on this site. Above zero, the model rates the pick higher than its price does.',
     roiClose: 'The same picks settled at the closing price for their line. It shows whether the market moved toward the picks.',
-    live: 'Picks logged before kick-off once they meet the rule, fixed at that line and price, and settled when the game’s stats arrive.',
-    extra: [['Main line', 'For each game and stat, the line the market prices closest to 50-50.']]
+    live: 'Picks logged before kick-off once they meet the rule, fixed at that line, and settled when the game’s stats arrive. A logged pick is not dropped when the market moves.',
+    extra: [['Price taken', 'The market’s price when the pick first reached the rule (EV 10% or more). The rule and EV use it; ROI at opening uses the opening price.'],
+      ['Main line', 'For each game and stat, the line the market prices closest to 50-50.']]
   }) : '');
   return h;
 }
@@ -596,6 +597,8 @@ const lc = s => ({sot: 'SoT', saves: 'GK saves', xg: 'xG', result: 'match result
 const TEAM_STAT = {shots_home: ['home', 'shots'], shots_away: ['away', 'shots'], sot_home: ['home', 'sot'], sot_away: ['away', 'sot']};
 const betName = b => b.stat === 'result' ? ({1: 'Home win', X: 'Draw', 2: 'Away win'})[b.side] : `${b.side === 'over' ? 'Over' : 'Under'} ${b.line} ${TEAM_STAT[b.stat] ? b[TEAM_STAT[b.stat][0]] + ' ' + lc(TEAM_STAT[b.stat][1]) : lc(b.stat)}`;
 const evPct = x => `${x >= 0 ? '+' : ''}${Math.round(x * 100)}%`;
+// a pick's opening price: the first price on record at its line (value.py first_price); odds = the price taken
+const openPx = b => b.open ?? b.odds;
 const clvPct = x => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
 
 // the rule: a value pick needs EV 10% or more (user, 23 Nov 2026; the 10/20/30% switch was dropped)
@@ -631,7 +634,7 @@ const closeRoi = bs => { const c = bs.filter(b => b.close); return {n: c.length,
 function renderArchive(A){
   if (!A) return '';
   const open = [...(A.open || []), ...(A.started || [])].filter(sideOk), st = (A.settled || []).filter(sideOk), s = summary(st), c = closeRoi(st);
-  let h = `<h2>Archive: cards and fouls</h2><p class="note">Cards and fouls are not picked, so they are kept here, apart from the live test record above. They follow the same rule (EV 10% or more, the main line, fixed at the price that first reached 10%) so the record is there if these markets come back. A few rounds are missing, when they were not logged.</p>
+  let h = `<h2>Archive: cards and fouls</h2><p class="note">Cards and fouls are not picked, so they are kept here, apart from the live test record above. They follow the same rule (EV 10% or more, the main line, fixed at the line that first reached 10%, scored at the first price on record at that line) so the record is there if these markets come back. A few rounds are missing, when they were not logged.</p>
   <div class="metrics">
     <div class="metric"><div class="lbl">Record${s.n ? ` · ${pct(s.hit)} won` : ''}</div><div class="big">${s.n ? `${s.won}–${s.n - s.won}` : '–'}</div></div>
     <div class="metric"><div class="lbl">ROI at opening</div><div class="big an-open">${s.n ? evPct(s.roi) : '–'}</div></div>
@@ -642,8 +645,8 @@ function renderArchive(A){
     h += '</tbody></table></div>';
   }
   if (st.length){
-    h += `<h3>Settled</h3><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">EV</th><th class="n">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
-    for (const b of st) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n an-open">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won' : 'Lost'}</td></tr>`;
+    h += `<h3>Settled</h3><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n">EV</th><th class="n">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
+    for (const b of st) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won' : 'Lost'}</td></tr>`;
     h += '</tbody></table></div>';
   }
   return h;
@@ -657,7 +660,7 @@ function renderValue(){
   const started = (R.started || []).filter(b => b.ev >= valMin - 1e-9 && sideOk(b));
   // the explanations go to the bottom of the tab, after the record (user, 11 Dec 2026)
   const notes = `<p class="note">A pick is <b>value</b> when the model's chance of it winning, times the market's odds, comes to more than 1: on average it would return more than the stake. <b>EV</b> is the edge: model chance × market odds − 1 (EV +20% means 1.20 back for every 1 staked, on average). The market's own chance is shown for comparison only. Level lines only: for each game and stat, the market's main line (the one it prices closest to 50-50, odds around 2.00 each side), and only when its own chance is between ${Math.round(V.fair_range[0] * 100)}% and ${Math.round(V.fair_range[1] * 100)}%. Team shots and team SoT picks compare that team's own projection with the market's line for it.</p>
-  <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line and odds once it reaches EV 10% and settled when the results come in; results and the record are further down this tab.</p>
+  <p class="note"><b>Not listed:</b> ${Object.entries(V.skip).map(([s, why]) => `<b>${lc(s)}</b>: ${why}`).join('; ')}. A very large EV usually means the model is missing something (a new coach, injuries, a change of style) rather than a gift, so check those first. Every pick is fixed at its line once it reaches EV 10% and settled when the results come in; results and the record are further down this tab. <b>ROI at opening</b> uses the opening price: the first price on record at the pick's line. The price when the pick reached EV 10% is listed as the <b>price taken</b>.</p>
   <p class="note">Every table on this tab, the record and the calibration use the rule on the cards at the top; the buttons under the cards show unders or overs.</p>`;
   // order (user, 11 Dec 2026): open picks first, then the record tables, then all settled picks, then the explanations;
   // the rule cards go above everything (owner, 13 Dec 2026)
@@ -669,21 +672,22 @@ function renderValue(){
     ${oddsPill([...bets, ...started, ...settled], 'Odds range, every pick')}</div>`;
   if (!bets.length) h += `<p class="empty">No open picks right now. Picks appear here once a coming game reaches EV 10% or more.</p>`;
   else {
-    h += `<div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n">Market odds</th><th class="n">Model odds</th><th class="n">Market %</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
+    h += `<div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n">Model odds</th><th class="n">Market %</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
     // data-g: the stat, for the filter buttons above the table (assets/openpicks.js, 23 Nov 2026)
-    for (const b of bets) h += `<tr data-g="${b.stat === 'result' ? 'Result' : lc(b.stat).replace(/^./, c => c.toUpperCase())}"><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${modelOdds(b.ours)}</td><td class="n">${pct(b.fair)}</td><td class="n tot">${pct(b.ours)}</td><td class="n ${b.ev >= .15 ? 'w' : ''}">${evPct(b.ev)}</td></tr>`;
+    for (const b of bets) h += `<tr data-g="${b.stat === 'result' ? 'Result' : lc(b.stat).replace(/^./, c => c.toUpperCase())}"><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${modelOdds(b.ours)}</td><td class="n">${pct(b.fair)}</td><td class="n tot">${pct(b.ours)}</td><td class="n ${b.ev >= .15 ? 'w' : ''}">${evPct(b.ev)}</td></tr>`;
     h += '</tbody></table></div>';
   }
   // kicked off, result not in the data yet (settled on the next update after the stats arrive)
   if (started.length){
-    h += `<h2>Waiting for final stats</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">These games have kicked off. Each pick is settled when the game's stats arrive in the data, usually a day or two after.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n">Market odds</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
-    for (const b of started) h += `<tr><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${pct(b.ours)}</td><td class="n">${evPct(b.ev)}</td></tr>`;
+    h += `<h2>Waiting for final stats</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">These games have kicked off. Each pick is settled when the game's stats arrive in the data, usually a day or two after.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
+    for (const b of started) h += `<tr><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${pct(b.ours)}</td><td class="n">${evPct(b.ev)}</td></tr>`;
     h += '</tbody></table></div>';
   }
   return h + renderSettled(settled, all) + `<h2>About these picks</h2>${notes}`;
 }
 // Rule cards (owner, 13 Dec 2026; assets/rule-cards.js): one card per side, as the Unders / Overs buttons split the record.
-// The figures are the page's own: ROI at opening price = profit at the odds each pick was fixed at; at closing price =
+// The figures are the page's own: ROI at opening price = profit at the first price on record at the pick's line (value.py
+// set_opening, owner 14 Dec 2026; b.profit is at it); at closing price =
 // the market's last price before kick-off at the pick's line, picks with one only (so the closing record counts only those).
 // The lines are the conditions of value.py (value_bets, side_ok, FAIR_RANGE, SKIP, NO_BETS, the log's one pick per
 // game and stat) and of the filters above; change them together.
@@ -705,7 +709,7 @@ function ruleCards(V){
       not: ['Goals and match result: the market has been sharper than the model there',
         'Corners on the match total: corners are picked only on one team',
         'A second pick on a game and stat that already has one'],
-      note: 'Every pick is fixed at its line and odds once it reaches EV 10%, before kick-off, and settled at them.'};
+      note: 'Every pick is fixed at its line once it reaches EV 10%, before kick-off. ROI at opening uses the first price on record at the pick’s line.'};
   }), {basis: 'price'});
 }
 // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks: pills, open picks,
@@ -716,7 +720,7 @@ function renderOverview(){
   const ret = b => ({o: b.profit, c: b.close ? (b.result === 'won' ? b.close - 1 : -1) : null});
   const open = [...V.bets.filter(ok), ...(R.started || []).filter(ok)], settled = R.settled.filter(ok);
   const st = Overview.stats([{picks: settled, f: ret}]);
-  const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: b.odds.toFixed(2)});
+  const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: openPx(b).toFixed(2)});
   return Overview.html({
     open: open.map(b => Object.assign(row(b), {current: null, model: pct(b.ours)})),
     settled: settled.map(b => Object.assign(row(b), {closing: b.close ? b.close.toFixed(2) : null, final: b.actual ?? null, won: b.result === 'won' ? true : b.result === 'lost' ? false : null})),
@@ -733,7 +737,7 @@ function calibTable(bs){
     const op = mean(g.map(b => b.fair)), d = hit - m, roi = summary(g).roi;   // ROI column (user, 11 Dec 2026)
     return `<tr class="${cls}"><td>${name}</td><td class="n">${g.length}</td><td class="n tot">${pct(m)}</td><td class="n">${pct(op)}</td><td class="n"><b>${pct(hit)}</b></td><td class="n ${d >= 0 ? 'w' : 'l'}">${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pts</td><td class="n an-open">${evPct(roi)}</td></tr>`;
   };
-  let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 70% should win about 70% of the time. The market's chance is shown at the odds taken, and ROI at opening is the return at those odds (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n an-open" title="Profit ÷ total staked, equal stakes, at the price each pick was fixed at">ROI at opening</th></tr></thead><tbody>`;
+  let h = `<h2>Calibration</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Settled picks grouped by the model's chance. If the model is right, picks it gave 70% should win about 70% of the time. The market's chance is shown at the price taken, and ROI at opening is the return at the first price on record at the pick's line (equal stakes). Under about 30 picks in a row, the hit rate is still mostly luck.</p><div class="scroll"><table class="mk sortable" style="max-width:820px"><thead><tr><th data-ord>Model chance</th><th class="n">Picks</th><th class="n">Model %</th><th class="n">Market %</th><th class="n">Won</th><th class="n">Won − model</th><th class="n an-open" title="Profit ÷ total staked, equal stakes, at the first price on record at the pick's line">ROI at opening</th></tr></thead><tbody>`;
   // Picks need a 65%+ model chance and odds of 1.70+ (user, 13 Dec 2026)
   bs = bs.filter(b => b.ours >= chanceMin - 1e-9 && b.odds >= oddsMin - 1e-9);
   for (const [lo, hi, name] of bins){ const g = bs.filter(b => b.ours >= lo && b.ours < hi); if (g.length) h += row(name, g); }
@@ -756,7 +760,7 @@ function renderSettled(settled, all){
   const closed = settled.filter(b => b.close), closeRoi = closed.length ? closed.reduce((t, b) => t + (b.result === 'won' ? b.close - 1 : -1), 0) / closed.length : null;
   h += `<div class="metrics">
     <div class="metric"><div class="lbl">Record${all.n ? ` · ${pct(all.hit)} won` : ''}</div><div class="big">${all.n ? `${all.won}–${all.n - all.won}` : '–'}</div></div>
-    <div class="metric" title="Return at the price each pick was fixed at, when it first reached EV 10%"><div class="lbl">ROI at opening</div><div class="big an-open">${all.n ? evPct(all.roi) : '–'}</div></div>
+    <div class="metric" title="Return at the opening price: the first price on record at the pick's line"><div class="lbl">ROI at opening</div><div class="big an-open">${all.n ? evPct(all.roi) : '–'}</div></div>
     <div class="metric" title="The same picks settled at the market's last price before kick-off; picks with no closing price are left out"><div class="lbl">ROI at closing${closed.length ? ` · ${closed.length} of ${all.n} picks` : ''}</div><div class="big an-close">${closed.length ? evPct(closeRoi) : '–'}</div></div>
     ${oddsPill(settled, 'Odds range')}</div>`;
   if (settled.length) h += calibTable(settled);
@@ -773,8 +777,8 @@ function renderSettled(settled, all){
   h += recordTable('Record by odds', group(oddsBand), 'Settled picks grouped by the odds taken. A few dozen picks per range is still mostly luck.',
     {head: 'Odds', key: k => oddsBands.findIndex(x => x[2] === k)});
   // the full list of settled picks goes last (user, 23 Nov 2026)
-  h += `<h2>${stMkt === 'all' ? 'All settled picks' : `Settled ${mktName(stMkt).toLowerCase()} picks`}</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Every pick from EV +${Math.round(valMin * 100)}% with its result, newest first. Click a column heading to sort.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n an-open" title="The odds the pick was fixed at, when it first reached EV 10%">Opening</th><th class="n">EV</th><th class="n" title="What happened: the final score for 1X2 picks, the match total for the rest">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
-  for (const b of settled) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n an-open">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won' : 'Lost'}</td></tr>`;
+  h += `<h2>${stMkt === 'all' ? 'All settled picks' : `Settled ${mktName(stMkt).toLowerCase()} picks`}</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">Every pick from EV +${Math.round(valMin * 100)}% with its result, newest first. Click a column heading to sort.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Date</th><th>Match</th><th>Pick</th><th class="n an-open" title="The first price on record at the pick's line">Opening</th><th class="n" title="The market's price when the pick reached EV 10%">Price taken</th><th class="n">EV</th><th class="n" title="What happened: the final score for 1X2 picks, the match total for the rest">Actual</th><th class="n">Result</th></tr></thead><tbody>`;
+  for (const b of settled) h += `<tr><td class="muted">${dayName(b.date)}</td><td>${b.home} – ${b.away}</td><td>${betName(b)}</td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n">${evPct(b.ev)}</td><td class="n"><b>${b.actual ?? '–'}</b></td><td class="n ${b.result === 'won' ? 'w' : 'l'}">${b.result === 'won' ? 'Won' : 'Lost'}</td></tr>`;
   h += '</tbody></table></div>';
   return h;
 }

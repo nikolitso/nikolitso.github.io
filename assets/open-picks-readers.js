@@ -22,7 +22,7 @@ const SPORTS = [
     return {updated: S.updated, picks: [...(v.bets || []), ...((v.record || {}).started || [])].filter(b => (b.ev || 0) >= min).map(b => ({
       dt: b.kickoff.replace('T', ' ').slice(0, 16), league: 'Greek Super League', home: b.home, away: b.away,
       pick: b.stat === 'result' ? `1X2: ${b.side}` : `${lab[b.stat] || b.stat} ${b.side[0].toUpperCase() + b.side.slice(1)} ${b.line}`,
-      px: b.odds, model: b.ours != null ? `Chance ${pct(b.ours)}` : '–', edge: b.ev}))};
+      px: b.open ?? b.odds, model: b.ours != null ? `Chance ${pct(b.ours)}` : '–', edge: b.ev}))};   // px: the opening price, the first on record at the pick's line
   }},
   {sport: 'Women Football', href: '/football/women/#view=live', async read() {
     const L = await load('/football/women/live.js', 'WFL'), bet = {h: 'Home win', a: 'Away win'};
