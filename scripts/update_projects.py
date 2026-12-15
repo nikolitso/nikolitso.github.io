@@ -334,10 +334,21 @@ def render(slug, pills):
     return (f"<!-- live:{slug}:start --><div class=\"meta\">{spans}</div><!-- live:{slug}:end -->\n")
 
 
+CARD_TAG = re.compile(r'<[a-z]+\b[^>]*\bclass="(?:[^"]*\s)?card(?:\s[^"]*)?"[^>]*>')
+CHIP = re.compile(r'(<button[^>]*\bclass="proj-chip[^"]*"[^>]*\bdata-g="([^"]*)"[^>]*>[^<]*<b>)\d+(</b>)')
+
+
+def chip_counts(page):
+    """the filter buttons' counts written from the project cards (audit A001, 15 Dec 2026): the page's script counts
+    them again when it loads, but a reader without scripts saw the numbers of an older page"""
+    groups = [m.group(1) for t in CARD_TAG.findall(page) for m in [re.search(r'\bdata-g="([^"]+)"', t)] if m]
+    return CHIP.sub(lambda m: f"{m.group(1)}{len(groups) if not m.group(2) else groups.count(m.group(2))}{m.group(3)}", page)
+
+
 def main():
     dry = "--dry-run" in sys.argv
     s = INDEX.read_text(encoding="utf-8")
-    out = s
+    out = chip_counts(s)
     for slug, (href, reader) in CARDS.items():
         try:
             pills = reader()
