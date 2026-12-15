@@ -227,12 +227,17 @@ def basketball_totals(folder):
         pills.append(f"{len(h1['rows'])} first halves projected")
     return pills
 
+# a record that holds picks logged after kick-off says so on its card (owner, 15 Dec 2026; audit A006, A010)
+LOGGED_LATE = "Logged after kick-off"
+
+
 def women_football():
     """Women Football live test (9 Dec 2026): every logged pick, as the page's Overview counts them."""
     picks = js_object("/football/women/live.js", r"window\.WFL\s*=").get("picks", [])
     done = [p for p in picks if p.get("w") is not None]
     return record(sum(bool(p["w"]) for p in done), sum(not p["w"] for p in done),
-                  sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks))
+                  sum(p["po"] - 1 if p["w"] else -1 for p in done), sum(p.get("st") == "sched" for p in picks)) \
+        + ([LOGGED_LATE] if any(p.get("after") for p in done) else [])
 
 
 def conference_league():
@@ -242,7 +247,8 @@ def conference_league():
     picks = [p for c in d["cups"].values() for p in c.get("picks", [])]
     done = [p for p in picks if p.get("r")]
     return record(sum(p["r"] == "W" for p in done), sum(p["r"] == "L" for p in done),
-                  sum(p["po"] for p in done), sum(not p.get("r") for p in picks))
+                  sum(p["po"] for p in done), sum(not p.get("r") for p in picks)) \
+        + ([LOGGED_LATE] if any(p.get("before") is False for p in done) else [])
 
 
 def outrights():
@@ -275,9 +281,9 @@ def greek_league_picks(h):
     return out
 
 
-def open_picks():
-    """The Open picks card (user, 8 Dec 2026): every open pick of the sports models, counted as each page counts them
-    (the same rules as /open-picks/, which reads the same files in the browser). Handball: main leagues only."""
+def open_picks_counts():
+    """every sport's open picks, counted as each page counts them (the same rules as /open-picks/, which reads the same
+    files in the browser). Handball: main leagues only."""
     n = {}
     sl = js_object("/superleague/data.js", r"window\.SL\s*=").get("value") or {}
     n["Super League"] = sum(b.get("ev", 0) >= 0.10 - 1e-9 for b in (sl.get("bets") or [])
@@ -293,6 +299,8 @@ def open_picks():
     n["Women Basketball"] = sum(not p.get("done") for p in (women.get("h1") or {}).get("picks") or [])
     wf = js_object("/football/women/live.js", r"window\.WFL\s*=")
     n["Women Football"] = sum(p.get("st") == "sched" for p in wf.get("picks") or [])
+    ec = js_object("/football/conference-league/data.js", r"window\.EC\s*=")   # the page's Open picks: rule picks not settled (audit A004)
+    n["Conference League"] = sum(not p.get("r") for c in (ec.get("cups") or {}).values() for p in c.get("picks") or [])
     v = js_object("/volleyball/data.js", r"(?:const|window\.)\s*DATA\s*=")
     t = v.get("test") or {}                                     # women's leagues the page adds to its own lists when it loads
     n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
@@ -300,6 +308,12 @@ def open_picks():
     n["Handball"] = sum(x.get("status") == "open" for x in page_data("handball", "/handball/live-test/overs/")["sig"]["signals"])
     out = js_object("/football/outrights/data.js", r"window\.OUT\s*=")       # league-winner picks (12 Dec 2026)
     n["Outrights"] = sum(not p.get("result") for p in (out.get("picks") or {}).get("rows") or [])
+    return n
+
+
+def open_picks():
+    """The Open picks card (user, 8 Dec 2026): every open pick of the sports models, the four sports with most first."""
+    n = open_picks_counts()
     total = sum(n.values())
     top = [(k, c) for k, c in sorted(n.items(), key=lambda kv: -kv[1]) if c][:4]
     top = [kc for kc in top if kc[0] != "Outrights"] + [kc for kc in top if kc[0] == "Outrights"]   # Outrights last (user, 13 Dec 2026)
