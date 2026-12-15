@@ -309,10 +309,11 @@ if(window.RuleCards){const pos=P.filter(p=>p.e>=-1e-9),T=window.BT,mx=(C.max||2)
     not:['Underdogs','Draws','Qualifying games'],
     note:'Only the opening price counts: later prices never make, change or drop a pick. Settled on the score after 90 minutes.'}],{basis:'price',single:true})}
 // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks; the rule's picks (edge 0%+)
+// Model is the model's odds and Edge follows it, on open and settled picks (owner, 16 Dec 2026: "model in odds and add a column edge")
 if(window.Overview){const pos=P.filter(p=>p.e>=-1e-9),row=p=>({t:p.t,league:'Conference League',match:p.h+' – '+p.a,pick:pick(p)+' to win',opening:o2(p.open)}),
     po=pos.filter(p=>!p.r),ps=pos.filter(p=>p.r),st=Overview.stats([{picks:ps,f:p=>({o:p.po,c:p.pc})}]);st.open=po.length;
-  $('ov').innerHTML=Overview.html({open:po.map(p=>Object.assign(row(p),{current:o2(p.close),model:p.model?Math.round(100/p.model)+'%':null})),
-    settled:ps.map(p=>Object.assign(row(p),{closing:o2(p.close),final:p.s||null,won:p.r==='W'?true:p.r==='L'?false:null})),stats:st,rules:$('lt-rules').innerHTML,
+  $('ov').innerHTML=Overview.html({open:po.map(p=>Object.assign(row(p),{current:o2(p.close),model:p.model?o2(p.model):null,edge:ep(p.e)})),
+    settled:ps.map(p=>Object.assign(row(p),{closing:o2(p.close),final:p.s||null,won:p.r==='W'?true:p.r==='L'?false:null,model:p.model?o2(p.model):null,edge:ep(p.e)})),settledCols:[{head:'Model',key:'model',beforeEdge:true}],stats:st,rules:$('lt-rules').innerHTML,
     links:[['projections','Projections'],['live','Live test'],['picks','Open picks'],['backtest','Backtest'],['rating','Team ratings'],['method','How it works']].map(x=>({label:x[1],href:'#cup='+cup+'&view='+x[0]}))})}
 $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
