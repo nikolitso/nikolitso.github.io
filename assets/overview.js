@@ -108,10 +108,13 @@
     // edge: a page that passes an edge on its open picks gets an Edge column after Model (Outrights: owner, 15 Dec 2026)
     var hasEdge = open.some(function (r) { return r.edge != null; });
     if (hasEdge) oh.push('Edge');
+    // openCols: page columns added at the end of Open picks, e.g. [{head: 'Play-offs', key: 'po'}] on Outrights (owner, 15 Dec 2026)
+    var oc = cfg.openCols || [];
+    oc.forEach(function (c) { oh.push(c.head); });
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
     return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
       + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
-        common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }], hasEdge ? [function (r) { return cell(r.edge); }] : []))
+        common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }], hasEdge ? [function (r) { return cell(r.edge); }] : [], oc.map(function (c) { return function (r) { return cell(r[c.key]); }; })))
         .replace('</h3>', '</h3><a class="an-ov-all" href="/open-picks/">Every open pick, all sports \u2192</a>')   // owner, 14 Dec 2026: a link on every site
       + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', sh, settled,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res]))
