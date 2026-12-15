@@ -33,6 +33,15 @@ const SPORTS = [
       dt: `${b.d} ${b.t || ''}`.trim(), league: b.l, home: b.h.replace(/ W$/, ''), away: b.a.replace(/ W$/, ''), href: b.s ? `/football/women/games/${encodeURIComponent(b.s)}/` : undefined,
       pick: bet[b.mk], px: b.po, model: `Chance ${pct(b.p)}`, edge: b.e}))};
   }},
+  {sport: 'Conference League', href: '/football/conference-league/#view=picks', async read() {
+    // the page's Open picks: every pick of its rule not yet settled, at the opening price; kick-off times are UTC there
+    const E = await load('/football/conference-league/data.js', 'EC'), cups = Object.values(E.cups || {});
+    const athens = t => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Athens', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}).format(new Date(t)).replace(',', '');
+    const read = String((cups[0] || {}).read || '').replace(/^[A-Z][a-z]{2} /, '').replace(',', '').replace(/ Greek time$/, '');   // 'Tue 15 Dec, 18:03 Greek time'
+    return {updated: read, picks: cups.flatMap(c => (c.picks || []).filter(p => !p.r).map(p => ({
+      dt: athens(p.t), league: '', home: p.h, away: p.a,
+      pick: `${p.side === '1' ? p.h : p.a} to win`, px: p.open, model: p.model ? `Chance ${pct(1 / p.model)}` : '–', edge: p.e})))};
+  }},
   {sport: 'Greek Basketball League', href: '/basketball/', async read() {
     // the page's Next games: the model's side 70%+ to cover at the opening AND the current line, same side at both;
     // lines are home margins (home favourite by 5.5 = 5.5), p and po_ the home side's chance at the current and opening line
