@@ -48,7 +48,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 </style>
 <script src="data.js?v=1"></script>
 <script src="/assets/rule-cards.js?v=2"></script>
-<script src="/assets/overview.js?v=6"></script>
+<script src="/assets/overview.js?v=8"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Outrights: league winner chances v the outright market">
@@ -293,7 +293,7 @@ function picks(){
   // no pills above Open picks: the rule card above already shows the open count, record and ROI (owner: shorter Live test, 15 Dec 2026)
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
   if(window.Overview){const row=r=>({t:r.time,league:r.name,leagueHref:ready.some(l=>l.key===r.key)?'#view=projections&lg='+r.key:null,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
-   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win)})),
+   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win),edge:r.edge==null?null:(r.edge>0?'+':'')+(100*r.edge).toFixed(0)+'%',po:(N=>N?'Yes, top '+N:'No')(((O.leagues||[]).find(l=>l.key===r.key)||{}).top_n)})),openCols:[{head:'Play-offs',key:'po'}],
      settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W'})),stats:st,
      rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Live test'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});
    // Overview tables sort by any column; the league opens its table on Projections (owner, 14 Dec 2026)
