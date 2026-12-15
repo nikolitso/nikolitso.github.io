@@ -45,6 +45,7 @@ th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::
 @media(max-width:1000px){#bt-seasons td.num{white-space:normal}}/* the checkpoint rounds wrap on a tablet, so Every season fits */
 a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover,a.an-ov-lg:hover{text-decoration-color:var(--an-accent)}
 @media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:14px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:14px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:14px;padding:7px 2px}#pt th{font-size:14px;padding:7px 2px}#pt th,#pt td.num{font-family:var(--an-body)}#pt td:nth-child(2){overflow-wrap:anywhere}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
+.po-tag{display:inline-block;vertical-align:middle;margin-left:10px;font:500 14px/1.4 var(--an-body);color:var(--an-muted);border:1px solid var(--an-rule);border-radius:999px;padding:3px 10px;white-space:nowrap}
 </style>
 <script src="data.js?v=1"></script>
 <script src="/assets/rule-cards.js?v=2"></script>
@@ -194,7 +195,8 @@ function draw(){
   const L=ready.find(l=>l.key===cur);
   const tb=document.querySelector('#pt tbody');
   if(!L){document.getElementById('lg-name').textContent='Projections';document.getElementById('lg-note').textContent='No league is ready yet.';tb.innerHTML='';return;}
-  document.getElementById('lg-name').textContent=L.name;
+  // a tag next to the name for leagues the model plays with play-offs or a split (owner, 15 Dec 2026)
+  document.getElementById('lg-name').innerHTML=esc(L.name)+(L.top_n?' <span class="po-tag">Play-offs: top '+L.top_n+'</span>':'');
   // the play-off note comes from BettingSignal leagues.py; its closing clause is cut here to keep the line short (owner, 15 Dec 2026)
   document.getElementById('lg-note').textContent='After round '+L.after_round+', '+L.left+' games left'+(L.playoff?' in the regular season':'')+'.'+(L.playoff?' '+L.playoff.replace(/, and the champion is first after those games\./,'.'):'');
   // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
