@@ -299,7 +299,7 @@ function picks(){
   // no pills above Open picks: the rule card above already shows the open count, record and ROI (owner: shorter Live test, 15 Dec 2026)
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
   if(window.Overview){const row=r=>({t:r.time,league:r.name,leagueHref:ready.some(l=>l.key===r.key)?'#view=projections&lg='+r.key:null,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
-   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win),edge:edt(r),po:po(r)})),openCols:[{head:'Play-offs',key:'po'}],
+   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:r.win>0?pr(1/r.win):null,edge:edt(r),po:po(r)})),openCols:[{head:'Play-offs',key:'po'}],
      settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W',edge:edt(r),po:po(r)})),settledCols:[{head:'Play-offs',key:'po'}],stats:st,
      rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Live test'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});
    // Overview tables sort by any column; the league opens its table on Projections (owner, 14 Dec 2026)
