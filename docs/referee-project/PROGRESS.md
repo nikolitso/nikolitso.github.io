@@ -7,7 +7,7 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 11 Dec 2026
+- **Last updated:** 15 Dec 2026
 - **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
@@ -162,6 +162,22 @@ Checked in a local preview at 320, 390 and 1280 px: no sideways scroll added, no
   opens that group's games (date, clubs, score link, cards) under it; sorting keeps them under their row (`REGION_JS`).
 
 Settlement tests pass. Checked in a local preview at 1200 and 375 px: no sideways scroll, no console errors from the page.
+
+## Font sizes to 14px (15 Dec 2026, site check, outside the 15 steps)
+
+The site check (`scripts/qc.py`) found text under the site's 14px floor on every page of this section (about
+14,400 reports). Presentation only, no data, rule or model change:
+
+- `scripts/build_uefa_referees.py`: table headers 13.5px, country names .9em, bar labels 13px (10.5px on phones),
+  chart axis 13.5px, tags 13px, projections table headers 12px and 11px, its numbers 13.5px and its phone labels 12px,
+  all now 14px (`max(14px, .9em)` for the country names);
+- `scripts/build_league_cards.py`: the "stopped" pill 12px to 14px;
+- `scripts/uefa_card_lines.py`: the card-line table headers on phones 11px to 14px.
+
+Validated: all pages rebuilt locally, then checked: no text under 14px left (the remaining reports are 3 wording
+items, kept for a separate change). Referee, match, league referee, projections and card-line pages checked at
+1200, 830, 740 and 375 px: no sideways scroll added; phone tables still scroll inside their own box as before.
+The live pages change at the section's next build.
 
 ## Conference League market ratings (page 10 Dec 2026; European Cups on 11 Dec only, Conference League again the same day; on request, outside the 15 steps)
 
