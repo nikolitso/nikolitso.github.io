@@ -14,9 +14,9 @@
     eq(Overview.when('2026-12-17T20:00:00+00:00'), 'Thu 17 Dec, 22:00');
     eq(Overview.when('2026-12-13 17:00'), 'Sun 13 Dec, 17:00');
   });
-  test('order', () => {
-    const h = Overview.html(base());
-    const at = ['an-ov-record', 'an-ov-open', 'an-ov-settled', 'an-ov-rules', 'an-ov-links'].map(c => h.indexOf(c));
+  test('order', () => {   // Open picks first, on screen when the page opens (owner, 15 Dec 2026)
+    const h = Overview.html(base({ idea: 'An idea.' }));
+    const at = ['an-ov-open', 'an-ov-idea', 'an-ov-record', 'an-ov-settled', 'an-ov-rules', 'an-ov-links'].map(c => h.indexOf(c));
     ok(at.every(i => i >= 0), 'missing block ' + at);
     eq(at.slice().sort((a, b) => a - b), at, 'order');
   });
@@ -68,12 +68,13 @@
     eq(h('.an-ov-settled'), ['Date', 'League', 'Match', 'Pick', 'Opening', 'Closing', 'Final', 'Result']);
     ok(d.textContent.includes('Open picks') && d.textContent.includes('Latest settled picks'), 'titles');
   });
-  test('idea_first', () => {
+  test('open_picks_first_then_idea', () => {
     const d = doc(Overview.html(base({ idea: 'Lines <may> differ.' })));
-    const first = d.querySelector('.an-ov').firstElementChild;
-    ok(first.classList.contains('an-ov-idea'), 'idea block first, got ' + first.className);
-    eq(first.querySelector('h3').textContent, 'The idea');
-    eq(first.querySelector('p').textContent, 'Lines <may> differ.');
+    const first = d.querySelector('.an-ov').firstElementChild, second = first.nextElementSibling;
+    ok(first.classList.contains('an-ov-open'), 'open picks first, got ' + first.className);
+    ok(second.classList.contains('an-ov-idea'), 'idea block next, got ' + second.className);
+    eq(second.querySelector('h3').textContent, 'The idea');
+    eq(second.querySelector('p').textContent, 'Lines <may> differ.');
   });
   test('no_idea', () => {
     ok(!Overview.html(base({ idea: '' })).includes('an-ov-idea'), 'empty idea: no block');

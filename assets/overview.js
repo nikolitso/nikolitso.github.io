@@ -1,6 +1,7 @@
 /* Overview (owner, 13 Dec 2026): every page with picks opens on the same first tab, in this order:
-   pill row (record, ROI at opening, ROI at closing, open picks), Open picks, Latest settled picks,
-   the rule cards, then links to the page's other tabs. Each page maps its own picks to cfg; this file
+   Open picks (first, so they are on screen when the page opens: owner, 15 Dec 2026), the idea, the record
+   (won-lost, ROI at opening, ROI at closing, open picks), Latest settled picks, the rule cards, then links to the
+   page's other tabs. Each page maps its own picks to cfg; this file
    draws the tab, so the pages look the same. Opening is white and closing blue (.an-open / .an-close),
    won green and lost red (.an-ov-w / .an-ov-l). Every time is shown in Greek time.
 
@@ -112,10 +113,11 @@
     var oc = cfg.openCols || [];
     oc.forEach(function (c) { oh.push(c.head); });
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
-    return '<div class="an-ov">' + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
-      + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
+    // Open picks first, so they are on screen when the page opens (owner, 15 Dec 2026); then the idea and the record
+    return '<div class="an-ov">' + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return cell(r.current); }, function (r) { return cell(r.model); }], hasEdge ? [function (r) { return cell(r.edge); }] : [], oc.map(function (c) { return function (r) { return cell(r[c.key]); }; })))
         .replace('</h3>', '</h3><a class="an-ov-all" href="/open-picks/">Every open pick, all sports \u2192</a>')   // owner, 14 Dec 2026: a link on every site
+      + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
       + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', sh, settled,
         common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res]))
       + '<div class="an-ov-rules">' + (cfg.rules || '') + '</div>'
