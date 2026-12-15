@@ -81,7 +81,7 @@ def build_rows(matches, market):
 
 STOP_MIN = 50   # a league's current season needs this many played games before its referees can be marked as stopped
 STOPPED = {}    # referee id -> date of the last league game
-STOP_CSS = ('<style>.stop{border:1px solid var(--an-rule);border-radius:999px;color:var(--an-muted);font:500 12px var(--an-mono);'
+STOP_CSS = ('<style>.stop{border:1px solid var(--an-rule);border-radius:999px;color:var(--an-muted);font:500 14px var(--an-mono);'
             'padding:1px 7px;margin-left:.35em;white-space:nowrap;vertical-align:1px}</style>')
 
 
