@@ -100,7 +100,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <div class="view" id="v-projections">
 <section><h2 id="lg-name">Projections</h2>
 <p class="upd" id="lg-upd"></p>
-<p class="lede">Who is most likely to win the league? Each team's title chance from the model, next to the league-winner market. The model rates the teams from the odds of every match and plays out the fixtures still to play.</p>
+<p class="lede">The model's title chance for each team, next to the market's.</p>
 <p class="lede" id="lg-note"></p>
 <div class="lgs" role="group" aria-label="Top divisions" id="lg1"><span>Top divisions</span></div>
 <div class="lgs" role="group" aria-label="Top divisions with play-offs" id="lgp"><span>Top divisions with play-offs</span></div>
@@ -196,7 +196,8 @@ function draw(){
   const tb=document.querySelector('#pt tbody');
   if(!L){document.getElementById('lg-name').textContent='Projections';document.getElementById('lg-note').textContent='No league is ready yet.';tb.innerHTML='';return;}
   document.getElementById('lg-name').textContent=L.name;
-  document.getElementById('lg-note').textContent='Model: the table and win chances after round '+L.after_round+' ('+L.left+' games left'+(L.playoff?' in the regular season':'')+'). They move on once round '+(L.after_round+1)+' is complete (a postponed game is left for later). Prices: '+(O.updated?'read at the last update':'not read yet')+'.'+(L.playoff?' '+L.playoff:'');
+  // the play-off note comes from BettingSignal leagues.py; its closing clause is cut here to keep the line short (owner, 15 Dec 2026)
+  document.getElementById('lg-note').textContent='After round '+L.after_round+', '+L.left+' games left'+(L.playoff?' in the regular season':'')+'.'+(L.playoff?' '+L.playoff.replace(/, and the champion is first after those games\./,'.'):'');
   // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
   // top divisions: market pills (Winner, Top 4-6, Bottom 2-3); play-off leagues' Winner view: Regular season / Play-offs
   const N=L.top_n, T1=L.tier===1, M=T1?mk:'win', mode=M!=='win'?'pl':N?ph:'all';
@@ -233,29 +234,29 @@ const MT='The chance the market price gives the team, with the market\'s margin 
   } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='reg'?'':' wide')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mode==='pl'?plc(t):mkt(t))+'</tr>';
   tb.innerHTML=h;sortable(document.getElementById('pt'));
   document.getElementById('pt-ex').innerHTML=example(L,mode);
-  document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs five games with match odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
+  document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs 5 games with odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
 }
 // one worked example under the table, from the league shown: the team with the biggest edge (outside review)
 function example(L,mode){
   const R=(O.picks&&O.picks.rule)||{win:0.6,edge:0.1}, W=Math.round(100*R.win)+'%', E=Math.round(100*R.edge)+'%';
-  const more=' Every column is explained under <a class="lgl" href="#view=method">How it works</a>.';
-  if(mode==='reg') return 'Top '+L.top_n+' is the chance to make the championship group. Win chance, prices and edge are on the Play-offs view.'+more;
+  const more=' Columns: <a class="lgl" href="#view=method">How it works</a>.';
+  if(mode==='reg') return 'Top '+L.top_n+': chance to make the play-offs. Prices are on the Play-offs view.'+more;
   if(mode==='pl'){
     const [lb,what]=PL[mk], c=t=>t.pl?t.pl[mk]:mk==='top4'?t.top4??null:null, q=t=>(t.pp||{})[mk];
-    const after=L.top_n?' Places are after the play-offs (or play-outs).':'';
+    const after=L.top_n?' Places are after the play-offs.':'';
     const ts=L.teams.filter(t=>q(t)&&q(t).edge!=null&&c(t)>0);
-    if(!ts.length) return lb+' chance is the share of the simulated seasons in which the team '+what.replace('finish','finishes')+'.'+after+' No '+lb.toLowerCase()+' prices for this league.'+more;
+    if(!ts.length) return 'No '+lb.toLowerCase()+' prices for this league.'+after+more;
     const t=ts.reduce((a,b)=>q(b).edge>q(a).edge?b:a), e=(q(t).edge>0?'+':'')+(100*q(t).edge).toFixed(0)+'%';
-    return '<b>Example.</b> After round '+L.after_round+', the model gives '+esc(t.team)+' a '+pct(c(t))+' chance to '+what+', a model price of '+pr(1/c(t))+'. The market price is '+pr(q(t).price)+', an edge of '+e+'. Place markets have no picks.'+after+more;
+    return '<b>Example:</b> '+esc(t.team)+' '+pct(c(t))+' to '+what+' (model price '+pr(1/c(t))+') v market '+pr(q(t).price)+': edge '+e+'. No picks on place markets.'+after+more;
   }
-  const po=mode==='po'?'Win chance includes the chance of making the top '+L.top_n+'; Exp. pts and Exp. position are averages over the simulated seasons in which the team makes it. ':'';
+  const po=mode==='po'?'Exp. pts and Exp. position: when the team makes the top '+L.top_n+'. ':'';
   const ts=L.teams.filter(t=>t.avg&&t.win!=null&&t.edge_avg!=null&&t.fair);
   if(!ts.length) return po+'No winner prices for this league yet.'+more;
   const t=ts.reduce((a,b)=>b.edge_avg>a.edge_avg?b:a), e=(t.edge_avg>0?'+':'')+(100*t.edge_avg).toFixed(0)+'%';
-  const why=t.win>R.win&&t.edge_avg>=R.edge?'That is over the '+W+' win chance and the '+E+' edge a pick needs, so it meets the pick rule.'
-    :t.win<=R.win?'Its win chance is not over the '+W+' a pick needs, so it is not a pick, however big the edge.'
-    :'Its edge is under the '+E+' a pick needs, so it is not a pick.';
-  return po+'<b>Example.</b> After round '+L.after_round+', the model gives '+esc(t.team)+' a '+pct(t.win)+' title chance, a model price of '+pr(t.fair)+'. The market price is '+pr(t.avg)+', an edge of '+e+'. '+why+more;
+  const why=t.win>R.win&&t.edge_avg>=R.edge?'A pick: win chance over '+W+', edge '+E+'+.'
+    :t.win<=R.win?'Not a pick: win chance not over '+W+'.'
+    :'Not a pick: edge under '+E+'.';
+  return po+'<b>Example:</b> '+esc(t.team)+' '+pct(t.win)+' (model price '+pr(t.fair)+') v market '+pr(t.avg)+': edge '+e+'. '+why+more;
 }
 function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return L.tier===1&&mk!=='win'?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
