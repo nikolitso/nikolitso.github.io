@@ -141,7 +141,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <section><h2>Live test</h2>
 <div id="pk-rules"></div>
 <h3>Open picks</h3>
-<table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num an-open">Price taken</th><th class="num">Edge</th><th class="num wide">Price now</th></tr></thead><tbody></tbody></table>
+<table id="pk-open"><thead><tr><th>League</th><th>Team</th><th class="num wide">Picked</th><th class="num">Win chance</th><th class="num an-open">Price taken</th><th class="num">Edge</th><th class="num wide">Price now</th><th class="wide">Play-offs</th></tr></thead><tbody></tbody></table>
 <h3>Settled picks</h3>
 <table id="pk-done"><thead><tr><th>League</th><th>Team</th><th class="num an-open">Price taken</th><th class="num wide an-close">Closing</th><th class="num">Result</th></tr></thead><tbody></tbody></table>
 </section>
@@ -275,6 +275,8 @@ if(window.Overview&&Overview.glossary)document.querySelector('#v-method section'
   backtest:'The model run on past seasons at checkpoints from 30% to 90% of the season, using only what was known at each one, and checked against the real champion. It uses no winner prices, so it scores the title chances, not the picks.',
   extra:[['Model price','1 divided by the win chance.']]}));
 function picks(){
+  // Play-offs column (Overview and Live test, owner 15 Dec 2026): the league's top_n in data.js, set for leagues the model plays with play-offs or a split
+  const po=r=>(N=>N?'Yes, top '+N:'No')(((O.leagues||[]).find(l=>l.key===r.key)||{}).top_n);
   const P=O.picks||{rows:[],summary:{}}, R=P.rows||[];
   // the rule card, the same on every site (owner, 13 Dec 2026): assets/rule-cards.js. Its lines follow log_picks in
   // BettingSignal outrights/outrights.py (PICK_WIN, PICK_EDGE come in data.js as P.rule); change them together
@@ -293,7 +295,7 @@ function picks(){
   // no pills above Open picks: the rule card above already shows the open count, record and ROI (owner: shorter Live test, 15 Dec 2026)
   // Overview (owner, 13 Dec 2026; assets/overview.js): the first tab, the same on every page with picks
   if(window.Overview){const row=r=>({t:r.time,league:r.name,leagueHref:ready.some(l=>l.key===r.key)?'#view=projections&lg='+r.key:null,match:null,pick:r.team,opening:pr(r.price)}),o=R.filter(r=>!r.result),d=R.filter(r=>r.result),st=Overview.stats([{picks:d,f:ret}]);st.open=o.length;
-   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win),edge:r.edge==null?null:(r.edge>0?'+':'')+(100*r.edge).toFixed(0)+'%',po:(N=>N?'Yes, top '+N:'No')(((O.leagues||[]).find(l=>l.key===r.key)||{}).top_n)})),openCols:[{head:'Play-offs',key:'po'}],
+   document.getElementById('ov').innerHTML=Overview.html({noMatch:true,oneRoi:true,rename:{Date:'Picked',Pick:'Outright winner',Opening:'Price taken'},open:o.map(r=>Object.assign(row(r),{current:pr(r.now??r.close),model:pct(r.win),edge:r.edge==null?null:(r.edge>0?'+':'')+(100*r.edge).toFixed(0)+'%',po:po(r)})),openCols:[{head:'Play-offs',key:'po'}],
      settled:d.map(r=>Object.assign(row(r),{closing:pr(r.close),final:r.result==='W'?'Champions':'Not champions',won:r.result==='W'})),stats:st,
      rules:document.getElementById('pk-rules').innerHTML,links:[['projections','Projections'],['picks','Live test'],['backtest','Backtest'],['method','How it works']].map(x=>({label:x[1],href:'#view='+x[0]}))});
    // Overview tables sort by any column; the league opens its table on Projections (owner, 14 Dec 2026)
@@ -302,7 +304,7 @@ function picks(){
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
   // the league name opens that league's table on Projections (when the league is shown)
   const lg=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+'">'+esc(r.name)+'</a>':esc(r.name);
-  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+r.win+'">'+pct(r.win)+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">No open picks right now.</td></tr>';
+  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+r.win+'">'+pct(r.win)+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">No open picks right now.</td></tr>';
   document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide an-close" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">Picks settle when a season ends.</td></tr>';
   sortable(document.getElementById('pk-open'));sortable(document.getElementById('pk-done'));
 }
