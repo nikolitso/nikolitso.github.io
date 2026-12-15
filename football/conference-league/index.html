@@ -48,12 +48,13 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 .mc table td{font-size:15px}.mc td.num small{font-family:var(--an-body);white-space:normal}.mc .gaps{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;margin:10px 0 2px}
 .mc .gaps span{color:var(--an-muted)}.mc .gaps b{font-family:var(--an-mono);font-weight:500;color:var(--an-ink)}.mc .note{font-size:15px;color:var(--an-muted);margin:6px 0 0}.mc .note.flag{color:var(--an-ink)}
 .mc{--fav:#e0ac3a;--dog:#7f9cf0}.tcw{margin:4px 0 2px}.tc{width:100%;height:auto;display:block;font-family:var(--an-body)}.tc .grid{stroke:var(--an-rule);stroke-width:1;opacity:.6}.tc .zero{stroke:var(--an-muted);stroke-width:1;opacity:.7}
-.tc .ax{fill:var(--an-muted);font-size:12px}.tc .ax.now{fill:var(--an-ink);font-weight:700}.tc .nowbg{fill:var(--an-ink);opacity:.05}.tc .v{fill:var(--an-ink);font-size:13px;font-weight:700}.tc .o{fill:var(--an-muted);font-size:11px}
+.tc .ax{fill:var(--an-muted);font-size:14px}.tc .ax.now{fill:var(--an-ink);font-weight:700}.tc .nowbg{fill:var(--an-ink);opacity:.05}.tc .v{fill:var(--an-ink);font-size:14px;font-weight:700}.tc .o{fill:var(--an-muted);font-size:14px}
 .tc .ln{fill:none;stroke-width:2.5}.tc .ln.fav{stroke:var(--fav)}.tc .ln.dog{stroke:var(--dog)}.tc .ln.dash{stroke-dasharray:6 5}.tc .ln.dot{stroke-dasharray:2 5;stroke-width:2}
 .tc .avg{stroke-dasharray:5 5;stroke-width:1.5;opacity:.75}.tc .avg.fav{stroke:var(--fav)}.tc .avg.dog{stroke:var(--dog)}.tc .pt{stroke-width:3;fill:var(--an-paper,#111)}.tc .pt.fav{stroke:var(--fav)}.tc .pt.dog{stroke:var(--dog)}.tc .nowpt.fav{fill:var(--fav)}.tc .nowpt.dog{fill:var(--dog)}
 .tc .mdl{fill:none;stroke-width:2.5}.tc .mdl.fav{stroke:var(--fav)}.tc .mdl.dog{stroke:var(--dog)}.tc .ml.fav{fill:var(--fav)}.tc .ml.dog{fill:var(--dog)}
 .tlg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--an-muted);margin:4px 0 2px}.tlg i{display:inline-block;width:18px;height:0;vertical-align:middle;margin-right:6px;border-top:3px solid}.tlg i.fav{border-color:var(--fav)}.tlg i.dog{border-color:var(--dog)}.tlg i.avg{border-top:2px dashed var(--an-muted)}.tlg i.mdl{width:10px;height:10px;border:2px solid var(--an-muted);transform:rotate(45deg);margin:0 9px 0 3px}
-@media(min-width:701px){.mc .mt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}@media(max-width:700px){.mc .tcw{display:none}}
+/* the chart is drawn 780 wide with 14px text: it shows only where the card gives it that width, so its text is never under 14px; narrower, the table takes its place */
+.mcq{container-type:inline-size}@container (min-width:780px){.mc .mt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}@container (max-width:779.98px){.mc .tcw{display:none}}
 @media(max-width:700px){.mc{padding:12px 10px 10px}.mc .old{display:none}.mc table{table-layout:fixed}.mc th:first-child{width:30%}.mc td,.mc th{padding:6px 4px;overflow-wrap:break-word}.mc td small{font-size:14px}}
 @media(max-width:700px){.pk thead{display:none}.pk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--an-rule)}
 .pk td{border:0!important;padding:3px 4px;text-align:left!important}.pk td.game{grid-column:1/-1}.pk td[data-l]::before{content:attr(data-l);display:block;color:var(--an-muted);font:14px var(--an-body)}
@@ -317,13 +318,13 @@ $('done-none').hidden=P.length>0;$('done').closest('table').hidden=!P.length;
 const late=P.filter(p=>!p.before).length;$('late').textContent=late?late+' of the '+P.length+' picks were worked out after kick-off, from opening prices read before it; they are marked.':'';
 $('band2').textContent='±'+B.toFixed(2)+' goals';
 const NS='http://www.w3.org/2000/svg',sv=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
-function chart(c,show){const W=780,H=330,L=46,R=150,T=52,Bm=56,xs=show.length+1,step=(W-L-R)/xs,X=i=>L+step*(i+.5),xm=W-R+46;
+function chart(c,show){const W=780,H=350,L=46,R=150,T=60,Bm=68,xs=show.length+1,step=(W-L-R)/xs,X=i=>L+step*(i+.5),xm=W-R+46;
   const vals=c.teams.flatMap(t=>[t.season,t.now,...t.hist.filter(h=>show.includes(h.r)).map(h=>h.x)]),lo=Math.floor((Math.min(...vals)-.35)*2)/2,hi=Math.ceil((Math.max(...vals)+.35)*2)/2,Y=v=>T+(hi-v)/(hi-lo)*(H-T-Bm);
   const g=sv('svg',{viewBox:'0 0 '+W+' '+H,class:'tc','aria-hidden':'true',focusable:'false'});
   g.append(sv('rect',{x:X(show.length)-step/2+4,y:T-22,width:step-8,height:H-T-Bm+30,rx:8,class:'nowbg'}));
   for(let v=lo;v<=hi+1e-9;v+=.5){g.append(sv('line',{x1:L,x2:W-R+70,y1:Y(v),y2:Y(v),class:Math.abs(v)<1e-9?'zero':'grid'}));g.append(sv('text',{x:L-8,y:Y(v)+4,class:'ax','text-anchor':'end'},v>0?'+'+v.toFixed(1):v<0?'−'+Math.abs(v).toFixed(1):'0'))}
   show.forEach((r,i)=>g.append(sv('text',{x:X(i),y:H-12,class:'ax','text-anchor':'middle'},r)));g.append(sv('text',{x:X(show.length),y:H-12,class:'ax now','text-anchor':'middle'},'Next game'));
-  const other=(ti,r)=>{const t=c.teams[1-ti],h=r==='now'?{x:t.now}:r==='mdl'?{x:t.season}:t.hist.find(z=>z.r===r);return h?h.x:null},above=(ti,r,v)=>{const o=other(ti,r);return o==null?ti===0:v>o||(v===o&&ti===0)},fit=t=>t.length>14?t.slice(0,13).trimEnd()+'…':t,lab=(ti,r,v,x,y,a,b2,b3)=>{const up=above(ti,r,v),o=up?(b3?-34:-22):30;g.append(sv('text',{x,y:y+o,class:'v','text-anchor':'middle'},a));g.append(sv('text',{x,y:y+o+13,class:'o','text-anchor':'middle'},b3?fit(b2):b2));if(b3)g.append(sv('text',{x,y:y+o+25,class:'o','text-anchor':'middle'},b3))};
+  const other=(ti,r)=>{const t=c.teams[1-ti],h=r==='now'?{x:t.now}:r==='mdl'?{x:t.season}:t.hist.find(z=>z.r===r);return h?h.x:null},above=(ti,r,v)=>{const o=other(ti,r);return o==null?ti===0:v>o||(v===o&&ti===0)},fit=t=>t.length>12?t.slice(0,11).trimEnd()+'…':t,lab=(ti,r,v,x,y,a,b2,b3)=>{const up=above(ti,r,v),o=up?(b3?-40:-25):30;g.append(sv('text',{x,y:y+o,class:'v','text-anchor':'middle'},a));g.append(sv('text',{x,y:y+o+15,class:'o','text-anchor':'middle'},b3?fit(b2):b2));if(b3)g.append(sv('text',{x,y:y+o+30,class:'o','text-anchor':'middle'},b3))};
   c.teams.forEach((t,ti)=>{const cls=ti?'dog':'fav',pts=show.map((r,i)=>[i,t.hist.find(h=>h.r===r)]).filter(q=>q[1]);
     g.append(sv('line',{x1:L,x2:X(show.length),y1:Y(t.season),y2:Y(t.season),class:'avg '+cls}));
     if(pts.length)g.append(sv('polyline',{points:pts.map(q=>X(q[0])+','+Y(q[1].x)).join(' '),class:'ln '+cls}));
@@ -345,7 +346,7 @@ function chart(c,show){const W=780,H=330,L=46,R=150,T=52,Bm=56,xs=show.length+1,
   c.teams.forEach((t,i)=>{const tr=tb.insertRow(),n=cell(tr,t.n);small(n,i?'Underdog':'Favourite');
     show.forEach((r,j)=>{const x=t.hist.find(h=>h.r===r),td=cell(tr,x?f(x.x):'–','num'+(j<show.length-1?' old':''));if(x)small(td,x.o+' · '+(x.v==='h'?'H':x.v==='a'?'A':'N')+(x.s?' '+x.s:''))});
     cell(tr,f(t.season),'num');const nw=cell(tr,f(t.now),'num'),g=t.now-t.season;nw.style.color=Math.abs(g)<=B?'':g<0?'var(--dn)':'var(--up)'});
-  tbl.className='mt';card.append(chart(c,show),tbl);
+  tbl.className='mt';{const q=document.createElement('div');q.className='mcq';q.append(chart(c,show),tbl);card.append(q)}   // .mcq: the width that decides chart or table
   const d=c.pg-c.sg,gp=document.createElement('div');gp.className='gaps';
   [['Gap at season level',c.sg],['Gap in the price now',c.pg],['Difference',d]].forEach(q=>{const x=document.createElement('span'),v=document.createElement('b');v.textContent=(q[0]==='Difference'?f(q[1]):q[1].toFixed(2))+' goals';x.append(q[0]+' ',v);gp.append(x)});card.append(gp);
   const note=document.createElement('p'),big=Math.abs(d)>B;note.className='note'+(big?' flag':'');
