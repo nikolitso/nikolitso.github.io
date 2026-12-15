@@ -112,6 +112,10 @@
     // openCols: page columns added at the end of Open picks, e.g. [{head: 'Play-offs', key: 'po'}] on Outrights (owner, 15 Dec 2026)
     var oc = cfg.openCols || [];
     oc.forEach(function (c) { oh.push(c.head); });
+    // the same for Latest settled picks: Edge and settledCols at the end (Outrights: owner, 15 Dec 2026)
+    var hasEdgeS = settled.some(function (r) { return r.edge != null; }), scs = cfg.settledCols || [];
+    if (hasEdgeS) sh.push('Edge');
+    scs.forEach(function (c) { sh.push(c.head); });
     var res = function (r) { return r.won === true ? '<span class="an-ov-w">Won</span>' : r.won === false ? '<span class="an-ov-l">Lost</span>' : 'Push'; };
     // Open picks first, so they are on screen when the page opens (owner, 15 Dec 2026); then the idea and the record
     return '<div class="an-ov">' + table('an-ov-open', 'Open picks', 'No open picks right now.', oh, open,
@@ -119,7 +123,7 @@
         .replace('</h3>', '</h3><a class="an-ov-all" href="/open-picks/">Every open pick, all sports \u2192</a>')   // owner, 14 Dec 2026: a link on every site
       + (idea ? '<section class="an-ov-idea"><h3>The idea</h3><p>' + esc(idea) + '</p></section>' : '') + pills
       + table('an-ov-settled', 'Latest settled picks', 'No settled picks yet.', sh, settled,
-        common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res]))
+        common.concat([function (r) { return '<span class="an-open">' + cell(r.opening) + '</span>'; }, function (r) { return '<span class="an-close">' + cell(r.closing) + '</span>'; }, function (r) { return cell(r.final); }, res], hasEdgeS ? [function (r) { return cell(r.edge); }] : [], scs.map(function (c) { return function (r) { return cell(r[c.key]); }; })))
       + '<div class="an-ov-rules">' + (cfg.rules || '') + '</div>'
       + '<nav class="an-pills an-ov-links" aria-label="More on this page">' + (cfg.links || []).map(function (l) { return '<a class="an-pill" href="' + esc(l.href) + '">' + esc(l.label) + '</a>'; }).join('') + '</nav>'
       + '</div>';
