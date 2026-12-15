@@ -42,10 +42,9 @@ def test_conference_league_record_logged_before_kick_off_has_no_pill(monkeypatch
     assert LOGGED not in U.conference_league()
 
 
-def test_open_picks_card_counts_conference_league():
-    pills = U.open_picks()
-    d = U.js_object("/football/conference-league/data.js", r"window\.EC\s*=")
-    n = sum(not p.get("r") for c in d["cups"].values() for p in c.get("picks", []))
-    total = int(pills[0].split()[0]) if pills[0][0].isdigit() else 0
-    assert n and total >= n
-    assert U.open_picks_counts()["Conference League"] == n
+def test_open_picks_card_counts_conference_league(monkeypatch):
+    cups = {"cups": {"UECL": {"picks": [{"r": None}, {"r": None}, {"r": "W"}]}}}
+    monkeypatch.setattr(U, "js_object", lambda path, start: cups if "conference-league" in path else {})
+    monkeypatch.setattr(U, "page_data", lambda *a: {"sig": {"signals": []}})
+    assert U.open_picks_counts()["Conference League"] == 2
+    assert U.open_picks() == ["2 open picks", "Conference League 2"]
