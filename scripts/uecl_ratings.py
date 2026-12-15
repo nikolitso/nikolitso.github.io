@@ -19,8 +19,11 @@ the margin-free win, draw and loss chances in _uefa/market.json (average closing
    and the away side; the Projections table shows it v the opening and v the latest reading.
 7. Picks (owner, 10 Dec 2026, revised the same evening): the FAVOURITE at the opening price (home or away, the higher
    chance) with an edge of 0% or more at that price (owner, 11 Dec 2026: "Bring matches with edge 0% +"; was 5%); later prices are not used. Kept in _uefa/uecl_picks.json and never changed.
-   Odds cap (owner, 11 Dec 2026: "Picks are favs at opening line under 2.00 with edge 5% plus"): the opening price, with the
-   MARGIN put back, must be under 2.00; the logged picks at 2.00 or more were taken out once when the cap came in.
+   Price floor (owner, 16 Dec 2026: "Test favourites at 2.00 or more", then "Yes, change it"): the opening price, with the
+   MARGIN put back and as shown (two decimals), must be 2.00 or more. Over five seasons such favourites returned +13.8% at
+   the best opening price (318 bets) against -3.0% under 2.00 (405), and +5.5% at closing prices on 782 other UEFA games
+   (docs/referee-project/PROGRESS.md). It replaces the cap the other way (11 Dec 2026: "under 2.00"); the logged picks
+   under 2.00 were taken out once when the floor came in.
    Start (owner, 11 Dec 2026: "Start after 4 matches"): only once both teams have played PICK_GAMES games of the season;
    no logged pick was affected (all were matchday 5 or later).
    The Live test grades it at the opening price and at the closing price (both with MARGIN put back), and shows its closing
@@ -57,7 +60,7 @@ MARGIN = 1.036                       # the margin of the BEST opening price, put
                                      # the median over 726 Conference League games 2021-22 to 2025-26 of the best of three books'
                                      # first prices (owner, 11 Dec 2026: "use the best opening price"; was a typical 5%)
 EDGE = 0.0                           # the pick rule: the favourite with 0% or more edge at the opening price (was 5%)
-MAX_ODDS = 2.00                      # ...priced under 2.00 at opening, margin put back (owner, 11 Dec 2026)
+MIN_ODDS = 2.00                      # ...priced 2.00 or more at opening, margin put back (owner, 16 Dec 2026; was under 2.00)
 MIN_ROUNDS = 3                       # earlier rounds needed before every team can be compared with every other
 PICK_GAMES = 4                       # a pick only once both teams have played four games of the season (owner, 11 Dec 2026)
 KNOCKOUT = {"Knockout Round Play-offs": "Knockout play-offs", "8th Finals": "Round of 16", "Quarter-finals": "Quarter-finals",
@@ -329,9 +332,9 @@ def candidates(ms, market, upcoming, reads, comp="UECL"):
 
 
 def qualifies(c):
-    """The pick rule: both teams with four games played, the favourite at the opening price, priced under 2.00 there with the
-    margin put back, 0%+ edge."""
-    return c["n"] >= PICK_GAMES and c["fav"] and c["e"] >= EDGE and 1 / (c["q"] * MARGIN) < MAX_ODDS
+    """The pick rule: both teams with four games played, the favourite at the opening price, priced 2.00 or more there with
+    the margin put back (the price as the page shows it, two decimals), 0%+ edge."""
+    return c["n"] >= PICK_GAMES and c["fav"] and c["e"] >= EDGE and round(1 / (c["q"] * MARGIN), 2) >= MIN_ODDS
 
 
 def log_picks(log, cands, now):
@@ -484,7 +487,7 @@ def main():
               f'normal movement {d["band"]}; lowest {d["teams"][0]["n"]} {d["teams"][0]["g"]:+.2f}; {len(new)} picks')
     if not cups:
         sys.exit("no competition with a round to show: the page is left as it is")
-    out = {"cups": cups, "edge": EDGE, "max": MAX_ODDS, "start": PICK_GAMES, "score": scoreboard(matches, market, upcoming, openings)}
+    out = {"cups": cups, "edge": EDGE, "min": MIN_ODDS, "start": PICK_GAMES, "score": scoreboard(matches, market, upcoming, openings)}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("window.EC=" + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8", newline="\n")
 
