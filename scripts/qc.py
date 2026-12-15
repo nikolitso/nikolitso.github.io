@@ -4,7 +4,8 @@
 
 Checked on the sports pages (data-site other than books, plus PAOK Hub):
   wording   no units, no 'bookie'/'bookmaker' and no second book's name in visible text or page scripts
-  menu      exactly one projects menu, the canonical 11 entries in order, exactly one marked as current
+  menu      exactly one projects menu with every project in head_nav.py's order (the desktop row, and again in the
+            phone menu), the page's own project marked once in each
   home      the '← Home' link
   type      no font size under 14px in the page's own CSS (em/rem under 1 must be max(14px, ...))
   styles    the shared stylesheet at the current version
@@ -22,13 +23,26 @@ from urllib.parse import urlparse, unquote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://antonisnikolitsopoulos.com"
 CSS_VERSION = "5"
-MENU = ["/superleague/", "/football/greek-cup/", "/basketball/", "/basketball/overs/", "/basketball/women/",
-        "/volleyball/", "/handball/", "/paok-hub/", "/paok-basketball/"]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from head_nav import SPORTS   # noqa: E402
+# the menu head_nav.py writes on every page (audit A018, 15 Dec 2026: the list here had stopped at 9 of 14 projects)
+MENU = [href for _, items in SPORTS for href, _ in items]
 # EuroCup and FIBA Europe Cup left the menu on 22 Nov 2026; their own (paused) pages keep the menu they were built with
 HIDDEN = ("eurocup/", "fibaeuropecup/")
-NO_CURRENT = ("projects/track-record/", "learn/")   # site-wide pages: no project is current
+NO_CURRENT = ("projects/track-record/", "learn/", "open-picks/")   # site-wide pages: no project is current
 MENU_HIDDEN = ["/superleague/", "/football/greek-cup/", "/basketball/", "/basketball/overs/", "/basketball/women/",
                "/eurocup/", "/fibaeuropecup/", "/paok-hub/", "/paok-basketball/", "/volleyball/", "/handball/"]
+CUP_HREFS = ("/eurocup/", "/fibaeuropecup/")
+
+
+def menu_ok(hrefs, paused=False):
+    """the desktop row (and the phone menu's copy of it) lists every project in order; the paused cup pages add
+    their own two entries (head_nav.py CUPS)"""
+    if paused:
+        hrefs = [h for h in hrefs if h not in CUP_HREFS]
+    return hrefs in (MENU, MENU * 2)
+
+
 SKIP_PREFIXES = ("scripts/", "paok-basketball/data/")
 SKIP_DIRS = {".git", ".claude", ".superpowers", "_bs", "node_modules", "__pycache__"}
 WORDING = [
@@ -115,16 +129,17 @@ def check_page(path, problems):
         hidden = r.replace("\\", "/").startswith(HIDDEN)
         if hidden:   # paused pages: the menu they were built with, or today's (they are rebuilt with it, 26 Nov 2026)
             hrefs = re.findall(r'<a (?:class="an-navchip" )?href="([^"]+)"', navs[0])
-            if hrefs not in (MENU_HIDDEN, MENU):
+            if hrefs != MENU_HIDDEN and not menu_ok(hrefs, paused=True):
                 say("menu", f"entries differ: {hrefs}")
         else:   # every project in one row, grouped by sport (22 Nov 2026)
             hrefs = re.findall(r'<a (?:class="an-navchip" )?href="([^"]+)"', navs[0])
-            if hrefs != MENU:
+            if not menu_ok(hrefs):                       # the desktop row, then the same list in the phone menu
                 say("menu", f"entries differ: {hrefs}")
         if '<a class="an-navhome" href="/">Home</a>' not in navs[0]:
             say("menu", "no Home pill first in the menu")
         cur = re.findall(r'aria-current="page"', navs[0])
-        if len(cur) != 1 and not r.replace("\\", "/").startswith(NO_CURRENT) and not (hidden and not cur):   # a paused project is not in the menu
+        copies = max(1, len([h for h in hrefs if h not in CUP_HREFS]) // len(MENU))   # one mark in each copy
+        if len(cur) != copies and not r.replace("\\", "/").startswith(NO_CURRENT) and not (hidden and not cur):   # a paused project is not in the menu
             say("menu", f"{len(cur)} entries marked current")
     if 'class="an-home"' not in html and r != "404.html":
         say("home", "no ← Home link")
