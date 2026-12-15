@@ -1,6 +1,10 @@
 """Platform quality check: the rules the sports pages must keep, checked on every page in the repo.
 
-    python scripts/qc.py            # prints every problem; exit code 1 if any
+    python scripts/qc.py            # prints every problem; exit code 1 if any is not in scripts/qc_known.txt
+    python scripts/qc.py --prune    # also drops the problems now fixed from scripts/qc_known.txt (never adds any)
+
+The problems the check already knows are listed in scripts/qc_known.txt (15 Dec 2026). The list only shrinks: a new
+problem fails the check until it is fixed.
 
 Checked on the sports pages (data-site other than books, plus PAOK Hub):
   wording   no units, no 'bookie'/'bookmaker' and no second book's name in visible text or page scripts
@@ -8,7 +12,7 @@ Checked on the sports pages (data-site other than books, plus PAOK Hub):
             phone menu), the page's own project marked once in each
   home      the '← Home' link
   type      no font size under 14px in the page's own CSS (em/rem under 1 must be max(14px, ...))
-  styles    the shared stylesheet at the current version
+  styles    the shared stylesheet (any ?v=: every version is the same file, served with a 10-minute cache)
 Checked everywhere:
   links     internal links (href/src) point at a file that exists (pages built by scripts in the browser are not followed)
   sitemaps  every <loc> in robots.txt's sitemaps exists
@@ -22,7 +26,7 @@ from urllib.parse import urlparse, unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://antonisnikolitsopoulos.com"
-CSS_VERSION = "5"
+KNOWN = os.path.join(ROOT, "scripts", "qc_known.txt")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from head_nav import SPORTS   # noqa: E402
 # the menu head_nav.py writes on every page (audit A018, 15 Dec 2026: the list here had stopped at 9 of 14 projects)
@@ -113,6 +117,8 @@ def check_page(path, problems):
         say("head", f"og:image missing: {og.group(1)}")
     body = COMMENT.sub("", html)
     for m in re.finditer(r'(?:href|src)="([^"$`{}]+)"', body):
+        if "'+" in m.group(1) or "+'" in m.group(1):   # put together by a page script ('games/'+x+'/'): not a file
+            continue
         if not exists(m.group(1), path):
             say("links", f"broken: {m.group(1)}")
     if not sports(html, path):
@@ -153,9 +159,8 @@ def check_page(path, problems):
             if 0.5 <= float(f.group(1)) < 1:
                 say("type", f"{f.group(0)} (use max(14px, …))")
                 break
-    for v in re.findall(r"an\.css\?v=(\d+)", html):
-        if v != CSS_VERSION:
-            say("styles", f"an.css?v={v}, expected v={CSS_VERSION}")
+    if "/assets/an.css" not in html:
+        say("styles", "the shared stylesheet /assets/an.css is not loaded")
 
 
 def check_sitemaps(problems):
@@ -170,6 +175,33 @@ def check_sitemaps(problems):
                 problems.append(f"sitemaps  {rel(p)}: missing page {loc}")
 
 
+def norm(line):
+    return " ".join(line.split())
+
+
+def read_known(path=KNOWN):
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as fh:
+        return {norm(l) for l in fh if l.strip() and not l.startswith("#")}
+
+
+def write_known(path, lines):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("# problems scripts/qc.py already knows: the check fails only on problems not listed here.\n"
+                 "# Fix them, then run python scripts/qc.py --prune to drop them. Never add lines by hand.\n")
+        fh.writelines(norm(l) + "\n" for l in sorted(set(lines), key=norm))
+
+
+def new_problems(problems, known):
+    return [p for p in problems if norm(p) not in known]
+
+
+def pruned(known, problems):
+    found = {norm(p) for p in problems}
+    return sorted(k for k in known if k in found)
+
+
 def main():
     problems = []
     n = 0
@@ -177,16 +209,24 @@ def main():
         n += 1
         check_page(p, problems)
     check_sitemaps(problems)
-    for line in sorted(problems):
-        print(line)
+    known = read_known()
+    new = sorted(new_problems(problems, known))
+    for line in new:                                    # the new ones first: they fail the check
+        print("NEW " + line)
     kinds = {}
     for line in problems:
         kinds[line.split()[0]] = kinds.get(line.split()[0], 0) + 1
-    print(f"\n{n} pages checked, {len(problems)} problems" + (f": {kinds}" if kinds else ""))
+    fixed = len(known) - len(pruned(known, problems))
+    print(f"\n{n} pages checked, {len(problems)} problems" + (f": {kinds}" if kinds else "")
+          + f"; {len(new)} new, {len(problems) - len(new)} known (scripts/qc_known.txt), {fixed} of the known now fixed")
+    if "--prune" in sys.argv and fixed:
+        write_known(KNOWN, pruned(known, problems))
+        print(f"scripts/qc_known.txt: {fixed} fixed problems dropped")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-            fh.write(f"### Site check\n{n} pages, {len(problems)} problems\n\n" + "".join(f"- {l}\n" for l in sorted(problems)[:200]))
-    return 1 if problems else 0
+            fh.write(f"### Site check\n{n} pages, {len(problems)} problems: {len(new)} new, {len(problems) - len(new)} known\n\n"
+                     + "".join(f"- {l}\n" for l in new[:200]))
+    return 1 if new else 0
 
 
 if __name__ == "__main__":

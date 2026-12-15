@@ -207,7 +207,7 @@ CALC_CSS = """<style>
 @media(max-width:760px){.calcs .part{grid-template-columns:minmax(0,1fr) auto auto;padding:12px 14px}.calcs .part>.bar{grid-column:1/-1;grid-row:2}.calcs .off .why{grid-column:2/-1}
 .metric-grid.m5 .metric:last-child{grid-column:1/-1}
 .calcs .eq{grid-template-columns:minmax(0,1fr);gap:4px;text-align:center}.calcs .eq>div{padding:10px}
-.calc td,.calc th{padding-left:3px;padding-right:3px}.calc th{font-size:11px;letter-spacing:0}}
+.calc td,.calc th{padding-left:3px;padding-right:3px}.calc th{font-size:14px;letter-spacing:0}}
 </style>"""
 
 

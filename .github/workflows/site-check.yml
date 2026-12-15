@@ -1,10 +1,10 @@
 name: Site · Quality check
 
 # scripts/qc.py on every published page: no units, no bookmaker wording, one projects menu with the page's project marked,
-# the ← Home link, nothing under 14px on the sports pages, the current shared stylesheet, no broken internal links,
+# the ← Home link, nothing under 14px on the sports pages, the shared stylesheet, no broken internal links,
 # sitemaps that point at real pages, a title and description on every page. Read-only: it changes nothing.
-# Twice a day (07:20 and 19:20 Athens in winter) and from the button. A failed check sends one ntfy message
-# (NTFY_TOPIC secret) and the run's summary lists every problem.
+# Twice a day (07:20 and 19:20 Athens in winter) and from the button. A problem not already listed in
+# scripts/qc_known.txt fails the check, sends one ntfy message (NTFY_TOPIC secret) and is listed in the run's summary.
 on:
   schedule:
     - cron: "20 5,17 * * *"
@@ -23,6 +23,9 @@ jobs:
         with:
           python-version: "3.14"
       - name: Check every page
+        # shell: bash runs with pipefail, so a problem fails the step through the tee (15 Dec 2026: without it the
+        # step took tee's exit code and passed whatever the check found). Only problems not in scripts/qc_known.txt fail.
+        shell: bash
         run: python -u scripts/qc.py | tee /tmp/qc.log
       - name: Message the problems
         if: ${{ failure() }}

@@ -499,12 +499,12 @@ CSS = """
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .scroll{overflow-x:auto;position:relative}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th{text-align:left;color:var(--an-muted);font:600 13.5px var(--an-mono);letter-spacing:.07em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid var(--an-rule);white-space:nowrap}
+th{text-align:left;color:var(--an-muted);font:600 14px var(--an-mono);letter-spacing:.07em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid var(--an-rule);white-space:nowrap}
 td{padding:10px 8px;border-bottom:1px solid color-mix(in srgb,var(--an-rule) 70%,transparent);font-size:17px}
 td.n,th.n{text-align:right;font-family:var(--an-mono);font-size:16px;white-space:nowrap}
 th.sort{cursor:pointer}th.sort:hover{color:var(--an-ink)}th.sort[aria-sort]{color:var(--an-accent)}
 td a{text-decoration:none;border-bottom:1px solid var(--an-accent-line)}td a:hover{color:var(--an-accent)}
-.ctry{color:var(--an-muted);font-size:.9em;font-weight:400;margin-left:.35em;white-space:nowrap}.muted{color:var(--an-muted)}.small{font-size:15px}
+.ctry{color:var(--an-muted);font-size:max(14px,.9em);font-weight:400;margin-left:.35em;white-space:nowrap}.muted{color:var(--an-muted)}.small{font-size:15px}
 .controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 14px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:none;border:1px solid var(--an-rule);border-radius:999px;color:var(--an-muted);font:500 15px var(--an-mono);padding:6px 13px;cursor:pointer}
@@ -517,10 +517,10 @@ input[type=search]{min-width:min(340px,100%)}
 .bars .v{text-align:right;color:var(--an-ink)}
 .cols-chart{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:24px;border-bottom:1px solid var(--an-rule)}
 .cols-chart span{flex:1;background:var(--an-accent);border-radius:4px 4px 0 0;min-height:2px;position:relative}
-.cols-chart span:hover{opacity:.8}.cols-chart span i{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:3px;font:normal 13px var(--an-mono);color:var(--an-ink);white-space:nowrap}
-@media(max-width:520px){.cols-chart span i{font-size:10.5px}}
-.cols-x{display:flex;gap:4px;font:13.5px var(--an-mono);color:var(--an-muted);margin-top:5px}.cols-x span{flex:1;text-align:center}
-.tag{display:inline-block;font:500 13px var(--an-mono);letter-spacing:.05em;border:1px solid var(--an-rule);border-radius:6px;padding:1px 7px;color:var(--an-muted);margin-right:4px}
+.cols-chart span:hover{opacity:.8}.cols-chart span i{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:3px;font:normal 14px var(--an-mono);color:var(--an-ink);white-space:nowrap}
+@media(max-width:520px){.cols-chart span i{font-size:14px}}
+.cols-x{display:flex;gap:4px;font:14px var(--an-mono);color:var(--an-muted);margin-top:5px}.cols-x span{flex:1;text-align:center}
+.tag{display:inline-block;font:500 14px var(--an-mono);letter-spacing:.05em;border:1px solid var(--an-rule);border-radius:6px;padding:1px 7px;color:var(--an-muted);margin-right:4px}
 .idx-up{color:var(--an-ink)}.idx-down{color:var(--an-muted)}
 .note{color:var(--an-muted);font-size:15px;line-height:1.6;margin:12px 0 0}
 .method p,.method li{max-width:78ch}.method details{margin:4px 0 14px;max-width:78ch}.method summary{cursor:pointer;color:var(--an-muted);font-size:16px}.method details p{font-size:17px;color:var(--an-muted)}.method h3{font:400 24px var(--an-display);margin:22px 0 6px}
@@ -909,7 +909,7 @@ PROJ_CSS = """<style>
 .intro .controls{margin-top:18px}.desc{max-width:none}
 .proj{background:var(--an-soft);border:1px solid var(--an-rule);border-radius:12px;padding:4px 10px 8px}
 .proj table{width:100%;table-layout:auto}
-.proj th{font-size:12px;letter-spacing:.04em;line-height:1.25;vertical-align:bottom;padding:9px 7px}
+.proj th{font-size:14px;letter-spacing:.04em;line-height:1.25;vertical-align:bottom;padding:9px 7px}
 .proj th.grp{text-align:center;color:var(--an-ink);border-bottom:0;padding-bottom:2px}
 .proj td{font-size:15.5px;padding:11px 7px;line-height:1.3;white-space:nowrap}
 .proj td.n{font-size:15px}.proj td.ko{color:var(--an-muted)}.proj td.ko b{color:var(--an-ink);margin-left:8px}
@@ -924,7 +924,7 @@ PROJ_CSS = """<style>
 @media(max-width:560px){.metric-grid.live{gap:8px}.metric-grid.live .metric{padding:12px 10px}.metric-grid.live strong{font-size:26px}.metric-grid.live .eyebrow{letter-spacing:.02em}}
 .proj .won{color:var(--an-positive)}.proj .lost{color:var(--an-negative)}
 .picks td.n,.picks th.n{text-align:center}.picks td.val span{margin:-3px 0;min-width:62px}
-@media(max-width:1420px){.proj th,.proj td{padding-left:4px;padding-right:4px}.proj .gs{padding-left:7px}.proj td{font-size:14px}.proj td.n{font-size:13.5px}.proj th{font-size:11px;letter-spacing:0}.proj td.ko b{margin-left:4px}.proj{padding-left:6px;padding-right:6px}
+@media(max-width:1420px){.proj th,.proj td{padding-left:4px;padding-right:4px}.proj .gs{padding-left:7px}.proj td{font-size:14px}.proj td.n{font-size:14px}.proj th{font-size:14px;letter-spacing:0}.proj td.ko b{margin-left:4px}.proj{padding-left:6px;padding-right:6px}
 .all th.n,.all td.n{padding-left:3px;padding-right:3px}.all .n.gs{padding-left:6px}.all td.hot span,.all td.val span{padding:3px 4px;margin:-3px -4px}.all tr>:last-child.n{padding-right:6px}}
 @media(max-width:1340px){.all td.w,.all td.rf{white-space:normal}}
 @media(max-width:1080px){
@@ -933,7 +933,7 @@ PROJ_CSS = """<style>
 .proj tbody tr[hidden]{display:none}
 .proj tbody tr td{display:block;border:0!important;padding:0!important;text-align:left!important;min-width:0;white-space:normal}
 .proj tbody td.w{grid-column:1/-1;order:-1;font-size:17px}.proj tbody td.h2{grid-column:span 2}.proj tbody td.ln{grid-column:1}
-.proj td[data-l]::before{content:attr(data-l);display:block;font-size:12px;line-height:1.25;color:var(--an-muted);font-family:var(--an-body);font-weight:400}
+.proj td[data-l]::before{content:attr(data-l);display:block;font-size:14px;line-height:1.25;color:var(--an-muted);font-family:var(--an-body);font-weight:400}
 .proj.proj td.hot span,.proj.proj td.val span{margin:2px 0 0;min-width:0;padding:2px 6px}
 .picks tbody tr{grid-template-columns:1.6fr repeat(4,minmax(0,1fr))}.picks tbody td.rf{grid-column:span 3}
 .proj tbody tr.band{display:block;padding:18px 0 6px}
