@@ -70,7 +70,7 @@
   // Neutral wording, no figures; the owner approves every text. Matched on the page path; /handball/ covers its sub-pages.
   var IDEAS = {
     "/superleague/": "Most attention goes to goals and results. Lines on match statistics such as shots, shots on target and saves get far less. A model built from how each team plays, and who referees, may read those lines differently from the market.",
-    "/football/conference-league/": "Many teams in this competition are little known outside their own country, and reputation can weigh on their prices. Ratings built only from results, once teams have played a few games, may give a different picture from the price.",
+    "/football/conference-league/": "When two teams are closely matched, the market has priced the draw too high, which leaves the favourite underpriced. Every team is rated from the season's earlier prices, and a pick is a favourite at 2.00 or more that those ratings also put above its opening price.",
     "/football/outrights/": "Title prices move slowly. Match prices, added up over a season, show the market\u2019s own view of each team, and that view can point to a different title chance.",
     "/football/women/": "Women\u2019s football draws less attention than the men\u2019s game, and the gaps between teams are often wide. The idea is that prices may not fully reflect those gaps when a clear favourite plays.",
     "/basketball/overs/": "A total is more than two teams\u2019 recent scores. Pace, the number of possessions each team plays, and how efficiently it uses them, shape how many points a game produces. A model built on that data may see some totals differently from the market.",
