@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 16 Dec 2026
-- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). The 8 Dec matchday is now played, so CR-08 prospective scoring (and with it Steps 12 and 15) can start; it has not started yet. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (11 settled picks on 16 Dec, below).
+- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). CR-08 prospective scoring started on 16 Dec: the first matchday is scored (54 games, below) and the scoring now reruns at every refresh. Steps 12 and 15 wait for more scored games. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (11 settled picks on 16 Dec, below).
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -416,9 +416,28 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
 - Not checked: a browser preview of the page (the session refused the local screenshot); the table uses the existing
   `.scroll` wrapper.
 
+## CR-08 prospective scoring (started 16 Dec 2026)
+
+- **Built:** `scripts/uefa_cr08.py` scores every archived prediction on games played after it was made: each model's first
+  archived row and its last row before kick-off, on the site's card points, for the published five-part model and the old
+  m3c-r2. The market's expected cards come from its total-cards lines (`implied_mean`), at the first prices this site read
+  and at the latest read before kick-off, kept in `_uefa/cr08_market.json` (seeded from the history of
+  `card_lines_upcoming.json`, then extended each run because Actions checks out one commit). Output: `_uefa/cr08.json`,
+  aggregates only, no book named. It runs in the "Pre-match predictions" step of `cards-referees.yml` after the archive is
+  written; a failure never stops the refresh. Tests: `tests/test_uefa_cr08.py`, run before every build.
+- **Validated:** the stored price record gives exactly the same results as reading the full git history (checked locally).
+- **First reading (`_uefa/CR08.md`), 54 games, 8–10 Dec:** on the 36 Europa and Conference League games that have every
+  source, RMSE 2.35 for the published model, 2.38 for the old one, 2.45 for the closing market and 2.51 for the opening
+  market. Brier at the even closing line: 0.231 model, 0.242 closing market, 0.259 opening market. The model is ahead of
+  the closing market by about one standard error only (squared error −0.50, se 0.40; Brier −0.011, se 0.014): **no
+  conclusion yet**. All sources ran high (model bias +0.30, market +0.40). The Live test's value rule replayed on these
+  games: 6 bets at opening prices, 4–2, +26% (se 40%); 5 at closing prices, 3–2, +10%.
+- **Partial:** the Champions League games of 8 Dec have no card prices on record and no five-part prediction (it was
+  first archived on 9 Dec). Roughly 600 scored games are needed to separate model and market by the size seen here.
+
 ## Outstanding tasks
 
-1. CR-08: the 8 Dec matchday is played, so score the archived pre-match predictions on unseen games and join card prices to settled results. Not started.
+1. CR-08: scoring is built and running (16 Dec, 54 games so far). Read it again as games accumulate; the comparisons below need a few hundred games.
 2. On those games and against card-market lines: flat (k 20) v recency-weighted referee factors (Step 10), the level-bias fixes, and a linear market term (Step 5) for the expected-cards model.
 3. Step 12: when card markets open, check the book's settlement rules and fill the `SETTLEMENT` table in `card_odds.py`.
 4. Recheck the club block (model E) of the expected-cards model with more data.
@@ -511,7 +530,7 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 ## Next recommended actions
 
 1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
-2. Now that 8 Dec is played: CR-08 prospective scoring (outstanding tasks 1–3).
+2. CR-08: reread `_uefa/cr08.json` after each matchday; decide on the referee-factor and bias questions (outstanding task 2) only once a few hundred games are scored.
 3. Keep the Live test running unchanged and judge it on ROI and the closing-price comparison once it has a few hundred picks, not on the first matchdays.
 4. When 2026–27 ends: the UEFA season-to-season recheck (Step 9), and recheck the CAx decision (D10).
 5. CR-08: score the referee factor as a 365-day half-life with k 20 (Step 9), with the flat k 20–40 as the alternative; do not use domestic records as a UEFA prior.
