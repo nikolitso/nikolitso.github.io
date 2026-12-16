@@ -131,6 +131,12 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p class="lede" style="margin-top:18px">Brier score: 0 is perfect, lower is better. Next to it, every team given the same chance.</p>
 <table id="bt-brier"><thead><tr><th>Season played</th><th class="num">Model</th><th class="num">Same chance for every team</th></tr></thead><tbody></tbody></table>
 </details>
+<div id="bt-gd-box" hidden>
+<h3>Does goal difference point to the champion?</h3>
+<p class="lede">The table leader at each checkpoint, with and without the best goal difference.</p>
+<table id="bt-gd"><thead><tr><th>At a checkpoint</th><th class="num">Checkpoints</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
+<p class="lede" id="bt-gd-verdict" style="margin-top:12px"></p>
+</div>
 <h3>Every season</h3>
 <p class="lede">The champion's win chance at each checkpoint, round below.</p>
 <p class="pick-lg"><label for="bt-lg">League</label> <select id="bt-lg"></select> <span class="lg-note" id="bt-lg-note"></span></p>
@@ -163,7 +169,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p><b>Market chance</b> is the market's winner price with the margin removed by Shin's method, which takes most of it off the outsiders.</p>
 <p><b>Places.</b> In every league, the chance to finish in the top 2, 3, 4, 5 or 6, the bottom 4, 3 or 2, or last (after the second phase in play-off leagues), against a second source's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
 <details class="more"><summary>Play-offs: each league's rules</summary><p>The champion comes out of a second phase, with points kept unless stated. Greece and Bulgaria: the top 4 after 26 rounds meet twice more. Denmark and Austria: the top 6 after 22 rounds meet twice more. Romania: the top 6 after 30 rounds meet twice more, from half their points, rounded up. Slovakia: the top 6 after 22 rounds meet twice more. Czechia and Wales: the top 6 after 30 rounds meet once more. Scotland, Switzerland and Northern Ireland: the top 6 after 33 rounds meet once more, on neutral ground in the simulation where venues are not known. Two views: Regular season (points and place at its end, chance to make the group) and Play-offs (after the second phase). Picks are made in the regular season only and settled once the championship group is complete.</p></details>
-<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed.</p>
+<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit.</p>
 </section>
 </div>
 </main>
@@ -345,6 +351,12 @@ function backtest(){
     document.querySelectorAll('#bt-seasons th').forEach(t=>t.classList.remove('asc','desc'));
   }
   sel2.onchange=seasons;seasons();
+  // goal difference check (owner, 17 Dec 2026): plain counts, then the pre-set test from BettingSignal backtest.gd_check
+  if(B.gd){const g=B.gd, row=(n,x)=>'<tr><td>'+n+'</td><td class="num">'+x.n.toLocaleString('en')+'</td><td class="num">'+(x.said==null?'–':pct(x.said))+'</td><td class="num">'+pct(x.won)+'</td></tr>';
+    document.querySelector('#bt-gd tbody').innerHTML=row('Leader, also best goal difference',g.both)+row('Leader, not best goal difference',g.not)+row('Table leader',g.pts_lead)+row('Best goal difference',g.gd_lead);
+    document.getElementById('bt-gd-verdict').innerHTML=g.adds?'<b>Yes:</b> added to the model, goal difference made the title chances better on seasons it was not fitted on.'
+      :'<b>Not beyond the model:</b> a leader with the best goal difference wins more often, but the model already gives it a higher chance. Added to the model, goal difference made the chances worse on seasons it was not fitted on.';
+    document.getElementById('bt-gd-box').hidden=false;}
   // phones: the seven checkpoints in two sets
   document.querySelectorAll('#bt-set button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#bt-set button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('bt-seasons').classList.toggle('alt',b.dataset.s==='b');});
   sortable(document.getElementById('bt-cal'));sortable(document.getElementById('bt-seasons'));
