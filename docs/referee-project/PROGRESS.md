@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 16 Dec 2026
-- **Current phase:** all roadmap work that can be done before new data exists is done (12 of 15 steps ticked). What remains waits for the 8 Dec matchday (CR-08 prospective scoring, Steps 12 and 15); the UEFA season-to-season recheck of Step 9 waits for the end of 2026–27.
+- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). The 8 Dec matchday is now played, so CR-08 prospective scoring (and with it Steps 12 and 15) can start; it has not started yet. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (11 settled picks on 16 Dec, below).
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -364,6 +364,15 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     The Projections page shows the record, ROI and open picks first, and the settled picks below the games. Tests:
     `tests/test_uefa_card_picks.py`, run before every build. Limitations: the book's counting rule is unconfirmed, so a pick
     may be graded differently from the book; picks are not on the homepage card, Open picks or Track record.
+  - **Live test status (16 Dec, after the 11:13 Greek-time refresh):** 11 settled picks, all from 10 Dec: 8 won, 3 lost,
+    ROI +38.3% at the logged odds, equal stakes. Against the stored last pre-kick-off price (not shown on the page), 7 of the
+    11 were taken at a better price and 4 at the same price, none worse; at those closing prices the same picks give about
+    +29.8%. Overs 7 (4–3), unders 4 (4–0). Three picks are open for 17 Dec at 22:00 Greek time: Pafos – Heart of Midlothian
+    under 5.5 at 1.90 (+38%), Crvena zvezda – Trabzonspor under 5.5 at 1.68 (+22%), Midtjylland – Hajduk Split under 4.5
+    at 1.95 (+15%). Eleven picks from one matchday say almost nothing yet: the 90% range of ROI on 11 even-money bets is
+    roughly ±50 points. Validated: the page's figures match a recount from `_uefa/card_picks.json`.
+  - **Track record in Greek time** (owner, 10 Dec; BettingSignal PR 26, merged): the "Updated" line and the times in
+    `picks.csv` (`start_greek_time`, `first_published_greek_time`) are Greek time.
   - **Projections stay two hours after kick-off** (owner, 10 Dec): `uefa_forecast.py --public` keeps a started game's row as
     last written before kick-off (`KEEP_AFTER`), so the Projections table and the game's own page keep it. The page hides the
     row itself at two hours, because the refresh runs only every three. Open picks stay until they are graded.
@@ -409,7 +418,7 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
 
 ## Outstanding tasks
 
-1. CR-08: after the 8 Dec matchday, score the archived pre-match predictions on unseen games and join card prices to settled results.
+1. CR-08: the 8 Dec matchday is played, so score the archived pre-match predictions on unseen games and join card prices to settled results. Not started.
 2. On those games and against card-market lines: flat (k 20) v recency-weighted referee factors (Step 10), the level-bias fixes, and a linear market term (Step 5) for the expected-cards model.
 3. Step 12: when card markets open, check the book's settlement rules and fill the `SETTLEMENT` table in `card_odds.py`.
 4. Recheck the club block (model E) of the expected-cards model with more data.
@@ -502,6 +511,7 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 ## Next recommended actions
 
 1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
-2. After 8 Dec: CR-08 prospective scoring (outstanding tasks 1–3).
-3. When 2026–27 ends: the UEFA season-to-season recheck (Step 9), and recheck the CAx decision (D10).
-4. CR-08: score the referee factor as a 365-day half-life with k 20 (Step 9), with the flat k 20–40 as the alternative; do not use domestic records as a UEFA prior.
+2. Now that 8 Dec is played: CR-08 prospective scoring (outstanding tasks 1–3).
+3. Keep the Live test running unchanged and judge it on ROI and the closing-price comparison once it has a few hundred picks, not on the first matchdays.
+4. When 2026–27 ends: the UEFA season-to-season recheck (Step 9), and recheck the CAx decision (D10).
+5. CR-08: score the referee factor as a 365-day half-life with k 20 (Step 9), with the flat k 20–40 as the alternative; do not use domestic records as a UEFA prior.
