@@ -70,6 +70,8 @@ def add_prices(rec, d, kickoffs):
         if ko and ts(pr["read"]) >= ko:
             continue
         r = rec.setdefault(mid, {"open": [pr["read"], pr["lines"]], "close": [pr["read"], pr["lines"]]})
+        if pr.get("settlement"):
+            r["settlement"] = pr["settlement"]      # the latest word on the book's counting rule for this game
         if pr["read"] < r["open"][0]:
             r["open"] = [pr["read"], pr["lines"]]
         if pr["read"] > r["close"][0]:
@@ -152,7 +154,8 @@ def main():
         for fam, rs in fams.items():
             rec[fam] = {"first": rs[0], "last": rs[-1], "ref": bool(rs[-1].get("ref_id"))}
         m = mkt.get(mid)
-        if m and ts(m["close"][0]) < ko:
+        # prices whose counting rule is known to differ from the site's are left out, as on the Projections page
+        if m and m.get("settlement") != "differs" and ts(m["close"][0]) < ko:
             rec["open"], rec["close"] = m["open"][1], m["close"][1]
         games.append(rec)
     games.sort(key=lambda r: r["ko"])

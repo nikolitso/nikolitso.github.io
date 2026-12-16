@@ -26,6 +26,12 @@ class PriceRecord(unittest.TestCase):
         self.assertEqual(rec["g"]["open"][0], "2026-12-09T09:00Z")
         self.assertEqual(rec["g"]["close"][0], "2026-12-09T12:00Z")
 
+    def test_settlement_kept(self):
+        rec = {}
+        add_prices(rec, {"g": {"read": "2026-12-09T10:00Z", "lines": {"4.5": [2.0, 1.8]}, "settlement": "unverified"}}, {})
+        add_prices(rec, {"g": {"read": "2026-12-09T11:00Z", "lines": {"4.5": [2.0, 1.8]}, "settlement": "differs"}}, {})
+        self.assertEqual(rec["g"]["settlement"], "differs")
+
 
 class Scores(unittest.TestCase):
     def test_stats_and_bets(self):
