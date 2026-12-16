@@ -8,7 +8,7 @@ published: false
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
 - **Last updated:** 16 Dec 2026
-- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). CR-08 prospective scoring started on 16 Dec: the first matchday is scored (54 games, below) and the scoring now reruns at every refresh. Steps 12 and 15 wait for more scored games. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (11 settled picks on 16 Dec, below).
+- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). CR-08 prospective scoring started on 16 Dec: the first matchday is scored (54 games, below) and the scoring now reruns at every refresh. Steps 12 and 15 wait for more scored games. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (11 settled picks and 6 open for 17 Dec, below).
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -371,6 +371,10 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     under 5.5 at 1.90 (+38%), Crvena zvezda – Trabzonspor under 5.5 at 1.68 (+22%), Midtjylland – Hajduk Split under 4.5
     at 1.95 (+15%). Eleven picks from one matchday say almost nothing yet: the 90% range of ROI on 11 even-money bets is
     roughly ±50 points. Validated: the page's figures match a recount from `_uefa/card_picks.json`.
+  - **Open picks (16 Dec, after the 21:05 Greek-time refresh):** six, all Conference League on 17 Dec at 22:00 Greek time,
+    all unders: the three above, plus Panathinaikos – Brighton under 4.5 at 1.78 (+20%), Ajax – Getafe under 5.5 at 1.80
+    (+29%) and Inter Club d'Escaldes – AGF under 4.5 at 2.00 (+18%), logged at the 12:05, 15:03 and 18:04 Greek-time
+    refreshes. Six unders on one night are one bet on the night's card level more than six separate bets.
   - **Track record in Greek time** (owner, 10 Dec; BettingSignal PR 26, merged): the "Updated" line and the times in
     `picks.csv` (`start_greek_time`, `first_published_greek_time`) are Greek time.
   - **Projections stay two hours after kick-off** (owner, 10 Dec): `uefa_forecast.py --public` keeps a started game's row as
@@ -426,6 +430,10 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   aggregates only, no book named. It runs in the "Pre-match predictions" step of `cards-referees.yml` after the archive is
   written; a failure never stops the refresh. Tests: `tests/test_uefa_cr08.py`, run before every build.
 - **Validated:** the stored price record gives exactly the same results as reading the full git history (checked locally).
+  On Actions (PR 506, merged 16 Dec): the test step runs `tests.test_uefa_cr08`, and the five refreshes from 10:47 to
+  19:05 UTC on 16 Dec each rewrote `_uefa/cr08.json` and `_uefa/cr08_market.json` (63 games priced). The results match
+  the local run (54 games, 36 head to head, value rule 7 bets 5–2 at opening). No game was played since, so the numbers
+  have not moved; the next to score are the 36 Europa and Conference League games of 17 Dec.
 - **First reading (`_uefa/CR08.md`), 54 games, 8–10 Dec:** on the 36 Europa and Conference League games that have every
   source, RMSE 2.35 for the published model, 2.38 for the old one, 2.45 for the closing market and 2.51 for the opening
   market. Brier at the even closing line: 0.231 model, 0.242 closing market, 0.259 opening market. The model is ahead of
