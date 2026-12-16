@@ -103,5 +103,13 @@ class Rule(unittest.TestCase):
         self.assertFalse([s for s in rule if s["t"] != "fav"])
 
 
+    def test_group_stage_seasons_name_matchdays_without_a_moved_game(self):
+        # the replay can also run the group-stage seasons (tested 16 Dec 2026): a week of one moved game (Maccabi Tel Aviv v
+        # Zorya, 2023-24 matchday 3, played in November) is not a matchday of its own
+        gs = [bt.prepare(g) for g in json.loads(bt.HIST.read_text(encoding="utf-8"))["games"] if g["s"] == "2023-24"]
+        names = bt.round_names(gs)
+        self.assertEqual(sorted({v for v in names.values() if v.startswith("Matchday")}), [f"Matchday {k}" for k in range(1, 7)])
+        self.assertIn("Moved games", names.values())
+
 if __name__ == "__main__":
     unittest.main()

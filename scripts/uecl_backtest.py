@@ -5,7 +5,8 @@ odds range, per round, per edge, so that we decide what rules to set").
 Reads _uefa/uecl_history.json (opening and closing chances without the margin, the best of three books' opening odds and
 the 90-minute result of each game; a fixed history) and writes football/conference-league/backtest.js (window.BT).
 
-Seasons from FIRST_SEASON (the league phase). Each season is replayed week by week: a game's model uses only the closing
+Seasons from FIRST_SEASON, the league phase (the replay also handles the group-stage seasons 2021-22 to 2023-24, eight
+groups of four, if FIRST_SEASON is set back). Each season is replayed week by week: a game's model uses only the closing
 prices of the season's earlier weeks, exactly as the live page does (least-squares ratings on the goal margins in those
 prices, with home advantage). A game is in the study once both teams have played uecl_ratings.PICK_GAMES games of the
 season: matchdays 5 and 6 and every knockout game. The home win and the away win of every such game are bets (draws are never bet; owner, 11 Dec 2026) at the best
@@ -33,7 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent
 HIST = ROOT / "_uefa" / "uecl_history.json"
 OUT = ROOT / "football" / "conference-league" / "backtest.js"
 Y = {"H": 0, "D": 1, "A": 2}
-FIRST_SEASON = "2024-25"             # the first league-phase season (owner, 11 Dec 2026)
+FIRST_SEASON = "2024-25"             # the first league-phase season (owner, 11 Dec 2026). Five seasons from 2021-22 were tested
+                                     # on 16 Dec 2026 (rule +0.2% on the group-stage seasons); owner kept the last two seasons
 TIES = ("Knockout play-off", "Round of 16", "Quarter-finals", "Semi-finals")
 KO = tuple(f"{t} Leg {k}" for t in TIES for k in (1, 2)) + ("Final",)   # each leg on its own (owner, 11 Dec 2026)
 ROUNDS = ("Matchday 5", "Matchday 6") + KO
@@ -76,9 +78,11 @@ def fit_sets(past):
 
 def round_names(gs):
     """The round of each week of a season: league-phase matchdays in order, then each leg of each knockout round."""
-    lp = sorted({g["wk"] for g in gs if g["st"] != "Play Offs"})
+    n = Counter(g["wk"] for g in gs if g["st"] != "Play Offs")
+    lp = sorted(w for w in n if n[w] >= 4)                  # a week of one or two moved games is not a matchday of its own
     ko = sorted({g["wk"] for g in gs if g["st"] == "Play Offs"})
     names = {w: f"Matchday {i + 1}" for i, w in enumerate(lp)}
+    names.update({w: "Moved games" for w in n if n[w] < 4})   # Maccabi Tel Aviv v Zorya, 2023-24 matchday 3, played in November
     names.update({w: KO[min(i, len(KO) - 1)] for i, w in enumerate(ko)})   # one week per leg, the final last
     return names
 
