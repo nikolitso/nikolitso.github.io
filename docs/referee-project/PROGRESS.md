@@ -179,6 +179,19 @@ items, kept for a separate change). Referee, match, league referee, projections 
 1200, 830, 740 and 375 px: no sideways scroll added; phone tables still scroll inside their own box as before.
 The live pages change at the section's next build.
 
+## Wording: "the market" (16 Dec 2026, site check, outside the 15 steps)
+
+The three wording items the site check kept from the font change, with the owner's approved text. Presentation only,
+no data, rule or model change:
+
+- `scripts/build_uefa_referees.py`: "with the bookmaker margin taken out" is now "with the market's margin taken
+  out" (main page); "Bookmakers' rules differ, so check..." is now "Markets settle cards differently, so check..."
+  (How it works);
+- `scripts/build_league_cards.py`: the same margin sentence, twice on the Leagues page.
+
+Validated: the three built pages carry the same text as the builders; the site check finds no problem on them; site
+tests pass (147). The section's next build writes the same text.
+
 ## Conference League market ratings (page 10 Dec 2026; European Cups on 11 Dec only, Conference League again the same day; on request, outside the 15 steps)
 
 A page of its own, `/football/conference-league/`, that reuses this project's games and 1X2 chances. Nothing in the Cards
@@ -291,6 +304,7 @@ and Referees section, its settlement or its models changes.
   - **Where it comes from:** the draw is priced too high in even games. Draws in the 2.00+ games: Conference League 77 of 318 against 87.7 expected, the other games 189 of 782 against 215.5 expected (z -2.13), ROI -15.7%.
   - **Splits that do not hold:** in the Conference League all of it is in the knockouts (126 bets, +32.3%; group stage or league phase 192, +1.6%), in the other games it is the reverse (league phase 267, +12.6%; main-round knockouts 76, -4.3%), so no round rule. With the model (both teams 4+ games): 2.00+ and edge 0%+ 56 bets, +34.2% at opening (se 15.8%); edge below 0% 67 bets, +3.2%: the same direction, too few bets to tell apart.
   - **Verdict:** the one lead that passed an independent check. The effect is about three to four points of win rate over the closing price; the return is +5% to +14% with wide error, and flat in the last two seasons of the check. The live rule still has the price cap the other way (under 2.00): the owner decides.
+- **Backtest picks list: Model odds column (16 Dec, owner: "Yes, add it", after asking why Rijeka v Omonia showed +9.8% edge with the price drifting from 2.23 to 2.31):** the list now shows the model's own odds (no margin) between the closing odds and the edge, and its note says the edge is the model's chance times the opening odds minus 1, so a pick can have an edge when the price drifts out. Rijeka: model 2.03, opening 2.23, edge +9.8%. Preview at 1200px and phone: no sideways scroll, no page console errors.
 - **Ideas 1 and 2 of the second idea list tested (16 Dec, owner: "Test ideas 1 and 2"; research only, no rule or page change).** Cuts fixed before reading; equal stakes, 90 minutes.
   - **Idea 1, hosts playing abroad** (Ukrainian and Belarusian clubs from 2022-23, Israeli clubs from 7 Oct 2023; the venues on file confirm every such home game from 2024-25 is abroad). Back the away side. **Not confirmed.** Conference League, five seasons, 24 games: away side 10 wins against 8.7 expected, ROI +4.7% at opening (se 28.8%), -12.9% at closing; the hosts beat the price's goal margin by +0.43 goals (se 0.35), the wrong way. Other UEFA games, 95: away side 45 wins against 33.7 (z +2.7), ROI +59.7% at closing (se 26.4%), hosts -0.32 goals against the price (se 0.19); but by season z +3.4, +1.1, 0.0 (2024-25, 2025-26, 2026-27 so far): the market seems to have caught up, and most of the return is long-priced underdogs (52 bets +95.6%). The model keeps its home advantage for these hosts.
   - **Idea 2, the live rule in the Champions League and Europa League:** `uecl_backtest.replay` run on their main rounds 2024-25 to 2026-27 (504 games with both teams on four games), at closing prices only (no opening prices on file there; 2026-27 matchday 6 has no prices yet). **Leans the same way, not proven.** The rule (favourite 2.00 or more, edge 0%+): 75 picks, 37 wins against 30.7 expected (z +1.5), ROI +17.0% at closing (se 13.9%); Champions League 35 picks +16.4%, Europa League 41 picks +19.5%; 2024-25 +11.2%, 2025-26 +24.9%. Favourites 2.00 or more at any edge: 183 bets +10.7% (se 8.8%). Draws in those games: 35 against 51.0 expected (z -2.6), ROI -34.4%. The edge filter helped in the Europa League (+19.5% v -3.8% below 0%) but not in the Champions League (+16.4% v +17.5%). Same replay at closing on the Conference League 2024-25 and 2025-26 for comparison: 27 picks +39.9%. A live test would need opening prices for the two competitions (`uecl_ratings.COMPS` is the Conference League only since 11 Dec 2026).
