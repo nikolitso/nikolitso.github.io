@@ -105,7 +105,7 @@ const SPORTS = [
     const team = t => t.replace(/ W$/, '');
     return {updated: D.scraped, picks: sig.filter(s => s.status === 'open').map(s => ({
       dt: `${s.date} ${s.time || ''}`.trim(), league: name(s.leagueName), home: team(s.home), away: team(s.away), href: gamePage('handball', s.date, s.home, s.away),
-      pick: `${s.side[0].toUpperCase() + s.side.slice(1)} ${s.line}`, px: s.odds, model: s.ours != null ? `Total ${s.ours.toFixed(1)}` : '–', edge: null}))};
+      pick: `${s.side[0].toUpperCase() + s.side.slice(1)} ${s.line}`, px: s.odds, model: s.ours != null ? `Total ${s.ours.toFixed(1)}` : '–', edge: s.p != null && s.odds ? s.p * s.odds - 1 : null}))};   // p: the model's chance of the pick, as on the handball calibration
   }},
 ];
 
