@@ -31,15 +31,10 @@ class Backtest(unittest.TestCase):
                     if o >= 0.1:
                         self.assertGreater(c / o, 0.3, (g["d"], g["h"], g["a"]))
 
-    def test_five_seasons_from_matchday_5_and_every_knockout_game_with_four_games_played(self):
+    def test_league_phase_seasons_from_matchday_5_and_every_knockout_game(self):
         self.assertTrue(self.games)
         self.assertTrue(all(g["season"] >= bt.FIRST_SEASON for g in self.games))
         n = Counter((g["season"], g["rd"]) for g in self.games)
-        for season in ("2021-22", "2022-23", "2023-24"):           # group stage: 16 games a matchday (2021-22: Tottenham v Rennes not played)
-            self.assertGreaterEqual(n[season, "Matchday 5"], 15)
-            self.assertGreaterEqual(n[season, "Matchday 6"], 15)
-            self.assertFalse([r for (s, r) in n if s == season and r in ("Matchday 7", "Moved games")])
-            self.assertEqual(n[season, "Knockout play-off Leg 1"], 0)   # the Europa League's third-placed teams had no games yet
         for season in ("2024-25", "2025-26"):
             self.assertEqual(n[season, "Matchday 5"], 18)
             self.assertEqual(n[season, "Matchday 6"], 18)
@@ -107,6 +102,14 @@ class Rule(unittest.TestCase):
                 self.assertEqual(bool(s.get("rule")), want, (g["d"], g["h"], g["a"], s["k"]))
         self.assertFalse([s for s in rule if s["t"] != "fav"])
 
+
+    def test_group_stage_seasons_name_matchdays_without_a_moved_game(self):
+        # the replay can also run the group-stage seasons (tested 16 Dec 2026): a week of one moved game (Maccabi Tel Aviv v
+        # Zorya, 2023-24 matchday 3, played in November) is not a matchday of its own
+        gs = [bt.prepare(g) for g in json.loads(bt.HIST.read_text(encoding="utf-8"))["games"] if g["s"] == "2023-24"]
+        names = bt.round_names(gs)
+        self.assertEqual(sorted({v for v in names.values() if v.startswith("Matchday")}), [f"Matchday {k}" for k in range(1, 7)])
+        self.assertIn("Moved games", names.values())
 
 if __name__ == "__main__":
     unittest.main()
