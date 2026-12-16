@@ -147,9 +147,9 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <p class="lede">The edge at the best opening odds. This table shows every positive edge, whatever edge is chosen above.</p>
 <table class="bk" id="bt-edge"><thead><tr><th>Edge</th><th class="num">Picks</th><th class="num">Record</th><th class="num an-open">Average opening odds</th><th class="num an-close">Average closing odds</th><th class="num an-open">ROI at opening</th><th class="num an-close">ROI at closing</th><th class="num">CLV</th></tr></thead><tbody></tbody></table></section>
 <section id="bt-bets"><h2>The picks</h2>
-<p class="lede">Choose a number of picks in the tables above to list those picks here. Each pick is at the best opening odds; the closing odds have the 3.6% margin put back.</p>
+<p class="lede">Choose a number of picks in the tables above to list those picks here. Each pick is at the best opening odds; the closing odds have the 3.6% margin put back. Model odds are the model's own odds, without a margin; Edge is the model's chance times the opening odds, minus 1, so a pick can have an edge even when the price drifts out before kick-off.</p>
 <p class="lede" id="bt-sel"></p><button type="button" class="an-pill" id="bt-all" hidden>Show every pick</button>
-<table class="pk gm"><thead><tr><th>Game</th><th>Pick</th><th class="num an-open">Opening odds</th><th class="num an-close">Closing odds</th><th class="num">Edge</th><th class="num">Result</th></tr></thead><tbody id="bt-b"></tbody></table></section>
+<table class="pk gm"><thead><tr><th>Game</th><th>Pick</th><th class="num an-open">Opening odds</th><th class="num an-close">Closing odds</th><th class="num">Model odds</th><th class="num">Edge</th><th class="num">Result</th></tr></thead><tbody id="bt-b"></tbody></table></section>
 <section><h2>Model v opening line</h2>
 <p class="lede">The same games scored by log loss on their result: lower is better. <b>Model v opening</b> is the opening price's log loss minus the model's, per game, with its standard error: above zero means the model was the better guide.</p>
 <table class="sb" id="bt-ll"><thead><tr><th>Season</th><th class="num">Games</th><th class="num">Model</th><th class="num">Opening</th><th class="num">Closing</th><th class="num">Model v opening</th></tr></thead><tbody></tbody></table>
@@ -412,12 +412,13 @@ function render(){const pos=S.filter(KIND[side]).filter(s=>side==='rule'||s.e>=-
   fill('bt-season',[...new Set(G.map(g=>g.season))].map(x=>[sn(x),z.filter(s=>G[s.g].season===x)]),z);
   fill('bt-edge',EDGE.map(([l,a,b],i)=>i||side!=='rule'?[l,base.filter(s=>s.e>=a-1e-9&&s.e<b-1e-9)]:['Under 5%',base.filter(s=>s.e<b-1e-9)]),base);list(z)}   // a rule pick can sit just under 0% at the best odds
 const SIDE={rule:'the pick rule',fd:'favourites and underdogs',fav:'favourites',dog:'underdogs'};
+// the picks list: Model odds next to the edge (owner, 16 Dec 2026), so the edge's comparison is on the row
 function list(z){const g=sel&&(GR[sel[0]]||[]).find(x=>x[0]===sel[1]),bets=(g?g[1]:z).slice().sort((a,b)=>G[b.g].d.localeCompare(G[a.g].d)||a.g-b.g||a.k-b.k),
   em=sel&&sel[0]==='bt-edge'?'every positive edge':'edge at least '+Math.round(emin*100)+'%',om=sel&&sel[0]==='bt-odds'||odd==='a'?'':' · odds '+ODDS[+odd][0].replace(/^U/,'u');
   $('bt-sel').textContent=(g?TN[sel[0]]+': '+sel[1]:'Every pick')+' · '+SIDE[side]+om+' · '+em+' · '+bets.length+(bets.length===1?' pick':' picks');$('bt-all').hidden=!g;
   const tb=$('bt-b');tb.replaceChildren();bets.forEach(s=>{const x=G[s.g],tr=tb.insertRow(),c=cell(tr,x.h+' – '+x.a,'game');small(c,x.d.split('-').reverse().join('/')+' · '+x.rd+' · '+sn(x.season));
     const b=cell(tr,(s.k?x.a:x.h)+' to win',null,'Pick');small(b,(s.k?'Away':'Home')+' · '+(s.t==='fav'?'favourite':'underdog'));
-    cell(tr,o2(s.odds),'num an-open','Opening odds');cell(tr,o2(s.co),'num an-close','Closing odds');cell(tr,pc(s.e),'num','Edge');cell(tr,(s.w?'Won ':'Lost ')+x.sc,'num'+(s.w?' W':' L'),'Result')})}
+    cell(tr,o2(s.odds),'num an-open','Opening odds');cell(tr,o2(s.co),'num an-close','Closing odds');cell(tr,o2(1/x.m[s.k]),'num','Model odds');cell(tr,pc(s.e),'num','Edge');cell(tr,(s.w?'Won ':'Lost ')+x.sc,'num'+(s.w?' W':' L'),'Result')})}
 $('bt-all').addEventListener('click',()=>{sel=null;render()});
 document.querySelectorAll('#v-backtest .flt [data-side]').forEach(b=>b.addEventListener('click',()=>{side=b.dataset.side;render()}));
 document.querySelectorAll('#v-backtest .flt [data-e]').forEach(b=>b.addEventListener('click',()=>{emin=+b.dataset.e;render()}));
