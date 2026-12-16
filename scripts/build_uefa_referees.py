@@ -2251,7 +2251,7 @@ def method_page(rows, updated):
          + tb(("Counts", "Does not count"), [("Players on the pitch", "Managers, staff and players already taken off"),
                                              ("A substitute booked on the bench who later comes on", "A substitute who never comes on"),
                                              ("The 90 minutes, stoppage time and half-time", "Extra time, shoot-outs and cards after the final whistle")])
-         + "<p>Bookmakers' rules differ, so check the rules of any market you compare with.</p>"),
+         + "<p>Markets settle cards differently, so check the rules of any market you compare with.</p>"),
         ("projections", "How projections are made", "<p>The expected card points of a game are a weighted average of four plain averages, multiplied by a factor for what is at stake. Nothing is pulled toward the average game.</p>"
          + tb(("Part", "Weight", "What it is"), [
              ("Team cards", w("team"), f"Cards each club gets and its opponents get. Needs {MIN_N['team']} games from both clubs"),
@@ -2316,7 +2316,7 @@ def dashboard(rows, base, by_ref, names, slugs, seasons, upcoming, updated):
 </section>
 
 <section class="section" id="drivers"><div class="section-head"><h2>What drives the cards</h2></div>
-<p class="desc">Two things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the bookmaker margin taken out.</p>
+<p class="desc">Two things that move card counts in these games, each tested on them first. How evenly matched the teams were comes from the betting market: the favourite's closing odds, with the market's margin taken out.</p>
 <div class="panel"><h3>How evenly matched</h3><p class="desc">Close games produce the most cards, and the underdog collects more of them. Red cards are a little rarer once the favourite's chance passes 70%.</p>
 <div class="scroll"><table id="drv-band"><thead><tr><th>Game</th><th class="n" title="The favourite's win chance, margin out">Chance</th><th class="n" title="The favourite's fair odds (1 / chance)">Odds</th><th class="n">Games</th><th class="n">Cards/g</th><th class="n">Favourite</th><th class="n">Underdog</th><th class="n">Underdog more</th><th class="n">Level</th><th class="n">Favourite more</th><th class="n" title="Share of games with at least one red card">Red card</th></tr></thead><tbody></tbody></table></div></div>
 <div style="margin-top:14px">
