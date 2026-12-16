@@ -70,7 +70,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 @media(max-width:480px){#t .ch{display:none}}
 </style>
 <script src="data.js?v=3"></script>
-<script src="backtest.js?v=7"></script>
+<script src="backtest.js?v=8"></script>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=4"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
@@ -131,8 +131,8 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <div class="view" id="v-backtest">
 <section><h2>Backtest <span id="bt-span"></span></h2>
 <div class="an-pills" id="bt-pills"></div>
-<p class="lede">No pick rule is applied here: this is the study for setting one. It covers every game from 2024–25, the first league-phase season, once both teams have played four games: matchdays 5 and 6 and every knockout game. Each game's model uses only the closing prices of earlier weeks of its own season, so it knows nothing that came later. The home win and the away win of every game, when the edge is positive (0% or more), count as picks at the best of three opening odds in the market; draws are never picked. Picks have equal stakes and are settled on the score after 90 minutes. <b>Edge</b> is the model's chance times those odds, minus 1. Results are shown at those odds and at the closing price with a 3.6% margin put back. <b>CLV</b> (closing line value) compares the opening price with the closing price, both without the margin: above zero means the market moved towards the pick.</p>
-<div class="flt" role="group" aria-label="Which picks"><span>Picks</span><button type="button" class="an-pill" data-side="fd">Favourites and underdogs</button><button type="button" class="an-pill" data-side="fav">Favourites</button><button type="button" class="an-pill" data-side="dog">Underdogs</button></div>
+<p class="lede">The pick rule replayed on every game from 2024–25, the first league-phase season, once both teams have played four games: matchdays 5 and 6 and every knockout game. Each game's model uses only the closing prices of earlier weeks of its own season, so it knows nothing that came later. <b>The pick rule</b> is the one in the live test: the favourite at the opening price, priced 2.00 or more there with the 3.6% margin put back, with an edge of 0% or more at that price. The other choices show the study the rule was set from: the home win and the away win of every game with an edge of 0% or more. Draws are never picked. Picks are at the best of three opening odds in the market, have equal stakes and are settled on the score after 90 minutes. <b>Edge</b> in the tables is the model's chance times those odds, minus 1. Results are shown at those odds and at the closing price with a 3.6% margin put back. <b>CLV</b> (closing line value) compares the opening price with the closing price, both without the margin: above zero means the market moved towards the pick.</p>
+<div class="flt" role="group" aria-label="Which picks"><span>Picks</span><button type="button" class="an-pill" data-side="rule">The pick rule</button><button type="button" class="an-pill" data-side="fd">Favourites and underdogs</button><button type="button" class="an-pill" data-side="fav">Favourites</button><button type="button" class="an-pill" data-side="dog">Underdogs</button></div>
 <div class="flt" role="group" aria-label="Odds"><span>Odds</span><button type="button" class="an-pill" data-o="a">All odds</button><button type="button" class="an-pill" data-o="0">Under 1.50</button><button type="button" class="an-pill" data-o="1">1.50 to 1.99</button><button type="button" class="an-pill" data-o="2">2.00 to 2.99</button><button type="button" class="an-pill" data-o="3">3.00 to 4.99</button><button type="button" class="an-pill" data-o="4">5.00 and over</button></div>
 <div class="flt" role="group" aria-label="Edge at least"><span>Edge at least</span><button type="button" class="an-pill" data-e="0">0%</button><button type="button" class="an-pill" data-e="0.05">5%</button><button type="button" class="an-pill" data-e="0.1">10%</button><button type="button" class="an-pill" data-e="0.15">15%</button><button type="button" class="an-pill" data-e="0.2">20%</button></div>
 <p class="lede">The favourite is the side with the higher chance at the opening price, home or away.</p></section>
@@ -213,7 +213,7 @@ th button{all:unset;cursor:pointer}th button:hover,th[aria-sort] button{color:va
 <li><b>What goes in:</b> the closing prices of the earlier games of the season, without the margin. Each price is turned into the goal difference the market expected, and every team gets a market rating that allows for the opponent and for home advantage. Qualifying games are left out.</li>
 <li><b>How it projects:</b> the model odds of a game come from the two teams' season ratings and home advantage. Nothing is taken from the game's own price.</li>
 <li><b>When it picks:</b> once both teams have played four games of the season, the favourite at the opening price, home or away, priced 2.00 or more there (with the 3.6% margin put back) and with an edge of 0% or more at that price. Underdogs and draws are not picked. Only the opening price counts, and a pick is never changed or dropped.</li>
-<li><b>How it is checked:</b> every pick is settled on the score after 90 minutes, with ROI at the opening and at the closing price at equal stakes, and CLV. Every played game is also scored by log loss, model against the opening price. The backtest replays the seasons from 2024–25 week by week, using only the prices known before each game.</li>
+<li><b>How it is checked:</b> every pick is settled on the score after 90 minutes, with ROI at the opening and at the closing price at equal stakes, and CLV. Every played game is also scored by log loss, model against the opening price. The backtest replays the pick rule on the seasons from 2024–25 week by week, using only the prices known before each game.</li>
 </ul></div>
 <p><b>From odds to goals.</b> The win, draw and loss chances in a price, without the margin, are turned into the goal difference the market expects.</p>
 <p><b>Market rating</b> (the season level on the match cards). The set of ratings that best fits every earlier game of the season from the first matchday (<span id="n"></span>), allowing for the opponent and for home advantage, now worth <span id="ha"></span> goals. Qualifying games are left out.</p>
@@ -300,7 +300,7 @@ lt();
 // uecl_ratings.qualifies() and readings(); change the lines together with the rule there
 if(window.RuleCards){const pos=P.filter(p=>p.e>=-1e-9),T=window.BT,mn=(C.min||2).toFixed(2),st=C.start||4,
     l=RuleCards.stats(pos.filter(p=>p.r),p=>({o:p.po,c:p.pc})),
-    b=T&&T.sides?RuleCards.stats(T.sides.filter(s=>s.t==='fav'&&s.e>=E-1e-9&&s.odds>=(C.min||2)),s=>({o:s.po,c:s.pc})):null;
+    b=T&&T.sides?RuleCards.stats(T.sides.filter(s=>s.rule),s=>({o:s.po,c:s.pc})):null;   // the rule's own picks in the backtest (uecl_backtest.py)
   l.extra=l.n+' settled · '+pos.filter(p=>!p.r).length+' open';
   if(b)b.extra=b.n+' picks · '+T.first.replace('-','–')+' to '+T.last.replace('-','–')+' · at the best opening odds';
   $('lt-rules').innerHTML=RuleCards.html([{title:'Favourite to win, home or away',live:l,bt:b,
@@ -376,13 +376,13 @@ if(window.Overview&&Overview.glossary)$('v-method').insertAdjacentHTML('beforeen
   chance:'The model’s own chance that the pick wins, from the two teams’ season ratings and home advantage.',
   edge:'The model’s chance of a home or an away win times the market odds with a 3.6% margin put back, minus 1. Above zero, the model rates the pick higher than its price does.',
   live:'Picks made by the rule from the opening price, kept with that price; a pick is not dropped when the price moves. Picks first worked out after kick-off, from opening prices read before it, are marked.',
-  backtest:'The study for setting the pick rule, with no pick rule applied: every home and away win with an edge of 0% or more, from 2024–25 on, at the best opening odds, with each game’s model built only from earlier prices of its own season.',
+  backtest:'The pick rule replayed from 2024–25 on, at the best opening odds, with each game’s model built only from earlier prices of its own season. The other choices show the study the rule was set from: every home and away win with an edge of 0% or more.',
   extra:[['CLV','Closing line value: the opening price against the closing price, both without the margin. Above zero, the market moved towards the pick.']]}));
 (function(){const T=window.BT,$=i=>document.getElementById(i);if(!T||!T.games)return;
 const pc=v=>v==null?'–':(v<0?'−':'+')+Math.abs(v*100).toFixed(1)+'%',cls=v=>v==null?'':v>0?' W':v<0?' L':'',o2=v=>v==null?'–':v.toFixed(2),l3=v=>v==null?'–':v.toFixed(3),
   sn=x=>x.replace('-','–'),cell=(tr,t,c,l)=>{const x=tr.insertCell();if(c)x.className=c;if(l)x.dataset.l=l;x.textContent=t;return x},small=(c,t)=>{const x=document.createElement('small');x.textContent=t;c.append(x)};
 const G=T.games,S=T.sides,M=T.margin,A=T.ll[T.ll.length-1],z=A.diff/(A.dse||1),verdict=z>2?'Model beats the opening line':z<-2?'Opening line beats the model':'Model v opening: no clear winner';
-const KIND={fd:s=>true,fav:s=>s.t==='fav',dog:s=>s.t==='dog'};
+const KIND={rule:s=>!!s.rule,fd:s=>true,fav:s=>s.t==='fav',dog:s=>s.t==='dog'};   // rule: uecl_ratings.qualifies on each side (owner, 16 Dec 2026)
 const ODDS=[['Under 1.50',0,1.5],['1.50 to 1.99',1.5,2],['2.00 to 2.99',2,3],['3.00 to 4.99',3,5],['5.00 and over',5,1e9]];
 const EDGE=[['0% to 5%',0,.05],['5% to 10%',.05,.1],['10% to 15%',.1,.15],['15% to 20%',.15,.2],['20% to 30%',.2,.3],['30% and over',.3,1e9]];
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
@@ -397,17 +397,18 @@ function fill(id,groups,all){const tb=$(id).tBodies[0];tb.replaceChildren();GR[i
   if(!r.n){for(let i=0;i<6;i++)cell(tr,'–','num');return}
   cell(tr,r.w+'–'+(r.n-r.w),'num');cell(tr,o2(r.avg),'num an-open');cell(tr,o2(r.avc),'num an-close');const x=cell(tr,pc(r.roi_o),'num an-open'+cls(r.roi_o));if(r.se)small(x,'± '+(r.se*100).toFixed(1)+'%');
   cell(tr,pc(r.roi_c),'num an-close'+cls(r.roi_c));cell(tr,pc(r.clv),'num'+cls(r.clv))})}
-let side='fd',emin=0,odd='a';                // only bets with a positive edge (owner, 11 Dec 2026)
+let side='rule',emin=0,odd='a';                // only bets with a positive edge (owner, 11 Dec 2026)
 const inOdd=(s,i)=>s.odds>=ODDS[i][1]&&s.odds<ODDS[i][2];
-function render(){const pos=S.filter(KIND[side]).filter(s=>s.e>=-1e-9),base=odd==='a'?pos:pos.filter(s=>inOdd(s,+odd)),z=base.filter(s=>s.e>=emin-1e-9),zo=pos.filter(s=>s.e>=emin-1e-9),r=agg(z);
+function render(){const pos=S.filter(KIND[side]).filter(s=>side==='rule'||s.e>=-1e-9),   // the rule's own edge is at the opening price with the margin put back
+  ef=s=>s.e>=emin-1e-9||side==='rule'&&!emin,base=odd==='a'?pos:pos.filter(s=>inOdd(s,+odd)),z=base.filter(ef),zo=pos.filter(ef),r=agg(z);
   document.querySelectorAll('#v-backtest .flt [data-o]').forEach(b=>{const on=b.dataset.o===odd;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#v-backtest .flt [data-side]').forEach(b=>{const on=b.dataset.side===side;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('#v-backtest .flt [data-e]').forEach(b=>{const on=+b.dataset.e===emin;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('bt-pills').replaceChildren(...(r.n?['Record '+r.w+'–'+(r.n-r.w),'ROI '+pc(r.roi_o)+' at opening','ROI '+pc(r.roi_c)+' at closing',r.n+' pick'+(r.n===1?'':'s'),'CLV '+pc(r.clv)]:['No picks']).concat([verdict]).map(t=>{const x=document.createElement('span');x.className='an-pill'+(/ at opening$/.test(t)?' an-open':/ at closing$/.test(t)?' an-close':'');x.textContent=t;return x}));
   fill('bt-odds',ODDS.map(([l,a,b])=>[l,zo.filter(s=>s.odds>=a&&s.odds<b)]),zo);
   fill('bt-round',T.rounds.map(l=>[l,z.filter(s=>G[s.g].rd===l)]),z);
-  fill('bt-edge',EDGE.map(([l,a,b])=>[l,base.filter(s=>s.e>=a-1e-9&&s.e<b-1e-9)]),base);list(z)}
-const SIDE={fd:'favourites and underdogs',fav:'favourites',dog:'underdogs'};
+  fill('bt-edge',EDGE.map(([l,a,b],i)=>i||side!=='rule'?[l,base.filter(s=>s.e>=a-1e-9&&s.e<b-1e-9)]:['Under 5%',base.filter(s=>s.e<b-1e-9)]),base);list(z)}   // a rule pick can sit just under 0% at the best odds
+const SIDE={rule:'the pick rule',fd:'favourites and underdogs',fav:'favourites',dog:'underdogs'};
 function list(z){const g=sel&&(GR[sel[0]]||[]).find(x=>x[0]===sel[1]),bets=(g?g[1]:z).slice().sort((a,b)=>G[b.g].d.localeCompare(G[a.g].d)||a.g-b.g||a.k-b.k),
   em=sel&&sel[0]==='bt-edge'?'every positive edge':'edge at least '+Math.round(emin*100)+'%',om=sel&&sel[0]==='bt-odds'||odd==='a'?'':' · odds '+ODDS[+odd][0].replace(/^U/,'u');
   $('bt-sel').textContent=(g?TN[sel[0]]+': '+sel[1]:'Every pick')+' · '+SIDE[side]+om+' · '+em+' · '+bets.length+(bets.length===1?' pick':' picks');$('bt-all').hidden=!g;

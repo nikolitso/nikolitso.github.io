@@ -86,5 +86,22 @@ class Backtest(unittest.TestCase):
         self.assertEqual(a["games"], len(self.games))
 
 
+class Rule(unittest.TestCase):
+    """The live pick rule replayed on the backtest (owner, 16 Dec 2026): a side is flagged only when uecl_ratings.qualifies
+    takes it: a favourite at the opening price, priced MIN_ODDS or more there with the margin put back, edge EDGE or more."""
+    def test_rule_sides_are_favourites_at_the_price_floor_with_an_edge(self):
+        games, sides = bt.replay(json.loads(bt.HIST.read_text(encoding="utf-8"))["games"])
+        rule = [s for s in sides if s.get("rule")]
+        self.assertTrue(rule)
+        for s in sides:
+            g = games[s["g"]]; q = g["o"][s["k"]]
+            fair = g["m"]
+            want = (s["t"] == "fav" and round(1 / (q * u.MARGIN), 2) >= u.MIN_ODDS
+                    and fair[s["k"]] / (q / sum(g["o"]) * u.MARGIN) - 1 >= u.EDGE - 1e-3)
+            if abs(fair[s["k"]] / (q / sum(g["o"]) * u.MARGIN) - 1 - u.EDGE) > 1e-3:      # away from the edge boundary (rounded m)
+                self.assertEqual(bool(s.get("rule")), want, (g["d"], g["h"], g["a"], s["k"]))
+        self.assertFalse([s for s in rule if s["t"] != "fav"])
+
+
 if __name__ == "__main__":
     unittest.main()
