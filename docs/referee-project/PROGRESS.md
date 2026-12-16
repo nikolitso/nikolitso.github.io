@@ -179,6 +179,19 @@ items, kept for a separate change). Referee, match, league referee, projections 
 1200, 830, 740 and 375 px: no sideways scroll added; phone tables still scroll inside their own box as before.
 The live pages change at the section's next build.
 
+## Wording: "the market" (16 Dec 2026, site check, outside the 15 steps)
+
+The three wording items the site check kept from the font change, with the owner's approved text. Presentation only,
+no data, rule or model change:
+
+- `scripts/build_uefa_referees.py`: "with the bookmaker margin taken out" is now "with the market's margin taken
+  out" (main page); "Bookmakers' rules differ, so check..." is now "Markets settle cards differently, so check..."
+  (How it works);
+- `scripts/build_league_cards.py`: the same margin sentence, twice on the Leagues page.
+
+Validated: the three built pages carry the same text as the builders; the site check finds no problem on them; site
+tests pass (147). The section's next build writes the same text.
+
 ## Conference League market ratings (page 10 Dec 2026; European Cups on 11 Dec only, Conference League again the same day; on request, outside the 15 steps)
 
 A page of its own, `/football/conference-league/`, that reuses this project's games and 1X2 chances. Nothing in the Cards
