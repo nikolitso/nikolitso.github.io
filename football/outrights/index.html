@@ -262,7 +262,7 @@ function example(L,mode){
     :'Not a pick: edge under '+E+'.';
   return po+'<b>Example:</b> '+esc(t.team)+' '+pct(t.win)+' (model price '+pr(t.fair)+') v market '+pr(t.avg)+': edge '+e+'. '+why+more;
 }
-function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return mk!=='win'?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
+function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return mk!=='win'&&(L.teams||[]).some(t=>plOf(t,mk)!=null)?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=phOf(q), m=mkOf(q);if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph||m!==mk){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;mk=m;draw();}}
