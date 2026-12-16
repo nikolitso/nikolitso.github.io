@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from uefa_cr08 import add_prices, bets, stats  # noqa: E402
+from uefa_cr08 import add_prices, bets, p_over, stats  # noqa: E402
 
 KO = dt.datetime(2026, 12, 10, 20, tzinfo=dt.timezone.utc)
 
@@ -38,8 +38,15 @@ class Scores(unittest.TestCase):
         s = stats([1.0, -1.0, 2.0])
         self.assertAlmostEqual(s["bias"], 0.667, places=3)
         self.assertAlmostEqual(s["rmse"], 1.414, places=3)
+        self.assertEqual(stats([]), {"n": 0})
         b = bets([(2.0, True), (2.0, False)])
         self.assertEqual((b["n"], b["won"], b["roi"]), (2, 1, 0.0))
+
+
+    def test_archived_chance_used(self):
+        row = {"mu": 4.0, "q": 0.05, "p_over": {"4.5": 0.4}}
+        self.assertEqual(p_over(row, "4.5"), 0.4)
+        self.assertTrue(0 < p_over(row, "6.5") < 0.4)
 
 
 if __name__ == "__main__":

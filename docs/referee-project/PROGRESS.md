@@ -431,7 +431,7 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   market. Brier at the even closing line: 0.231 model, 0.242 closing market, 0.259 opening market. The model is ahead of
   the closing market by about one standard error only (squared error −0.50, se 0.40; Brier −0.011, se 0.014): **no
   conclusion yet**. All sources ran high (model bias +0.30, market +0.40). The Live test's value rule replayed on these
-  games: 6 bets at opening prices, 4–2, +26% (se 40%); 5 at closing prices, 3–2, +10%.
+  games: 7 bets at opening prices, 5–2, +39% (se 36%); 6 at closing prices, 3–3, −8% (se 41%).
 - **Partial:** the Champions League games of 8 Dec have no card prices on record and no five-part prediction (it was
   first archived on 9 Dec). Roughly 600 scored games are needed to separate model and market by the size seen here.
 

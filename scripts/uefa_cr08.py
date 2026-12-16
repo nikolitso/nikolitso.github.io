@@ -27,12 +27,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import uefa_validate as v  # noqa: E402
+from build_uefa_referees import value_band  # noqa: E402  the Live test's own value rule
 from uefa_card_lines import implied_mean, market_chance, points_dist  # noqa: E402
 
 PRICES = "_uefa/card_lines_upcoming.json"
 Q = 0.066           # reds per yellow, as in the published chances
 LINES = ("3.5", "4.5", "5.5")
-VALUE = 0.15        # the Live test's value threshold
 
 
 def ts(s):
@@ -97,8 +97,11 @@ def market_record(kickoffs, seed=False):
     return rec
 
 
-def p_over(mu, line):
-    return sum(points_dist(mu, Q)[int(float(line) + .5):])
+def p_over(row, line):
+    """The archived chance of over the line when the row has it; otherwise from the row's own mean and red share."""
+    if line in row.get("p_over", {}):
+        return row["p_over"][line]
+    return sum(points_dist(row["mu"], row.get("q", Q))[int(float(line) + .5):])
 
 
 def even_line(lines):
@@ -108,7 +111,7 @@ def even_line(lines):
 def stats(errs):
     n = len(errs)
     if not n:
-        return None
+        return {"n": 0}
     mean = sum(errs) / n
     rmse = math.sqrt(sum(e * e for e in errs) / n)
     sd = math.sqrt(sum((e - mean) ** 2 for e in errs) / (n - 1)) if n > 1 else 0
@@ -182,8 +185,8 @@ def main():
     for r in common:
         ln, (o, u) = even_line(r["close"])
         y = r["y"] > float(ln)
-        pairs["parts"].append((p_over(r["parts"]["last"]["mu"], ln), y))
-        pairs["old"].append((p_over(r["old"]["last"]["mu"], ln), y))
+        pairs["parts"].append((p_over(r["parts"]["last"], ln), y))
+        pairs["old"].append((p_over(r["old"]["last"], ln), y))
         pairs["market_close"].append((market_chance(o, u), y))
         ol = r["open"].get(ln)
         if ol:
@@ -194,6 +197,8 @@ def main():
     # paired differences against the market's closing figures (negative = the model closer); se of the mean difference
     def paired(d):
         n = len(d)
+        if not n:
+            return {"n": 0}
         m = sum(d) / n
         sd = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1)) if n > 1 else 0
         return {"mean": round(m, 4), "se": round(sd / math.sqrt(n), 4)}
@@ -226,12 +231,12 @@ def main():
             pr = r[when].get(ln)
             if not pr:
                 continue
-            p = p_over(r["parts"]["last"]["mu"], ln)
+            p = p_over(r["parts"]["last"], ln)
             y = r["y"]
             if y == float(ln):
                 continue
             for side, chance, odds, won in (("over", p, pr[0], y > float(ln)), ("under", 1 - p, pr[1], y < float(ln))):
-                if chance * odds - 1 >= VALUE:
+                if value_band(chance * odds - 1) is not None:
                     picks.append((odds, won))
         res[f"value_rule_{when}"] = bets(picks)
 
