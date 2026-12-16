@@ -161,7 +161,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p><b>Team ratings.</b> Attack and defence ratings from the closing match odds, margin removed: a betting exchange's where published, otherwise the average of about 20 market sources. Each game counts as 85% the goals its odds expected and 15% its xG, the expected goals from the chances created, where it has xG; on past seasons this beat the odds alone, and xG alone did worse. A league shows once every team has five games with match odds. <b>Rating</b> is the goal difference a game a team is expected to have against an average team on neutral ground: +1.20 is 1.2 goals better, 0 is average.</p>
 <p><b>The rest of the season.</b> After each completed round, each game left gets both sides' expected goals from the ratings and home advantage; goals are drawn at random, a win is worth 3 points, a draw 1, and teams level on points are split by the league's rules. <b>Exp. pts</b> is points now plus the average from the games left; <b>Exp. position</b> is the average final place (1st in 60% of seasons and 2nd in 40% is 1.4).</p>
 <p><b>Market chance</b> is the market's winner price with the margin removed by Shin's method, which takes most of it off the outsiders.</p>
-<p><b>Places.</b> In the top divisions, the chance to finish in the top 4, 5 or 6 or the bottom 2 or 3 (after the second phase in play-off leagues), against a second bookmaker's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
+<p><b>Places.</b> In every league, the chance to finish in the top 2, 3, 4, 5 or 6, the bottom 4, 3 or 2, or last (after the second phase in play-off leagues), against a second bookmaker's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
 <details class="more"><summary>Play-offs: each league's rules</summary><p>The champion comes out of a second phase, with points kept unless stated. Greece and Bulgaria: the top 4 after 26 rounds meet twice more. Denmark and Austria: the top 6 after 22 rounds meet twice more. Romania: the top 6 after 30 rounds meet twice more, from half their points, rounded up. Slovakia: the top 6 after 22 rounds meet twice more. Czechia and Wales: the top 6 after 30 rounds meet once more. Scotland, Switzerland and Northern Ireland: the top 6 after 33 rounds meet once more, on neutral ground in the simulation where venues are not known. Two views: Regular season (points and place at its end, chance to make the group) and Play-offs (after the second phase). Picks are made in the regular season only and settled once the championship group is complete.</p></details>
 <p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed.</p>
 </section>
@@ -177,8 +177,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 document.getElementById('read').textContent=O.updated?('Prices read '+O.updated+' (Greek time)'):'No data yet';
 const ready=O.leagues.filter(l=>l.status==='ready');
 const wait=O.leagues.filter(l=>l.status!=='ready');
-// mk: the market shown in a top division (Winner or a place); ph: Regular season / Play-offs in a play-off league's Winner view
-const PL={top4:['Top 4','finish in the top four'],top5:['Top 5','finish in the top five'],top6:['Top 6','finish in the top six'],bot2:['Bottom 2','finish in the bottom two'],bot3:['Bottom 3','finish in the bottom three']};
+// mk: the market shown (Winner or a place; every league, owner 16 Dec 2026); ph: Regular season / Play-offs in a play-off league's Winner view
+const PL={top2:['Top 2','finish in the top two'],top3:['Top 3','finish in the top three'],top4:['Top 4','finish in the top four'],top5:['Top 5','finish in the top five'],top6:['Top 6','finish in the top six'],bot4:['Bottom 4','finish in the bottom four'],bot3:['Bottom 3','finish in the bottom three'],bot2:['Bottom 2','finish in the bottom two'],bot1:['Last','finish last']};
+// a place's chance; until every league is rebuilt with the place chances, Top 4 falls back to the older top4 field (Codex review)
+const plOf=(t,k)=>t.pl&&t.pl[k]!=null?t.pl[k]:k==='top4'?t.top4??null:null;
 const phOf=q=>q.get('ph')==='po'?'po':'reg', mkOf=q=>PL[q.get('mk')]?q.get('mk'):q.get('ph')==='t4'?'top4':'win';
 let ph=phOf(new URLSearchParams(location.hash.slice(1))), mk=mkOf(new URLSearchParams(location.hash.slice(1)));
 let cur=new URLSearchParams(location.hash.slice(1)).get('lg');if(!ready.some(l=>l.key===cur))cur=ready[0]&&ready[0].key;
@@ -201,11 +203,12 @@ function draw(){
   // the play-off note comes from BettingSignal leagues.py; its closing clause is cut here to keep the line short (owner, 15 Dec 2026)
   document.getElementById('lg-note').textContent='After round '+L.after_round+', '+L.left+' games left'+(L.playoff?' in the regular season':'')+'.'+(L.playoff?' '+L.playoff.replace(/, and the champion is first after those games\./,'.'):'');
   // play-off leagues: two views, the regular season and the play-offs (pills); other leagues: one table
-  // top divisions: market pills (Winner, Top 4-6, Bottom 2-3); play-off leagues' Winner view: Regular season / Play-offs
-  const N=L.top_n, T1=L.tier===1, M=T1?mk:'win', mode=M!=='win'?'pl':N?ph:'all';
+  // market pills (Winner and each place the league's model has); play-off leagues' Winner view: Regular season / Play-offs
+  const has=k=>L.teams.some(t=>plOf(t,k)!=null), KS=Object.keys(PL).filter(has);
+  const N=L.top_n, T1=KS.length>0, M=KS.includes(mk)?mk:'win', mode=M!=='win'?'pl':N?ph:'all';
   const MP=document.getElementById('mk-pills'), P=document.getElementById('lg-pills');
   MP.hidden=!T1;
-  MP.innerHTML=T1?[['win','Winner'],...Object.entries(PL).map(([k,v])=>[k,v[0]])].map(([k,n])=>'<button type="button" class="an-pill'+(M===k?' on':'')+'" data-mk="'+k+'">'+n+'</button>').join(''):'';
+  MP.innerHTML=T1?[['win','Winner'],...KS.map(k=>[k,PL[k][0]])].map(([k,n])=>'<button type="button" class="an-pill'+(M===k?' on':'')+'" data-mk="'+k+'">'+n+'</button>').join(''):'';
   MP.querySelectorAll('button').forEach(b=>b.onclick=()=>{mk=b.dataset.mk;setHash();draw();});
   P.hidden=!(N&&M==='win');
   P.innerHTML=N&&M==='win'?[['reg','Regular season'],['po','Play-offs']].map(([k,n])=>'<button type="button" class="an-pill'+(ph===k?' on':'')+'" data-ph="'+k+'">'+n+'</button>').join(''):'';
@@ -219,7 +222,7 @@ const MT='The chance the market price gives the team, with the market\'s margin 
   const head={
     all:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts')+H('num wide','Exp. position')+H('num','Win chance')+H('num','Market chance',MT)+H('num wide','Model','The model\'s price: 1 divided by the win chance')+H('num','Market price')+H('num','Edge'),
     reg:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts','Points at the end of the regular season')+H('num','Exp. position','Place at the end of the regular season')+H('num','Top '+N,'Chance to make the play-offs'),
-    pl:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts')+H('num wide','Exp. position')+H('num',(PL[M]||[''])[0]+' chance','Chance to '+(PL[M]||['',''])[1]+(N?', after the play-offs':''))+H('num','Market chance','The chance the price gives the team: margin removed when every team is priced, otherwise 1 divided by the price')+H('num wide','Model','The model\'s price: 1 divided by the chance')+H('num','Market price')+H('num','Edge'),
+    pl:H('num','#')+H('','Team')+H('num wide','Played')+H('num','Pts')+H('num wide','GD')+H('num wide','Rating',RT)+H('num','Exp. pts')+H('num wide','Exp. position')+H('num',(PL[M]||[''])[0]+' chance','Chance to '+(PL[M]||['',''])[1]+(N?', after the play-offs':''))+H('num wide','Market chance','The chance the price gives the team: margin removed when every team is priced, otherwise 1 divided by the price')+H('num','Model','The model\'s price: 1 divided by the chance')+H('num','Market price')+H('num','Edge'),
     po:H('num','#')+H('','Team')+H('num','Top '+N,'Chance to make the play-offs')+H('num wide','Exp. pts','Points after the play-offs, when the team makes them')+H('num wide','Exp. position','Place after the play-offs, when the team makes them')+H('num','Win chance')+H('num','Market chance',MT)+H('num wide','Model','The model\'s price: 1 divided by the win chance')+H('num','Market price')+H('num','Edge')};
   document.querySelector('#pt thead').innerHTML='<tr>'+head[mode]+'</tr>';
   let h='';
@@ -227,9 +230,8 @@ const MT='The chance the market price gives the team, with the market\'s margin 
   const lead=t=>'<td class="num">'+t._pos+'</td><td>'+esc(t.team)+'</td>';
   const now=t=>'<td class="num wide">'+(t.p??'–')+'</td><td class="num">'+(t.pts??'–')+'</td><td class="num wide">'+(t.gd>0?'+':'')+t.gd+'</td><td class="num wide">'+rat(t)+'</td>';
   const mkt=t=>'<td class="num">'+pct(t.win)+'</td><td class="num">'+pct(t.mkt)+'</td><td class="num wide">'+pr(t.fair)+'</td><td class="num">'+pr(t.avg)+'</td><td class="num">'+ed(t.edge_avg)+'</td>';
-  // until every league is rebuilt with the place chances, Top 4 falls back to the older top4 field (Codex review)
-  const pc=t=>t.pl?t.pl[M]:M==='top4'?t.top4??null:null, pp=t=>(t.pp||{})[M]||{};
-  const plc=t=>'<td class="num">'+pct(pc(t))+'</td><td class="num">'+pct(pp(t).mkt)+'</td><td class="num wide">'+pr(pc(t)>0?1/pc(t):null)+'</td><td class="num">'+pr(pp(t).price)+'</td><td class="num">'+ed(pp(t).edge)+'</td>';
+  const pc=t=>plOf(t,M), pp=t=>(t.pp||{})[M]||{};
+  const plc=t=>'<td class="num">'+pct(pc(t))+'</td><td class="num wide">'+pct(pp(t).mkt)+'</td><td class="num">'+pr(pc(t)>0?1/pc(t):null)+'</td><td class="num">'+pr(pp(t).price)+'</td><td class="num">'+ed(pp(t).edge)+'</td>';
   if(mode==='po'){
     const ts=L.teams.filter(t=>(t.top||0)>=0.0005).sort((a,b)=>b.win-a.win||(b.top||0)-(a.top||0));
     ts.forEach((t,i)=>{h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(t.team)+'</td><td class="num">'+pct(t.top)+'</td><td class="num wide">'+f1(t.po_pts)+'</td><td class="num wide">'+f1(t.po_pos)+'</td>'+mkt(t)+'</tr>';});
@@ -244,7 +246,7 @@ function example(L,mode){
   const more=' Columns: <a class="lgl" href="#view=method">How it works</a>.';
   if(mode==='reg') return 'Top '+L.top_n+': chance to make the play-offs. Prices are on the Play-offs view.'+more;
   if(mode==='pl'){
-    const [lb,what]=PL[mk], c=t=>t.pl?t.pl[mk]:mk==='top4'?t.top4??null:null, q=t=>(t.pp||{})[mk];
+    const [lb,what]=PL[mk], c=t=>plOf(t,mk), q=t=>(t.pp||{})[mk];
     const after=L.top_n?' Places are after the play-offs.':'';
     const ts=L.teams.filter(t=>q(t)&&q(t).edge!=null&&c(t)>0);
     if(!ts.length) return 'No '+lb.toLowerCase()+' prices for this league.'+after+more;
@@ -260,7 +262,7 @@ function example(L,mode){
     :'Not a pick: edge under '+E+'.';
   return po+'<b>Example:</b> '+esc(t.team)+' '+pct(t.win)+' (model price '+pr(t.fair)+') v market '+pr(t.avg)+': edge '+e+'. '+why+more;
 }
-function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return L.tier===1&&mk!=='win'?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
+function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return mk!=='win'&&(L.teams||[]).some(t=>plOf(t,mk)!=null)?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
 function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=phOf(q), m=mkOf(q);if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph||m!==mk){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;mk=m;draw();}}
