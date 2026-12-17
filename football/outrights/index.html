@@ -24,6 +24,8 @@ h2{font:400 31px/1.1 var(--an-display);margin:0 0 10px;text-wrap:balance}h3{font
 .lede{color:var(--an-muted);max-width:80ch;margin:0 0 14px;font-size:17px}
 .section{margin-top:40px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#bt-ls tr.tot td{font-weight:600}
+@media(max-width:480px){#bt-ls th,#bt-ls td{padding-left:2px;padding-right:2px;font-size:12.5px}}
 th{text-align:left;color:var(--an-muted);font:14px/1.35 var(--an-mono);padding:9px 7px;border-bottom:1px solid var(--an-rule);vertical-align:bottom}
 td{padding:8px 7px;border-bottom:1px solid var(--an-rule);font-size:15.5px;vertical-align:top}
 th.num,td.num{text-align:right}td.num{white-space:nowrap;font-family:var(--an-mono)}td small{display:block;color:var(--an-muted);font-size:14px}
@@ -136,6 +138,11 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p class="lede">Each checkpoint's table leader against the real champion. The model raises the leader's title odds by a factor fitted on the other seasons and lowers every other team to match.</p>
 <table id="bt-ld"><thead><tr><th>Title chances</th><th class="num">Leader given</th><th class="num">Leader won</th><th class="num">Log loss</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-ld-note" style="margin-top:12px"></p>
+<div id="bt-ls-box" hidden>
+<p class="lede" style="margin-top:18px">By point in the season: how often the leader won, against the leader's average title chance from the simulation before the adjustment. <b>Simulation</b> is the model as live, rating teams on closing match odds (85%) and xG (15%); next to it, odds alone and xG alone (a game without xG uses its odds). Round: in a 34-round and a 38-round league.</p>
+<table id="bt-ls"><thead><tr><th>Season played</th><th class="num">Round of 34 / 38</th><th class="num">Leader won</th><th class="num">Simu&shy;lation</th><th class="num">Odds only</th><th class="num">xG only</th><th class="num">Gap</th></tr></thead><tbody></tbody></table>
+<p class="lede" style="margin-top:12px">Gap: leader won minus the simulation, in points.</p>
+</div>
 </div>
 <div id="bt-gd-box" hidden>
 <h3>Does goal difference point to the champion?</h3>
@@ -182,7 +189,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p><b>Market chance</b> is the market's winner price with the margin removed by Shin's method, which takes most of it off the outsiders.</p>
 <p><b>Places.</b> In every league, the chance to finish in the top 2, 3, 4, 5 or 6, the bottom 4, 3 or 2, or last (after the second phase in play-off leagues), against a second source's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
 <details class="more"><summary>Play-offs: each league's rules</summary><p>The champion comes out of a second phase, with points kept unless stated. Greece and Bulgaria: the top 4 after 26 rounds meet twice more. Denmark and Austria: the top 6 after 22 rounds meet twice more. Romania: the top 6 after 30 rounds meet twice more, from half their points, rounded up. Slovakia: the top 6 after 22 rounds meet twice more. Czechia and Wales: the top 6 after 30 rounds meet once more. Scotland, Switzerland and Northern Ireland: the top 6 after 33 rounds meet once more, on neutral ground in the simulation where venues are not known. Two views: Regular season (points and place at its end, chance to make the group) and Play-offs (after the second phase). Picks are made in the regular season only and settled once the championship group is complete.</p></details>
-<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. The leader adjustment is scored on each season with the factor fitted on the other seasons. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit. After round 15 of each season, the favourite of the market's match prices alone (no xG), the model, the table leader and the best goal difference are checked against the champion.</p>
+<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. The leader adjustment is scored on each season with the factor fitted on the other seasons. The leader's chances by point in the season are also replayed with closing match odds alone and with xG alone. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit. After round 15 of each season, the favourite of the market's match prices alone (no xG), the model, the table leader and the best goal difference are checked against the champion.</p>
 </section>
 </div>
 </main>
@@ -369,6 +376,10 @@ function backtest(){
     document.querySelector('#bt-ld tbody').innerHTML=row('Simulation alone',q.raw,q.ll_raw)+row('With the leader adjustment',q.adj,q.ll_adj);
     document.getElementById('bt-ld-note').innerHTML='<b>Leader\'s title odds ×'+f(q.c)+'</b> (×'+f(q.c_lo)+' to ×'+f(q.c_hi)+' over league-seasons), from 30% of the regular season. Log loss of the champion\'s chance, lower is better, each season scored with the factor fitted on the others. Every backtest figure on this page includes the adjustment.';
     document.getElementById('bt-ld-box').hidden=false;}
+  // the leader by point in the season, with each rating input alone (owner, 17 Dec 2026): backtest.lead_by_stage
+  if(B.lead&&B.lead_stage){const rd=(st,L)=>Math.floor(st*L/100+0.5), gap=x=>{const g=Math.round(100*(x.won-x.sim));return (g>=0?'+':'')+g;}, row=(x,name,rnd,b)=>'<tr'+(b?' class="tot"':'')+'><td>'+name+'</td><td class="num">'+rnd+'</td><td class="num">'+pct(x.won)+'</td><td class="num">'+pct(x.sim)+'</td><td class="num">'+pct(x.odds)+'</td><td class="num">'+pct(x.xg)+'</td><td class="num">'+gap(x)+'</td></tr>';
+    document.querySelector('#bt-ls tbody').innerHTML=B.lead_stage.stages.map(x=>row(x,x.stage+'%',rd(x.stage,34)+'/'+rd(x.stage,38))).join('')+row(B.lead_stage.all,'All','',1);
+    document.getElementById('bt-ls-box').hidden=false;}
   // goal difference check (owner, 17 Dec 2026): plain counts, then the pre-set test from BettingSignal backtest.gd_check
   if(B.gd){const g=B.gd, row=(n,x)=>'<tr><td>'+n+'</td><td class="num">'+x.n.toLocaleString('en')+'</td><td class="num">'+(x.said==null?'–':pct(x.said))+'</td><td class="num">'+pct(x.won)+'</td></tr>';
     document.querySelector('#bt-gd tbody').innerHTML=row('Leader, also best goal difference',g.both)+row('Leader, not best goal difference',g.not)+row('Table leader',g.pts_lead)+row('Best goal difference',g.gd_lead);
