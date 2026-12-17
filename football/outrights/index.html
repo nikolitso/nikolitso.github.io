@@ -137,6 +137,12 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <table id="bt-gd"><thead><tr><th>At a checkpoint</th><th class="num">Checkpoints</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-gd-verdict" style="margin-top:12px"></p>
 </div>
+<div id="bt-r15-box" hidden>
+<h3 id="bt-r15-h"></h3>
+<p class="lede">Each past season's favourite after the round, against the real champion. Market: the market's match prices alone (past title prices are not kept).</p>
+<table id="bt-r15"><thead><tr><th>Favourite by</th><th class="num">Seasons</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
+<p class="lede" id="bt-r15-note" style="margin-top:12px"></p>
+</div>
 <h3>Every season</h3>
 <p class="lede">The champion's win chance at each checkpoint, round below.</p>
 <p class="pick-lg"><label for="bt-lg">League</label> <select id="bt-lg"></select> <span class="lg-note" id="bt-lg-note"></span></p>
@@ -169,7 +175,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p><b>Market chance</b> is the market's winner price with the margin removed by Shin's method, which takes most of it off the outsiders.</p>
 <p><b>Places.</b> In every league, the chance to finish in the top 2, 3, 4, 5 or 6, the bottom 4, 3 or 2, or last (after the second phase in play-off leagues), against a second source's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
 <details class="more"><summary>Play-offs: each league's rules</summary><p>The champion comes out of a second phase, with points kept unless stated. Greece and Bulgaria: the top 4 after 26 rounds meet twice more. Denmark and Austria: the top 6 after 22 rounds meet twice more. Romania: the top 6 after 30 rounds meet twice more, from half their points, rounded up. Slovakia: the top 6 after 22 rounds meet twice more. Czechia and Wales: the top 6 after 30 rounds meet once more. Scotland, Switzerland and Northern Ireland: the top 6 after 33 rounds meet once more, on neutral ground in the simulation where venues are not known. Two views: Regular season (points and place at its end, chance to make the group) and Play-offs (after the second phase). Picks are made in the regular season only and settled once the championship group is complete.</p></details>
-<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit.</p>
+<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit. After round 15 of each season, the favourite of the market's match prices alone (no xG), the model, the table leader and the best goal difference are checked against the champion.</p>
 </section>
 </div>
 </main>
@@ -357,6 +363,12 @@ function backtest(){
     document.getElementById('bt-gd-verdict').innerHTML=g.adds?'<b>Yes:</b> added to the model, goal difference made the title chances better on seasons it was not fitted on.'
       :'<b>Not beyond the model:</b> a leader with the best goal difference wins more often, but the model already gives it a higher chance. Added to the model, goal difference made the chances worse on seasons it was not fitted on.';
     document.getElementById('bt-gd-box').hidden=false;}
+  // after round 15: goal difference v the market (owner, 17 Dec 2026), from BettingSignal backtest.round_summary
+  if(B.r15){const q=B.r15, row=(n,x)=>'<tr><td>'+n+'</td><td class="num">'+x.n+'</td><td class="num">'+pct(x.won/x.n)+'<small>'+x.won+' of '+x.n+'</small></td></tr>';
+    document.getElementById('bt-r15-h').textContent='After round '+q.round+': goal difference or the market?';
+    document.querySelector('#bt-r15 tbody').innerHTML=row('Market',q.market)+row('Model',q.model)+row('Table leader',q.leader)+row('Best goal difference',q.gd);
+    document.getElementById('bt-r15-note').innerHTML='<b>When they named different teams</b> ('+q.differ.n+' seasons): market right '+q.differ.market+', goal difference '+q.differ.gd+', neither '+q.differ.neither+'. <b>A goal-difference lead of '+q.big.gap+'+:</b> the leader won '+q.big.won+' of '+q.big.n+'; the market had the same favourite in '+q.big.same+'.'+(q.gd.n<q.seasons?' Ties for the best goal difference are left out.':'');
+    document.getElementById('bt-r15-box').hidden=false;}
   // phones: the seven checkpoints in two sets
   document.querySelectorAll('#bt-set button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#bt-set button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('bt-seasons').classList.toggle('alt',b.dataset.s==='b');});
   sortable(document.getElementById('bt-cal'));sortable(document.getElementById('bt-seasons'));
