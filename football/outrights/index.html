@@ -27,6 +27,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 #bt-ls tr.tot td{font-weight:600}
 @media(max-width:480px){#bt-ls th,#bt-ls td{padding-left:2px;padding-right:2px;font-size:12.5px}}
 @media(max-width:360px){#bt-ls th,#bt-ls td{padding-left:1px;padding-right:1px;font-size:11.5px}}
+@media(max-width:360px){#bt-gd th,#bt-gd td,#bt-ld th,#bt-ld td{padding-left:3px;padding-right:3px;font-size:12px}}
 th{text-align:left;color:var(--an-muted);font:14px/1.35 var(--an-mono);padding:9px 7px;border-bottom:1px solid var(--an-rule);vertical-align:bottom}
 td{padding:8px 7px;border-bottom:1px solid var(--an-rule);font-size:15.5px;vertical-align:top}
 th.num,td.num{text-align:right}td.num{white-space:nowrap;font-family:var(--an-mono)}td small{display:block;color:var(--an-muted);font-size:14px}
@@ -147,7 +148,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 </div>
 <div id="bt-gd-box" hidden>
 <h3>Does goal difference point to the champion?</h3>
-<p class="lede">The table leader at each checkpoint, with and without the best goal difference.</p>
+<p class="lede">The table leader at each checkpoint, with and without the best goal difference. Best xG: xG for minus xG against so far, counted only where 95% or more of the games played have xG.</p>
 <table id="bt-gd"><thead><tr><th>At a checkpoint</th><th class="num">Checkpoints</th><th class="num">Model said</th><th class="num">Won the league</th></tr></thead><tbody></tbody></table>
 <p class="lede" id="bt-gd-verdict" style="margin-top:12px"></p>
 </div>
@@ -190,7 +191,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p><b>Market chance</b> is the market's winner price with the margin removed by Shin's method, which takes most of it off the outsiders.</p>
 <p><b>Places.</b> In every league, the chance to finish in the top 2, 3, 4, 5 or 6, the bottom 4, 3 or 2, or last (after the second phase in play-off leagues), against a second source's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
 <details class="more"><summary>Play-offs: each league's rules</summary><p>The champion comes out of a second phase, with points kept unless stated. Greece and Bulgaria: the top 4 after 26 rounds meet twice more. Denmark and Austria: the top 6 after 22 rounds meet twice more. Romania: the top 6 after 30 rounds meet twice more, from half their points, rounded up. Slovakia: the top 6 after 22 rounds meet twice more. Czechia and Wales: the top 6 after 30 rounds meet once more. Scotland, Switzerland and Northern Ireland: the top 6 after 33 rounds meet once more, on neutral ground in the simulation where venues are not known. Two views: Regular season (points and place at its end, chance to make the group) and Play-offs (after the second phase). Picks are made in the regular season only and settled once the championship group is complete.</p></details>
-<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. The leader adjustment is scored on each season with the factor fitted on the other seasons. The leader's chances by point in the season are also replayed with closing match odds alone and with xG alone. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit. After round 15 of each season, the favourite of the market's match prices alone (no xG), the model, the table leader and the best goal difference are checked against the champion.</p>
+<p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. The leader adjustment is scored on each season with the factor fitted on the other seasons. The leader's chances by point in the season are also replayed with closing match odds alone and with xG alone. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit. Leaders with the best goal difference and the best xG difference (xG for minus against, only where 95% or more of the games played have xG) are counted too. After round 15 of each season, the favourite of the market's match prices alone (no xG), the model, the table leader and the best goal difference are checked against the champion.</p>
 </section>
 </div>
 </main>
@@ -383,7 +384,7 @@ function backtest(){
     document.getElementById('bt-ls-box').hidden=false;}
   // goal difference check (owner, 17 Dec 2026): plain counts, then the pre-set test from BettingSignal backtest.gd_check
   if(B.gd){const g=B.gd, row=(n,x)=>'<tr><td>'+n+'</td><td class="num">'+x.n.toLocaleString('en')+'</td><td class="num">'+(x.said==null?'–':pct(x.said))+'</td><td class="num">'+pct(x.won)+'</td></tr>';
-    document.querySelector('#bt-gd tbody').innerHTML=row('Leader, also best goal difference',g.both)+row('Leader, not best goal difference',g.not)+row('Table leader',g.pts_lead)+row('Best goal difference',g.gd_lead);
+    document.querySelector('#bt-gd tbody').innerHTML=(g.all3?row('Leader, also best goal difference, also best xG',g.all3):'')+row('Leader, also best goal difference',g.both)+row('Leader, not best goal difference',g.not)+row('Table leader',g.pts_lead)+row('Best goal difference',g.gd_lead);
     document.getElementById('bt-gd-verdict').innerHTML=g.adds?'<b>Yes:</b> added to the model, goal difference made the title chances better on seasons it was not fitted on.'
       :'<b>Not beyond the model:</b> a leader with the best goal difference wins more often, but the model already gives it a higher chance. Added to the model, goal difference made the chances worse on seasons it was not fitted on.';
     document.getElementById('bt-gd-box').hidden=false;}
