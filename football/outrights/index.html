@@ -26,6 +26,7 @@ h2{font:400 31px/1.1 var(--an-display);margin:0 0 10px;text-wrap:balance}h3{font
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 #bt-ls tr.tot td{font-weight:600}
 @media(max-width:480px){#bt-ls th,#bt-ls td{padding-left:2px;padding-right:2px;font-size:12.5px}}
+@media(max-width:360px){#bt-ls th,#bt-ls td{padding-left:1px;padding-right:1px;font-size:11.5px}}
 th{text-align:left;color:var(--an-muted);font:14px/1.35 var(--an-mono);padding:9px 7px;border-bottom:1px solid var(--an-rule);vertical-align:bottom}
 td{padding:8px 7px;border-bottom:1px solid var(--an-rule);font-size:15.5px;vertical-align:top}
 th.num,td.num{text-align:right}td.num{white-space:nowrap;font-family:var(--an-mono)}td small{display:block;color:var(--an-muted);font-size:14px}
@@ -140,8 +141,8 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p class="lede" id="bt-ld-note" style="margin-top:12px"></p>
 <div id="bt-ls-box" hidden>
 <p class="lede" style="margin-top:18px">By point in the season: how often the leader won, against the leader's average title chance from the simulation before the adjustment. <b>Simulation</b> is the model as live, rating teams on closing match odds (85%) and xG (15%); next to it, odds alone and xG alone (a game without xG uses its odds). Round: in a 34-round and a 38-round league.</p>
-<table id="bt-ls"><thead><tr><th>Season played</th><th class="num">Round of 34 / 38</th><th class="num">Leader won</th><th class="num">Simu&shy;lation</th><th class="num">Odds only</th><th class="num">xG only</th><th class="num">Gap</th></tr></thead><tbody></tbody></table>
-<p class="lede" style="margin-top:12px">Gap: leader won minus the simulation, in points.</p>
+<table id="bt-ls"><thead><tr><th>Season played</th><th class="num">Round of 34 / 38</th><th class="num">Leader won</th><th class="num">Best GD won</th><th class="num">Simu&shy;lation</th><th class="num">Odds only</th><th class="num">xG only</th><th class="num">Gap</th></tr></thead><tbody></tbody></table>
+<p class="lede" style="margin-top:12px">Best GD won: how often the team with the best goal difference at that point won the title (a tie for best is left out). Gap: leader won minus the simulation, in points.</p>
 </div>
 </div>
 <div id="bt-gd-box" hidden>
@@ -377,7 +378,7 @@ function backtest(){
     document.getElementById('bt-ld-note').innerHTML='<b>Leader\'s title odds ×'+f(q.c)+'</b> (×'+f(q.c_lo)+' to ×'+f(q.c_hi)+' over league-seasons), from 30% of the regular season. Log loss of the champion\'s chance, lower is better, each season scored with the factor fitted on the others. Every backtest figure on this page includes the adjustment.';
     document.getElementById('bt-ld-box').hidden=false;}
   // the leader by point in the season, with each rating input alone (owner, 17 Dec 2026): backtest.lead_by_stage
-  if(B.lead&&B.lead_stage){const rd=(st,L)=>Math.floor(st*L/100+0.5), gap=x=>{const g=Math.round(100*(x.won-x.sim));return (g>=0?'+':'')+g;}, row=(x,name,rnd,b)=>'<tr'+(b?' class="tot"':'')+'><td>'+name+'</td><td class="num">'+rnd+'</td><td class="num">'+pct(x.won)+'</td><td class="num">'+pct(x.sim)+'</td><td class="num">'+pct(x.odds)+'</td><td class="num">'+pct(x.xg)+'</td><td class="num">'+gap(x)+'</td></tr>';
+  if(B.lead&&B.lead_stage){const rd=(st,L)=>Math.floor(st*L/100+0.5), gap=x=>{const g=Math.round(100*(x.won-x.sim));return (g>=0?'+':'')+g;}, row=(x,name,rnd,b)=>'<tr'+(b?' class="tot"':'')+'><td>'+name+'</td><td class="num">'+rnd+'</td><td class="num">'+pct(x.won)+'</td><td class="num">'+pct(x.gd_won)+'</td><td class="num">'+pct(x.sim)+'</td><td class="num">'+pct(x.odds)+'</td><td class="num">'+pct(x.xg)+'</td><td class="num">'+gap(x)+'</td></tr>';
     document.querySelector('#bt-ls tbody').innerHTML=B.lead_stage.stages.map(x=>row(x,x.stage+'%',rd(x.stage,34)+'/'+rd(x.stage,38))).join('')+row(B.lead_stage.all,'All','',1);
     document.getElementById('bt-ls-box').hidden=false;}
   // goal difference check (owner, 17 Dec 2026): plain counts, then the pre-set test from BettingSignal backtest.gd_check
