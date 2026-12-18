@@ -228,7 +228,7 @@ const plOf=(t,k)=>t.pl&&t.pl[k]!=null?t.pl[k]:k==='top4'?t.top4??null:null;
 const phOf=q=>q.get('ph')==='po'?'po':'reg', mkOf=q=>PL[q.get('mk')]?q.get('mk'):q.get('ph')==='t4'?'top4':'win';
 let ph=phOf(new URLSearchParams(location.hash.slice(1))), mk=mkOf(new URLSearchParams(location.hash.slice(1)));
 // chance over time (owner, 18 Dec 2026): history.json from BettingSignal outrights.update_history, loaded once on demand
-let ct=new URLSearchParams(location.hash.slice(1)).get('tm'), HIST=null;
+let ct=new URLSearchParams(location.hash.slice(1)).get('tm'), HIST=null, drawN=0, chL=null;
 const loadHist=()=>HIST?Promise.resolve(HIST):fetch('history.json?v='+encodeURIComponent(O.updated||'')).then(r=>r.ok?r.json():{}).catch(()=>({})).then(h=>HIST=h);
 let cur=new URLSearchParams(location.hash.slice(1)).get('lg');if(!ready.some(l=>l.key===cur))cur=ready[0]&&ready[0].key;
 function buttons(){
@@ -288,7 +288,8 @@ const MT='The chance the market price gives the team, with the market\'s margin 
   } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='reg'?'':' wide')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mode==='pl'?plc(t):mkt(t))+'</tr>';
   tb.innerHTML=h;sortable(document.getElementById('pt'));
   const CB=document.getElementById('ch-box');
-  if(mode==='all'||mode==='po')loadHist().then(()=>{if(ready.find(l=>l.key===cur)===L)chart(L);});else CB.hidden=true;
+  const my=++drawN;chL=null;
+  if(mode==='all'||mode==='po')loadHist().then(()=>{if(my===drawN)chart(L);});else CB.hidden=true;
   document.getElementById('pt-ex').innerHTML=example(L,mode);
   document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs 5 games with odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
 }
@@ -309,7 +310,8 @@ function chart(L){
   const ts=H.t.map(x=>new Date(x+':00')), end=new Date(((HIST._now&&HIST._now>H.t[H.t.length-1])?HIST._now:H.t[H.t.length-1])+':00');
   const M=H.m[tm]||[], K=H.k[tm]||[];
   const pk=((O.picks||{}).rows||[]).filter(r=>r.key===L.key&&r.team===tm&&r.season===H.season&&r.price>1);
-  const box=document.getElementById('ch'), W=Math.max(280,box.clientWidth||800), ph=W<500, Ht=ph?220:260;
+  chL=L;const box=document.getElementById('ch');if(!box.clientWidth)return;
+  const W=Math.max(280,box.clientWidth), ph=W<500, Ht=ph?220:260;
   const ml=ph?34:40, mr=ph?52:64, mt=14, mb=26, pw=W-ml-mr, phh=Ht-mt-mb;
   const vals=[...M,...K].filter(v=>v!=null);
   let lo=Math.max(0,Math.floor((Math.min(...vals)-4)/10)*10), hi=Math.min(100,Math.ceil((Math.max(...vals)+4)/10)*10);
@@ -371,7 +373,8 @@ function example(L,mode){
   return po+'<b>Example:</b> '+esc(t.team)+' '+pct(t.win)+' (model price '+pr(t.fair)+') v market '+pr(t.avg)+': edge '+e+'. '+why+more;
 }
 function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ct?'&tm='+encodeURIComponent(ct):'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return mk!=='win'&&(L.teams||[]).some(t=>plOf(t,mk)!=null)?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
-function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
+function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));if(v==='projections'&&chL)chart(chL);}
+let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(chL&&document.getElementById('ch').clientWidth)chart(chL);},150);});
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
 function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=phOf(q), m=mkOf(q), tq=q.get('tm');if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph||m!==mk||tq!==ct){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;mk=m;ct=tq;draw();}}
 window.addEventListener('hashchange',fromHash);fromHash();
@@ -417,7 +420,7 @@ function picks(){
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
   // the league name opens that league's table on Projections (when the league is shown)
-  const tml=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+'&tm='+encodeURIComponent(r.team)+'" title="Chance over time">'+esc(r.team)+'</a>':esc(r.team);
+  const tml=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+(ready.find(l=>l.key===r.key).top_n?'&ph=po':'')+'&tm='+encodeURIComponent(r.team)+'" title="Chance over time">'+esc(r.team)+'</a>':esc(r.team);
   const lg=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+'">'+esc(r.name)+'</a>':esc(r.name);
   document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+tml(r)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+(r.win>0?1/r.win:'')+'">'+(r.win>0?pr(1/r.win):'–')+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">No open picks right now.</td></tr>';
   document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+tml(r)+'</td><td class="num wide" data-v="'+(r.win>0?1/r.win:'')+'">'+(r.win>0?pr(1/r.win):'–')+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide an-close" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">Picks settle when a season ends.</td></tr>';
