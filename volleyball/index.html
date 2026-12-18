@@ -279,7 +279,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=3"></script>
-<script src="data.js?v=707b9015"></script>
+<script src="data.js?v=37ac99b0"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -619,7 +619,7 @@ function renderHome(){
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
   <p>Both: regular season only, every month, no pick until both teams have played ${DATA.min_games} matches this season, as the ratings use the current season only. Equal stakes.</p>
   <h3><span class="num">2</span>The leagues</h3>
-  <p>The same rules in every league. The Live test has ${Object.keys(PLG).length + ((DATA.hcapx || {}).leagues || []).length} leagues: every league with odds on 80% or more of its games from 2022–23 to 2025–26 and results from 2 or more earlier seasons that was not competitive over those seasons (How it works, section 0). Leagues are never chosen on their results.</p>
+  <p>The same rules in every league. The Live test has ${Object.keys(PLG).length + ((DATA.hcapx || {}).leagues || []).length} leagues: every league with odds on 70% or more of its games from 2022–23 to 2025–26 and results from 2 or more earlier seasons that was not competitive over those seasons (How it works, section 0). Leagues are never chosen on their results.</p>
   ${OV_ON ? `<h3>Results by league</h3>
   <p>Over, low totals: ${up} of ${seasons.length} seasons made a profit. By league: ${best || 'none'}. The model runs too confident, so the chance and edge shown on Projections and Live test keep only part of its advantage over the market (see Calibration in Backtest); picks are still chosen on its own figure.</p>
   <h3>Longest losing streak</h3>
@@ -1108,7 +1108,7 @@ function rulesBox(){
      'Edge = corrected chance × average price − 1'])}
   ${ul('Points handicap', [`The favourite, when the market handicap is ${R.hcap_min || 5.5} points or more and the edge is ${E}% or more`])}
   ${ul('Match winner', [`The market favourite, when the edge is ${E}% or more`])}
-  ${ul('Leagues', [`Odds on 80% or more of its games from 2022–23 to 2025–26 and results from 2 or more earlier seasons`,
+  ${ul('Leagues', [`Odds on 70% or more of its games from 2022–23 to 2025–26 and results from 2 or more earlier seasons`,
      `<b>Not competitive</b> over its earlier seasons: the favourite's win chance averaged ${(50 + ((((DATA.rules || {}).universe || {}).balance_cut) || .2531) * 100).toFixed(0)}% or more (the median of all league seasons). ${n} leagues this season. Never chosen on their results`,
      "Greece's men's league is followed on its own Greek League tab and is not counted in the record"])}
   ${ul('Fixed until 300 settled picks', ['No rule changes until each market has 300 settled live picks. A settled pick is never moved out of the record'])}
@@ -1168,7 +1168,7 @@ function lopsidedBlock(){
   const nm = k => { const l = C[k]; return l && l.name ? `${l.country} ${l.name}${l.women ? ' (W)' : ' (M)'}` : k; };
   const tr = k => `<tr${IN.has(k) ? '' : ' class="muted"'}><td style="text-align:left">${nm(k)}</td><td>${(C[k].cover * 100).toFixed(0)}%</td><td>${C[k].seasons}</td><td>${bal(k)}</td><td>${IN.has(k) ? 'Yes' : k === 'greece-volley-league' ? 'Greek tab' : 'No: competitive'}</td></tr>`;
   return `<h3><span class="num">0</span>The leagues</h3>
-  <p>A league is chosen on its data and on how one-sided its games have been, never on how its picks did. Three tests: odds on 80% or more of its regular-season games from 2022–23 to 2025–26; results from 2 or more earlier seasons, which the chance correction and the ratings need; and <b>not competitive</b> over those earlier seasons: the favourite's pre-game win chance, averaged over a season's games and then over the earlier seasons, at ${cut.toFixed(0)}% or more, the median of all league seasons. Picking leagues by their past profit was tested too and did not work: a league's profit in earlier seasons barely predicted its next season. The chance correction is fitted on every league that passes the data tests; picks come only from the not competitive ones.</p>
+  <p>A league is chosen on its data and on how one-sided its games have been, never on how its picks did. Three tests: odds on 70% or more of its regular-season games from 2022–23 to 2025–26; results from 2 or more earlier seasons, which the chance correction and the ratings need; and <b>not competitive</b> over those earlier seasons: the favourite's pre-game win chance, averaged over a season's games and then over the earlier seasons, at ${cut.toFixed(0)}% or more, the median of all league seasons. Picking leagues by their past profit was tested too and did not work: a league's profit in earlier seasons barely predicted its next season. The chance correction is fitted on every league that passes the data tests; picks come only from the not competitive ones.</p>
   ${proofBlock()}
   <h4 style="margin:18px 0 6px">The leagues, one by one</h4>
   <div class="scroll"><table class="lops" style="max-width:760px;font-size:14px"><thead><tr><th style="text-align:left">League</th><th>Games<br>with odds</th><th>Earlier<br>seasons</th><th>Favourite's<br>chance</th><th>On the site</th></tr></thead><tbody>${keys.map(tr).join('')}</tbody></table></div>`;
@@ -1655,7 +1655,7 @@ function renderAccuracy(){
   return h;
 }
 // Data Analysis (user, 3 Dec 2026: as on handball and women's basketball): the market's total points line against the
-// real totals in the leagues with odds on 80%+ of games; raw data, no model. analysis.js (data_analysis.py) loads when the tab opens
+// real totals in the leagues with odds on 70%+ of games; raw data, no model. analysis.js (data_analysis.py) loads when the tab opens
 let anaLg = null, anaSort = null, anaOpen = new Set(), anaLoading = false;
 // the tab shows once the site has analysis.js (inline display: the tabs' own styles override the hidden attribute)
 fetch('analysis.js', {method: 'HEAD'}).then(r => { if (r.ok) document.querySelector('#tabs a[data-view="analysis"]').style.display = ''; }).catch(() => {});
@@ -1813,7 +1813,7 @@ function renderComebacks(){
                  ['Expected from strength', p1(T.exp), 'from the closing match prices'],
                  ['Above strength', `<span class="${cls(T.gap)}">${sgn(T.gap * 100, 1)}</span>`, `points, 90% range ${gr(T.gap_lo, T.gap_hi)}`],
                  [`Won sets 3–4 by ${tmin}+ points`, p1(c12.won), `${n0(c12.n)} games, ${sgn(c12.gap * 100, 1)} above strength`]];
-  let h = sw + `<h2>Comebacks</h2><p class="note">${SX} games in which one team won the first two sets and the other won the next two, so the match went to a fifth set at 2–2. Did the team that came back win the fifth set more often than the team that had led 2–0? The ${C.n_lg} ${sxl} leagues with odds on 80% or more of their games and 2 or more earlier seasons (How it works, section 0), competitive ones included; seasons ${range}, play-offs included.</p>`
+  let h = sw + `<h2>Comebacks</h2><p class="note">${SX} games in which one team won the first two sets and the other won the next two, so the match went to a fifth set at 2–2. Did the team that came back win the fifth set more often than the team that had led 2–0? The ${C.n_lg} ${sxl} leagues with odds on 70% or more of their games and 2 or more earlier seasons (How it works, section 0), competitive ones included; seasons ${range}, play-offs included.</p>`
     + (M ? `<p class="note">Women’s games only. Men’s games were checked the same way: ${n0(M.n)} comebacks, the comeback team won the fifth set ${p1(M.won)} against ${p1(M.exp)} expected, ${sgn(M.gap * 100, 1)} points, a gap that chance alone could produce.</p>` : '')
     + `<div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`
     + `<p class="note"><b>Expected from strength</b> is how often a team of the same strength won the fifth set, home or away, in the ${n0(T.n_seesaw)} games that reached 2–2 set by set (1–1 after two sets), where nobody came back from 0–2. Strength is the chance before the match from the closing match-winner prices, each source’s margin taken out. In the tables, <b>Won set 5</b> is the comeback team’s share of fifth sets won and <b>Expected</b> what its strength alone gives. <b>Above strength</b> is the difference, in percentage points: it is what the comeback itself adds. ${p1(T.odds_share)} of the comebacks have prices; the expected and above-strength columns use those games.</p>`;
