@@ -51,6 +51,12 @@ th.srt{cursor:pointer;user-select:none}th.srt:hover{color:var(--an-ink)}th.asc::
 a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.lgl:hover,a.an-ov-lg:hover{text-decoration-color:var(--an-accent)}
 @media(max-width:700px){.ph-only{display:flex}#bt-seasons .s-b{display:none}#bt-seasons.alt .s-b{display:table-cell}#bt-seasons.alt .s-a{display:none}#bt-seasons td.num small{display:none}#bt-seasons td,#bt-seasons th{padding-left:2px;padding-right:2px;font-size:14px}.wrap{padding:20px 14px 60px}h2{font-size:27px}td{font-size:14px;padding:7px 4px}th{padding:7px 4px;font-size:14px}.wide{display:none}.lgs>span{min-width:0;width:100%}#pt td{font-size:14px;padding:7px 2px}#pt th{font-size:14px;padding:7px 2px}#pt th,#pt td.num{font-family:var(--an-body)}#pt td:nth-child(2){overflow-wrap:anywhere}#pk-open td,#pk-open th{padding-left:3px;padding-right:3px}}
 #bt-seasons .po-tag{display:table;margin:4px 0 0;font-size:14px;padding:1px 8px}/* each past season's own play-off size (backtest.json top) */
+#ch{position:relative;margin:4px 0 14px}#ch svg{display:block;width:100%;height:auto;overflow:visible}
+#ch{--ch-m:#338ced;--ch-k:#e76624}#ch .gr{stroke:var(--an-rule);stroke-width:1}#ch .ax{fill:var(--an-muted);font:13px var(--an-mono)}#ch .lb{fill:var(--an-ink);font:600 13px var(--an-mono)}
+#ch .m{fill:none;stroke:var(--ch-m);stroke-width:2;stroke-linejoin:round}#ch .k{fill:none;stroke:var(--ch-k);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round}
+#ch .pk{fill:var(--ch-k);stroke:var(--an-paper);stroke-width:2}#ch .xh{stroke:var(--an-muted);stroke-width:1}#ch .hd{stroke:var(--an-paper);stroke-width:2}
+#ch-tip{position:absolute;pointer-events:none;background:var(--an-soft);border:1px solid var(--an-rule);border-radius:8px;padding:6px 10px;font:13px/1.5 var(--an-mono);color:var(--an-ink);white-space:nowrap;z-index:2}
+.ch-leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--an-muted);margin:0 0 6px}.ch-leg svg{vertical-align:middle;margin-right:6px}
 .po-tag{display:inline-block;vertical-align:middle;margin-left:10px;font:500 14px/1.4 var(--an-body);color:var(--an-muted);border:1px solid var(--an-rule);border-radius:999px;padding:3px 10px;white-space:nowrap}
 </style>
 <script src="data.js?v=1"></script>
@@ -117,6 +123,14 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <div class="an-pills" id="lg-pills"></div>
 <table id="pt"><thead></thead><tbody></tbody></table>
 <p class="lede" id="pt-ex" style="margin-top:12px"></p>
+<div id="ch-box" hidden>
+<h3>Chance over time</h3>
+<p class="lede">The model's title chance and the market chance (margin removed), at every update where one of them changed. A dot on the market line marks when a pick was made.</p>
+<div class="an-pills" id="ch-pills" role="group" aria-label="Team"></div>
+<div class="ch-leg" id="ch-leg"></div>
+<div id="ch"></div>
+<details class="more"><summary>As a table</summary><table id="ch-tab"><thead><tr><th>Update (Greek time)</th><th class="num">Win chance</th><th class="num">Market chance</th></tr></thead><tbody></tbody></table></details>
+</div>
 <p class="lede" id="waiting"></p>
 </section>
 </div>
@@ -190,6 +204,7 @@ a.lgl,a.an-ov-lg{color:inherit;text-decoration:underline;text-decoration-color:v
 <p><b>The rest of the season.</b> After each completed round, each game left gets both sides' expected goals from the ratings and home advantage; goals are drawn at random, a win is worth 3 points, a draw 1, and teams level on points are split by the league's rules. <b>Exp. pts</b> is points now plus the average from the games left; <b>Exp. position</b> is the average final place (1st in 60% of seasons and 2nd in 40% is 1.4).</p>
 <p><b>Table leader.</b> On past seasons, table leaders won the title more often than the simulation gave them (71% against 61%). From 30% of the regular season to its end, the leader's title odds are multiplied by about 2 and every other team's chance is lowered to match, never above the leader's chance of a top-two finish; not in a play-off phase. Place chances are not changed. <b>Model</b> is the chance after this step.</p>
 <p><b>Market chance</b> is the market's winner price with the margin removed by Shin's method, which takes most of it off the outsiders.</p>
+<p><b>Chance over time.</b> Under each league's Winner table, a chart of one team's win chance and market chance at every update where either changed, for the teams on 5% or more. The values are the ones the page showed at the time, so a change to the model shows as a step. A dot on the market line marks when a pick was made. Click a team on the Live test to open its chart.</p>
 <p><b>Places.</b> In every league, the chance to finish in the top 2, 3, 4, 5 or 6, the bottom 4, 3 or 2, or last (after the second phase in play-off leagues), against a second source's place prices where it offers them. Market chance there is 1 divided by the price, scaled so the league adds up to the number of places when every team is priced. No picks on places.</p>
 <details class="more"><summary>Play-offs: each league's rules</summary><p>The champion comes out of a second phase, with points kept unless stated. Greece and Bulgaria: the top 4 after 26 rounds meet twice more. Denmark and Austria: the top 6 after 22 rounds meet twice more. Romania: the top 6 after 30 rounds meet twice more, from half their points, rounded up. Slovakia: the top 6 after 22 rounds meet twice more. Czechia and Wales: the top 6 after 30 rounds meet once more. Scotland, Switzerland and Northern Ireland: the top 6 after 33 rounds meet once more, on neutral ground in the simulation where venues are not known. Two views: Regular season (points and place at its end, chance to make the group) and Play-offs (after the second phase). Picks are made in the regular season only and settled once the championship group is complete.</p></details>
 <p><b>Backtest.</b> Past seasons replayed at 30% to 90% of each season, using only the games played by then (closing prices from about 20 market sources, 15% xG, 4,000 runs) and each season's own play-off rules. No winner prices are needed. The leader adjustment is scored on each season with the factor fitted on the other seasons. The leader's chances by point in the season are also replayed with closing match odds alone and with xG alone. <b>Goal difference</b> is tested on the same checkpoints: it would count only if adding it to the model's chances made them better on seasons left out of the fit. Leaders with the best goal difference and the best xG difference (xG for minus against, only where 95% or more of the games played have xG) are counted too. After round 15 of each season, the favourite of the market's match prices alone (no xG), the model, the table leader and the best goal difference are checked against the champion.</p>
@@ -212,6 +227,9 @@ const PL={top2:['Top 2','finish in the top two'],top3:['Top 3','finish in the to
 const plOf=(t,k)=>t.pl&&t.pl[k]!=null?t.pl[k]:k==='top4'?t.top4??null:null;
 const phOf=q=>q.get('ph')==='po'?'po':'reg', mkOf=q=>PL[q.get('mk')]?q.get('mk'):q.get('ph')==='t4'?'top4':'win';
 let ph=phOf(new URLSearchParams(location.hash.slice(1))), mk=mkOf(new URLSearchParams(location.hash.slice(1)));
+// chance over time (owner, 18 Dec 2026): history.json from BettingSignal outrights.update_history, loaded once on demand
+let ct=new URLSearchParams(location.hash.slice(1)).get('tm'), HIST=null, drawN=0, chL=null;
+const loadHist=()=>HIST?Promise.resolve(HIST):fetch('history.json?v='+encodeURIComponent(O.updated||'')).then(r=>r.ok?r.json():{}).catch(()=>({})).then(h=>HIST=h);
 let cur=new URLSearchParams(location.hash.slice(1)).get('lg');if(!ready.some(l=>l.key===cur))cur=ready[0]&&ready[0].key;
 function buttons(){
   for(const [id,f] of [['lg1',l=>l.tier===1&&!l.top_n],['lgp',l=>l.tier===1&&!!l.top_n],['lg2',l=>l.tier===2],['lg3',l=>l.tier===3]]){
@@ -219,7 +237,7 @@ function buttons(){
     box.querySelectorAll('button').forEach(b=>b.remove());
     const ls=ready.filter(f);
     box.hidden=!ls.length;
-    for(const l of ls){const b=document.createElement('button');b.type='button';b.className='an-pill'+(l.key===cur?' on':'');b.textContent=l.name;b.onclick=()=>{cur=l.key;setHash();draw();};box.appendChild(b);}
+    for(const l of ls){const b=document.createElement('button');b.type='button';b.className='an-pill'+(l.key===cur?' on':'');b.textContent=l.name;b.onclick=()=>{cur=l.key;ct=null;setHash();draw();};box.appendChild(b);}
   }
 }
 function draw(){
@@ -269,8 +287,68 @@ const MT='The chance the market price gives the team, with the market\'s margin 
     ts.forEach((t,i)=>{h+='<tr><td class="num">'+(i+1)+'</td><td>'+esc(t.team)+'</td><td class="num">'+pct(t.top)+'</td><td class="num wide">'+f1(t.po_pts)+'</td><td class="num wide">'+f1(t.po_pos)+'</td>'+mkt(t)+'</tr>';});
   } else for(const t of L.teams) h+='<tr>'+lead(t)+now(t)+'<td class="num">'+f1(t.xpts)+'</td><td class="num'+(mode==='reg'?'':' wide')+'">'+f1(t.xpos)+'</td>'+(mode==='reg'?'<td class="num">'+pct(t.top??0)+'</td>':mode==='pl'?plc(t):mkt(t))+'</tr>';
   tb.innerHTML=h;sortable(document.getElementById('pt'));
+  const CB=document.getElementById('ch-box');
+  const my=++drawN;chL=null;
+  if(mode==='all'||mode==='po')loadHist().then(()=>{if(my===drawN)chart(L);});else CB.hidden=true;
   document.getElementById('pt-ex').innerHTML=example(L,mode);
   document.getElementById('waiting').textContent=wait.length?('Not shown yet (every team needs 5 games with odds): '+wait.map(l=>l.name).join(', ')+'.'):'';
+}
+// the chart: step lines (a chance holds until the next update), y range fitted to the team's values
+function chart(L){
+  const CB=document.getElementById('ch-box'), H=HIST&&HIST[L.key];
+  if(!H||!H.t||!H.t.length){CB.hidden=true;return;}
+  const last=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null;};
+  const top=v=>Math.max(last(H.m[v]||[])??0,last(H.k[v]||[])??0);
+  let tms=Object.keys(H.m).filter(t=>top(t)>=5).sort((a,b)=>top(b)-top(a)).slice(0,4);
+  if(ct&&H.m[ct]&&!tms.includes(ct))tms.push(ct);
+  if(!tms.length){CB.hidden=true;return;}
+  const tm=tms.includes(ct)?ct:tms[0];
+  CB.hidden=false;
+  const PB=document.getElementById('ch-pills');
+  PB.innerHTML=tms.map(t=>'<button type="button" class="an-pill'+(t===tm?' on':'')+'" data-tm="'+esc(t)+'">'+esc(t)+'</button>').join('');
+  PB.querySelectorAll('button').forEach(b=>b.onclick=()=>{ct=b.dataset.tm;setHash();chart(L);});
+  const ts=H.t.map(x=>new Date(x+':00')), end=new Date(((HIST._now&&HIST._now>H.t[H.t.length-1])?HIST._now:H.t[H.t.length-1])+':00');
+  const M=H.m[tm]||[], K=H.k[tm]||[];
+  const pk=((O.picks||{}).rows||[]).filter(r=>r.key===L.key&&r.team===tm&&r.season===H.season&&r.price>1);
+  chL=L;const box=document.getElementById('ch');if(!box.clientWidth)return;
+  const W=Math.max(280,box.clientWidth), ph=W<500, Ht=ph?220:260;
+  const ml=ph?34:40, mr=ph?52:64, mt=14, mb=26, pw=W-ml-mr, phh=Ht-mt-mb;
+  const vals=[...M,...K].filter(v=>v!=null);
+  let lo=Math.max(0,Math.floor((Math.min(...vals)-4)/10)*10), hi=Math.min(100,Math.ceil((Math.max(...vals)+4)/10)*10);
+  if(hi-lo<20){if(hi<100)hi=Math.min(100,lo+20);else lo=hi-20;}
+  const t0=ts[0].getTime(), t1=Math.max(end.getTime(),t0+36e5);
+  const X=d=>ml+pw*(d-t0)/(t1-t0), Y=v=>mt+phh*(hi-v)/(hi-lo);
+  const step=(A)=>{let d='',on=false;for(let i=0;i<A.length;i++){const v=A[i];if(v==null){on=false;continue;}const x0=X(ts[i].getTime()),x1=X(i+1<ts.length?ts[i+1].getTime():end.getTime()),y=Y(v);d+=(on?'L':'M')+x0.toFixed(1)+','+y.toFixed(1)+'L'+x1.toFixed(1)+','+y.toFixed(1);on=i+1<A.length&&A[i+1]!=null;}return d;};
+  const g=(hi-lo)>60?20:10, MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let s='<svg viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="'+esc(tm)+': win chance and market chance over time">';
+  for(let v=lo;v<=hi;v+=g)s+='<line class="gr" x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="ax" x="'+(ml-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'%</text>';
+  const day=864e5, d0=new Date(ts[0]);d0.setHours(0,0,0,0);const nd=Math.ceil((t1-d0)/day), every=Math.max(1,Math.ceil(nd/(ph?4:7)));
+  for(let d=new Date(d0.getTime()+day),k=0;d.getTime()<=t1;d=new Date(d.getTime()+day),k++)if(k%every===0)s+='<text class="ax" x="'+X(d.getTime())+'" y="'+(Ht-6)+'" text-anchor="middle">'+d.getDate()+' '+MO[d.getMonth()]+'</text>';
+  s+='<path class="k" d="'+step(K)+'"/><path class="m" d="'+step(M)+'"/>';
+  const at=(A,t)=>{let i=-1;for(let j=0;j<ts.length;j++)if(ts[j].getTime()<=t)i=j;return i<0?null:A[i];};
+  pk.forEach(r=>{const t=new Date(r.time+':00').getTime(), v=at(K,t);if(t<t0||t>t1||v==null)return;s+='<circle class="pk" cx="'+X(t)+'" cy="'+Y(v)+'" r="5"><title>Pick at '+pr(r.price)+'</title></circle>';});
+  // end labels in the text ink, kept 14px apart
+  let lm=last(M), lk=last(K), ym=lm!=null?Y(lm):null, yk=lk!=null?Y(lk):null;
+  if(ym!=null&&yk!=null&&Math.abs(ym-yk)<14){const c=(ym+yk)/2,sg=ym<=yk?-1:1;ym=c+sg*7;yk=c-sg*7;}
+  if(lm!=null)s+='<text class="lb" x="'+(ml+pw+6)+'" y="'+(ym+4)+'">'+lm.toFixed(1)+'%</text>';
+  if(lk!=null)s+='<text class="lb" x="'+(ml+pw+6)+'" y="'+(yk+4)+'">'+lk.toFixed(1)+'%</text>';
+  s+='<line class="xh" id="ch-x" x1="0" x2="0" y1="'+mt+'" y2="'+(mt+phh)+'" visibility="hidden"/><circle class="hd" id="ch-hm" r="4" fill="var(--ch-m)" visibility="hidden"/><circle class="hd" id="ch-hk" r="4" fill="var(--ch-k)" visibility="hidden"/>';
+  s+='<rect id="ch-hit" x="'+ml+'" y="0" width="'+pw+'" height="'+Ht+'" fill="transparent"/></svg><div id="ch-tip" hidden></div>';
+  box.innerHTML=s;
+  const sw=(c,dash)=>'<svg width="22" height="10" aria-hidden="true"><line x1="0" x2="22" y1="5" y2="5" stroke="'+c+'" stroke-width="2"'+(dash?' stroke-dasharray="6 4"':'')+'/></svg>';
+  document.getElementById('ch-leg').innerHTML='<span>'+sw('#338ced')+'Win chance (model)</span><span>'+sw('#e76624',1)+'Market chance</span>'+(pk.length?'<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#e76624"/></svg> Pick</span>':'');
+  const f=v=>v==null?'–':v.toFixed(1)+'%', when=d=>d.getDate()+' '+MO[d.getMonth()]+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  document.querySelector('#ch-tab tbody').innerHTML=H.t.map((x,i)=>[ts[i],M[i],K[i]]).filter(r=>r[1]!=null||r[2]!=null).reverse().map(r=>'<tr><td>'+when(r[0])+'</td><td class="num">'+f(r[1])+'</td><td class="num">'+f(r[2])+'</td></tr>').join('');
+  const svg=box.querySelector('svg'), tip=document.getElementById('ch-tip'), xh=document.getElementById('ch-x'), hm=document.getElementById('ch-hm'), hk=document.getElementById('ch-hk');
+  const off=()=>{tip.hidden=true;[xh,hm,hk].forEach(e=>e.setAttribute('visibility','hidden'));};
+  const move=e=>{const r=svg.getBoundingClientRect(), sx=(e.clientX-r.left)*W/r.width, t=t0+(Math.min(Math.max(sx,ml),ml+pw)-ml)/pw*(t1-t0);
+    let i=-1;for(let j=0;j<ts.length;j++)if(ts[j].getTime()<=t)i=j;if(i<0){off();return;}
+    const x=X(t);xh.setAttribute('x1',x);xh.setAttribute('x2',x);xh.setAttribute('visibility','visible');
+    [[hm,M[i]],[hk,K[i]]].forEach(([c,v])=>{if(v==null)c.setAttribute('visibility','hidden');else{c.setAttribute('cx',x);c.setAttribute('cy',Y(v));c.setAttribute('visibility','visible');}});
+    const pi=pk.filter(r=>{const q=new Date(r.time+':00').getTime();return q>=ts[i].getTime()&&(i+1>=ts.length||q<ts[i+1].getTime());});
+    tip.innerHTML=when(ts[i])+'<br>Win chance '+f(M[i])+'<br>Market chance '+f(K[i])+pi.map(r=>'<br>Pick at '+pr(r.price)).join('');tip.hidden=false;
+    const px=x*r.width/W, tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,px+12>r.width-tw?px-tw-12:px+12))+'px';tip.style.top='8px';};
+  const hit=document.getElementById('ch-hit');hit.addEventListener('pointermove',move);hit.addEventListener('pointerleave',off);hit.addEventListener('pointerdown',move);
 }
 // one worked example under the table, from the league shown: the team with the biggest edge (outside review)
 function example(L,mode){
@@ -294,10 +372,11 @@ function example(L,mode){
     :'Not a pick: edge under '+E+'.';
   return po+'<b>Example:</b> '+esc(t.team)+' '+pct(t.win)+' (model price '+pr(t.fair)+') v market '+pr(t.avg)+': edge '+e+'. '+why+more;
 }
-function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return mk!=='win'&&(L.teams||[]).some(t=>plOf(t,mk)!=null)?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
-function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));}
+function setHash(){const v=(document.querySelector('#tabs a.on')||{}).dataset?.view||'overview';history.replaceState(null,'','#view='+v+(cur?'&lg='+cur:'')+(ct?'&tm='+encodeURIComponent(ct):'')+(()=>{const L=ready.find(l=>l.key===cur)||{};return mk!=='win'&&(L.teams||[]).some(t=>plOf(t,mk)!=null)?'&mk='+mk:ph==='po'&&L.top_n?'&ph=po':'';})());}
+function tab(v){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.view===v));document.querySelectorAll('.view').forEach(d=>d.classList.toggle('on',d.id==='v-'+v));if(v==='projections'&&chL)chart(chL);}
+let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(chL&&document.getElementById('ch').clientWidth)chart(chL);},150);});
 document.querySelectorAll('#tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();tab(a.dataset.view);setHash();}));
-function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=phOf(q), m=mkOf(q);if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph||m!==mk){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;mk=m;draw();}}
+function fromHash(){const q=new URLSearchParams(location.hash.slice(1));const v=q.get('view');if(v&&document.getElementById('v-'+v)){if(!document.getElementById('v-'+v).classList.contains('on'))scrollTo(0,0);tab(v);}const l=q.get('lg'), f=phOf(q), m=mkOf(q), tq=q.get('tm');if((l&&l!==cur&&ready.some(x=>x.key===l))||f!==ph||m!==mk||tq!==ct){if(l&&ready.some(x=>x.key===l))cur=l;ph=f;mk=m;ct=tq;draw();}}
 window.addEventListener('hashchange',fromHash);fromHash();
 document.querySelectorAll('.runs').forEach(e=>e.textContent=(O.runs||10000).toLocaleString('en'));document.querySelectorAll('.hl').forEach(e=>e.textContent=O.half_life||8);
 draw();picks();backtest();
@@ -341,9 +420,10 @@ function picks(){
   const day=t=>{if(!t)return '–';const d=new Date(t.slice(0,10)+'T12:00:00');return d.getDate()+' '+d.toLocaleString('en',{month:'short'});};
   const open=R.filter(r=>!r.result), done=R.filter(r=>r.result);
   // the league name opens that league's table on Projections (when the league is shown)
+  const tml=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+(ready.find(l=>l.key===r.key).top_n?'&ph=po':'')+'&tm='+encodeURIComponent(r.team)+'" title="Chance over time">'+esc(r.team)+'</a>':esc(r.team);
   const lg=r=>ready.some(l=>l.key===r.key)?'<a class="lgl" href="#view=projections&lg='+r.key+'">'+esc(r.name)+'</a>':esc(r.name);
-  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+(r.win>0?1/r.win:'')+'">'+(r.win>0?pr(1/r.win):'–')+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">No open picks right now.</td></tr>';
-  document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+esc(r.team)+'</td><td class="num wide" data-v="'+(r.win>0?1/r.win:'')+'">'+(r.win>0?pr(1/r.win):'–')+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide an-close" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">Picks settle when a season ends.</td></tr>';
+  document.querySelector('#pk-open tbody').innerHTML=open.map(r=>'<tr><td>'+lg(r)+'</td><td>'+tml(r)+'</td><td class="num wide" data-v="'+esc(r.time||'')+'">round '+r.round+'<small>'+day(r.time)+'</small></td><td class="num" data-v="'+(r.win>0?1/r.win:'')+'">'+(r.win>0?pr(1/r.win):'–')+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide" data-v="'+(r.now??r.close)+'">'+pr(r.now??r.close)+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">No open picks right now.</td></tr>';
+  document.querySelector('#pk-done tbody').innerHTML=done.map(r=>'<tr><td data-v="'+esc(r.name+' '+r.season)+'">'+lg(r)+' <small>'+r.season+'</small></td><td>'+tml(r)+'</td><td class="num wide" data-v="'+(r.win>0?1/r.win:'')+'">'+(r.win>0?pr(1/r.win):'–')+'</td><td class="num an-open" data-v="'+r.price+'">'+pr(r.price)+'</td><td class="num wide" data-v="'+r.edge+'">'+ed(r.edge)+'</td><td class="num wide an-close" data-v="'+r.close+'">'+pr(r.close)+'</td><td class="num '+(r.result==='W'?'rw':'rl')+'">'+(r.result==='W'?'Won':'Lost')+'</td><td class="wide">'+po(r)+'</td></tr>').join('')||'<tr><td colspan="8" class="empty">Picks settle when a season ends.</td></tr>';
   sortable(document.getElementById('pk-open'));sortable(document.getElementById('pk-done'));
 }
 function backtest(){
