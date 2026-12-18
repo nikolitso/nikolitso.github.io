@@ -254,6 +254,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
     <a href="#view=season" data-view="season">Team ratings</a>
     <a href="#view=analysis" data-view="analysis" style="display:none">Lines vs Results</a>
     <a href="#view=greek" data-view="greek">Greek League</a>
+    <a href="#view=cyprus" data-view="cyprus">Cyprus League</a>
     <a href="#view=accuracy" data-view="accuracy">Model accuracy</a>
     <a href="#view=comebacks" data-view="comebacks" style="display:none">Comebacks</a>
     <a href="#view=method" data-view="method">How it works</a>
@@ -273,13 +274,13 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
 <p>Projections for women's and men's volleyball leagues: each match's points handicap and win chance, from one rating per team. Two kinds of pick are logged before the first serve and kept on Live test: the favourite on the points handicap and the favourite to win the match; How it works has the rules.</p>
-<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team in the not competitive leagues. Greek League follows Greece's men's league on its own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
+<!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days. Team ratings shows how the model rates each team in the not competitive leagues. Greek League and Cyprus League follow Greece's and Cyprus's men's leagues on their own, outside the live test. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=3"></script>
-<script src="data.js?v=111aa979"></script>
+<script src="data.js?v=2a738108"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -394,7 +395,7 @@ const btLeagues = () => { const H = ((DATA.hcap || {}).backtest || {}).by_side |
   return [...new Set([...Object.keys(BLG).filter(hasPast), ...Object.keys((H.fav || {}).by_league || {}), ...Object.keys((H.dog || {}).by_league || {}),
     ...(((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)), ...((((DATA.set1 || {}).backtest || {}).open || {leagues: []}).leagues.map(c => c.lg))])]; };
 const setSub = () => {   // each Backtest tab counts its own leagues and says whose they are (user, 26 Nov 2026)
-  if (view === 'greek'){ $('sub').textContent = `Greece, men's Volley League · in theory, not in the live test · ${DATA.season.replace('-','–')} · Updated ${dayName(DATA.updated)} ${DATA.updated.slice(11, 16)} (Greek time)`; return; }
+  if (view === 'greek' || view === 'cyprus'){ $('sub').textContent = `${view === 'greek' ? "Greece, men's Volley League" : "Cyprus, men's Division 1"} · in theory, not in the live test · ${DATA.season.replace('-','–')} · Updated ${dayName(DATA.updated)} ${DATA.updated.slice(11, 16)} (Greek time)`; return; }
   const H = ((DATA.hcap || {}).backtest || {}).by_side || {};
   const keys = view === 'season' ? ((DATA.rules || {}).leagues || btLeagues()) : view !== 'history' ? Object.keys(PJLG)
     : market === 'all' ? btLeagues()   // every tab counts all the site's leagues (user, 3 Dec 2026)
@@ -1110,7 +1111,7 @@ function rulesBox(){
   ${ul('Match winner', [`The market favourite, when the edge is ${E}% or more`])}
   ${ul('Leagues', [`Odds on 70% or more of its games from 2022–23 to 2025–26 and results from 2 or more earlier seasons`,
      `<b>Not competitive</b> over its earlier seasons: the favourite's win chance averaged ${(50 + ((((DATA.rules || {}).universe || {}).balance_cut) || .2531) * 100).toFixed(0)}% or more (the median of all league seasons). ${n} leagues this season. Never chosen on their results`,
-     "Greece's men's league is followed on its own Greek League tab and is not counted in the record"])}
+     "Greece's and Cyprus's men's leagues are followed on their own Greek League and Cyprus League tabs and are not counted in the record"])}
   ${ul('Fixed until 300 settled picks', ['No rule changes until each market has 300 settled live picks. A settled pick is never moved out of the record'])}
   ${ul('Shown, never picked', [`Underdog edges, and any edge under ${E}%`])}</div>`;
 }
@@ -1166,7 +1167,7 @@ function lopsidedBlock(){
   const cut = 50 + ((U.balance_cut || .2531) * 100), bal = k => C[k].balance == null ? '–' : (50 + C[k].balance * 100).toFixed(0) + '%';
   if (!keys.length) return '';
   const nm = k => { const l = C[k]; return l && l.name ? `${l.country} ${l.name}${l.women ? ' (W)' : ' (M)'}` : k; };
-  const tr = k => `<tr${IN.has(k) ? '' : ' class="muted"'}><td style="text-align:left">${nm(k)}</td><td>${(C[k].cover * 100).toFixed(0)}%</td><td>${C[k].seasons}</td><td>${bal(k)}</td><td>${IN.has(k) ? 'Yes' : k === 'greece-volley-league' ? 'Greek tab' : 'No: competitive'}</td></tr>`;
+  const tr = k => `<tr${IN.has(k) ? '' : ' class="muted"'}><td style="text-align:left">${nm(k)}</td><td>${(C[k].cover * 100).toFixed(0)}%</td><td>${C[k].seasons}</td><td>${bal(k)}</td><td>${IN.has(k) ? 'Yes' : k === 'greece-volley-league' ? 'Greek tab' : k === 'cyprus-opap-championship' ? 'Cyprus tab' : 'No: competitive'}</td></tr>`;
   return `<h3><span class="num">0</span>The leagues</h3>
   <p>A league is chosen on its data and on how one-sided its games have been, never on how its picks did. Three tests: odds on 70% or more of its regular-season games from 2022–23 to 2025–26; results from 2 or more earlier seasons, which the chance correction and the ratings need; and <b>not competitive</b> over those earlier seasons: the favourite's pre-game win chance, averaged over a season's games and then over the earlier seasons, at ${cut.toFixed(0)}% or more, the median of all league seasons. Picking leagues by their past profit was tested too and did not work: a league's profit in earlier seasons barely predicted its next season. The chance correction is fitted on every league that passes the data tests; picks come only from the not competitive ones.</p>
   ${proofBlock()}
@@ -1506,9 +1507,14 @@ document.addEventListener('click', e => {
 // the Greek League tab (user, 7 Dec 2026: "add a tab with the Greek Men League"): Greece's men's Volley League is
 // competitive, so it is off the Live test; here its games are projected and the favourite rules are followed in theory,
 // its own record, never counted in the live test
-function renderGreek(){
-  const G = DATA.greek || {}, L = (G.leagues || [])[0];
-  if (!L) return '<p class="empty">No Greek League data in this update.</p>';
+// Cyprus League tab (user, 18 Dec 2026: "add it independently like Greek League"): the same, for Cyprus's men's
+// Division 1 (competitive, odds on under 70% of its games); DATA.greek holds both leagues, each tab shows its own
+const OWN_TAB = {'greece-volley-league': {tab: 'Greek League', name: 'Volley League (M)', who: "Greece's men's league"},
+                 'cyprus-opap-championship': {tab: 'Cyprus League', name: 'Division 1 (M)', who: "Cyprus's men's league"}};
+function renderGreek(key){
+  const G0 = DATA.greek || {}, L = (G0.leagues || []).find(l => l.key === key), O = OWN_TAB[key], of = x => (x || []).filter(p => p.lg === key);
+  if (!L) return `<p class="empty">No ${O.tab} data in this update.</p>`;
+  const G = {...G0, hpicks: of(G0.hpicks), mlpicks: of(G0.mlpicks), fixtures: of(G0.fixtures), ratings: of(G0.ratings)};
   const rec = P => { const d = P.filter(p => 'won' in p), w = d.filter(p => p.won).length, u = d.reduce((s, p) => s + p.profit, 0);
     return {d, w, n: d.length, u, open: P.filter(p => !('won' in p)).sort((a, b) => a.dt.localeCompare(b.dt))}; };
   const H = rec(G.hpicks || []), M = rec(G.mlpicks || []);
@@ -1516,7 +1522,7 @@ function renderGreek(){
                             ['ROI', R.n ? `<span class="${cls(R.u)}">${sgn(R.u / R.n * 100, 1)}%</span>` : '–', '', 'equal stakes'],
                             ['Open', R.open.length, '', 'logged, not started']];
   const bal = L.balance != null ? ` In its earlier seasons the favourite's win chance has averaged ${(50 + L.balance * 100).toFixed(0)}%, under the ${(50 + (DATA.even_cut || 0.2531) * 100).toFixed(0)}% the site's leagues need.` : '';
-  let h = `<h2>Greek League · Volley League (M)</h2><p class="note">Greece's men's league is followed on its own tab: every game projected, and the rules of the site's leagues applied to it <b>in theory</b>: the favourite on the points handicap and the match winner, with the same edge and conditions. The picks below are kept apart and are <b>never counted</b> in the live test or any record of the site.</p>`;
+  let h = `<h2>${O.tab} · ${O.name}</h2><p class="note">${O.who} is followed on its own tab: every game projected, and the rules of the site's leagues applied to it <b>in theory</b>: the favourite on the points handicap and the match winner, with the same edge and conditions. The picks below are kept apart and are <b>never counted</b> in the live test or any record of the site.</p>`;
   h += '<h2 style="margin-top:34px">Favourite handicap, in theory</h2>' + tiles(tile('Record', H));
   h += '<h2 style="margin-top:34px">Match winner, in theory</h2>' + tiles(tile('Record', M));
   const sh = d => `${short(d)} ${d.slice(11)}`;
@@ -1858,7 +1864,7 @@ function renderComebacks(){
   return h;
 }
 
-const RENDER = {greek: renderGreek, home: renderOverview, projections: renderProjections, picks: renderPicks, season: renderSeason, history: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy, analysis: renderAnalysis, comebacks: renderComebacks};
+const RENDER = {greek: () => renderGreek('greece-volley-league'), cyprus: () => renderGreek('cyprus-opap-championship'), home: renderOverview, projections: renderProjections, picks: renderPicks, season: renderSeason, history: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy, analysis: renderAnalysis, comebacks: renderComebacks};
 const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> set-by-set points from every game this season. Each team gets a rating for how often it wins a rally, plus a home advantage fitted per league on past seasons.</li><li><b>How it projects:</b> from the chance of winning a rally, it works out the exact chance of every set and match score (sets to 25, deciding set to 15, win by 2), rally by rally with the serve in it, with no simulation noise. While the teams have played few games, the chances are kept less sure.</li><li><b>When it picks:</b> the favourite only, in not competitive leagues, when its edge on the corrected chance is 10% or more; on the points handicap the market line must also be 5.5 points or more. Both teams need 5 or more games, and playoffs are excluded.</li><li><b>How it is checked:</b> game-by-game backtests on unseen games, plus closing prices on every pick.</li><li><b>What it cannot see:</b> news. Injuries, transfers and rested players are invisible to it; a match in a Champions League or cup week can be held back by hand.</li></ul></div>";
 RENDER["method"] = (f => () => MODEL_BOX + f())(RENDER["method"]);   // How the model works box (30 Nov 2026, user)
 // Live test and Backtest each carry the totals first, then the points handicap, with separate records (user, 22 Nov 2026)
@@ -1977,7 +1983,7 @@ function renderOverview(){
     .concat(MP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: `${p.team} to win`, closing: f2((p.close || {}).px), final: p.sets ? `${p.sets.replace('-', '–')} sets` : null, won: res(p)})));
   const st = Overview.stats([{picks: HP.filter(p => !isO(p)), f: VB_HRET}, {picks: MP.filter(p => !isO(p)), f: VB_MRET}]); st.open = open.length;
   return Overview.html({open, settled, stats: st, rules: ruleCards('all'),
-    links: [['picks', 'Live test'], ['projections', 'Projections'], ['season', 'Team ratings'], ['greek', 'Greek League'], ['backtest&m=all', 'Backtest'], ['accuracy', 'Model accuracy'], ['analysis', 'Lines vs Results'], ['comebacks', 'Comebacks'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+    links: [['picks', 'Live test'], ['projections', 'Projections'], ['season', 'Team ratings'], ['greek', 'Greek League'], ['cyprus', 'Cyprus League'], ['backtest&m=all', 'Backtest'], ['accuracy', 'Model accuracy'], ['analysis', 'Lines vs Results'], ['comebacks', 'Comebacks'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
 }
 const RC_FAV_DROP = ['balti-liiga-women', 'nacionala-liga-women'];                   // DROP: no favourites
 const RC_ML_ONLY = ['belgium-volley-league-women', 'turkey-1-ligi-women'];            // ONLY: match winner only
@@ -2184,7 +2190,7 @@ function hcapBacktest(){
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view === 'history' ? 'backtest' : a.dataset.view}${a.dataset.view === 'history' && lg === 'all' ? '&m=all' : ''}${lg === 'all' ? '' : '&lg=' + lg}`; });   // Backtest opens on All picks (user, 4 Dec 2026)
   const hb = (view === 'history' && DATA.hcap && DATA.hcap.backtest) || view === 'picks' || view === 'wtest';   // the pills: Backtest, Live test, Women Leagues test
-  const chips = view === 'greek' || view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'comebacks' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'history' && (market === 'ml' || market === 's1' || market === 'all')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'history' && market === 'hcap' ? hLeagues() : view === 'history' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
+  const chips = view === 'greek' || view === 'cyprus' || view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'comebacks' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'history' && (market === 'ml' || market === 's1' || market === 'all')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'history' && market === 'hcap' ? hLeagues() : view === 'history' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
   const sw = hb ? ([...(view === 'history' ? [['all', 'All picks']] : []), ...(OV_ON ? [['totals', 'Over, low totals']] : []), ['hcap:fav', 'Favourite'], ...(DG_ON ? [['hcap:dog', 'Underdog']] : []), ...(view === 'picks' || view === 'history' ? [['ml', 'Match winner'], ...(S1ON ? [['s1', 'First set']] : [])] : [])]).map(([k, t]) =>
       `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' || k === 's1' || k === 'all' ? '&m=' + k : view === 'picks' ? '&m=totals' : ''}${k !== 'all' && lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'history') && (view === 'history' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || (market === 'all' && view !== 'history') || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
       + (chips.length ? '<span style="flex-basis:100%;height:2px"></span>' : '') : '';
