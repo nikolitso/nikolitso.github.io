@@ -280,7 +280,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=3"></script>
-<script src="data.js?v=f1e51b2f"></script>
+<script src="data.js?v=e3663602"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -290,6 +290,8 @@ const short = s => { const d = new Date(s.slice(0,10)+'T12:00'); return `${d.get
 const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const gameLink = g => `<a class="gm" href="/volleyball/games/${g.dt.slice(0,10)}-${slugify(g.home)}-${slugify(g.away)}/">${g.home} – ${g.away}</a>`;
 const pct = x => Math.round(x*100) + '%';
+// the model's price (1 / its chance): above 100 it shows as 100+, so a side the model gives almost no chance never reads 10000.00 (user, 18 Dec 2026)
+const mpx = x => x >= 100 ? '100+' : x.toFixed(2);
 // handicap pick shown corrected: the market's no-vig chance + HREAL x (model - market); HREAL from the backtest picks (0.65,
 // walk-forward 2020-23 -> 2023-26 matched the cover rate in every band). Picks are still chosen on the model's raw edge.
 const HREAL = () => (DATA.hcap && DATA.hcap.backtest && DATA.hcap.backtest.real) || 0.65;
@@ -449,7 +451,7 @@ function renderProjections(){
       <td class="wr">${gameLink(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${waitB(g)}${g.note ? `<div class="flag">${g.note}</div>` : ''}${g.final ? `<div class="muted" style="font-size:14px">Played · ${g.final.sets.replace('-', '–')} sets${g.final.pts ? ` · ${g.final.pts[0]}–${g.final.pts[1]} points` : ''} · estimate as before the start</div>` : ''}</td>
       <td class="n"><b>${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</b></td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
       ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:14px">${he.team}</div></td>` : '<td class="n muted">–</td>'}
-      ${(f => f ? `<td class="n">${f.model.toFixed(2)}<div class="muted" style="font-size:14px">${f.team}</div></td><td class="n">${f.market ? f.market.toFixed(2) : '<span class="muted">–</span>'}</td>` : '<td class="n muted">–</td><td class="n muted">–</td>')(mFav(g))}
+      ${(f => f ? `<td class="n">${mpx(f.model)}<div class="muted" style="font-size:14px">${f.team}</div></td><td class="n">${f.market ? f.market.toFixed(2) : '<span class="muted">–</span>'}</td>` : '<td class="n muted">–</td><td class="n muted">–</td>')(mFav(g))}
       ${(me => me ? `<td class="n"><span class="${Math.round(me.e * 100) > 0 ? cls(me.e) : 'muted'}">${Math.round(me.e * 100) > 0 ? '+' : ''}${Math.round(me.e * 100) === 0 ? 0 : Math.round(me.e * 100)}%</span></td>` : '<td class="n muted">–</td>')(mEdge(g))}</tr>`;   // odds, not percentages; every edge shown, 0 as 0 (user, 7 Dec 2026)
     }
     h += '</tbody></table></div>';
@@ -1585,20 +1587,20 @@ function wtestML(){
   h += '<h2>Open picks</h2>';
   if (!open.length) h += '<p class="empty">No open picks right now. Each handicap pick that gives points shows up here.</p>';
   else h += `<div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Favourite</th><th class="n">Market price</th><th class="n">Model price</th><th class="n">Market chance</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
-    + open.map(p => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}${lgLine(p)}</td><td><b>${p.team}</b></td><td class="n">${p.ml_px ? p.ml_px.toFixed(2) : '–'}</td><td class="n">${p.ml_p ? (1 / p.ml_p).toFixed(2) : '–'}</td><td class="n">${pc(p.ml_mkt)}</td><td class="n">${pc(p.ml_p)}</td><td class="n ${p.ml_px ? cls(p.ml_p * p.ml_px - 1) : ''}">${p.ml_px ? sgn((p.ml_p * p.ml_px - 1) * 100, 0) + '%' : '–'}</td></tr>`).join('') + '</tbody></table></div>';
+    + open.map(p => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}${lgLine(p)}</td><td><b>${p.team}</b></td><td class="n">${p.ml_px ? p.ml_px.toFixed(2) : '–'}</td><td class="n">${p.ml_p ? mpx(1 / p.ml_p) : '–'}</td><td class="n">${pc(p.ml_mkt)}</td><td class="n">${pc(p.ml_p)}</td><td class="n ${p.ml_px ? cls(p.ml_p * p.ml_px - 1) : ''}">${p.ml_px ? sgn((p.ml_p * p.ml_px - 1) * 100, 0) + '%' : '–'}</td></tr>`).join('') + '</tbody></table></div>';
   // the next 7 days on the match winner (user, 22 Nov 2026): the model's win chance for every game, the market's once posted
   const fx = T.fixtures || [];
   h += '<h2>Next 7 days</h2>';
   if (!fx.length) h += `<p class="empty">No test-league matches in the next 7 days between teams that have both played ${DATA.min_games} this season.</p>`;
   else h += `<div class="scroll"><table class="proj"><thead><tr><th>Date</th><th>Match</th><th>Model favourite</th><th class="n">Model chance</th><th class="n">Model price</th><th class="n">Market price</th><th class="n">Market chance</th><th class="n">Edge</th></tr></thead><tbody>`
     + fx.map(g => { const s = g.ph >= 0.5 ? 'home' : 'away', p = s === 'home' ? g.ph : 1 - g.ph, m = g.ml, px = m && m[s], mk = m && m.p_mkt != null ? (s === 'home' ? m.p_mkt : 1 - m.p_mkt) : null;
-      return `<tr><td>${short(g.dt)} ${g.dt.slice(11)}</td><td class="wr">${gameLink(g)}${lgLine(g)}</td><td><b>${g[s]}</b></td><td class="n">${pct(p)}</td><td class="n">${(1 / p).toFixed(2)}</td>`
+      return `<tr><td>${short(g.dt)} ${g.dt.slice(11)}</td><td class="wr">${gameLink(g)}${lgLine(g)}</td><td><b>${g[s]}</b></td><td class="n">${pct(p)}</td><td class="n">${mpx(1 / p)}</td>`
         + (px ? `<td class="n">${px.toFixed(2)}</td><td class="n">${pc(mk)}</td><td class="n ${cls(p * px - 1)}">${sgn((p * px - 1) * 100, 0)}%</td>` : '<td class="n muted" colspan="3">no price yet</td>') + '</tr>'; }).join('') + '</tbody></table></div>';
   h += '<h2>Settled picks, latest first</h2>';
   if (!n) h += '<p class="empty">No settled picks yet.</p>';
   else h += `<div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Favourite</th><th class="n">Market price</th><th class="n">Model price</th><th class="n">Market chance</th><th class="n">Model chance</th><th class="n">Sets</th><th class="n">Result</th></tr></thead><tbody>`
     + done.slice().sort((a, b) => b.dt.localeCompare(a.dt)).map(p => { const wn = won(p), pr = wn ? p.ml_px - 1 : -1;
-      return `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}${lgLine(p)}</td><td>${p.team}</td><td class="n">${p.ml_px.toFixed(2)}</td><td class="n">${p.ml_p ? (1 / p.ml_p).toFixed(2) : '–'}</td><td class="n">${pc(p.ml_mkt)}</td><td class="n">${pc(p.ml_p)}</td><td class="n">${p.sets.replace('-', '–')}</td><td class="n ${wn ? 'w' : 'l'}">${wn ? 'Won' : 'Lost'}</td></tr>`; }).join('') + '</tbody></table></div>';
+      return `<tr><td>${short(p.dt)}</td><td class="wr">${gameLink(p)}${lgLine(p)}</td><td>${p.team}</td><td class="n">${p.ml_px.toFixed(2)}</td><td class="n">${p.ml_p ? mpx(1 / p.ml_p) : '–'}</td><td class="n">${pc(p.ml_mkt)}</td><td class="n">${pc(p.ml_p)}</td><td class="n">${p.sets.replace('-', '–')}</td><td class="n ${wn ? 'w' : 'l'}">${wn ? 'Won' : 'Lost'}</td></tr>`; }).join('') + '</tbody></table></div>';
   return h + `<p class="note">The handicap picks above that back the favourite (giving points), followed on the match winner instead: the average match-winner price (Market price), the model's fair price (Model price = 1 ÷ its win chance), the market's chance with the margin taken out, and the model's win chance as shown on the game pages (league-corrected). Tracked for comparison only, not a separate pick rule; equal stakes at the price logged before the start. Underdog handicap picks are left out.</p>`;
 }
 
