@@ -679,8 +679,8 @@ function renderValue(){
   }
   // kicked off, result not in the data yet (settled on the next update after the stats arrive)
   if (started.length){
-    h += `<h2>Waiting for final stats</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">These games have kicked off. Each pick is settled when the game's stats arrive in the data, usually a day or two after.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
-    for (const b of started) h += `<tr><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${pct(b.ours)}</td><td class="n">${evPct(b.ev)}</td></tr>`;
+    h += `<h2>Waiting for final stats</h2><p class="muted" style="margin:-4px 0 10px;font-size:15.5px">These games have kicked off. Each pick is settled when the game's stats arrive in the data, usually a day or two after.</p><div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n an-close">Current</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
+    for (const b of started) h += `<tr><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n an-close">${b.close ? b.close.toFixed(2) : '–'}</td><td class="n tot">${pct(b.ours)}</td><td class="n">${evPct(b.ev)}</td></tr>`;
     h += '</tbody></table></div>';
   }
   return h + renderSettled(settled, all) + `<h2>About these picks</h2>${notes}`;
@@ -723,7 +723,7 @@ function renderOverview(){
   const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: openPx(b).toFixed(2), href: gameHref(b)});   // the match links to its game page (owner, 14 Dec 2026)
   return Overview.html({
     // current = the market's price now at the pick's line (– when the line is gone); count in the title, no all-sports link (owner, 19 Dec 2026)
-    open: open.map(b => Object.assign(row(b), {current: b.now ? b.now.toFixed(2) : null, model: pct(b.ours)})), openCount: true, allLink: false,
+    open: open.map(b => Object.assign(row(b), {current: (b.now || b.close) ? (b.now || b.close).toFixed(2) : null, model: pct(b.ours)})), openCount: true, allLink: false,
     settled: settled.map(b => Object.assign(row(b), {closing: b.close ? b.close.toFixed(2) : null, final: b.actual ?? null, won: b.result === 'won' ? true : b.result === 'lost' ? false : null})),
     stats: Object.assign(st, {open: open.length}), rules: ruleCards(V),
     links: [['projections', 'Projections'], ['picks', 'Live test'], ['teams', 'Teams'], ['refs', 'Referees'], ['experts', 'Expert view'], ['research', 'Research'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
