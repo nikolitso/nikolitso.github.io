@@ -402,7 +402,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=4406bbd9"></script>
+<script src="/handball/data.js?v=e9c3e1a3"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -716,7 +716,11 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     <h3>The workings, match by match</h3>
     <div class="tbl"><table>${P.length?`<thead><tr><th class="l">Match</th><th>Home goals expected<br><span class="muted">${f(H.muH,1)} × attack × defence</span></th><th>Away goals expected<br><span class="muted">${f(H.muA,1)} × attack × defence</span></th><th>Sum</th><th>Correction</th><th>Model total</th><th>Market line</th></tr></thead><tbody>${P.map(x=>`<tr class="${isOn(x,l.side==='both'?null:l.side)?'hot':''}"><td class="l m">${ml(x)}</td><td>${f(H.muH,1)} × ${f(x.ah,2)} × ${f(x.da,2)} = <b>${f(x.ph,1)}</b></td><td>${f(H.muA,1)} × ${f(x.aa,2)} × ${f(x.dh,2)} = <b>${f(x.pa,1)}</b></td><td>${f(x.ph+x.pa,1)}</td><td>${sg(H.shift,1)}</td><td><b>${f(x.ours,1)}</b></td><td>${x.line!=null?f(x.line,1):'–'}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">The workings appear here once matches qualify for a projection.</td></tr></tbody>'}</table></div>`:'';
     const tiles=[['Flagged now',mine.filter(x=>x.status==='open').length,'to play'],['2026-27 live test',`${w}–${lo}`,(w+lo?`${pct(pf/(w+lo)*100)} ROI`:'nothing settled yet')+(mine.length?' · see picks':''),mine.length?1:0],['Games played',l.gamesMin+'+',l.gamesMin>=l.start?'live':`starts after ${l.start}`]];
-    $('#league').innerHTML=`<p class="crumb"><a href="${BASE?BASE+'live-test/'+(l.side==='under'?'unders':'overs')+'/':'#lt-'+(l.side==='under'?'unders':'overs')}">← Live test · ${l.side==='under'?'Unders':'Overs'}</a></p>${ltChips(l.side,key)}<div><div class="eyebrow">${side(l.side)}</div><h2>${nmL}</h2><p class="small">${lgS(l.key,'Standings, team averages and league average →')}</p><p class="muted">The model's projected total against the market's line; the small number after each team is its place in the league table now. A match is flagged when its total is ${f(l.gap,1)}+ goals ${l.side==='over'?'above':l.side==='under'?'below':'above or below'} the line and both teams have played ${l.start} games.</p></div>
+    // league pages like the Overs/Unders pages: no repeated back link, side label or big title (the tab, the switch and the
+    // highlighted league button say it), the league's open picks first, then the league buttons; Greece keeps its own top
+    const lgO=key==='t_gr'?null:mine.filter(x=>x.status==='open').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+    const lgOpen=lgO?`<h3>Open picks</h3><div class="tbl"><table>${lgO.length?opTable(lgO,()=>nmL,1):'<tbody><tr><td class="l empty">No open picks in this league right now.</td></tr></tbody>'}</table></div>`:'';
+    $('#league').innerHTML=`<div><h2 class="vh">${nmL}</h2></div>${lgOpen}${ltChips(l.side,key)}<div><p class="small">${lgS(l.key,'Standings, team averages and league average →')}</p><p class="muted">The model's projected total against the market's line; the small number after each team is its place in the league table now. A match is flagged when its total is ${f(l.gap,1)}+ goals ${l.side==='over'?'above':l.side==='under'?'below':'above or below'} the line and both teams have played ${l.start} games.</p></div>
     <div class="tiles">${tiles.map(([k,v,n,pk])=>`<div class="tile${pk?' pick':''}"${pk?' role="button" tabindex="0" style="cursor:pointer"':''}><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small muted">${n}</span></div>`).join('')}</div>
     <div id="lgPicks" hidden>${mine.length?`<p class="small muted">${window.__pkSum(mine)}</p>`:''}<div class="tbl"><table data-srt="1">${logT}</table></div></div>
     ${avgTiles}
