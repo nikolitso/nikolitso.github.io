@@ -161,7 +161,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 @media (min-width:900px){html .an-head nav.tabs.an-tabs{font-size:15px;gap:9px;overflow-x:visible}}
 
 /* the three boxes at the top sit close together (16 Nov 2026) */
-.an-top{display:flex;flex-direction:column;gap:12px}.an-top>*{margin:0!important}
+.an-top{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 24px}.an-top>*{margin:0!important;flex:0 1 auto;width:auto}.an-top>details[open]{flex-basis:100%}.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Open picks box (19 Nov 2026): its own panel under the top tiles, one card per pick, the call in large type */
 .opbox{border:2px solid var(--pos);border-radius:12px;padding:14px 16px;background:color-mix(in srgb,var(--pos) 6%,var(--surface));display:flex;flex-direction:column;gap:10px}
 .opbox .ophd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -402,7 +402,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=31af14fc"></script>
+<script src="/handball/data.js?v=4406bbd9"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -581,6 +581,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   const formHTML=()=>{const R=L0.filter(l=>FR[l.key]).sort((a,b)=>(FR[b.key].on-FR[a.key].on)||((FR[b.key].roi??-9)-(FR[a.key].roi??-9)));return `<thead><tr><th class="l">League</th><th>Picks</th><th>Record</th><th class="an-open">ROI at opening</th><th>Overs</th><th>Unders</th></tr></thead><tbody>${R.map(l=>{const v=FR[l.key];return `<tr${v.on?' class="form"':''}><td class="l">${lgS(l.key,l.name.split(' · ')[0])}${tagF(l.key)}</td><td>${v.n||'–'}</td><td>${v.n?v.w+'–'+v.l:'–'}</td><td class="an-open">${v.n?`<b>${sg(v.roi*100,1)}%</b>`:'–'}</td><td>${v.ov}</td><td>${v.un}</td></tr>`}).join('')}</tbody>`};
   window.__lt=sd=>{const L=L0.filter(l=>onS(l.side,sd)),U=U0.filter(x=>onS(x.lg.side,sd)),S=S0.filter(x=>x.side===sd);
   $('#ltH').textContent='Live test · '+(sd==='over'?'Overs':'Unders');
+  $('#ltH').classList.add('vh');   // the tab and the Overs/Unders switch already say it: heading kept for screen readers only
   $('#ltRules').innerHTML=rcHTML([sd]);
   $('#ltChips').outerHTML=ltChips(sd,null).replace('<div class="chips ltchips">','<div class="chips ltchips" id="ltChips">');
   calRun(S);
