@@ -402,7 +402,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=5f088a78"></script>
+<script src="/handball/data.js?v=466ae2ed"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -443,7 +443,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   const nowCell=x=>{const c=CUR[x.url];if(!c||c.line==null)return '<td class="muted">–</td>';const d=Math.sign((c.line-x.line)*(x.side==='under'?-1:1));
     return `<td><span class="${d>0?'pos':d<0?'neg':''}">${d?'<b>'+f(c.line,1)+'</b>':f(c.line,1)}</span></td>`};
   // Open picks as a list (20 Nov 2026, on request): one row per pick inside the Open picks box, kick-off order
-  const opTable=(A,lgName,now)=>`<thead><tr><th class="l">League</th><th class="l">Match</th><th class="l">Date</th><th class="l">Call</th><th>Odds</th><th>Model total</th><th>Model − line</th>${now?'<th>Line now</th>':''}</tr></thead><tbody>${A.map(x=>`<tr><td class="l">${lgS(x.league,lgName(x))}</td><td class="l m">${ml(x)}</td><td class="l">${day(x.date)} <span class="muted">${x.time||''}</span></td><td class="l call"><b>${side(x.side||'under')} ${f(x.line,1)}</b></td><td>${f(x.odds,2)}</td><td>${f(x.ours,1)}</td><td class="${cls(x.side==='over'?x.gap:-x.gap)}">${sg(x.gap,1)}</td>${now?nowCell(x):''}</tr>`).join('')}</tbody>`;
+  const opTable=(A,lgName,now,noLg)=>`<thead><tr>${noLg?'':'<th class="l">League</th>'}<th class="l">Match</th><th class="l">Date</th><th class="l">Call</th><th>Odds</th><th>Model total</th><th>Model − line</th>${now?'<th>Line now</th>':''}</tr></thead><tbody>${A.map(x=>`<tr>${noLg?'':`<td class="l">${lgS(x.league,lgName(x))}</td>`}<td class="l m">${ml(x)}</td><td class="l">${day(x.date)} <span class="muted">${x.time||''}</span></td><td class="l call"><b>${side(x.side||'under')} ${f(x.line,1)}</b></td><td>${f(x.odds,2)}</td><td>${f(x.ours,1)}</td><td class="${cls(x.side==='over'?x.gap:-x.gap)}">${sg(x.gap,1)}</td>${now?nowCell(x):''}</tr>`).join('')}</tbody>`;
   // open picks: in kick-off order, listed until 1.5 hours after the start (times are Athens time)
   const athMs=(d,t)=>{const u=Date.parse(`${d}T${t||'00:00'}:00Z`),P=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(u)),g=k=>P.find(x=>x.type===k).value;return u-(Date.parse(`${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}:00Z`)-u)};
   const liveOpen=A=>A.filter(x=>x.status==='open'&&(!x.date||athMs(x.date,x.time)+90*60000>Date.now())).sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')));
@@ -719,7 +719,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     // league pages like the Overs/Unders pages: no repeated back link, side label or big title (the tab, the switch and the
     // highlighted league button say it), the league's open picks first, then the league buttons; Greece keeps its own top
     const lgO=key==='t_gr'?null:mine.filter(x=>x.status==='open').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
-    const lgOpen=lgO?`<h3>Open picks</h3><div class="tbl"><table>${lgO.length?opTable(lgO,()=>nmL,1):'<tbody><tr><td class="l empty">No open picks in this league right now.</td></tr></tbody>'}</table></div>`:'';
+    const lgOpen=lgO?`<h3>Open picks</h3><div class="tbl"><table>${lgO.length?opTable(lgO,()=>nmL,1,1):'<tbody><tr><td class="l empty">No open picks in this league right now.</td></tr></tbody>'}</table></div>`:'';
     $('#league').innerHTML=`<div><h2 class="vh">${nmL}</h2></div>${lgOpen}${ltChips(l.side,key)}<div><p class="small">${lgS(l.key,'Standings, team averages and league average →')}</p><p class="muted">The model's projected total against the market's line; the small number after each team is its place in the league table now. A match is flagged when its total is ${f(l.gap,1)}+ goals ${l.side==='over'?'above':l.side==='under'?'below':'above or below'} the line and both teams have played ${l.start} games.</p></div>
     <div class="tiles">${tiles.map(([k,v,n,pk])=>`<div class="tile${pk?' pick':''}"${pk?' role="button" tabindex="0" style="cursor:pointer"':''}><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small muted">${n}</span></div>`).join('')}</div>
     <div id="lgPicks" hidden>${mine.length?`<p class="small muted">${window.__pkSum(mine)}</p>`:''}<div class="tbl"><table data-srt="1">${logT}</table></div></div>
