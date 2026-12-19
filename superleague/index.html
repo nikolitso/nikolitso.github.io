@@ -231,7 +231,7 @@ th{font-size:14px}
 <div class="tip" id="tip"></div>
 <dialog id="refdlg" aria-labelledby="refdlg-h"><div class="dh"><h2 id="refdlg-h"></h2><button class="x" id="refdlg-x">Close ✕</button></div><div class="db" id="refdlg-b"></div></dialog>
 <script src="/assets/rule-cards.js?v=1"></script>
-<script src="/assets/overview.js?v=1"></script>
+<script src="/assets/overview.js?v=2"></script>
 <script src="data.js?v=7626d079"></script>
 <script src="referees.js?v=e9fadab3"></script>
 <script src="referee-games.js?v=6ffac4d0" onerror="window.SLREFGAMES=null"></script>
@@ -672,9 +672,9 @@ function renderValue(){
     ${oddsPill([...bets, ...started, ...settled], 'Odds range, every pick')}</div>`;
   if (!bets.length) h += `<p class="empty">No open picks right now. Picks appear here once a coming game reaches EV 10% or more.</p>`;
   else {
-    h += `<div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n">Model odds</th><th class="n">Market %</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
+    h += `<div class="scroll"><table class="mk sortable"><thead><tr><th data-ord>Kick-off</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n">Price taken</th><th class="n">Current</th><th class="n">Model odds</th><th class="n">Market %</th><th class="n">Model %</th><th class="n">EV</th></tr></thead><tbody>`;
     // data-g: the stat, for the filter buttons above the table (assets/openpicks.js, 23 Nov 2026)
-    for (const b of bets) h += `<tr data-g="${b.stat === 'result' ? 'Result' : lc(b.stat).replace(/^./, c => c.toUpperCase())}"><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n tot">${modelOdds(b.ours)}</td><td class="n">${pct(b.fair)}</td><td class="n tot">${pct(b.ours)}</td><td class="n ${b.ev >= .15 ? 'w' : ''}">${evPct(b.ev)}</td></tr>`;
+    for (const b of bets) h += `<tr data-g="${b.stat === 'result' ? 'Result' : lc(b.stat).replace(/^./, c => c.toUpperCase())}"><td class="muted">${dayName(b.kickoff)} ${b.kickoff.slice(11)}</td><td>${b.home} – ${b.away}</td><td><b>${betName(b)}</b></td><td class="n an-open">${openPx(b).toFixed(2)}</td><td class="n">${b.odds.toFixed(2)}</td><td class="n">${b.now ? b.now.toFixed(2) : '–'}</td><td class="n tot">${modelOdds(b.ours)}</td><td class="n">${pct(b.fair)}</td><td class="n tot">${pct(b.ours)}</td><td class="n ${b.ev >= .15 ? 'w' : ''}">${evPct(b.ev)}</td></tr>`;
     h += '</tbody></table></div>';
   }
   // kicked off, result not in the data yet (settled on the next update after the stats arrive)
@@ -722,7 +722,8 @@ function renderOverview(){
   const st = Overview.stats([{picks: settled, f: ret}]);
   const row = b => ({t: b.kickoff, league: 'Super League', match: `${b.home} – ${b.away}`, pick: betName(b), opening: openPx(b).toFixed(2), href: gameHref(b)});   // the match links to its game page (owner, 14 Dec 2026)
   return Overview.html({
-    open: open.map(b => Object.assign(row(b), {current: null, model: pct(b.ours)})),
+    // current = the market's price now at the pick's line (– when the line is gone); count in the title, no all-sports link (owner, 19 Dec 2026)
+    open: open.map(b => Object.assign(row(b), {current: b.now ? b.now.toFixed(2) : null, model: pct(b.ours)})), openCount: true, allLink: false,
     settled: settled.map(b => Object.assign(row(b), {closing: b.close ? b.close.toFixed(2) : null, final: b.actual ?? null, won: b.result === 'won' ? true : b.result === 'lost' ? false : null})),
     stats: Object.assign(st, {open: open.length}), rules: ruleCards(V),
     links: [['projections', 'Projections'], ['picks', 'Live test'], ['teams', 'Teams'], ['refs', 'Referees'], ['experts', 'Expert view'], ['research', 'Research'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
