@@ -403,7 +403,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=86c7c2c6"></script>
+<script src="/handball/data.js?v=cb2177a4"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -602,6 +602,13 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   // in form this season (13 Dec 2026, owner): a league with a profit at the opening line on 5+ settled live picks, both sides together; highlight only
   const FR={};L0.forEach(l=>{const d=S0.filter(x=>x.league===l.key&&(x.status==='won'||x.status==='lost')),w=d.filter(x=>x.status==='won').length,pl=d.reduce((t,x)=>t+(x.profit||0),0),sd=q=>{const e=d.filter(x=>x.side===q);return e.length?`${e.filter(x=>x.status==='won').length}–${e.filter(x=>x.status!=='won').length}`:'–'};FR[l.key]={n:d.length,w,l:d.length-w,pl,roi:d.length?pl/d.length:null,ov:sd('over'),un:sd('under'),on:d.length>=5&&pl>0}});
   const inForm=k=>(FR[k]||{}).on, tagF=k=>inForm(k)?'<span class="tagf" data-t="In form"></span>':'';   // label drawn by CSS so the open-picks league filter reads the plain league name
+  // the record league by league (owner, 20 Dec 2026): Overview (both sides) and the Overs / Unders pages (one side); graded at the opening and the closing line
+  const lgRec=SS=>{const pc=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(1)+'%',
+      OLx=x=>x.open&&x.open.line!=null?x.open:{line:x.line,over:x.side==='over'?x.odds:null,under:x.side==='under'?x.odds:null},
+      gr=(R,k)=>{const G2=R.map(x=>gradeAt(x,k==='open'?OLx(x):x.close)).filter(Boolean),w=G2.filter(r=>r.st==='won').length,l=G2.filter(r=>r.st==='lost').length;return {w,l,roi:w+l?G2.reduce((a,r)=>a+r.p,0)/(w+l):null}};
+    return L0.map(l=>{const A=SS.filter(x=>x.league===l.key),D=A.filter(x=>x.status!=='open'&&x.total!=null),o=gr(D,'open'),c=gr(D,'close');return {l,o,c,n:o.w+o.l,op:liveOpen(A).length}}).filter(r=>r.n||r.op)
+      .sort((a,b)=>((b.o.roi??-9)-(a.o.roi??-9))||(b.n-a.n))
+      .map((r,i)=>`<tr class="lgr${i?'':' lgr1'}"><td class="lgc"><a href="${lgHref(r.l.key,r.l.side==='under'?'under':'over')}">${r.l.name.split(' · ')[0]}</a>${tagF(r.l.key)}</td><td>${r.n?r.o.w+'–'+r.o.l:'–'}</td><td class="an-open">${pc(r.o.roi)}</td><td class="an-close">${pc(r.c.roi)}</td><td>${r.op}</td></tr>`).join('')};
   const formHTML=()=>{const R=L0.filter(l=>FR[l.key]).sort((a,b)=>(FR[b.key].on-FR[a.key].on)||((FR[b.key].roi??-9)-(FR[a.key].roi??-9)));return `<thead><tr><th class="l">League</th><th>Picks</th><th>Record</th><th class="an-open">ROI at opening</th><th>CLV</th><th>Overs</th><th>Unders</th></tr></thead><tbody>${R.map(l=>{const v=FR[l.key];return `<tr${v.on?' class="form"':''}><td class="l">${lgS(l.key,l.name.split(' · ')[0])}${tagF(l.key)}</td><td>${v.n||'–'}</td><td>${v.n?v.w+'–'+v.l:'–'}</td><td class="an-open">${v.n?`<b>${sg(v.roi*100,1)}%</b>`:'–'}</td>${clvTd((clvAv(S0.filter(x=>x.league===l.key),clvL)||{}).v)}<td>${v.ov}</td><td>${v.un}</td></tr>`}).join('')}</tbody>`};
   window.__lt=sd=>{const L=L0.filter(l=>onS(l.side,sd)),U=U0.filter(x=>onS(x.lg.side,sd)),S=S0.filter(x=>x.side===sd);
   $('#ltH').textContent='Live test · '+(sd==='over'?'Overs':'Unders');
@@ -611,6 +618,8 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
   calRun(S);
   $('#sgLM').innerHTML=lmHTML(S);   // Line movement, this side only
   $('#ltSides').innerHTML=`<p class="muted">${LSn(sd)}: every pick since the league joined, graded at the opening line and at the closing line.</p>${ltTiles(S)}`;
+  {const c=rcCard(sd).live,pc=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(1)+'%';   // the side's record league by league, as on Overview (owner, 20 Dec 2026)
+   $('#ltSides').insertAdjacentHTML('beforeend',`<div class="an-ov"><section class="an-ov-record"><h3>Record by league</h3><table class="an-ov-rt"><thead><tr><th>League</th><th>Won–lost</th><th>ROI at opening</th><th>ROI at closing</th><th>Open picks</th></tr></thead><tbody><tr><td class="lgc"><b>All leagues</b></td><td>${c.wo}–${c.lo}</td><td class="an-open">${pc(c.ro)}</td><td class="an-close">${pc(c.rc)}</td><td>${liveOpen(S).length}</td></tr>${lgRec(S)}</tbody></table></section></div>`);}
   $('#ltForm').innerHTML=formHTML();
   {const lgN=x=>lgS(x.league,(x.leagueName||'').split(' · ')[0]), O=liveOpen(S), Dn=S.filter(x=>x.status!=='open').sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')));
    $('#ltOpen').innerHTML=O.length?`<thead><tr><th class="l">League</th><th class="l">Match</th><th class="l">Date</th><th>Call</th><th>Odds</th><th>Model total</th><th>Model − line</th><th>Line now</th></tr></thead><tbody>${O.map(x=>`<tr class="hot${inForm(x.league)?' form':''}"><td class="l">${lgN(x)}${tagF(x.league)}</td><td class="l m">${ml(x)}</td><td class="l">${day(x.date)} <span class="muted">${x.time||''}</span></td><td><b>${side(x.side)} ${f(x.line,1)}</b></td><td>${f(x.odds,2)}</td><td>${f(x.ours,1)}</td><td class="${cls(x.side==='over'?x.gap:-x.gap)}">${sg(x.gap,1)}</td>${nowCell(x)}</tr>`).join('')}</tbody>`:'<tbody><tr><td class="l empty">No open picks right now.</td></tr></tbody>';
@@ -635,14 +644,10 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
       settled:Dn.map(x=>{const g=gradeAt(x,OL(x));return Object.assign(row(x),{closing:now(x),final:x.total,won:g?(g.st==='won'?true:g.st==='lost'?false:null):null})}),
       stats:{w:wo,l:lo,ro:wavg('ro','wo','lo'),rc:wavg('rc','wc','lc'),open:O.length},rules:rcHTML(['over','under']),
       links:[...document.querySelectorAll('.an-tabs a')].filter(a=>!/^(Home|Overview)$/.test(a.textContent.trim())).map(a=>({label:a.textContent.trim(),href:a.getAttribute('href')}))});
-    // the record league by league in the same table (owner, 20 Dec 2026): both sides, graded at the opening and the closing line as the totals above
-    {const t=$('#hmOv .an-ov-rt');if(t){const pc=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(1)+'%',
-      gr=(R,k)=>{const G2=R.map(x=>gradeAt(x,k==='open'?OL(x):x.close)).filter(Boolean),w=G2.filter(r=>r.st==='won').length,l=G2.filter(r=>r.st==='lost').length;return {w,l,roi:w+l?G2.reduce((a,r)=>a+r.p,0)/(w+l):null}},
-      R=L.map(l=>{const A=S.filter(x=>x.league===l.key),D=A.filter(x=>x.status!=='open'&&x.total!=null),o=gr(D,'open'),c=gr(D,'close');return {l,o,c,n:o.w+o.l,op:liveOpen(A).length}}).filter(r=>r.n||r.op)
-        .sort((a,b)=>((b.o.roi??-9)-(a.o.roi??-9))||(b.n-a.n));
-      t.querySelector('thead tr').insertAdjacentHTML('afterbegin','<th>League</th>');
+    // the record league by league in the same table (owner, 20 Dec 2026): both sides
+    {const t=$('#hmOv .an-ov-rt');if(t){t.querySelector('thead tr').insertAdjacentHTML('afterbegin','<th>League</th>');
       t.querySelector('tbody tr').insertAdjacentHTML('afterbegin','<td class="lgc"><b>All leagues</b></td>');
-      t.querySelector('tbody').insertAdjacentHTML('beforeend',R.map((r,i)=>`<tr class="lgr${i?'':' lgr1'}"><td class="lgc"><a href="${lgHref(r.l.key,r.l.side==='under'?'under':'over')}">${r.l.name.split(' · ')[0]}</a>${tagF(r.l.key)}</td><td>${r.n?r.o.w+'–'+r.o.l:'–'}</td><td class="an-open">${pc(r.o.roi)}</td><td class="an-close">${pc(r.c.roi)}</td><td>${r.op}</td></tr>`).join(''));}}}
+      t.querySelector('tbody').insertAdjacentHTML('beforeend',lgRec(S));}}}
   const AR=G.archive||[], arName=k=>(L.find(l=>l.key===k)||{name:k}).name.split(' · ')[0];
   {const T=AR.filter(a=>a.status!=='open'),u=T.reduce((t,a)=>t+(a.profit||0),0),w=T.filter(a=>a.status==='won').length,l=T.filter(a=>a.status==='lost').length,href=p=>BASE?BASE+(p.startsWith('bt-')?'historical/results'+(p==='bt-overs'?'':'/'+p.slice(3)):p.startsWith('lt-')?'live-test/'+p.slice(3):p)+'/':'#'+p;
     $('#hmLead').textContent=`A statistical model that projects total goals across ${L.length} handball leagues and measures each projection against the market's line. A match becomes a pick when the difference reaches 2.2 goals, over or under.`;
