@@ -87,7 +87,7 @@ function navigation(main) {
   const nav = document.querySelector(".an-head nav.an-tabs");
   if (!nav) return;
   const byId = id => nav.querySelector(`[data-id="${id}"]`);
-  const order = [byId("home"), byId("games")];
+  const order = [byId("home"), byId("games"), byId("leagues")];   // Leagues: standings and every match, by league (owner, 21 Dec 2026)
   if (order[0]) order[0].textContent = "Overview";
 
   for (const [id, label, title] of [
