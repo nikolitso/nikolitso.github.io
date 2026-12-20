@@ -96,7 +96,7 @@ a.gl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted)}a.
 .note{font-size:max(14px,.86rem);color:var(--ink2);border-left:3px solid var(--line);padding-left:12px;max-width:80ch}
 footer{font-size:max(14px,.82rem);color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}
 
-tr.form td:first-child{box-shadow:inset 3px 0 0 var(--an-positive)}.tagf{display:inline-block;font-size:14px;line-height:1.5;padding:0 7px;border-radius:9px;background:color-mix(in srgb,var(--an-positive) 16%,transparent);color:var(--an-positive);margin-left:6px;font-weight:600;white-space:nowrap}.lgs a.form{border-color:var(--an-positive)}.tagf:empty::after{content:attr(data-t)}
+tr.form td:first-child{box-shadow:inset 3px 0 0 var(--an-positive)}.tagf{display:inline-block;font-size:14px;line-height:1.5;padding:0 7px;border-radius:9px;background:color-mix(in srgb,var(--an-positive) 16%,transparent);color:var(--an-positive);margin-left:6px;font-weight:600;white-space:nowrap}.lgs a.form{border-color:var(--an-positive)}.tagf:empty::after{content:attr(data-t)}.an-ov .an-ov-rt td.lgc{font:600 16px/1.3 var(--an-body);white-space:normal}.an-ov .an-ov-rt tr.lgr td{font-size:15px;font-weight:500;padding:7px 18px;border-top:1px solid var(--an-rule)}.an-ov .an-ov-rt tr.lgr td.lgc{font-size:15px}.an-ov .an-ov-rt tr.lgr1 td{border-top-width:2px}.an-ov .an-ov-rt tr.lgr .tagf{margin-left:6px}
 .lgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:6px}.lgs a{display:flex;flex-direction:column;gap:1px;padding:7px 8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;white-space:nowrap;font-size:max(14px,.86rem);min-width:0}.lgs a .small{font-size:max(14px,.76rem)}.lgs a:hover{border-color:var(--accent)}
 .dwarn{border-left:3px solid #c98a00;padding:6px 10px;background:rgba(201,138,0,.08)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -403,7 +403,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=2ed2240c"></script>
+<script src="/handball/data.js?v=86c7c2c6"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -634,7 +634,15 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
     $('#hmOv').innerHTML=Overview.html({open:O.map(x=>Object.assign(row(x),{current:now(x),model:x.ours==null?null:(+x.ours).toFixed(1)})),
       settled:Dn.map(x=>{const g=gradeAt(x,OL(x));return Object.assign(row(x),{closing:now(x),final:x.total,won:g?(g.st==='won'?true:g.st==='lost'?false:null):null})}),
       stats:{w:wo,l:lo,ro:wavg('ro','wo','lo'),rc:wavg('rc','wc','lc'),open:O.length},rules:rcHTML(['over','under']),
-      links:[...document.querySelectorAll('.an-tabs a')].filter(a=>!/^(Home|Overview)$/.test(a.textContent.trim())).map(a=>({label:a.textContent.trim(),href:a.getAttribute('href')}))});}
+      links:[...document.querySelectorAll('.an-tabs a')].filter(a=>!/^(Home|Overview)$/.test(a.textContent.trim())).map(a=>({label:a.textContent.trim(),href:a.getAttribute('href')}))});
+    // the record league by league in the same table (owner, 20 Dec 2026): both sides, graded at the opening and the closing line as the totals above
+    {const t=$('#hmOv .an-ov-rt');if(t){const pc=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(1)+'%',
+      gr=(R,k)=>{const G2=R.map(x=>gradeAt(x,k==='open'?OL(x):x.close)).filter(Boolean),w=G2.filter(r=>r.st==='won').length,l=G2.filter(r=>r.st==='lost').length;return {w,l,roi:w+l?G2.reduce((a,r)=>a+r.p,0)/(w+l):null}},
+      R=L.map(l=>{const A=S.filter(x=>x.league===l.key),D=A.filter(x=>x.status!=='open'&&x.total!=null),o=gr(D,'open'),c=gr(D,'close');return {l,o,c,n:o.w+o.l,op:liveOpen(A).length}}).filter(r=>r.n||r.op)
+        .sort((a,b)=>((b.o.roi??-9)-(a.o.roi??-9))||(b.n-a.n));
+      t.querySelector('thead tr').insertAdjacentHTML('afterbegin','<th>League</th>');
+      t.querySelector('tbody tr').insertAdjacentHTML('afterbegin','<td class="lgc"><b>All leagues</b></td>');
+      t.querySelector('tbody').insertAdjacentHTML('beforeend',R.map((r,i)=>`<tr class="lgr${i?'':' lgr1'}"><td class="lgc"><a href="${lgHref(r.l.key,r.l.side==='under'?'under':'over')}">${r.l.name.split(' · ')[0]}</a>${tagF(r.l.key)}</td><td>${r.n?r.o.w+'–'+r.o.l:'–'}</td><td class="an-open">${pc(r.o.roi)}</td><td class="an-close">${pc(r.c.roi)}</td><td>${r.op}</td></tr>`).join(''));}}}
   const AR=G.archive||[], arName=k=>(L.find(l=>l.key===k)||{name:k}).name.split(' · ')[0];
   {const T=AR.filter(a=>a.status!=='open'),u=T.reduce((t,a)=>t+(a.profit||0),0),w=T.filter(a=>a.status==='won').length,l=T.filter(a=>a.status==='lost').length,href=p=>BASE?BASE+(p.startsWith('bt-')?'historical/results'+(p==='bt-overs'?'':'/'+p.slice(3)):p.startsWith('lt-')?'live-test/'+p.slice(3):p)+'/':'#'+p;
     $('#hmLead').textContent=`A statistical model that projects total goals across ${L.length} handball leagues and measures each projection against the market's line. A match becomes a pick when the difference reaches 2.2 goals, over or under.`;
