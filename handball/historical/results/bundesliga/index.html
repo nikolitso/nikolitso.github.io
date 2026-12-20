@@ -270,7 +270,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
     <li>Line movement: every pick also stores the market's opening and closing line. The record is graded at the opening line; the Line movement table grades the same picks at the opening and at the closing line too, so the edge can be checked against both.</li>
     <li>CLV (closing line value): the price taken against the closing price at the line taken, as on the basketball pages. It is the price taken divided by the closing price on the pick's side, minus 1. When the line moved, the closing price is first carried to the line taken with the model's own spread of the real total around its total for that league (about 6 to 7.3 goals). It is about zero when nothing moved and above zero when the line moved toward the pick. The closing price still carries the bookmakers' margin. Unders use the under price, with the move counted the other way. CLV in goals is the closing line minus the line taken, in the pick's direction. Live picks use the price taken; backtest picks the opening price. A pick with no closing price, or a backtest game with no opening line, shows a dash.</li>
     <li>Longest losing run is the most picks lost in a row, with the picks in date order.</li>
-    <li>Leagues are chosen on data only, never on results: a league is in when 80% or more of its games have an over/under line and it has at least two past seasons of data. Norway and Israel are kept although under 80%: Norway's missing lines are added by hand, and Israel has lines on 67% of its games. That gives Bundesliga, 2. Bundesliga, Spain, France, Denmark, Sweden, Norway, Austria, Switzerland, Poland, Slovenia, Portugal and Israel. A league is never dropped because of its results. Greece is not in the live test; its games have their own Greek League tab, a theoretical record under the same pick rule.</li>
+    <li>Leagues are chosen on data: a league is in when 80% or more of its games have an over/under line, it has at least two past seasons of data, and the pick rule makes a profit at the opening line over its own backtest. Norway and Israel are kept although under 80%: Norway's missing lines are added by hand, and Israel has lines on 67% of its games. That gives Bundesliga, 2. Bundesliga, Spain, France, Denmark, Sweden, Norway, Austria, Switzerland, Slovenia, Portugal and Israel. Poland had the lines but lost money in its backtest, so it is out: its picks are left out of the live record and the backtest. Otherwise a league is never dropped because of its live results. Greece is not in the live test; its games have their own Greek League tab, a theoretical record under the same pick rule.</li>
     <li>Why both sides and no league choice: a league side that did well in one season did no better than the rest in the next (picking sides on earlier seasons and checking them on the next one gave no gain), so choosing sides from the backtest only made the backtest look better.</li>
     <li>The rules stay fixed until the live test has 300 settled picks, so the live record tests them as they are.</li>
     <li>In form this season: a league with a profit at the opening line on its settled picks this season (5 or more) is highlighted on the Live test. The highlight is information only; it changes no pick.</li>
@@ -343,7 +343,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
   <h3 class="sub">By model chance</h3>
   <div class="tbl"><table id="btCalP"></table></div>
   <h3>By league</h3>
-  <p class="small muted">Leagues chosen on data only (lines on 80%+ of their games). Only this page's side is shown; each league's other side is on the other Backtest page. Click a league to see it alone.</p>
+  <p class="small muted">Leagues chosen on data (lines on 80%+ of their games and a profit over their own backtest). Only this page's side is shown; each league's other side is on the other Backtest page. Click a league to see it alone.</p>
   <div class="tbl"><table id="btLg"></table></div>
   <h3>By season</h3>
   <div class="tbl"><table id="btSs"></table></div>
@@ -403,7 +403,7 @@ html{scroll-behavior:smooth;font-size:17.5px}   /* one step larger: the page siz
 </footer>
 </main>
 
-<script src="/handball/data.js?v=67065a95"></script>
+<script src="/handball/data.js?v=9e141392"></script>
 <script>
 const $=s=>document.querySelector(s);
 const f=(v,d=2)=>v==null||isNaN(v)?'–':(+v).toFixed(d);
@@ -495,7 +495,7 @@ const day=d=>{if(!d)return '–';const [y,m,dd]=d.split('-');return new Date(+y,
       bt:B.length?{n:B.length,ro:roi(BO,bo),rc:roi(BO,a=>a.profit),wo:BO.filter(a=>bo(a)>0).length,lo:BO.filter(a=>bo(a)<0).length,wc:B.filter(a=>a.status==='won').length,lc:B.filter(a=>a.status==='lost').length,nc:B.length,extra:`${B.length} picks, 2022–23 to 2025–26`}:null,
       need:[`A league in the live test: ${and(lg)}`,`Both teams have played ${n0}+ games this season`,`The model's total ${g0}+ goals ${dir} the market's line when the match is flagged`,`The model's total ${g0}+ goals ${dir} the opening line too: the pick is graded there`,'Flagged before throw-off and shown on this site before the game starts'],
       not:[...(ov?['Bottom v bottom: both teams in the bottom half of the table']:['Top v bottom: home team in the top half, away team in the bottom half','Top v top: both teams in the top half of the table'])],
-      note:`Every league is picked on both sides; the model's side decides. Leagues are chosen on data only: a line on 80%+ of their games and two past seasons (Norway: missing lines added by hand; Israel: 67%), never dropped for their results. The backtest picks and grades at the opening line, with each season's league correction from earlier seasons only. The rules stay fixed until 300 settled live picks. Table halves: points a game from this season's earlier games, home team first. Games a league played this season before it joined the live test are replayed under the same rule and count in the live record. A total on the line is a push, left out of ROI.`}};
+      note:`Every league is picked on both sides; the model's side decides. Leagues are chosen on data: a line on 80%+ of their games, two past seasons (Norway: missing lines added by hand; Israel: 67%) and a profit at the opening line over their own backtest; never dropped for their live results. The backtest picks and grades at the opening line, with each season's league correction from earlier seasons only. The rules stay fixed until 300 settled live picks. Table halves: points a game from this season's earlier games, home team first. Games a league played this season before it joined the live test are replayed under the same rule and count in the live record. A total on the line is a push, left out of ROI.`}};
   const rcHTML=sds=>window.RuleCards?RuleCards.html(sds.map(rcCard),{basis:'line'}):'';
   $('#hmRules').innerHTML=rcHTML(['over','under']);
   const lmHTML=D0=>{const D=D0.filter(x=>x.status!=='open'&&x.total!=null);if(!D.length)return '<tbody><tr><td class="l empty">No settled picks yet.</td></tr></tbody>';
