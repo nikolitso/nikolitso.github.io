@@ -111,9 +111,6 @@ class Rule(unittest.TestCase):
         self.assertEqual(sorted({v for v in names.values() if v.startswith("Matchday")}), [f"Matchday {k}" for k in range(1, 7)])
         self.assertIn("Moved games", names.values())
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class StalePrices(unittest.TestCase):
     """the best of three books' opening odds is the bet price (owner, 11 Dec 2026), unless together they carry no margin:
@@ -125,3 +122,7 @@ class StalePrices(unittest.TestCase):
     def test_a_best_price_set_without_margin_falls_back_to_the_live_price(self):
         q = [0.45, 0.25, 0.30]
         self.assertEqual(bt.bet_price([2.40, 4.20, 3.70], q, 0), round(1 / (0.45 * u.MARGIN), 2))
+
+
+if __name__ == "__main__":
+    unittest.main()
