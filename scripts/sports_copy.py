@@ -19,7 +19,7 @@ INTRO = {
     "/handball/": "See how many goals both teams are expected to score in men's handball. The model rates each team's attack and defence.",
     "/superleague/": "See match-by-match forecasts for goals, shots, corners, cards, fouls and saves. Compare the model with the available betting lines and match results.",
     "/basketball/": "See projected scores and team ratings for the Greek Basket League. The model uses team strength, player availability and rest after European games.",
-    "/basketball/women/": "See how many points both teams are expected to score before half-time in women's domestic leagues. Follow new picks in the live test and see how the rules did in past seasons.",
+    "/basketball/women/": "See which women's basketball games the model picks: favourites it rates well above their opening price. Follow the live test and see how the rule did in past seasons. First-half overs run as a separate test.",
     "/football/greek-cup/": "Explore Greek Cup match stats, first-half numbers, team profiles and how the two divisions compare.",
     "/football/cups/": "Compare goals and cards in the Italian, German and Spanish cups by season, round, division, team or referee.",
     "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the market's winner price.",
@@ -107,9 +107,6 @@ COPY = {
         ("settled game total", "final combined score"),
     ),
     "/basketball/women/": (
-        ("</b> Model 1H, the projected first-half points", "</b> expected first-half points"),
-        ("</b> the first-half line, opening and closing", "</b> first and last first-half betting lines"),
-        ("</b> first-half points, first and second quarters", "</b> points scored in the first two quarters"),
         ("Settled 1H picks", "Settled first-half picks"),
         ("Open 1H picks", "Open first-half picks"),
     ),
