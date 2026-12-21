@@ -19,7 +19,7 @@ INTRO = {
     "/handball/": "See how many goals both teams are expected to score in men's handball. The model rates each team's attack and defence.",
     "/superleague/": "See match-by-match forecasts for goals, shots, corners, cards, fouls and saves. Compare the model with the available betting lines and match results.",
     "/basketball/": "See projected scores and team ratings for the Greek Basket League. The model uses team strength, player availability and rest after European games.",
-    "/basketball/women/": "See which women's basketball games the model picks: favourites it rates well above their opening price. Follow the live test and see how the rule did in past seasons. First-half overs run as a separate test.",
+    "/basketball/women/": "See which women's basketball games the model picks: favourites and underdogs it rates above their opening price. Follow the live test and see how the rule did in past seasons. First-half overs run as a separate test.",
     "/football/greek-cup/": "Explore Greek Cup match stats, first-half numbers, team profiles and how the two divisions compare.",
     "/football/cups/": "Compare goals and cards in the Italian, German and Spanish cups by season, round, division, team or referee.",
     "/football/outrights/": "See each European league's title chances and expected points from the match odds of every game, next to the market's winner price.",
