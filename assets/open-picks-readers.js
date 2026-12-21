@@ -70,7 +70,7 @@ const SPORTS = [
       dt: b.dt, league: `${LG[b.lg].country} · ${LG[b.lg].name}`, home: b.home, away: b.away, href: b.slug ? `/basketball/overs/games/${b.slug}/` : undefined,
       pick: `${b.side === 'u' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: `Total ${(b.ma ?? b.mu).toFixed(1)}`, edge: b.edge}))};
   }},
-  {sport: 'Women Basketball', href: '/basketball/women/#view=ml', async read() {
+  {sport: 'Women Basketball', href: '/basketball/women/', async read() {
     const L = await load('/basketball/women/live.js', 'LIVE'), open = (((L.h1 || {}).ml || {}).picks || []).filter(b => !b.done);   // the page's picks: match winners (owner, 21 Dec 2026)
     let name = k => k;
     if (open.length) {
@@ -79,7 +79,7 @@ const SPORTS = [
     }
     return {updated: L.updated, picks: open.map(b => ({
       dt: b.dt, league: name(b.lg), home: b.home, away: b.away, 
-      pick: `${b.team} to win`, px: b.px, model: `Win ${pct(b.p)}`, edge: b.edge}))};
+      pick: `${b.team} to win${b.dog ? ' (underdog)' : ''}`, px: b.px, model: `Win ${pct(b.p)}`, edge: b.edge}))};
   }},
   {sport: 'Volleyball', href: '/volleyball/#view=picks&to=allopen', async read() {
     const V = await load('/volleyball/data.js', 'DATA'), T = V.test || {};
