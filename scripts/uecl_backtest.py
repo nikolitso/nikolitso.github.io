@@ -87,6 +87,15 @@ def round_names(gs):
     return names
 
 
+def bet_price(best, q, k):
+    """the price a bet on side k is settled at: the best of three books' opening odds (owner, 11 Dec 2026), unless together
+    they carry no margin (1/home + 1/draw + 1/away under 1), so at least one is stale; then the game is priced as the live
+    page prices it, the margin-free opening chance with MARGIN put back (audit, 21 Dec 2026: 23 of 162 games, 8 rule bets)."""
+    if sum(1 / x for x in best) < 1:
+        return round(1 / (q[k] * u.MARGIN), 2)          # as the live page shows it: two decimals
+    return float(best[k])
+
+
 def replay(games):
     """(games, sides): every game of the study with the model's chances, and every side of it as a bet."""
     rows, sides = [], []
@@ -118,7 +127,7 @@ def replay(games):
                              "m": [round(float(x), 4) for x in fair], "o": g["o"], "b": best, "c": g["c"], "r": g["r"],
                              "sc": g["sc"], "ll": [log(fair[y]), log(q[y]), log(c[y])]})
                 for k in (0, 2):                                # home and away: draws are never bet
-                    po, won = float(best[k]), y == k
+                    po, won = bet_price(best, q, k), y == k
                     pc = 1 / (c[k] * u.MARGIN)
                     kind = "fav" if q[k] > q[2 - k] else "dog"
                     rule = u.qualifies({"n": min(played[g["h"]], played[g["a"]]), "fav": kind == "fav",
