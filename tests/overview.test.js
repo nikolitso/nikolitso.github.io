@@ -80,7 +80,7 @@
     ok(!Overview.html(base({ idea: '' })).includes('an-ov-idea'), 'empty idea: no block');
   });
   test('idea_by_page', () => {
-    eq(Overview.ideaFor('/basketball/women/').slice(0, 40), 'In women\u2019s basketball the first half ten');
+    eq(Overview.ideaFor('/basketball/women/').slice(0, 40), 'In many women\u2019s basketball leagues a few');
     eq(Overview.ideaFor('/handball/live-test/overs/').slice(0, 26), 'Goal lines in handball oft');
     ok(Overview.ideaFor('/basketball/') === Overview.ideaFor('/basketball/greece/'), 'Greek League both paths');
     eq(Overview.ideaFor('/nothing/'), '');
