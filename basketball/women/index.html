@@ -159,7 +159,7 @@ th.rs{cursor:pointer;user-select:none} th.rs:hover,th.rs.on{color:var(--gold)}
 <meta name="twitter:description" content="Match winner picks in domestic women's basketball leagues: the model's chance of a win against the opening price, a backtest in every league with odds and a live record. First-half overs run as a test.">
 <meta name="twitter:image" content="https://antonisnikolitsopoulos.com/basketball-overs.jpg">
 <meta name="twitter:image:alt" content="Women Basketball: match winner picks">
-<style>#tabs{column-gap:18px} @media(max-width:760px){.tiles.vb.q3.ml6{grid-template-columns:repeat(2,minmax(0,1fr))!important}} table.mlg th,table.mlg td{padding-left:7px;padding-right:7px} table.mlg td:first-child{white-space:normal}</style>
+<style>#tabs{column-gap:18px} a.mlbets{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px} a.mlbets:hover{text-decoration-thickness:2px} #mlset,#mlopen{scroll-margin-top:70px} @media(max-width:760px){.tiles.vb.q3.ml6{grid-template-columns:repeat(2,minmax(0,1fr))!important}} table.mlg th,table.mlg td{padding-left:7px;padding-right:7px} table.mlg td:first-child{white-space:normal}</style>
 </head>
 <body>
 <!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
@@ -393,11 +393,12 @@ function renderOverview(){
   const P = (MLL() || {}).picks || [], open = P.filter(b => !b.done), done = P.filter(b => b.done && b.ret != null), f2 = x => x == null ? null : (+x).toFixed(2);
   const row = b => ({t: b.dt, league: mlName(b.lg), match: `${b.home} – ${b.away}`, pick: `${b.team} to win`, opening: f2(b.px)});
   const st = Overview.stats([{picks: done, f: MLF}]); st.open = open.length;
-  return Overview.html({
+  const H = Overview.html({
     open: open.map(b => Object.assign(row(b), {current: f2(b.now ?? b.pt), model: pct(b.p, 0), edge: roi(b.edge)})),
     settled: done.map(b => Object.assign(row(b), {closing: f2(b.cpx), final: b.res ? b.res.join('–') : null, won: b.ret > 0})),
     stats: st, rules: MLCARD(),
     links: [['ml', 'Match winner'], ['games', 'Projections'], ['h1', '1H test'], ['projections', '1H projections'], ['h1bt', '1H backtest'], ['data', 'Lines vs Results'], ['pricing', 'Pricing'], ['checks', 'Model checks'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+  return st.n ? H.replace(/(an-ov-rt.*?<tbody><tr><td>)(.*?)(<\/td>)/s, (m, a, x, z) => a + mlBets(x) + z) : H;
 }
 function renderH1Live(){
   const H = LIVE.h1 && {...LIVE.h1, picks: H1P()};   // the tip-off time chips filter the live picks (owner)
@@ -1269,25 +1270,27 @@ const mlClv = b => b.px && b.cpx ? b.px / b.cpx - 1 : null;
 function mlTiles(L, open){
   const S = L.filter(b => b.ret != null), w = S.filter(b => b.ret > 0).length, C = S.filter(b => b.ret_c != null), V = L.map(mlClv).filter(v => v != null);
   const av = (A, f) => A.length ? A.reduce((a, b) => a + f(b), 0) / A.length : null, O = S.filter(b => b.px), K = S.filter(b => b.cpx);   // average odds of the settled picks (owner, 21 Dec 2026)
-  const t = [...(open != null ? [['Open picks', open, open ? 'to play' : 'none right now']] : []),
-    ['Record', S.length ? `${w}–${S.length - w}` : '–', S.length ? `${pct(w / S.length, 1)} hit rate · ${S.length} picks` : 'no settled picks yet'],
+  const t = [...(open != null ? [['Open picks', open, open ? 'to play →' : 'none right now', open ? 'mlopen' : '']] : []),
+    ['Record', S.length ? `${w}–${S.length - w}` : '–', S.length ? `${pct(w / S.length, 1)} hit rate · ${S.length} picks${open != null ? ' →' : ''}` : 'no settled picks yet', open != null && S.length ? 'mlset' : ''],
     ['<span class="an-open">ROI at opening</span>', `<span class="an-open">${S.length ? roi(av(S, b => b.ret)) : '–'}</span>`, `${S.length} picks`],
     ['<span class="an-close">ROI at closing</span>', `<span class="an-close">${C.length ? roi(av(C, b => b.ret_c)) : '–'}</span>`, `${C.length} picks`],
     ['<span class="an-open">Avg opening odds</span>', `<span class="an-open">${O.length ? av(O, b => b.px).toFixed(2) : '–'}</span>`, `${O.length} picks`],
     ['<span class="an-close">Avg closing odds</span>', `<span class="an-close">${K.length ? av(K, b => b.cpx).toFixed(2) : '–'}</span>`, `${K.length} picks`],
     ['CLV', V.length ? `<span class="${cls(av(V, x => x))}">${roi(av(V, x => x))}</span>` : '–', V.length ? `opening v closing price · ${V.length} picks` : 'no closing prices yet']];
-  return `<div class="tiles vb ${t.length === 6 ? 'q3 ml6' : 'q4'}">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
+  return `<div class="tiles vb ${t.length === 6 ? 'q3 ml6' : 'q4'}">${t.map(([k, v, sm, to]) => { const g = to ? 'a' : 'div'; return `<${g} class="tile"${to ? ` href="#view=ml" data-to="${to}"` : ''}><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></${g}>`; }).join('')}</div>`;
 }
+// the live record opens the list of its bets: the record tile, the rule card and Overview (owner, 21 Dec 2026)
+const mlBets = x => `<a class="mlbets" href="#view=ml" data-to="mlset" title="See the bets">${x}</a>`;
 const MLCARD = () => {
   const M = MLL(), B = MLB(); if (!window.RuleCards || (!M && !B)) return '';
   const done = ((M || {}).picks || []).filter(b => b.done && b.ret != null), open = ((M || {}).picks || []).filter(b => !b.done).length;
-  const l = RuleCards.stats(done, MLF); l.extra = `${done.length} settled · ${open} open${mlLate(done) ? ` · ${mlLate(done)} logged after tip-off` : ''}`;
+  const l = RuleCards.stats(done, MLF); l.extra = `${done.length ? mlBets(`${done.length} settled: see the bets →`) : '0 settled'} · ${open} open${mlLate(done) ? ` · ${mlLate(done)} logged after tip-off` : ''}`;
   const bt = B ? RuleCards.stats(mlBT().map(b => ({ret: b.won ? b.px - 1 : -1, ret_c: b.won ? b.cpx - 1 : -1})), MLF) : null;
   if (bt) bt.extra = `${mlBT().length} picks · ${mlSy(B.first)} to ${mlSy(B.last - 1)}`;
   const e = Math.round(((M || B).rule.edge) * 100), g = (M || B).rule.min_gp;
   return RuleCards.html([{title: 'Match winner: the favourite', live: l, bt,
     need: ['The favourite at the opening price (the lower of the two)', ...((M || B).rule.min_px ? [(M || B).rule.max_px ? `Opening price from ${(M || B).rule.min_px.toFixed(2)} to ${((M || B).rule.max_px - .01).toFixed(2)}` : `Opening price over ${(M || B).rule.min_px.toFixed(2)}`] : []), ...((M || B).rule.min_p ? [`Model chance over ${Math.round((M || B).rule.min_p * 100)}% (the model combines the team ratings with the opening price)`] : []), `Model chance × opening price − 1 at least ${e}%`, `Both teams ${g}+ games in this season`, 'Regular season and play-offs', 'A domestic league: no international cups or cross-border leagues, none from the USA', 'Not one of the deepest markets (tier 1: 2.5 or more of our books per game)', ...(B ? [`One of the ${mlNow().length} leagues that pass this season: ${mlNow().map(mlName).sort().join(', ')}`] : [])],
-    note: (mlLate(done) ? `The live record starts with the ${mlSy(2026)} season. Its first ${mlLate(done)} picks were worked out after the games, by the same rule and at the opening prices; every later pick is logged before tip-off. ` : '') + 'Taken the first time a game meets the rule, at the opening price; a pick stays whatever the price does next. Settled on the final score, overtime in. The leagues are fixed for the season. Frozen: no change to the model or the rule during the live test.'}], {basis: 'price', single: true});
+    note: (mlLate(done) ? `The live record starts with the ${mlSy(2026)} season. Its first ${mlLate(done)} picks were worked out after the games, by the same rule and at the opening prices; every later pick is logged before tip-off. ` : '') + 'Taken the first time a game meets the rule, at the opening price; a pick stays whatever the price does next. Settled on the final score, overtime in. The leagues are fixed for the season. Frozen: no change to the model or the rule during the live test.'}], {basis: 'price', single: true}).replace(/(<p class="an-rc-lb">Record<\/p><p class="an-rc-v an-rc-big">)(.*?)(<\/p>)/, (m, a, x, z) => a + mlBets(x) + z);
 };
 function renderML(){
   const B = MLB(), M = MLL(), P = (M || {}).picks || [], open = P.filter(b => !b.done), done = P.filter(b => b.done).slice().reverse();
@@ -1295,10 +1298,10 @@ function renderML(){
   let h = `<p class="note"><b>The idea</b>: a simple rating of each team's points margin, updated after every game, may find favourites whose opening price is too long, above all in leagues that few books price. The ratings alone are too sure of themselves, so the model's chance combines them with the opening price. This is a test, not a proven edge. Each game is priced only from games before it. Tested on ${B ? B.games.toLocaleString('en') : '–'} games from ${B ? mlSy(B.first) : '–'} on.</p>`;
   h += `<h2 style="margin-top:8px">Live record, ${mlSy(2026)}</h2>` + (mlLate(P) ? `<p class="note"><b>${mlLate(P)} of these picks were not published before their games.</b> They were worked out afterwards: the same rule on this season's earlier games, each priced only from games before it, at the opening price. The rule was chosen when nearly all of these results were already known, so they are not proof of an edge. They are marked * below. Every other pick is logged before tip-off.</p>` : '') + mlTiles(P.filter(b => b.done), open.length) + MLCARD();
   if (!P.length) h += '<p class="note">No game has met the rule yet. Open and settled picks are listed here from the first pick on.</p>';
-  if (open.length) h += `<h2>Open picks</h2>` + (open.length ? `<p class="note">Price: the opening price, the market's average first price, at which the pick is graded. Price taken: the average price when the pick was logged. Ratings only: the chance from the team ratings alone. Model: the ratings combined with the opening price; the rule uses this one. Edge: model chance × opening price − 1.</p><div class="scroll"><table class="proj fit"><thead><tr><th>Tip-off</th><th>League</th><th>Match</th><th>Pick</th><th class="n an-open">Price</th><th class="n">Price taken</th><th class="n">Ratings only</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
+  if (open.length) h += `<h2 id="mlopen">Open picks</h2>` + (open.length ? `<p class="note">Price: the opening price, the market's average first price, at which the pick is graded. Price taken: the average price when the pick was logged. Ratings only: the chance from the team ratings alone. Model: the ratings combined with the opening price; the rule uses this one. Edge: model chance × opening price − 1.</p><div class="scroll"><table class="proj fit"><thead><tr><th>Tip-off</th><th>League</th><th>Match</th><th>Pick</th><th class="n an-open">Price</th><th class="n">Price taken</th><th class="n">Ratings only</th><th class="n">Model</th><th class="n">Edge</th></tr></thead><tbody>`
     + open.map(b => `<tr><td data-s="${b.dt}">${dayName(b.dt)} ${b.dt.slice(11)}</td><td>${mlName(b.lg)}</td><td>${b.home} – ${b.away}</td><td><b>${b.team}</b></td><td class="n an-open">${f2(b.px)}</td><td class="n">${f2(b.pt)}</td><td class="n muted">${b.pm == null ? '–' : pct(b.pm, 0)}</td><td class="n">${pct(b.p, 0)}</td><td class="n pos">${roi(b.edge)}</td></tr>`).join('') + '</tbody></table></div>'
     : '<p class="empty">No open picks right now.</p>');
-  if (done.length) h += `<h2>Settled picks</h2>` + (done.length ? `<p class="note">Latest first. *: worked out after the game. Closing: the average price at tip-off. CLV: opening price ÷ closing price − 1; above zero, the price shortened after the pick. The closing price still carries the market's margin. Ratings only: the chance from the team ratings alone. Model: the ratings combined with the opening price.</p><div class="scroll"><table class="proj fit"><thead><tr><th>Date</th><th>League</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n an-close">Closing</th><th class="n">CLV</th><th class="n">Ratings only</th><th class="n">Model</th><th class="n">Score</th><th class="n">Result</th></tr></thead><tbody>`
+  if (done.length) h += `<h2 id="mlset">Settled picks</h2>` + (done.length ? `<p class="note">Latest first. *: worked out after the game. Closing: the average price at tip-off. CLV: opening price ÷ closing price − 1; above zero, the price shortened after the pick. The closing price still carries the market's margin. Ratings only: the chance from the team ratings alone. Model: the ratings combined with the opening price.</p><div class="scroll"><table class="proj fit"><thead><tr><th>Date</th><th>League</th><th>Match</th><th>Pick</th><th class="n an-open">Opening</th><th class="n an-close">Closing</th><th class="n">CLV</th><th class="n">Ratings only</th><th class="n">Model</th><th class="n">Score</th><th class="n">Result</th></tr></thead><tbody>`
     + done.map(b => { const c = mlClv(b); return `<tr><td data-s="${b.dt}">${dayName(b.dt)}</td><td>${mlName(b.lg)}</td><td>${b.home} – ${b.away}</td><td><b>${b.team}</b>${b.late ? ' *' : ''}</td><td class="n an-open">${f2(b.px)}</td><td class="n an-close">${f2(b.cpx)}</td><td class="n ${c == null ? 'muted' : cls(c)}">${c == null ? '–' : roi(c)}</td><td class="n muted">${b.pm == null ? '–' : pct(b.pm, 0)}</td><td class="n">${pct(b.p, 0)}</td><td class="n">${b.res ? b.res.join('–') : '–'}</td><td class="n ${b.ret > 0 ? 'w' : b.ret < 0 ? 'l' : ''}">${b.ret == null ? 'Void' : b.ret > 0 ? 'Won' : 'Lost'}</td></tr>`; }).join('') + '</tbody></table></div>'
     : '<p class="empty">No settled picks yet.</p>');
   if (!B) return h;
