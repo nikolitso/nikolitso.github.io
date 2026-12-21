@@ -216,7 +216,8 @@ def basketball_totals(folder):
     if folder == "women":                                       # Women Basketball: match winners are the page's picks (owner, 21 Dec 2026); 1H runs as a test, no pills
         ml = (h1.get("ml") or {}).get("picks") or []
         mld = [p for p in ml if p.get("done") and p.get("ret") is not None]
-        return record(sum(p["ret"] > 0 for p in mld), sum(p["ret"] < 0 for p in mld), sum(p["ret"] for p in mld), sum(not p.get("done") for p in ml))
+        return record(sum(p["ret"] > 0 for p in mld), sum(p["ret"] < 0 for p in mld), sum(p["ret"] for p in mld), sum(not p.get("done") for p in ml)) \
+            + ([LOGGED_LATE_BB] if any(p.get("late") for p in mld) else [])        # this season's games from before the live test (owner, 21 Dec 2026)
     if h1.get("rows") is not None:
         n1 = sum(not p.get("done") for p in h1.get("picks") or [])
         pills.append(f"{n1} open 1H pick{'s' if n1 != 1 else ''}" if n1 else "No open 1H picks")
@@ -225,6 +226,7 @@ def basketball_totals(folder):
 
 # a record that holds picks logged after kick-off says so on its card (owner, 15 Dec 2026; audit A006, A010)
 LOGGED_LATE = "Logged after kick-off"
+LOGGED_LATE_BB = "Some logged after tip-off"
 
 
 def women_football():
