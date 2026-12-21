@@ -235,6 +235,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
     <a href="#view=home" data-view="home" class="on">Overview</a>
     <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=livetest" data-view="livetest">Live test</a>
+    <a href="#view=shadow" data-view="shadow">Shadow test</a>
     <a href="#view=backtest" data-view="backtest">Backtest</a>
     <a href="#view=data" data-view="data">Lines vs Results</a>
     <a href="#view=how-it-works" data-view="how-it-works">How it works</a>
@@ -843,7 +844,7 @@ function renderOverview(){
       return Object.assign(row(b), {href: slug ? `games/${slug}/` : null, current: np == null ? null : nl != null && nl !== b.line ? `${nl} · ${f2(np)}` : f2(np), model: m == null ? null : (+m).toFixed(1)}); }),
     settled: done.map(b => Object.assign(row(b), {closing: b.close == null ? null : b.cpx != null ? `${b.close} · ${f2(b.cpx)}` : `${b.close}`, final: b.total, won: b.ret > 0 ? true : b.ret < 0 ? false : null})),
     stats: {w: L.wo, l: L.lo, ro: L.ro, rc: L.rc, open: open.length}, rules: ruleCard(),
-    links: [['livetest', 'Live test'], ['projections', 'Projections'], ['backtest', 'Backtest'], ['data', 'Lines vs Results'], ['how-it-works', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+    links: [['livetest', 'Live test'], ['shadow', 'Shadow test'], ['projections', 'Projections'], ['backtest', 'Backtest'], ['data', 'Lines vs Results'], ['how-it-works', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
 }
 function renderPicks(){
   // open picks first, then this season's record: October bets (same rules, worked out from results) + bets logged live
@@ -884,14 +885,13 @@ function renderPicks(){
   h += calib(set.filter(b => !b.pre), `Settled live picks: how often they won against the chance the model gave them when they were logged. With few picks the bands say little; the backtest's are on the Backtest tab.`);
   h += liveTables(set.filter(b => !b.pre));
   h += `<h2>How picks are logged</h2>` + rules;                 // the shared blocks end with how picks are logged (house standard)
-  h += shadowTest();
   return h;
 }
 
 // shadow test (6 Dec 2026, user: "Strength 0.50+ to run on its own, as a shadow test"): the leagues where the team projection
 // against the opening line held up in earlier seasons, same rules, own record, never in the main record
 function shadowTest(){
-  const S = LIVE.shadow; if (!S) return '';
+  const S = LIVE.shadow; if (!S) return '<h2>Shadow test</h2><p class="empty">No shadow test right now.</p>';
   const NMS = (LIVE.test || {}).all || {}, nm = k => NMS[k] || lgShort(k), F = new Set(LIVE.leagues);
   const P = S.picks || [], done = P.filter(b => b.done && b.ret != null), op = P.filter(b => !b.done);
   const w = done.filter(b => b.ret > 0).length, l = done.filter(b => b.ret < 0).length, u = done.reduce((a, b) => a + b.ret, 0);
@@ -899,7 +899,7 @@ function shadowTest(){
   const word = r => r > 0 ? '<span class="pill pos">Won</span>' : r < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>';   // result words, no stake units (house standard)
   const res = b => !b.done ? '<td class="n muted">Open</td>' : b.ret == null ? '<td class="n"><span class="pill">Void</span></td>' : `<td class="n">${word(b.ret)}</td>`;
   const R = S.rebuilt;
-  let h = `<h2 id="shadow">Shadow test: ${S.name}</h2><p class="note">A test of another way to choose the leagues, run on its own and never in the record above. Before the season, each league's <b>strength</b> was measured on 2022–23 to 2025–26: how closely the gap between the model's team projection and the opening line matched where the points landed (1: one for one, 0: no information). The ${S.leagues.length} leagues at ${S.bar.toFixed(2)} or more are in the test; the ones the record above also follows are in bold. Same rules as the picks above. In the backtest this way of choosing leagues made +25.6% at the opening line and +18.6% at the closing line (885 picks, 2023–24 to 2025–26, each season's leagues chosen on earlier seasons only).</p>`;
+  let h = `<h2 id="shadow">Shadow test: ${S.name}</h2><p class="note">A test of another way to choose the leagues, run on its own and never in the Live test record. Before the season, each league's <b>strength</b> was measured on 2022–23 to 2025–26: how closely the gap between the model's team projection and the opening line matched where the points landed (1: one for one, 0: no information). The ${S.leagues.length} leagues at ${S.bar.toFixed(2)} or more are in the test; the ones the Live test also follows are in bold. Same rules as the Live test picks. In the backtest this way of choosing leagues made +25.6% at the opening line and +18.6% at the closing line (885 picks, 2023–24 to 2025–26, each season's leagues chosen on earlier seasons only).</p>`;
   h += `<p class="note">${Object.entries(S.strength).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${F.has(k) ? `<b>${nm(k)}</b>` : nm(k)} ${v.toFixed(2)}`).join(' · ')}</p>`;
   h += `<p class="note"><b>Live</b> counts only the picks logged since the test began. <b>Rebuilt</b> covers this season from each league's first game to the start of the test, made afterwards with the backtest method: projections frozen 4 days before each game, the opening line and average price, the same rules (chance 60% or more included). The two are never added together.</p>`;
   const row = (name, n, wl, units, ro, rc, open) => `<tr><td>${name}</td><td class="n">${n}</td><td class="n">${wl}</td><td class="n an-open">${ro == null ? '–' : roi(ro)}</td><td class="n an-close">${rc == null ? '–' : roi(rc)}</td><td class="n">${open}</td></tr>`;   // no profit in units (house standard)
@@ -956,7 +956,8 @@ const GLOSS = () => (window.Overview && Overview.glossary ? Overview.glossary({l
 function renderMethod(){
   const P = [
     ['Overview', 'home', 'The page in short: the idea, the record of the live test, the rule card and the open and latest settled picks.'],
-    ['Live test', 'livetest', `The full-game picks logged live with the current model. The rule card first, then the tiles: the record, ROI at opening and at closing, CLV and how the line moved. <b>Open picks</b> are the games still to play, with the line, price and edge when logged and now (Line now, Price now, Edge now: the main odds source’s line and price, or the market’s middle line when it has none). Then every settled pick, Calibration, and the record broken down by line, edge, pace, tier (with each league under it) and month, with the picks against the blind over (the over in every game) by league, and how picks are logged. Last, the <b>shadow test</b>: the same rules in the leagues chosen by how well the model's team projection held up in earlier seasons, with its own live record and, apart from it, this season up to the test's start rebuilt with the backtest method.`],
+    ['Live test', 'livetest', `The full-game picks logged live with the current model. The rule card first, then the tiles: the record, ROI at opening and at closing, CLV and how the line moved. <b>Open picks</b> are the games still to play, with the line, price and edge when logged and now (Line now, Price now, Edge now: the main odds source’s line and price, or the market’s middle line when it has none). Then every settled pick, Calibration, and the record broken down by line, edge, pace, tier (with each league under it) and month, with the picks against the blind over (the over in every game) by league, and how picks are logged.`],
+    ['Shadow test', 'shadow', `The same rules in the leagues chosen by how well the model's team projection held up in earlier seasons, with its own live record and, apart from it, this season up to the test's start rebuilt with the backtest method. None of it counts in the Live test record.`],
     ['Projections', 'projections', 'Every game in the next 7 days: the model total next to the line and price on offer, and the edge of the over. Highlighted games are picks. The league buttons filter the list; each game links to its own match page, which shows how its total is built.'],
     ['Backtest', 'backtest', 'The same rule on every game from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Tiles, then Calibration (chance given v how often the picks won), the cumulative return pick by pick, By edge, By line, By tier, Fast Moving Leagues, By stage, By season, By month, By day of the week, By games played, By pace, By 3-point luck and By rest days, every pick, and the findings last. Every figure is shown at the opening line, where picks are taken, and at the closing line, with CLV against the closing price. Click a league in By tier for its own page: <b>Picks</b> (the default) breaks its picks down like this tab, <b>All games</b> describes every game in it.'],
     ['Lines vs Results', 'data', 'Every European domestic league with stored data, followed or not, counted straight from the raw scores and lines: no model and no picks. By season and by league (Over %, and Over ROI at the opening and at the closing line), by closing line, league pricing (margins, how far the sources disagree, how much the line moves, the over and under in every game), how steady each league is from season to season, signal v noise by league and season, the base by league (which leagues have lines) and, last, the raw data steps.'],
@@ -1051,7 +1052,7 @@ document.addEventListener('click', e => {
   const r = e.target.closest('tr[data-ld]'); if (!r) return;
   ldOpen = ldOpen === r.dataset.ld ? null : r.dataset.ld; const y = window.scrollY; $('out').innerHTML = renderData(); window.scrollTo(0, y);
 });
-const RENDER = {home: renderOverview, livetest: renderPicks, league: renderLeague, backtest: () => `<h2>Backtest</h2><p class="note">Every pick the rule made from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Equal stakes, at the opening and at the closing price.</p>` + renderBacktest() + renderFindings(), projections: renderProjections, data: renderData, 'how-it-works': renderMethod};
+const RENDER = {home: renderOverview, livetest: renderPicks, shadow: shadowTest, league: renderLeague, backtest: () => `<h2>Backtest</h2><p class="note">Every pick the rule made from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Equal stakes, at the opening and at the closing price.</p>` + renderBacktest() + renderFindings(), projections: renderProjections, data: renderData, 'how-it-works': renderMethod};
 // How the model works box (30 Nov 2026, user), in the house labels (14 Dec 2026); the figures are the rule's own (LIVE, DATA)
 const MODEL_BOX = () => `<div class="mbox" style="border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)"><h3 style="margin:0 0 8px">How the model works</h3><ul style="margin:0;padding-left:20px;line-height:1.6">`
   + `<li><b>What goes in:</b> this season's results and total-points lines in ${DATA.leagues.length} European domestic leagues, plus pace, 3-point luck, play-off games, home and away form, and how the league and the two teams have done against their lines.</li>`
@@ -1075,7 +1076,7 @@ function render(){
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'backtest' || view === 'data' ? 'none' : '';
-  if (view === 'league' || view === 'home' || view === 'how-it-works') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
+  if (view === 'league' || view === 'home' || view === 'how-it-works' || view === 'shadow') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
   if (view === 'league') $('top').style.display = 'none';      // the live record stays off a league's page (15 Nov 2026)
   $('top').innerHTML = view === 'h1' ? TOP_H1 : TOP_MAIN;     // 1H tabs show the 1H record                  // the 1H Live test tab has its own record tiles   // the main live record stays off the Backtest and 1H Live test tabs     // the live record stays off the Backtest tab
   $('rulecard').innerHTML = view === 'livetest' ? ruleCard() : '';   // Live test: the rule card first, then the tiles (house standard)
