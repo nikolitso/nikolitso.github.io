@@ -159,7 +159,7 @@ th.rs{cursor:pointer;user-select:none} th.rs:hover,th.rs.on{color:var(--gold)}
 <meta name="twitter:description" content="Match winner picks in domestic women's basketball leagues: the model's chance of a win against the opening price, a backtest in every league with odds and a live record. First-half overs run as a test.">
 <meta name="twitter:image" content="https://antonisnikolitsopoulos.com/basketball-overs.jpg">
 <meta name="twitter:image:alt" content="Women Basketball: match winner picks">
-<style>#tabs{column-gap:18px}</style>
+<style>#tabs{column-gap:18px} @media(max-width:760px){.tiles.vb.q3.ml6{grid-template-columns:repeat(2,minmax(0,1fr))!important}} table.mlg th,table.mlg td{padding-left:7px;padding-right:7px} table.mlg td:first-child{white-space:normal}</style>
 </head>
 <body>
 <!-- sitebar:start (link back to antonisnikolitsopoulos.com; keep on every page) -->
@@ -1268,13 +1268,15 @@ const MLF = b => ({o: b.ret, c: b.ret_c});
 const mlClv = b => b.px && b.cpx ? b.px / b.cpx - 1 : null;
 function mlTiles(L, open){
   const S = L.filter(b => b.ret != null), w = S.filter(b => b.ret > 0).length, C = S.filter(b => b.ret_c != null), V = L.map(mlClv).filter(v => v != null);
-  const av = (A, f) => A.length ? A.reduce((a, b) => a + f(b), 0) / A.length : null;
+  const av = (A, f) => A.length ? A.reduce((a, b) => a + f(b), 0) / A.length : null, O = S.filter(b => b.px), K = S.filter(b => b.cpx);   // average odds of the settled picks (owner, 21 Dec 2026)
   const t = [...(open != null ? [['Open picks', open, open ? 'to play' : 'none right now']] : []),
     ['Record', S.length ? `${w}–${S.length - w}` : '–', S.length ? `${pct(w / S.length, 1)} hit rate · ${S.length} picks` : 'no settled picks yet'],
     ['<span class="an-open">ROI at opening</span>', `<span class="an-open">${S.length ? roi(av(S, b => b.ret)) : '–'}</span>`, `${S.length} picks`],
     ['<span class="an-close">ROI at closing</span>', `<span class="an-close">${C.length ? roi(av(C, b => b.ret_c)) : '–'}</span>`, `${C.length} picks`],
+    ['<span class="an-open">Avg opening odds</span>', `<span class="an-open">${O.length ? av(O, b => b.px).toFixed(2) : '–'}</span>`, `${O.length} picks`],
+    ['<span class="an-close">Avg closing odds</span>', `<span class="an-close">${K.length ? av(K, b => b.cpx).toFixed(2) : '–'}</span>`, `${K.length} picks`],
     ['CLV', V.length ? `<span class="${cls(av(V, x => x))}">${roi(av(V, x => x))}</span>` : '–', V.length ? `opening v closing price · ${V.length} picks` : 'no closing prices yet']];
-  return `<div class="tiles vb q4">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
+  return `<div class="tiles vb ${t.length === 6 ? 'q3 ml6' : 'q4'}">${t.map(([k, v, sm]) => `<div class="tile"><span class="klabel">${k}</span><span class="stat">${v}</span><span class="small">${sm}</span></div>`).join('')}</div>`;
 }
 const MLCARD = () => {
   const M = MLL(), B = MLB(); if (!window.RuleCards || (!M && !B)) return '';
@@ -1302,17 +1304,17 @@ function renderML(){
   if (!B) return h;
   // every table from the pick list: all leagues, with the leagues the rule had not seen apart (owner, 21 Dec 2026: all leagues with odds, odds range, regions, tiers)
   const sm = L => { const n = L.length, m = f => n ? L.reduce((t, x) => t + f(x), 0) / n : null, r = x => x.won ? x.px - 1 : -1, a = m(r);
-    return {n, w: L.filter(x => x.won).length, px: m(x => x.px), ro: a, rc: m(x => x.won ? x.cpx - 1 : -1), clv: m(x => x.px / x.cpx - 1), se: n > 9 ? 1.96 * Math.sqrt(L.reduce((t, x) => t + (r(x) - a) ** 2, 0) / (n - 1) / n) : null}; };
+    return {n, w: L.filter(x => x.won).length, px: m(x => x.px), cpx: m(x => x.cpx), ro: a, rc: m(x => x.won ? x.cpx - 1 : -1), clv: m(x => x.px / x.cpx - 1), se: n > 9 ? 1.96 * Math.sqrt(L.reduce((t, x) => t + (r(x) - a) ** 2, 0) / (n - 1) / n) : null}; };
   const isNew = x => B.lg[x.lg].new, NW = B.picks.filter(isNew), OL = B.picks.filter(x => !isNew(x));
   const R = (v, c) => v == null ? '<td class="n muted">–</td>' : `<td class="n ${c} ${cls(v)}">${roi(v)}</td>`;
   const row = (lab, L, split = true, c = '') => { const s = sm(L), q = sm(L.filter(isNew));
-    return `<tr${c}><td>${lab}</td><td class="n">${s.n}</td><td class="n">${s.n ? pct(s.w / s.n, 1) : '–'}</td><td class="n">${s.px == null ? '–' : s.px.toFixed(2)}</td>${R(s.ro, 'an-open')}<td class="n muted">${s.se == null ? '–' : '±' + (100 * s.se).toFixed(0)}</td>${R(s.rc, 'an-close')}${R(s.clv, '')}<td class="n">${split && q.n ? `<span class="${cls(q.ro)}">${roi(q.ro)}</span> <span class="muted">(${q.n})</span>` : '<span class="muted">–</span>'}</td></tr>`; };
-  const head = first => `<div class="scroll"><table style="max-width:1000px"><thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit rate</th><th class="n">Avg price</th><th class="n an-open">ROI at opening</th><th class="n">95% margin</th><th class="n an-close">ROI at closing</th><th class="n">CLV</th><th class="n">New leagues only</th></tr></thead><tbody>`;
+    return `<tr${c}><td>${lab}</td><td class="n">${s.n}</td><td class="n">${s.n ? pct(s.w / s.n, 1) : '–'}</td><td class="n an-open">${s.px == null ? '–' : s.px.toFixed(2)}</td><td class="n an-close">${s.cpx == null ? '–' : s.cpx.toFixed(2)}</td>${R(s.ro, 'an-open')}<td class="n muted">${s.se == null ? '–' : '±' + (100 * s.se).toFixed(0)}</td>${R(s.rc, 'an-close')}${R(s.clv, '')}<td class="n">${split && q.n ? `<span class="${cls(q.ro)}">${roi(q.ro)}</span> <span class="muted">(${q.n})</span>` : '<span class="muted">–</span>'}</td></tr>`; };
+  const head = first => `<div class="scroll"><table class="mlg" style="max-width:1160px"><thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit rate</th><th class="n an-open">Avg opening</th><th class="n an-close">Avg closing</th><th class="n an-open">ROI at opening</th><th class="n">95% margin</th><th class="n an-close">ROI at closing</th><th class="n">CLV</th><th class="n">New leagues only</th></tr></thead><tbody>`;
   const end = '</tbody></table></div>', pad = t => `<span class="muted" style="padding-left:14px">${t}</span>`, sy = y => mlSy(+y) + (+y === B.last ? ' <span class="muted">so far</span>' : '');
   const LGS = Object.keys(B.lg), by = f => B.picks.filter(f);
   // a group's total, then its leagues, most picks first; leagues without a pick named at the end
   const lgRows = f => { const K = LGS.filter(f).map(k => [k, by(x => x.lg === k)]).sort((a, b) => b[1].length - a[1].length), no = K.filter(([, L]) => !L.length).map(([k]) => mlName(k));
-    return K.filter(([, L]) => L.length).map(([k, L]) => row(pad(mlName(k) + (B.lg[k].new ? ' · new' : '')), L, false)).join('') + (no.length ? `<tr><td colspan="9">${pad('No picks: ' + no.join(', '))}</td></tr>` : ''); };
+    return K.filter(([, L]) => L.length).map(([k, L]) => row(pad(mlName(k) + (B.lg[k].new ? ' · new' : '')), L, false)).join('') + (no.length ? `<tr><td colspan="10">${pad('No picks: ' + no.join(', '))}</td></tr>` : ''); };
   const N = sm(NW), O = sm(OL);
   const RP = mlBT(), rr = sm(RP), bt = L => mlTiles(L.map(b => ({ret: b.won ? b.px - 1 : -1, ret_c: b.won ? b.cpx - 1 : -1, px: b.px, cpx: b.cpx})));
   h += `<h2>Backtest of today's rule</h2><p class="note">${mlSy(B.first)} to ${mlSy(B.last - 1)}, at the market's average opening and closing prices, equal stakes. Games with a wrong opening price in the feed (a dummy price, or home and away swapped) are left out. <b>Read it with care</b>: the league filter, the 1.20 price limit, the 65% chance limit and the 1% edge were chosen after seeing these same results, out of many versions tried, so the live test will probably do worse. The weights that combine the ratings with the opening price come only from the seasons before each one, so the first season with odds is used to set them and is not shown.</p>` + bt(RP);
