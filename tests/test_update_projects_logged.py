@@ -28,6 +28,13 @@ def test_an_open_late_pick_alone_adds_no_pill(monkeypatch):
     assert LOGGED not in U.women_football()
 
 
+def test_women_basketball_record_with_replayed_picks_gets_the_pill(monkeypatch):
+    p = {"done": True, "ret": 0.5}
+    for late in (True, False):
+        monkeypatch.setattr(U, "js_object", lambda path, start: {"h1": {"ml": {"picks": [dict(p, **({"late": True} if late else {}))]}}})
+        assert (U.LOGGED_LATE_BB in U.basketball_totals("women")) is late
+
+
 def ec(*picks):
     return lambda path, start: {"cups": {"UECL": {"name": "Conference League", "picks": list(picks)}}}
 
