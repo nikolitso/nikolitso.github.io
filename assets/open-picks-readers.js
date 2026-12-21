@@ -70,16 +70,16 @@ const SPORTS = [
       dt: b.dt, league: `${LG[b.lg].country} · ${LG[b.lg].name}`, home: b.home, away: b.away, href: b.slug ? `/basketball/overs/games/${b.slug}/` : undefined,
       pick: `${b.side === 'u' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: `Total ${(b.ma ?? b.mu).toFixed(1)}`, edge: b.edge}))};
   }},
-  {sport: 'Women Basketball', href: '/basketball/women/#view=h1', async read() {
-    const L = await load('/basketball/women/live.js', 'LIVE'), open = ((L.h1 || {}).picks || []).filter(b => !b.done);
+  {sport: 'Women Basketball', href: '/basketball/women/#view=ml', async read() {
+    const L = await load('/basketball/women/live.js', 'LIVE'), open = (((L.h1 || {}).ml || {}).picks || []).filter(b => !b.done);   // the page's picks: match winners (owner, 21 Dec 2026)
     let name = k => k;
     if (open.length) {
-      const D = await load('/basketball/women/data.js', 'DATA'), LG = Object.fromEntries([...(D.leagues || []), ...(D.past || [])].map(l => [l.key, l])), OLD = D.oldlg || {};
-      name = k => { const l = LG[k] || OLD[k]; return l ? `${l.country} · ${l.name}` : k; };
+      const D = await load('/basketball/women/data.js', 'DATA'), LG = Object.fromEntries([...(D.leagues || []), ...(D.past || [])].map(l => [l.key, l])), OLD = D.oldlg || {}, B = await load('/basketball/women/mlbt.js', 'MLBT');
+      name = k => { const l = LG[k] || OLD[k]; return l ? `${l.country} · ${l.name}` : (B.lg[k] || {}).name || k; };
     }
     return {updated: L.updated, picks: open.map(b => ({
-      dt: b.dt, league: name(b.lg), home: b.home, away: b.away, href: b.slug ? `/basketball/women/games/${b.slug}/` : undefined,
-      pick: `First half ${b.side === 'under' ? 'Under' : 'Over'} ${b.line}`, px: b.px, model: b.m1 != null ? `1H total ${b.m1.toFixed(1)}` : '–', edge: b.edge}))};
+      dt: b.dt, league: name(b.lg), home: b.home, away: b.away, 
+      pick: `${b.team} to win`, px: b.px, model: `Win ${pct(b.p)}`, edge: b.edge}))};
   }},
   {sport: 'Volleyball', href: '/volleyball/#view=picks&to=allopen', async read() {
     const V = await load('/volleyball/data.js', 'DATA'), T = V.test || {};

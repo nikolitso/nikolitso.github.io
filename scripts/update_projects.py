@@ -213,14 +213,10 @@ def basketball_totals(folder):
     pills = record(sum(p["ret"] > 0 for p in done), sum(p["ret"] < 0 for p in done),
                    sum(p["ret"] for p in done), sum(not p.get("done") for p in picks), show_units=True)
     h1 = d.get("h1") or {}                                      # the 1H test (14 Nov 2026), totals page only
-    if folder == "women" and h1.get("picks") is not None:      # Women Basketball: the first-half record first (user, 24 Nov 2026)
-        h1d = [p for p in h1["picks"] if p.get("done") and p.get("ret") is not None]
-        p1 = record(sum(p["ret"] > 0 for p in h1d), sum(p["ret"] < 0 for p in h1d),
-                    sum(p["ret"] for p in h1d), sum(not p.get("done") for p in h1["picks"]), word="1H pick", show_units=True)
-        p1[0] = p1[0].replace("Record ", "1H record ", 1)
-        if h1.get("rows") is not None:                          # first halves projected, back on request (24 Nov 2026)
-            p1.append(f"{len(h1['rows'])} first halves projected")
-        return p1                                               # first halves only since 29 Nov 2026 (user): no full-game pills
+    if folder == "women":                                       # Women Basketball: match winners are the page's picks (owner, 21 Dec 2026); 1H runs as a test, no pills
+        ml = (h1.get("ml") or {}).get("picks") or []
+        mld = [p for p in ml if p.get("done") and p.get("ret") is not None]
+        return record(sum(p["ret"] > 0 for p in mld), sum(p["ret"] < 0 for p in mld), sum(p["ret"] for p in mld), sum(not p.get("done") for p in ml))
     if h1.get("rows") is not None:
         n1 = sum(not p.get("done") for p in h1.get("picks") or [])
         pills.append(f"{n1} open 1H pick{'s' if n1 != 1 else ''}" if n1 else "No open 1H picks")
@@ -296,7 +292,7 @@ def open_picks_counts():
         open_ = [p for p in open_ if p.get("lg") in keys]
     n["Men Basketball"] = len(open_)
     women = js_object("/basketball/women/live.js", r"window\.LIVE\s*=")
-    n["Women Basketball"] = sum(not p.get("done") for p in (women.get("h1") or {}).get("picks") or [])
+    n["Women Basketball"] = sum(not p.get("done") for p in ((women.get("h1") or {}).get("ml") or {}).get("picks") or [])   # match winners, as the page (owner, 21 Dec 2026)
     wf = js_object("/football/women/live.js", r"window\.WFL\s*=")
     n["Women Football"] = sum(p.get("st") == "sched" for p in wf.get("picks") or [])
     ec = js_object("/football/conference-league/data.js", r"window\.EC\s*=")   # the page's Open picks: rule picks not settled (audit A004)
