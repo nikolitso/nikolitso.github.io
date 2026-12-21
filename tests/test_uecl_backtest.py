@@ -53,12 +53,12 @@ class Backtest(unittest.TestCase):
         self.assertIn("Rijeka", md5)                 # its matchday-2 game has no prices but was played
         self.assertIn("Sparta Prague", md5)
 
-    def test_every_side_is_a_bet_at_the_best_opening_odds(self):
+    def test_every_side_is_a_bet_at_the_best_opening_odds_unless_stale(self):
         self.assertEqual(len(self.sides), 2 * len(self.games))
         self.assertEqual({s["k"] for s in self.sides}, {0, 2})                  # draws are never bet
         for s in self.sides:
             g = self.games[s["g"]]
-            self.assertEqual(s["odds"], round(g["b"][s["k"]], 2))
+            self.assertEqual(s["odds"], round(float(bt.bet_price(g["b"], g["o"], s["k"])), 2))   # best odds; the live price when they are stale
             self.assertAlmostEqual(s["e"], g["m"][s["k"]] * s["odds"] - 1, delta=0.001 + 1e-4 * s["odds"])   # m is rounded
 
     def test_one_favourite_and_one_underdog(self):
@@ -113,3 +113,15 @@ class Rule(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StalePrices(unittest.TestCase):
+    """the best of three books' opening odds is the bet price (owner, 11 Dec 2026), unless together they carry no margin:
+    then at least one is stale and the game is settled as the live page prices it (margin-free opening x MARGIN)."""
+
+    def test_a_normal_best_price_is_kept(self):
+        self.assertEqual(bt.bet_price([2.10, 3.40, 3.60], [0.45, 0.28, 0.27], 0), 2.10)
+
+    def test_a_best_price_set_without_margin_falls_back_to_the_live_price(self):
+        q = [0.45, 0.25, 0.30]
+        self.assertEqual(bt.bet_price([2.40, 4.20, 3.70], q, 0), round(1 / (0.45 * u.MARGIN), 2))
