@@ -36,7 +36,7 @@ select{border:1px solid var(--an-rule);border-radius:7px;background:var(--an-sof
 .how p{color:var(--an-muted);max-width:78ch;margin:0 0 6px}.how h3{margin-top:24px}
 @media(max-width:760px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:4px 12px}.hide-s{display:none}.only-s{display:block}td,th{padding:10px 4px}th.num{white-space:normal}.pc{min-width:0;width:38%}h2{font-size:28px}.an-tabs{gap:18px}}
 </style>
-<script src="data.js?v=1"></script>
+<script src="data.js?v=2"></script>
 <meta property="og:site_name" content="Antonis Nikolitsopoulos">
 <meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Greek Water Polo: A1 projected scores and club ratings">
@@ -88,7 +88,7 @@ select{border:1px solid var(--an-rule);border-radius:7px;background:var(--an-sof
 <div class="metric-grid" id="rm"></div>
 <div class="pick"><label>Club <select id="club2"></select></label></div>
 <div class="panel"><table><thead><tr><th class="hide-s">Date</th><th>Game</th><th class="num">Result</th><th class="num">Projected</th><th class="num hide-s">Winner's chance before</th><th class="num">Winner</th></tr></thead><tbody id="res"></tbody></table></div>
-<p class="note">Winner: ✓ when the club with the higher chance won, ✗ when it lost, – for a draw. Results are after four quarters.</p>
+<p class="note">Winner: ✓ when the club with the higher chance won, ✗ when it lost, – for a draw or when the chances were equal. Results are after four quarters.</p>
 </section>
 <section id="v-ratings" hidden>
 <h2>Club ratings</h2>
@@ -104,7 +104,7 @@ select{border:1px solid var(--an-rule);border-radius:7px;background:var(--an-sof
 <div class="metric-grid" id="bm"></div>
 <h3>Model against simpler methods</h3>
 <div class="panel"><table><thead><tr><th>Method</th><th class="num">Winners right</th><th class="num">Average miss, margin</th><th class="num">Average miss, total goals</th></tr></thead><tbody id="bb"></tbody></table></div>
-<p class="note">Goal difference: the two clubs' average goal difference and total goals this season, plus the home edge. Home club: always the home club, by the league's average margin and total. Draws are left out of winners right.</p>
+<p class="note">Goal difference: the two clubs' average goal difference and total goals this season, plus the home edge. Home club: always the home club, by the league's average margin and total. Draws, and games with equal chances, are left out of winners right.</p>
 <h3>Season by season</h3>
 <div class="panel"><table><thead><tr><th>Season</th><th class="num hide-s">Games</th><th class="num">Winners right</th><th class="num">Miss, margin</th><th class="num">Miss, total</th><th class="num">Goals above projection</th></tr></thead><tbody id="bs"></tbody></table></div>
 <p class="note" id="btnote"></p>
@@ -115,7 +115,7 @@ select{border:1px solid var(--an-rule);border-radius:7px;background:var(--an-sof
 <section id="v-method" class="how" hidden>
 <h2>How it works</h2>
 <h3>Ratings</h3><p>Every club has an attack and a defence rating, fitted to the goals of all its games together with those of its opponents. Expected goals are the league's scoring level, times the club's attack, times the opponent's defence, with a small home edge (<span id="he"></span> goals at present).</p>
-<h3>Which games count</h3><p>The current season and the two before it. A game counts half as much after 200 days, and games of earlier seasons count less again. Clubs with no games in that period start below average, as promoted clubs have done.</p>
+<h3>Which games count</h3><p>Only games of the current season. A game counts half as much after 100 days. Every club starts the season level, so the projections of the first weeks are the least reliable.</p>
 <h3>Four quarters only</h3><p>Penalty shoot-outs never count, and games awarded without being played are left out.</p>
 <h3>Chances</h3><p>The chance of each result comes from how far past games finished from their projected margin, with a wider spread when more goals are expected.</p>
 <h3>What the model does not know</h3><p>Absences, line-ups, rest after European games and which clubs share a pool. No market prices are used and the page makes no picks.</p>
@@ -142,7 +142,7 @@ const opts='<option value="">All clubs</option>'+clubs.map(c=>'<option>'+esc(c)+
 const lab=g=>(g.st?g.st+' · ':'')+g.rd,rounds=[...new Set(F.map(lab))];
 $('rd').innerHTML='<option value="next">Next two rounds</option>'+rounds.map(r=>'<option>'+esc(r)+'</option>').join('')+'<option value="all">All games left</option>';
 const bar=g=>{const w=g.c.map(x=>Math.max(x*100,.5));return '<div class="bar" aria-hidden="true"><i class="h" style="width:'+w[0]+'%"></i><i class="d" style="width:'+w[1]+'%"></i><i class="a" style="width:'+w[2]+'%"></i></div><div class="pcl"><span>'+(g.c[0]>=g.c[2]?'<b>'+pp(g.c[0])+'</b>':pp(g.c[0]))+'</span><span>'+pp(g.c[1])+'</span><span>'+(g.c[2]>g.c[0]?'<b>'+pp(g.c[2])+'</b>':pp(g.c[2]))+'</span></div>'};
-const two=(g)=>{const h=g.c[0]>=g.c[2];return '<span class="'+(h?'fav':'')+'">'+esc(g.h)+'</span><br><span class="'+(h?'':'fav')+'">'+esc(g.a)+'</span>'};
+const two=(g)=>{const h=g.c[0]>g.c[2];return '<span class="'+(h?'fav':'')+'">'+esc(g.h)+'</span><br><span class="'+(g.c[0]>g.c[2]||g.c[0]===g.c[2]?'':'fav')+'">'+esc(g.a)+'</span>'};
 function fx(){const r=$('rd').value,c=$('club').value;
 let G=F.filter(g=>r==='all'||(r==='next'?rounds.slice(0,2).includes(lab(g)):lab(g)===r));if(c)G=G.filter(g=>g.h===c||g.a===c);
 if(!G.length){$('fx').innerHTML='<p class="note">'+(F.length?'No games for this choice.':'No games on the schedule at the moment.')+'</p>';return}
@@ -150,20 +150,20 @@ const days=[...new Set(G.map(g=>g.dt.slice(0,10)))];
 $('fx').innerHTML=days.map(d=>{const L=G.filter(g=>g.dt.startsWith(d));return '<h3 class="day">'+dl(d)+' · '+esc([...new Set(L.map(lab))].join(', '))+'</h3><div class="panel"><table><thead><tr><th class="hide-s" style="width:15%">Time</th><th>Game</th><th class="num">Projected</th><th class="pc">Home · draw · away</th><th class="num hide-s">Margin</th><th class="num">Total</th></tr></thead><tbody>'+L.map(g=>{const m=g.ph-g.pa;return '<tr><td class="hide-s mut">'+tm(g.dt)+'</td><td class="tm"><span class="only-s mut">'+tm(g.dt)+'</span>'+two(g)+'</td><td class="num sc">'+f1(g.ph)+'<br>'+f1(g.pa)+'</td><td class="pc">'+bar(g)+'</td><td class="num hide-s">'+esc(m>=0?g.h:g.a)+' by '+f1(Math.abs(m))+'</td><td class="num">'+f1(g.ph+g.pa)+'</td></tr>'}).join('')+'</tbody></table></div>'}).join('')}
 $('rd').onchange=fx;$('club').onchange=()=>{if($('club').value&&$('rd').value==='next')$('rd').value='all';fx()};fx();   // one club: all its games left, and the menu says so
 const met=a=>a.map(x=>'<div class="metric"><div class="lbl">'+x[0]+'</div><strong>'+x[1]+'</strong><small>'+x[2]+'</small></div>').join('');
-function res(){const c=$('club2').value,G=P.filter(g=>!c||g.h===c||g.a===c),dec=G.filter(g=>g.s[0]!==g.s[1]),ok=g=>(g.c[0]>=g.c[2])===(g.s[0]>g.s[1]),w=dec.filter(ok).length;
+function res(){const c=$('club2').value,G=P.filter(g=>!c||g.h===c||g.a===c),dec=G.filter(g=>g.s[0]!==g.s[1]&&g.c[0]!==g.c[2]),ok=g=>(g.c[0]>=g.c[2])===(g.s[0]>g.s[1]),w=dec.filter(ok).length;
 if(!G.length){$('rm').innerHTML='';$('res').innerHTML='<tr><td colspan="6" class="mut">No games yet.</td></tr>';return}
-$('rm').innerHTML=met([['Winners right',w+' of '+dec.length,(dec.length?Math.round(w/dec.length*100)+'%':'–')+', draws left out'],['Average miss, margin',f1(avg(G.map(g=>Math.abs(g.s[0]-g.s[1]-g.ph+g.pa)))),'goals per game'],['Average miss, total',f1(avg(G.map(g=>Math.abs(g.s[0]+g.s[1]-g.ph-g.pa)))),'goals per game'],['Total goals',f1(avg(G.map(g=>g.s[0]+g.s[1]))),'projected '+f1(avg(G.map(g=>g.ph+g.pa)))]]);
-$('res').innerHTML=G.map(g=>{const d=g.s[0]===g.s[1],h=g.s[0]>g.s[1];return '<tr><td class="hide-s mut">'+dm(g.dt)+'</td><td class="tm"><span class="only-s mut">'+dm(g.dt)+'</span>'+(h&&!d?'<b>'+esc(g.h)+'</b>':esc(g.h))+'<br>'+(!h&&!d?'<b>'+esc(g.a)+'</b>':esc(g.a))+'</td><td class="num sc">'+g.s[0]+'<br>'+g.s[1]+'</td><td class="num">'+f1(g.ph)+'<br>'+f1(g.pa)+'</td><td class="num hide-s">'+(d?'Draw '+pp(g.c[1]):pp(h?g.c[0]:g.c[2]))+'</td><td class="num">'+(d?'–':ok(g)?'<span class="ok" aria-label="right">✓</span>':'<span class="no" aria-label="wrong">✗</span>')+'</td></tr>'}).join('')}
+$('rm').innerHTML=met([['Winners right',w+' of '+dec.length,(dec.length?Math.round(w/dec.length*100)+'%':'–')+', games with a favourite'],['Average miss, margin',f1(avg(G.map(g=>Math.abs(g.s[0]-g.s[1]-g.ph+g.pa)))),'goals per game'],['Average miss, total',f1(avg(G.map(g=>Math.abs(g.s[0]+g.s[1]-g.ph-g.pa)))),'goals per game'],['Total goals',f1(avg(G.map(g=>g.s[0]+g.s[1]))),'projected '+f1(avg(G.map(g=>g.ph+g.pa)))]]);
+$('res').innerHTML=G.map(g=>{const d=g.s[0]===g.s[1],h=g.s[0]>g.s[1];return '<tr><td class="hide-s mut">'+dm(g.dt)+'</td><td class="tm"><span class="only-s mut">'+dm(g.dt)+'</span>'+(h&&!d?'<b>'+esc(g.h)+'</b>':esc(g.h))+'<br>'+(!h&&!d?'<b>'+esc(g.a)+'</b>':esc(g.a))+'</td><td class="num sc">'+g.s[0]+'<br>'+g.s[1]+'</td><td class="num">'+f1(g.ph)+'<br>'+f1(g.pa)+'</td><td class="num hide-s">'+(d?'Draw '+pp(g.c[1]):pp(h?g.c[0]:g.c[2]))+'</td><td class="num">'+(d||g.c[0]===g.c[2]?'–':ok(g)?'<span class="ok" aria-label="right">✓</span>':'<span class="no" aria-label="wrong">✗</span>')+'</td></tr>'}).join('')}
 $('club2').onchange=res;res();
 $('rt').innerHTML=D.ratings.map((r,i)=>'<tr><td class="mut">'+(i+1)+'</td><td>'+esc(r.t)+'</td><td class="num"><b>'+sg(r.net)+'</b></td><td class="num">'+f1(r.gf)+'</td><td class="num">'+f1(r.ga)+'</td><td class="num hide-s">'+r.w+'–'+r.d+'–'+r.l+'</td><td class="num hide-s">'+f1(r.af)+'</td><td class="num hide-s">'+f1(r.aa)+'</td></tr>').join('');
 $('lv').innerHTML=D.levels.slice().reverse().map(l=>'<tr><td>'+l.s+(l.s===D.season?' (so far)':'')+'</td><td class="num">'+l.n+'</td><td class="num">'+f1(l.t)+'</td><td class="num">'+f1(l.m)+'</td></tr>').join('');
 const T=D.bt.test,B=T.base,pr=x=>Math.round(x*100)+'%';
 $('btsub').textContent='The settings were chosen on 2021-22 to 2023-24 and then left alone. These are the '+T.n+' games from 2024-25 to 20 December 2026, each projected only from earlier games.';
-$('bm').innerHTML=met([['Winners right',pr(T.winner),'draws left out'],['Average miss, margin',f1(T.margin),'goals per game'],['Average miss, total',f1(T.total),'goals per game'],['Games',T.n,'three seasons']]);
+$('bm').innerHTML=met([['Winners right',pr(T.winner),'games with a favourite'],['Average miss, margin',f1(T.margin),'goals per game'],['Average miss, total',f1(T.total),'goals per game'],['Games',T.n,'three seasons']]);
 $('bb').innerHTML=[['Model',T.winner,T.margin,T.total],['Goal difference',B.avg_winner,B.avg_margin,B.avg_total],['Home club',B.home_winner,B.margin,B.total]].map((r,i)=>'<tr><td>'+(i?r[0]:'<b>'+r[0]+'</b>')+'</td><td class="num">'+pr(r[1])+'</td><td class="num">'+r[2].toFixed(2)+'</td><td class="num">'+r[3].toFixed(2)+'</td></tr>').join('');
 const S=[['2024-25',D.bt['2024']],['2025-26',D.bt['2025']],['2026-27, to Dec',D.bt['2026']]];
 $('bs').innerHTML=S.map(([n,x])=>'<tr><td>'+n+'</td><td class="num hide-s">'+x.n+'</td><td class="num">'+pr(x.winner)+'</td><td class="num">'+x.margin.toFixed(2)+'</td><td class="num">'+x.total.toFixed(2)+'</td><td class="num">'+sg(x.bias_total)+'</td></tr>').join('');
-$('btnote').textContent='Totals are the weaker half of the model. Scoring jumped in 2025-26 and the projections came in '+f1(D.bt['2025'].bias_total)+' goals per game too low that season.';
+$('btnote').textContent='The model uses only the current season, so it starts each one knowing nothing about the clubs. Until both clubs had played 10 games it had 83% of winners right, and 87% after that.';
 $('bc').innerHTML=D.bt.cal.map(c=>'<tr><td>'+(c.b<50?'Under 50%':c.b>=90?'90% or more':c.b+'–'+(c.b+10)+'%')+'</td><td class="num">'+c.n+'</td><td class="num">'+pr(c.exp)+'</td><td class="num">'+pr(c.hit)+'</td></tr>').join('');
 $('he').textContent=f1(D.edge);
 })();
