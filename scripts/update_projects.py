@@ -279,6 +279,16 @@ def greek_league_picks(h):
     return out
 
 
+def water_polo():
+    """Greek Water Polo (22 Dec 2026): projections only, so how many winners were right this season and the next game."""
+    d = js_object("/waterpolo/data.js", r"window\.WP\s*=")
+    fx = upcoming([g for g in d["fixtures"] if not g["dt"].endswith("00:00")], lambda g: g["dt"])
+    done = [g for g in d["played"] if g["s"][0] != g["s"][1]]
+    right = sum((g["c"][0] >= g["c"][2]) == (g["s"][0] > g["s"][1]) for g in done)
+    return ([f"Winners right {right} of {len(done)}"] if done else []) + \
+        ([nxt(fx[0]["h"], fx[0]["a"], parse(fx[0]["dt"]))] if fx else [])
+
+
 def open_picks_counts():
     """every sport's open picks, counted as each page counts them (the same rules as /open-picks/, which reads the same
     files in the browser). Handball: main leagues only."""
@@ -333,6 +343,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "women-football": ("/football/women/", women_football),
     "conference-league": ("/football/conference-league/", conference_league),
     "outrights": ("/football/outrights/", outrights),
+    "waterpolo": ("/waterpolo/", water_polo),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }
