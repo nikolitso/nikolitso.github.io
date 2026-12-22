@@ -17,6 +17,7 @@ schedule of its own. There is no combined update: each site runs alone.
 | [Greek Cup](https://antonisnikolitsopoulos.com/football/greek-cup/) | `football/greek-cup/` | Site · Greek Cup | 10:00, 23:45 | BettingSignal `greek-cup` |
 | [Handball](https://antonisnikolitsopoulos.com/handball/live-test/overs/) | `handball/` | Site · Handball | 03:00, 09:00, 15:00, 21:00 | BettingSignal `handball/projector` |
 | [Volleyball](https://antonisnikolitsopoulos.com/volleyball/) | `volleyball/` | Site · Volleyball | 09:00, 13:00 | BettingSignal `volleyball` |
+| [Water Polo](https://antonisnikolitsopoulos.com/waterpolo/) | `waterpolo/` | Site · Water Polo | 09:10, 17:10, 23:10 | BettingSignal `waterpolo` |
 | [PAOK Hub](https://antonisnikolitsopoulos.com/paok-hub/) | `paok-hub/` | Site · PAOK Hub | 10:00, 23:45 | BettingSignal `paok-hub` |
 | [PAOK Basketball](https://antonisnikolitsopoulos.com/paok-basketball/) | `paok-basketball/` | Site · PAOK Basketball | 09:00, 14:00, 23:00 Athens | BettingSignal `paok-basketball` |
 | [Wine](https://antonisnikolitsopoulos.com/wine/) | `wine/` | Site · Wine | 06:41 | `scripts/` |

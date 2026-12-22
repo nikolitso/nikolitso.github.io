@@ -35,7 +35,7 @@ def menu_problems(body):
 class Menu(unittest.TestCase):
     def test_the_menu_is_the_one_head_nav_writes(self):
         self.assertEqual(qc.MENU, HREFS)
-        self.assertEqual(len(qc.MENU), 14)
+        self.assertEqual(len(qc.MENU), 15)
 
     def test_desktop_row_and_phone_menu_each_mark_the_page(self):
         self.assertEqual(menu_problems(nav("/football/cups/")), [])

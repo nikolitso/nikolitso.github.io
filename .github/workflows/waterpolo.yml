@@ -1,0 +1,33 @@
+name: Site · Water Polo
+
+# /waterpolo/: Greek men's A1 projected scores, club ratings and results against the projections. Projections only, no
+# market prices and no picks. Scripts and data in nikolitso/BettingSignal (waterpolo/). A run with no new game or
+# schedule change publishes nothing.
+on:
+  schedule:
+    - cron: "10 7 * * *"    # 09:10 Athens in winter (10:10 in summer)
+    - cron: "10 15 * * *"   # 17:10 Athens in winter
+    - cron: "10 21 * * *"   # 23:10 Athens in winter
+  workflow_dispatch:         # Run workflow button: Actions tab, or the GitHub mobile app
+
+permissions:
+  contents: write
+
+concurrency:
+  group: waterpolo
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/pipeline
+        with:
+          dir: waterpolo
+          requirements: -r _bs/waterpolo/requirements.txt
+          browser: "true"
+          run: python -u update.py
+          pages: waterpolo
+          label: Water Polo
+          token: ${{ secrets.SITES_TOKEN }}

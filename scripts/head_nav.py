@@ -37,6 +37,7 @@ SPORTS = [
                     ("/basketball/women/", "Women Basketball")]),   # user, 23 Nov 2026
     ("Volleyball", [("/volleyball/", "Volleyball")]),
     ("Handball", [("/handball/", "Handball")]),
+    ("Water Polo", [("/waterpolo/", "Water Polo")]),   # user, 22 Dec 2026
     ("PAOK Hub", [("/paok-hub/", "PAOK Hub")]),   # two buttons of their own, no "PAOK" label (user, 12 Dec 2026); was "Football Hub" under PAOK.
     ("PAOK Basketball", [("/paok-basketball/", "PAOK Basketball")]),   # Lisci vs Lucescu taken out again: it is a page of the Hub, reached from there (user, 4 Dec 2026)
 ]
@@ -48,7 +49,8 @@ NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek C
          "/football/conference-league/": "Conference League", "/football/outrights/": "Outrights",
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
-         "/volleyball/": "Volleyball", "/handball/": "Handball"}
+         "/volleyball/": "Volleyball", "/handball/": "Handball",
+         "/waterpolo/": "Greek Water Polo"}
 # pills that keep their own name whatever the section's title says (user, 22 Nov 2026: PAOK Hub's pages say PAOK FC)
 FIXED = {"/paok-hub/": "PAOK FC"}
 _names = {}
