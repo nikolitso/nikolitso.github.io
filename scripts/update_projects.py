@@ -283,7 +283,7 @@ def water_polo():
     """Greek Water Polo (22 Dec 2026): projections only, so how many winners were right this season and the next game."""
     d = js_object("/waterpolo/data.js", r"window\.WP\s*=")
     fx = upcoming([g for g in d["fixtures"] if not g["dt"].endswith("00:00")], lambda g: g["dt"])
-    done = [g for g in d["played"] if g["s"][0] != g["s"][1]]
+    done = [g for g in d["played"] if g["s"][0] != g["s"][1] and g["c"][0] != g["c"][2]]   # no favourite, no call
     right = sum((g["c"][0] >= g["c"][2]) == (g["s"][0] > g["s"][1]) for g in done)
     return ([f"Winners right {right} of {len(done)}"] if done else []) + \
         ([nxt(fx[0]["h"], fx[0]["a"], parse(fx[0]["dt"]))] if fx else [])
