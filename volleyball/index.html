@@ -280,7 +280,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=3"></script>
-<script src="data.js?v=6242de43"></script>
+<script src="data.js?v=e57c86ec"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1648,11 +1648,6 @@ function mlShadow(){
 }
 
 // Live test and Backtest of the two set markets (user, 23 Dec 2026), laid out as the match winner's
-// favourite or underdog on the set handicap (user, 23 Dec 2026): favourites only from now on, the underdogs logged before stay
-const favSets = L => { const r = [['Favourite', L.filter(p => p.fav !== false)], ['Underdog', L.filter(p => p.fav === false)]];
-  return `<h2>Favourite or underdog</h2><p class="note">The favourite is the team with the shorter match-winner price. Only favourites are picked: underdogs did not pass their test in the <a href="#view=backtest&m=sh">backtest</a>. An underdog pick already logged stays on the record.</p><div class="scroll"><table style="max-width:900px"><thead><tr><th>Team backed</th><th class="n">Open</th><th class="n">Settled</th><th class="n">Record</th><th class="n an-open">ROI at opening</th><th class="n an-close">ROI at closing</th>${clvTh()}</tr></thead><tbody>`
-    + r.map(([t, x]) => { const d = x.filter(p => 'won' in p), n = d.length, w = d.filter(p => p.won).length;
-      return `<tr><td>${t}</td><td class="n">${x.length - n}</td><td class="n">${n}</td><td class="n">${n ? w + '–' + (n - w) : '–'}</td><td class="n an-open">${n ? sgn(d.reduce((s, p) => s + p.profit, 0) / n * 100, 1) + '%' : '–'}</td><td class="n an-close">${n ? roiClose([d, VB_MRET]).v : '–'}</td>${clvTd(n ? clvOf(d) : null)}</tr>`; }).join('') + '</tbody></table></div>'; };
 function setsLive(k){
   const t = Object.fromEntries(SETK)[k], L = setP(k).filter(inLg), done = L.filter(p => 'won' in p), open = L.filter(p => !('won' in p)).sort((a, b) => a.dt.localeCompare(b.dt));
   const n = done.length, w = done.filter(p => p.won).length, u = done.reduce((s, p) => s + p.profit, 0), cl = roiClose([done, VB_MRET]);
@@ -1663,7 +1658,6 @@ function setsLive(k){
     + tile('ROI at opening', `<span class="an-open">${n ? sgn(u / n * 100, 1) + '%' : '–'}</span>`, 'equal stakes') + tile('ROI at closing', cl.v, cl.n ? `the ${cl.n} with a closing price` : 'no closing prices yet')
     + clvRow(clvStats(done), false).map(x => tile(...x)).join('') + '</div>';
   h += `<p class="note">Part of the Live test record. Settled on the final set score at the opening price, the first price on record at the pick’s line, equal stakes.${k === 'sh' ? ' −1.5 sets: the team wins 3–0 or 3–1. +1.5 sets: it wins, or loses 2–3.' : ''} A game can have a pick on more than one line.</p>`;
-  if (k === 'sh' && L.length) h += favSets(L);
   if (n && k === 'sh') h += venueTable(done, 'The settled picks, by where the team backed was playing.');
   if (n) h += wmTableSide(done, "The same settled picks, by women's and men's leagues. Equal stakes.");
   if (open.length) h += `<h3>Open</h3><div class="scroll"><table><thead><tr>${th('CLV so far')}<th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
@@ -1687,9 +1681,6 @@ function setsBacktest(k){
   h += `<p class="note">${M.games.toLocaleString('en-US')} past games of the site’s leagues in their not competitive seasons with prices from two or more sources, regular season, both teams ${DATA.min_games}+ games. Each match is projected from earlier matches only, and the chance is corrected on the seasons before it only; the first season (*) has no earlier one and uses the later ones. ${k === 'sh' ? 'The favourite by the match-winner prices is backed, giving or taking sets, when the model agrees on who that is. ' : ''}Games whose stored prices belong to the other side are left out. By chance, the true ROI at opening lies between ${sgn(A.ci[0] * 100, 0)}% and ${sgn(A.ci[1] * 100, 0)}%.</p>`;
   h += `<h2>Calibration</h2><p class="note">Is the corrected chance right? What it said, what the market said with the margin taken out, and how often the pick won.</p><div class="scroll"><table style="max-width:960px"><thead><tr><th>Corrected chance</th><th class="n">Picks</th><th class="n">Chance said</th><th class="n">Market no-vig</th><th class="n">Actual</th><th class="n">Gap</th></tr></thead><tbody>`
     + B.chance.filter(c => c.n).map(c => `<tr><td>${c.label}</td><td class="n">${c.n}</td><td class="n">${pct(c.p)}</td><td class="n">${pct(c.mkt)}</td><td class="n">${pct(wr(c))}</td><td class="n ${cls(wr(c) - c.p)}">${sgn((wr(c) - c.p) * 100, 1)}</td></tr>`).join('') + '</tbody></table></div>';
-  if (k === 'sh' && B.fav) { const [F, U] = B.fav, r = c => `${sgn(c.ci[0] * 100, 0)}% to ${sgn(c.ci[1] * 100, 0)}%`;
-    h += T('Favourite or underdog', `The favourite is the team with the shorter match-winner price. Both sides of the rule’s edge are shown here; <b>only favourites are picked</b>, and every other figure on this page is favourites only. The likely range of the true ROI at opening is ${r(F)} for favourites and ${r(U)} for underdogs: the underdogs’ profit could be luck, as it rests on a few big prices.`, 'fav', 'Team backed')
-      + T('Favourite or underdog, by season', '', 'favseasons', 'Season'); }
   h += T('By season', '', 'seasons', 'Season') + T('By line', k === 'sh' ? 'The sets given (−) or taken (+) by the team backed.' : '', 'line', 'Line') + T('By odds', '', 'price', 'Odds') + T('By edge', '', 'edge', 'Edge')
     + T('Women’s and men’s leagues', '', 'sex', 'Leagues') + T('Home or away', '', 'venue', 'Side') + T('By month', '', 'months', 'Month') + T('By games played', '', 'games', 'Games played')
     + T('By league', '', 'leagues', 'League', c => lgShort(c.lg) || keyName(c.lg));
