@@ -93,11 +93,13 @@ const SPORTS = [
     const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
     const open = P => (P || []).filter(p => !('won' in p));
     const row = (p, pick, model, edge) => ({dt: p.dt, league: name(p.lg), home: p.home, away: p.away, href: gamePage('volleyball', p.dt.slice(0, 10), p.home, p.away), pick, px: p.px, model, edge});
-    // as the page's own Open picks: totals, points handicap (live and handicap-only leagues), match winner
+    // as the page's own Open picks: totals, points handicap (live and handicap-only leagues), match winner, set markets
     return {updated: V.updated, picks: [
       ...open(totals).map(p => row(p, `Over ${p.line}`, `Over ${pct(p.p)}`, p.p * p.px - 1)),
       ...open(hcap).map(p => row(p, `${p.team} ${hc(p.line)}`, `Cover ${pct(p.p)}`, p.p * p.px - 1)),
-      ...open(V.mlshadow).map(p => row(p, `${p.team} to win`, `Win ${pct(p.p)}`, p.edge))]};
+      ...open(V.mlshadow).map(p => row(p, `${p.team} to win`, `Win ${pct(p.p)}`, p.edge)),
+      // the set handicap and the sets total (owner, 23 Dec 2026)
+      ...open((V.sets || {}).picks).map(p => row(p, p.kind === 'sh' ? `${p.team} ${hc(p.line)} sets` : `${p.side === 'over' ? 'Over' : 'Under'} ${p.line} sets`, `Chance ${pct(p.p)}`, p.edge))]};
   }},
   {sport: 'Handball', href: '/handball/live-test/overs/', async read() {
     const D = await load('/handball/data.js', 'D'), sig = (D.sig || {}).signals || [];   // main leagues only: the testing leagues are in testSignals

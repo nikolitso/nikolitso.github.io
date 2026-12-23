@@ -312,7 +312,8 @@ def open_picks_counts():
     v = js_object("/volleyball/data.js", r"(?:const|window\.)\s*DATA\s*=")
     t = v.get("test") or {}                                     # women's leagues the page adds to its own lists when it loads
     n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
-                          + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
+                          + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or [])
+                          + ((v.get("sets") or {}).get("picks") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
     n["Handball"] = sum(x.get("status") == "open" for x in page_data("handball", "/handball/live-test/overs/")["sig"]["signals"])
     out = js_object("/football/outrights/data.js", r"window\.OUT\s*=")       # league-winner picks (12 Dec 2026)
     n["Outrights"] = sum(not p.get("result") for p in (out.get("picks") or {}).get("rows") or [])
