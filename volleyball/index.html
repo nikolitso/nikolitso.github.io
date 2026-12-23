@@ -273,14 +273,14 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
   <div id="out"></div>
 <section class="an-page-about" aria-label="About this page">
 <p class="an-page-about__label">About this page</p>
-<p>Projections for women's and men's volleyball leagues: each match's points handicap and win chance, from one rating per team. Two kinds of pick are logged before the first serve and kept on Live test: the favourite on the points handicap and the favourite to win the match; How it works has the rules.</p>
+<p>Projections for women's and men's volleyball leagues: each match's points handicap and win chance, from one rating per team. Four kinds of pick are logged before the first serve and kept on Live test: the favourite on the points handicap, the favourite to win the match, the set handicap and the total number of sets; How it works has the rules.</p>
 <!-- the tab names here are the ones the page shows (the site's scripts/sports_copy.py renames Season Ratings) --><p>Projections covers the next seven days and today's games already played. Team ratings shows how the model rates each team in the not competitive leagues. Projections also lists six leagues outside the live test, with no picks: Greece's men's league, Cyprus's men's and women's leagues, Poland's men's I Liga, Lebanon's men's 1st Division and the USA's women's LOVB Pro. Backtest covers the past seasons from 2022-23, and Lines vs Results compares the market's total points lines with the real totals in every league on the site. Comebacks looks at women's and men's games that went from 2–0 to 2–2 and who won the fifth set. <a href="/volleyball/games/">Every game</a> has its own page.</p>
 <p>Explainer: <a href="/volleyball/research/how-totals-work/">why a volleyball total is really about sets</a>.</p><p>Research note: <a href="/volleyball/research/close-matches/">close matches go under more often than the market expects</a>.</p><p>Research note: <a href="/volleyball/research/home-advantage/">home advantage is tiny per rally, and that adds up</a>.</p>
 </section>
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=3"></script>
-<script src="data.js?v=fb54d9ce"></script>
+<script src="data.js?v=e76de1cf"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -369,6 +369,11 @@ const units1 = u => 'equal stakes';   // no profit in units on the page (user, 7
 const cls = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 // house standard (14 Dec 2026): result words Won / Lost / Push, won green, lost red; ROI at opening white, at closing blue
 const resCell = p => p.profit === 0 ? '<td class="n muted">Push</td>' : `<td class="n ${p.won ? 'w' : 'l'}">${p.won ? 'Won' : 'Lost'}</td>`;
+// the set markets (user, 23 Dec 2026): the set handicap (sh) and the sets total (st), each with its own record, both in All picks
+const SETK = [['sh', 'Set handicap'], ['st', 'Sets total']];
+const setP = k => ((DATA.sets || {}).picks || []).filter(p => !k || p.kind === k);
+const setBT = k => (((DATA.sets || {}).backtest) || {})[k] || {};
+const setLab = p => p.kind === 'sh' ? `${p.team} ${(p.line > 0 ? '+' : '−') + Math.abs(p.line).toFixed(1)} sets` : `${p.side === 'over' ? 'Over' : 'Under'} ${p.line} sets`;
 // ROI at closing of settled picks: groups of [picks, f], f as VB_HRET / VB_MRET (the rule cards' own closing figure)
 const roiClose = (...G) => { const c = G.flatMap(([P, f]) => P.filter(p => 'won' in p).map(f)).filter(x => x && x.c != null).map(x => x.c);
   return {n: c.length, v: c.length ? `<span class="an-close">${sgn(c.reduce((s, x) => s + x, 0) / c.length * 100, 1)}%</span>` : '–'}; };
@@ -440,6 +445,7 @@ const setSub = () => {   // each Backtest tab counts its own leagues and says wh
   const keys = view === 'season' ? ((DATA.rules || {}).leagues || btLeagues()) : view !== 'history' ? Object.keys(PJLG)
     : market === 'all' ? btLeagues()   // every tab counts all the site's leagues (user, 3 Dec 2026)
     : market === 'ml' ? ((DATA.mlbt || {}).open || {leagues: []}).leagues.map(c => c.lg)
+    : market === 'sh' || market === 'st' ? ((setBT(market).open || {}).leagues || []).map(c => c.lg)
     : market === 's1' ? ((((DATA.set1 || {}).backtest || {}).open) || {leagues: []}).leagues.map(c => c.lg)
     : market === 'hcap' && hside ? (Object.keys((H[hside] || {}).by_league || {}).length ? Object.keys(H[hside].by_league) : ((((H[hside] || {}).open) || {}).leagues || []).map(c => c.lg))
     : Object.keys(BLG).filter(hasPast);
@@ -448,9 +454,13 @@ const setSub = () => {   // each Backtest tab counts its own leagues and says wh
   $('sub').textContent = `${keys.length} leagues ${view === 'history' ? 'in the backtest' : view === 'projections' ? 'with projections' : 'on the site'} · ${sex} · ${DATA.season.replace('-','–')} · Updated ${dayName(DATA.updated)} ${DATA.updated.slice(11, 16)} (Greek time)`; };
 setSub();
 
+// the set markets of a game, one grey line under the match (user, 23 Dec 2026)
+const setsLine = g => { const f = (k, t) => { const q = g[k]; if (!q) return ''; const p = {kind: k, side: q.side, team: g[q.side], line: q.line};
+    return `${setLab(p)} ${q.px.toFixed(2)}${q.edge != null && Math.round(q.edge * 100) > 0 ? ` <span class="pos">+${Math.round(q.edge * 100)}%</span>` : ''}`; };
+  const s = [f('sh'), f('st')].filter(Boolean).join(' · '); return s ? `<div class="muted" style="font-size:14px">${s}</div>` : ''; };
 function renderProjections(){
   // columns (user, 29 Nov 2026): total then handicap, each as model, market, edge; the set chances left out
-  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season, plus today's games already played, with the estimate as it stood before the start and the final score. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it${DG_ON ? '' : ', shown only when that side is the favourite'}. <b>Match winner</b>, for the favourite (the market's, or the model's when there is no price yet), named under the model odds, in odds: the <b>model</b>'s fair odds (1 ÷ its win chance), the <b>market</b>'s average price, and the <b>edge</b> on that favourite, shown whatever its size (0% when model and market agree). Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Under each league is its pricing band (<b>Soft</b>, <b>Middle</b> or <b>Sharp</b>): a handicap pick needs an edge of 20%, 25% or 35%, and the women's Sharp leagues make no handicap picks, whatever the edge shown. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: handicap sides by the Live test rule. Playoff, play-out and placement games are never picks. Greece, Cyprus, Poland 2 (M), Lebanon and USA (W) are projections only, never picks; Cyprus (W) has no prices. Set chances and total points are on every game's own page.</p>`;   // total points off the table (user, 7 Dec 2026: "just handicap and match winner")
+  const note = `<p class="note">Every match in the next 7 days once both teams have played ${DATA.min_games} this season, plus today's games already played, with the estimate as it stood before the start and the final score. <b>Handicap</b>, on the home side: the <b>model</b>'s points handicap, where each side covers about half the time, the <b>market</b>'s once posted, and the <b>edge</b> on the side of the market handicap the model prefers, named under it${DG_ON ? '' : ', shown only when that side is the favourite'}. <b>Match winner</b>, for the favourite (the market's, or the model's when there is no price yet), named under the model odds, in odds: the <b>model</b>'s fair odds (1 ÷ its win chance), the <b>market</b>'s average price, and the <b>edge</b> on that favourite, shown whatever its size (0% when model and market agree). Edges are the model's own: model chance × the price, minus 1, the same number the rules use, shown only when positive. Under each league is its pricing band (<b>Soft</b>, <b>Middle</b> or <b>Sharp</b>): a handicap pick needs an edge of 20%, 25% or 35%, and the women's Sharp leagues make no handicap picks, whatever the edge shown. <b>Sets</b>, under the match: the set handicap and the sets total at the market’s most even line, the side the model prefers, its average price and the edge. Only <b>picks</b> are highlighted (gold), each with its badge; they are backed and recorded: by the Live test rules. Playoff, play-out and placement games are never picks. Greece, Cyprus, Poland 2 (M), Lebanon and USA (W) are projections only, never picks; Cyprus (W) has no prices. Set chances and total points are on every game's own page.</p>`;   // total points off the table (user, 7 Dec 2026: "just handicap and match winner")
   const foot = note + '<p class="note"><a href="/volleyball/games/">Every game, one page each →</a></p>';   // below the matches (user, 14 Nov 2026)
   let h = '';   // the record tiles moved to Live test (user, 29 Nov 2026)
   // today's played games (user, 18 Dec 2026): the estimate saved before the start, with the final score under the match
@@ -485,8 +495,8 @@ function renderProjections(){
     h += `<h2 class="day">${dayName(d)}</h2><div class="scroll"><table class="proj">${head}<tbody>`;
     for (const g of gs){
       const he = hEdge(g);
-      h += `<tr${g.pick || g.hpick ? ' class="pk"' : ''}><td>${g.dt.slice(11)}</td>${lg === 'all' ? `<td>${lgShort(g.lg)}${bandTag(g.lg)}</td>` : ''}
-      <td class="wr">${gameLink(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${waitB(g)}${g.note ? `<div class="flag">${g.note}</div>` : ''}${g.final ? `<div class="muted" style="font-size:14px">Played · ${g.final.sets.replace('-', '–')} sets${g.final.pts ? ` · ${g.final.pts[0]}–${g.final.pts[1]} points` : ''} · estimate as before the start</div>` : ''}</td>
+      h += `<tr${g.pick || g.hpick || (g.setpk || []).length ? ' class="pk"' : ''}><td>${g.dt.slice(11)}</td>${lg === 'all' ? `<td>${lgShort(g.lg)}${bandTag(g.lg)}</td>` : ''}
+      <td class="wr">${gameLink(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${(g.setpk || []).map(p => `<span class="badge">${setLab(p)}</span>`).join('')}${waitB(g)}${setsLine(g)}${g.note ? `<div class="flag">${g.note}</div>` : ''}${g.final ? `<div class="muted" style="font-size:14px">Played · ${g.final.sets.replace('-', '–')} sets${g.final.pts ? ` · ${g.final.pts[0]}–${g.final.pts[1]} points` : ''} · estimate as before the start</div>` : ''}</td>
       <td class="n"><b>${g.hcap != null ? hc(g.hcap) : '<span class="muted">–</span>'}</b></td><td class="n">${g.ah ? hc(g.ah.line) : '<span class="muted">–</span>'}</td>
       ${he && he.raw > 0 ? `<td class="n"><span class="${cls(he.e)}">${sgn(he.e * 100, 0)}%</span><div class="muted" style="font-size:14px">${he.team}</div></td>` : '<td class="n muted">–</td>'}
       ${(f => f ? `<td class="n">${mpx(f.model)}<div class="muted" style="font-size:14px">${f.team}</div></td><td class="n">${f.market ? f.market.toFixed(2) : '<span class="muted">–</span>'}</td>` : '<td class="n muted">–</td><td class="n muted">–</td>')(mFav(g))}
@@ -524,9 +534,9 @@ function liveSexTable(){
   const done = P => P.filter(p => 'won' in p);
   const T = done(DATA.picks), Hc = done(((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])), ML = done(DATA.mlshadow || []), S1 = done(s1Of());
   const by = P => [sumRec(P.filter(p => isWomen(p.lg))), sumRec(P.filter(p => !isWomen(p.lg)))];
-  const kinds = [['Over, low totals', '#view=picks&m=totals', T], ['Favourite', '#view=picks&m=hcap&s=fav', Hc.filter(p => p.line < 0)], ['Underdog', '#view=picks&m=hcap&s=dog', Hc.filter(p => p.line > 0)], ['Match winner', '#view=picks&m=ml', ML]].filter(noOver);
+  const kinds = [['Over, low totals', '#view=picks&m=totals', T], ['Favourite', '#view=picks&m=hcap&s=fav', Hc.filter(p => p.line < 0)], ['Underdog', '#view=picks&m=hcap&s=dog', Hc.filter(p => p.line > 0)], ['Match winner', '#view=picks&m=ml', ML], ...SETK.map(([k, t]) => [t, '#view=picks&m=' + k, done(setP(k))])].filter(noOver);
   const rows = kinds.map(([l, href, P]) => [l, href, ...by(P)]);
-  const all = by([...T, ...Hc, ...ML]);
+  const all = by([...T, ...Hc, ...ML, ...done(setP())]);
   rows.push(['All picks', '', all[0], all[1], true], ...(S1ON ? [['First set (own record)', '#view=picks&m=s1', ...by(S1)]] : []));
   return wmTable('Women’s and men’s leagues', 'The settled picks of the Live test, women’s and men’s leagues counted apart, equal stakes. All picks is the Live test record.', rows, 'Picks');
 }
@@ -556,9 +566,9 @@ function liveVenueTable(){
   const done = P => P.filter(p => 'won' in p);
   const Hc = done(((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])), ML = done(DATA.mlshadow || []), S1 = done(s1Of());
   const by = P => [sumRec(P.filter(p => p.side === 'home')), sumRec(P.filter(p => p.side === 'away'))];
-  const rows = [['Favourite', '#view=picks&m=hcap&s=fav', ...by(Hc.filter(p => p.line < 0))], ...(DG_ON ? [['Underdog', '#view=picks&m=hcap&s=dog', ...by(Hc.filter(p => p.line > 0))]] : []), ['Match winner', '#view=picks&m=ml', ...by(ML)]];
-  rows.push([OV_ON ? 'All picks (no overs)' : 'All picks', '', addRec(...rows.map(k => k[2])), addRec(...rows.map(k => k[3])), true], ...(S1ON ? [['First set (own record)', '#view=picks&m=s1', ...by(S1)]] : []));
-  return wmTable('Home and away', 'The settled picks of the Live test by where the team backed was playing, equal stakes.' + (OV_ON ? ' The over backs the match total, not a team, so it is left out.' : ''), rows, 'Picks', ['Home team backed', 'Away team backed']).replace('<h2 id="bysex">', '<h2>');
+  const rows = [['Favourite', '#view=picks&m=hcap&s=fav', ...by(Hc.filter(p => p.line < 0))], ...(DG_ON ? [['Underdog', '#view=picks&m=hcap&s=dog', ...by(Hc.filter(p => p.line > 0))]] : []), ['Match winner', '#view=picks&m=ml', ...by(ML)], ['Set handicap', '#view=picks&m=sh', ...by(done(setP('sh')))]];
+  rows.push(['All picks (no totals)', '', addRec(...rows.map(k => k[2])), addRec(...rows.map(k => k[3])), true], ...(S1ON ? [['First set (own record)', '#view=picks&m=s1', ...by(S1)]] : []));
+  return wmTable('Home and away', 'The settled picks of the Live test by where the team backed was playing, equal stakes. The sets total backs no team, so it is left out.', rows, 'Picks', ['Home team backed', 'Away team backed']).replace('<h2 id="bysex">', '<h2>');
 }
 
 function homeTiles(){
@@ -566,36 +576,38 @@ function homeTiles(){
   // averages behind them (model, market, actual); the handicap-only leagues' record stays apart, as on Live test
   const T = DATA.picks, Hc = ((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || []), ML = DATA.mlshadow || [];   // handicap-only leagues counted too (user, 29 Nov 2026)   // match winner in the record (26 Nov 2026)
   const rec = P => { const d = P.filter(p => 'won' in p), w = d.filter(p => p.won).length, u = d.reduce((s, p) => s + p.profit, 0); return {d, n: d.length, w, u}; };
-  const a = rec([...T, ...Hc, ...ML]), nOpen = T.filter(p => !('won' in p)).length, nh = hOpen().length, nm = ML.filter(p => !('won' in p)).length;
+  const SP = setP(), ns = SP.filter(p => !('won' in p)).length;
+  const a = rec([...T, ...Hc, ...ML, ...SP]), nOpen = T.filter(p => !('won' in p)).length, nh = hOpen().length, nm = ML.filter(p => !('won' in p)).length;
   const tile = (l, v, x, href) => { const inner = `<div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div>`;
     return href ? `<a class="metric" href="${href}">${inner}</a>` : `<div class="metric">${inner}</div>`; };
   const hcF = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
   const avg = (d, f, fmt) => { const v = d.map(f).filter(x => x != null && !isNaN(x)); return v.length ? fmt(v.reduce((s, x) => s + x, 0) / v.length) : '–'; };
   const roiV = r => r.n ? `<span class="an-open">${sgn(r.u / r.n * 100, 1)}%</span>` : '–';
-  const clA = roiClose([Hc, VB_HRET], [ML, VB_MRET]);   // the rule cards' closing figure, all picks together
+  const clA = roiClose([Hc, VB_HRET], [ML, VB_MRET], [SP, VB_MRET]);   // the rule cards' closing figure, all picks together
   const oLink = (n, l, href) => `<a href="${href}" style="color:inherit">${n} ${l}</a>`;   // each kind links to its own open picks (user, 26 Nov 2026)
   const oFirst = '#view=picks&to=allopen';   // the tile's own link opens every kind's open picks (user, 27 Nov 2026)
-  let h = `<div class="metrics" data-clv-summary><div class="metric"><div class="lbl"><a href="${oFirst}" style="color:inherit">Open picks</a></div><div class="big"><a href="${oFirst}" style="color:inherit;text-decoration:none">${nOpen + nh + nm}</a></div>`
-    + `<div class="sm">${nOpen + nh + nm ? `${OV_ON ? oLink(nOpen, 'totals', '#view=picks&to=topen') + ' · ' : ''}${oLink(nh, 'handicap', '#view=picks&m=hcap&to=hopen')} · ${oLink(nm, 'winner', '#view=picks&m=ml&to=mlopen')}` : 'none right now'}</div></div>`
+  let h = `<div class="metrics" data-clv-summary><div class="metric"><div class="lbl"><a href="${oFirst}" style="color:inherit">Open picks</a></div><div class="big"><a href="${oFirst}" style="color:inherit;text-decoration:none">${nOpen + nh + nm + ns}</a></div>`
+    + `<div class="sm">${nOpen + nh + nm + ns ? `${OV_ON ? oLink(nOpen, 'totals', '#view=picks&to=topen') + ' · ' : ''}${oLink(nh, 'handicap', '#view=picks&m=hcap&to=hopen')} · ${oLink(nm, 'winner', '#view=picks&m=ml&to=mlopen')} · ${oLink(ns, 'sets', oFirst)}` : 'none right now'}</div></div>`
     + tile('Record', `${a.w}–${a.n - a.w}`, a.n ? `${a.n} settled · ${(a.w / a.n * 100).toFixed(1)}% won →` : '0 picks →', '#view=picks&to=settled')   // clickable (user, 26 Nov 2026)
     + tile('ROI at opening', roiV(a), a.n ? 'equal stakes, all picks →' : 'no settled picks →', '#view=picks&to=settled')
     + tile('ROI at closing', clA.v, clA.n ? `the ${clA.n} with a closing line or price →` : 'no closing figures yet →', '#view=picks&to=settled')
-    + tile(...clvTile(clvStats([...Hc, ...ML]))) + '</div>';   // CLV (owner, 19 Dec 2026)
+    + tile(...clvTile(clvStats([...Hc, ...ML, ...SP]))) + '</div>';   // CLV (owner, 19 Dec 2026)
   const kinds = [
     ['Over, low totals', rec(T), '#view=picks&m=totals', [['Model line', p => p.fair, x => x.toFixed(1)], ['Market line', p => p.line, x => x.toFixed(1)], ['Actual total', p => p.total, x => x.toFixed(1)]]],
     ['Favourite', rec(Hc.filter(p => p.line < 0)), '#view=picks&m=hcap&s=fav', null],
     ['Underdog', rec(Hc.filter(p => p.line > 0)), '#view=picks&m=hcap&s=dog', null],
-    ['Match winner', rec(ML), '#view=picks&m=ml', [['Market price', p => p.px, x => x.toFixed(2)], ['Model chance', p => p.p, x => (x * 100).toFixed(0) + '%'], ['Edge', p => p.edge, x => sgn(x * 100, 1) + '%']]]].filter(noOver);
+    ['Match winner', rec(ML), '#view=picks&m=ml', [['Market price', p => p.px, x => x.toFixed(2)], ['Model chance', p => p.p, x => (x * 100).toFixed(0) + '%'], ['Edge', p => p.edge, x => sgn(x * 100, 1) + '%']]],
+    ...SETK.map(([k, t]) => [t, rec(setP(k)), '#view=picks&m=' + k, [['Market price', p => p.px, x => x.toFixed(2)], ['Model chance', p => p.p, x => (x * 100).toFixed(0) + '%'], ['Edge', p => p.edge, x => sgn(x * 100, 1) + '%']]])].filter(noOver);
   const hAvgs = [['Model handicap', p => p.hcap == null ? null : (p.side === 'home' ? p.hcap : -p.hcap), hcF], ['Market handicap', p => p.line, hcF],
                  ['Actual handicap', p => p.home_pts == null ? null : -(p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1), hcF]];
   for (const [name, r, href, avgs] of kinds){
-    const of = `avg of ${r.n} pick${r.n === 1 ? '' : 's'}`, cf = {Favourite: VB_HRET, Underdog: VB_HRET, 'Match winner': VB_MRET}[name], cl = cf ? roiClose([r.d, cf]) : null;
+    const of = `avg of ${r.n} pick${r.n === 1 ? '' : 's'}`, cf = {Favourite: VB_HRET, Underdog: VB_HRET, 'Match winner': VB_MRET, 'Set handicap': VB_MRET, 'Sets total': VB_MRET}[name], cl = cf ? roiClose([r.d, cf]) : null;
     h += `<h3 style="margin:22px 0 8px"><a class="gm" href="${href}">${name}</a></h3>`;
     if (!r.n) { h += '<p class="an-no-results">No settled picks yet.</p>'; continue; }
     h += `<div class="metrics">`
       + tile('Record', r.n ? `${r.w}–${r.n - r.w}` : '–', r.n ? `${(r.w / r.n * 100).toFixed(1)}% won →` : 'no settled picks →', href + '&to=settled')   // clickable: that kind's settled picks (user, 25 Nov 2026)
       + tile('ROI at opening', roiV(r), r.n ? `${r.n} pick${r.n === 1 ? '' : 's'}` : '')
-      + (cl ? tile('ROI at closing', cl.v, cl.n ? `${cl.n} with a closing ${name === 'Match winner' ? 'price' : 'line'}` : 'no closing figures yet') + tile(...clvTile(clvStats(r.d))) : '')
+      + (cl ? tile('ROI at closing', cl.v, cl.n ? `${cl.n} with a closing ${avgs ? 'price' : 'line'}` : 'no closing figures yet') + tile(...clvTile(clvStats(r.d))) : '')
       + (avgs || hAvgs).map(([l, f, fmt]) => tile(l, avg(r.d, f, fmt), avgs ? of : l === 'Actual handicap' ? `${of}: minus the margin` : of)).join('') + '</div>';
   }
   return h;
@@ -663,10 +675,12 @@ function renderHome(){
   <p>From ${B.first.slice(0, 4)}–${(+B.first.slice(2, 4) + 1)} to 2025–26 handicap favourites returned ${r(fav)} and the match winner ${r((((DATA.mlbt || {}).open) || {}).all)}, at the opening price. Each season was judged with the model's chance corrected on earlier seasons only. The handicap figure is stronger than the live games have shown so far, so the ${DATA.season.replace('-', '–')} live record on Live test tracks picks logged before each match.</p>
   <p>Only in not competitive leagues, where the data shows the edge is bigger:</p>
   ${compTable()}
-  <h3><span class="num">1</span>Two kinds of pick</h3>
+  <h3><span class="num">1</span>Four kinds of pick</h3>
   <p><b>Favourite</b>: the favourite on the points handicap, when the market handicap is ${(DATA.rules || {}).hcap_min || 5.5} points or more and its edge (corrected chance × average price − 1) is ${(((DATA.rules || {}).edge) || .1) * 100}% or more. The same rally model gives each match's points margin, so it prices the handicap as well as the winner.</p>
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
-  <p>Both: regular season only, every month, no pick until both teams have played ${DATA.min_games} matches this season, as the ratings use the current season only. Equal stakes.</p>
+  <p><b>Set handicap</b>: either team giving or taking 1.5 or 2.5 sets, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more and the model and the match-winner prices agree on the favourite.</p>
+  <p><b>Sets total</b>: over or under 3.5 or 4.5 sets, when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
+  <p>All four: regular season only, every month, no pick until both teams have played ${DATA.min_games} matches this season, as the ratings use the current season only. Equal stakes.</p>
   <h3><span class="num">2</span>The leagues</h3>
   <p>The same rules in every league. The Live test has ${Object.keys(PLG).length + ((DATA.hcapx || {}).leagues || []).length} leagues: every league with odds on 70% or more of its games from 2022–23 to 2025–26 and results from 2 or more earlier seasons that was not competitive over those seasons (How it works, section 0). Leagues are never chosen on their results.</p>
   ${OV_ON ? `<h3>Results by league</h3>
@@ -1234,14 +1248,16 @@ function renderMethod(){
   <h3><span class="num">3</span>Why totals have two humps</h3>
   <p class="muted">Totals are not picked at present; this is why the over/under behaves as it does.</p>
   <p>A 3-0 ends around 131 points, a four-setter around 180 and a five-setter around 207. Few matches finish in between. The market sets its line either low (they expect a 3-0) or high (a long match), so the over/under is mostly a question of whether the match ends in straight sets.</p>
-  <h3><span class="num">4</span>Two kinds of pick</h3>
+  <h3><span class="num">4</span>Four kinds of pick</h3>
   <p><b>Favourite</b>: the same rally model gives each match's points margin, so it also prices the points handicap. The favourite is backed when the market handicap is ${(DATA.rules || {}).hcap_min || 5.5} points or more and its edge (corrected chance × average price − 1) is ${(((DATA.rules || {}).edge) || .1) * 100}% or more. Smaller handicaps made far less in the backtest, including in leagues that played no part in setting the rules, so they are never picked.</p>
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
-  <p>Both: regular season only, every month, both teams ${DATA.min_games}+ games this season, logged before the first serve at the line and price of that moment (a pick then keeps its line whatever the market does afterwards), equal stakes, each kind on its own record. The live test is scored at the opening price, the first price on record at the pick’s line, and at the closing price; Price taken shows the price when the pick was logged. Backtests are settled at the opening and at the closing price.</p>
+  <p><b>Set handicap</b>: the model’s chances of the six set scores (3–0 to 0–3) also price a team giving or taking 1.5 or 2.5 sets. Either team is backed when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more and the model and the match-winner prices agree on the favourite. That last condition is a safety check: a few games in the price data carry the two teams’ prices the wrong way round, and such a game would otherwise look like a huge edge on the underdog.</p>
+  <p><b>Sets total</b>: over or under 3.5 or 4.5 sets, from the same six chances, when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
+  <p>All four: regular season only, every month, both teams ${DATA.min_games}+ games this season, logged before the first serve at the line and price of that moment (a pick then keeps its line whatever the market does afterwards), equal stakes, each kind on its own record. The live test is scored at the opening price, the first price on record at the pick’s line, and at the closing price; Price taken shows the price when the pick was logged. Backtests are settled at the opening and at the closing price.</p>
   <p><b>The corrected chance.</b> The model is too sure of itself: in past seasons, handicap sides it gave 74% covered about 64% of the time. So before each season its chances are corrected on all earlier seasons, with what the market said alongside, and that corrected chance is the one shown and used everywhere on the site. In the backtest each season is corrected with the seasons before it only, so no season is judged with anything learned from itself.</p>
   <p><b>Two prices, not one.</b> A pick's price is the average of the prices on offer at its line, and a pick is logged only when at least two sources price that line. One price alone can be out of date or simply a mistake, and there is nothing to check it against. A game that passes a rule on one price waits, marked <i>needs a 2nd price</i>, and becomes a pick once a second source prices the same line, if it still passes at the average then.</p>
   <h3><span class="num">5</span>Why the rules are this simple</h3>
-  <p>The earlier rules had many parts: leagues picked by how one-sided they were, pricing bands with different edges, a minimum model chance, months left out, leagues left out of one pick type. Each was chosen on the same past seasons it was then scored on, so the backtest looked better than the rules could be. A review tested every part on leagues the rules had never seen and season by season, using only what was known before each season. Two held up: the 5.5-point handicap minimum and leaving out competitive leagues, judged on each league's earlier seasons; the months, the chance floor, the minimum price, the games played and the league choices made no real difference, so they were dropped. What is left has one edge setting for both markets, one handicap minimum and one league test.</p>
+  <p>The earlier rules had many parts: leagues picked by how one-sided they were, pricing bands with different edges, a minimum model chance, months left out, leagues left out of one pick type. Each was chosen on the same past seasons it was then scored on, so the backtest looked better than the rules could be. A review tested every part on leagues the rules had never seen and season by season, using only what was known before each season. Two held up: the 5.5-point handicap minimum and leaving out competitive leagues, judged on each league's earlier seasons; the months, the chance floor, the minimum price, the games played and the league choices made no real difference, so they were dropped. What is left has one edge setting for every market, one handicap minimum and one league test.</p>
   <p>The handicap backtest is still stronger than anything the live games have shown so far, so treat it with care: the record on Live test is the real test. The rules stay as they are until each market has 300 settled live picks.</p>
   <h3><span class="num">6</span>Where the leagues are used</h3>
   <p>The leagues of section 0, women's and men's: Live test, Projections, Team ratings, the backtests, the accuracy figures and Lines vs Results all use them, under the same rules. Their picks are part of Live test and its record, and the Backtest tab covers them all, so the backtest and the live record count the same leagues.</p>
@@ -1326,7 +1342,7 @@ function renderWtest(){
   else {
     h += `<div class="scroll"><table class="proj"><thead><tr><th>Date</th><th>Match</th><th class="n">3 sets</th><th class="n">Model</th><th class="n">Points</th><th class="n">Handicap</th><th class="n">Market line</th><th class="n">Over</th><th class="n">Over chance</th><th class="n">Edge</th></tr></thead><tbody>`;
     for (const g of fx)
-      h += `<tr${g.pick || g.hpick ? ' class="pk"' : ''}><td>${short(g.dt)} ${g.dt.slice(11)}</td><td class="wr">${match(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${waitB(g)}<div class="muted" style="font-size:14px">${TL[g.lg].country} · ${TL[g.lg].name}</div></td><td class="n">${pct(g.p3)}</td><td class="n"><b>${g.fair}</b></td>${ptsCell(g)}
+      h += `<tr${g.pick || g.hpick || (g.setpk || []).length ? ' class="pk"' : ''}><td>${short(g.dt)} ${g.dt.slice(11)}</td><td class="wr">${match(g)}${g.pick ? `<span class="badge">Over ${(g.pk || g.mk).line}</span>` : ''}${g.hpick && (g.hpk || g.ah) ? `<span class="badge">${g.hpk ? hLabel(g[g.hpk.side], g.hpk.line) : hLabel(g[g.ah.side], g.ah.side === 'home' ? g.ah.line : -g.ah.line)}</span>` : ''}${waitB(g)}<div class="muted" style="font-size:14px">${TL[g.lg].country} · ${TL[g.lg].name}</div></td><td class="n">${pct(g.p3)}</td><td class="n"><b>${g.fair}</b></td>${ptsCell(g)}
         ${g.mk ? `<td class="n">${g.mk.line}</td><td class="n">${g.mk.over.toFixed(2)}</td><td class="n">${pct(realP(g.p_over, g.mk.over, g.mk.under))}</td>${g.edge > 0 ? `<td class="n ${cls(g.edge)}">${sgn(realEdge(g.p_over, g.mk.over, g.mk.under)*100, 0)}%</td>` : '<td class="n muted">–</td>'}` : '<td class="n muted" colspan="4">no line yet</td>'}</tr>`;
     h += '</tbody></table></div>';
   }
@@ -1631,6 +1647,46 @@ function mlShadow(){
   return h;
 }
 
+// Live test and Backtest of the two set markets (user, 23 Dec 2026), laid out as the match winner's
+function setsLive(k){
+  const t = Object.fromEntries(SETK)[k], L = setP(k).filter(inLg), done = L.filter(p => 'won' in p), open = L.filter(p => !('won' in p)).sort((a, b) => a.dt.localeCompare(b.dt));
+  const n = done.length, w = done.filter(p => p.won).length, u = done.reduce((s, p) => s + p.profit, 0), cl = roiClose([done, VB_MRET]);
+  const tile = (l, v, x) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`;
+  const td = p => `<td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td><b>${setLab(p)}</b></td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td>${clvTd(clvOne(p))}`;
+  const th = c => `<th>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n">Price taken</th>${clvTh(c)}`;
+  let h = `<h2 id="${k}open">${t}: Live test</h2><div class="metrics">` + tile('Open picks', open.length, 'logged, not started') + tile('Record', `${w}–${n - w}`, n ? pct(w / n) + ' won' : 'none settled yet')
+    + tile('ROI at opening', `<span class="an-open">${n ? sgn(u / n * 100, 1) + '%' : '–'}</span>`, 'equal stakes') + tile('ROI at closing', cl.v, cl.n ? `the ${cl.n} with a closing price` : 'no closing prices yet')
+    + clvRow(clvStats(done), false).map(x => tile(...x)).join('') + '</div>';
+  h += `<p class="note">Part of the Live test record. Settled on the final set score at the opening price, the first price on record at the pick’s line, equal stakes.${k === 'sh' ? ' −1.5 sets: the team wins 3–0 or 3–1. +1.5 sets: it wins, or loses 2–3.' : ''} A game can have a pick on more than one line.</p>`;
+  if (n && k === 'sh') h += venueTable(done, 'The settled picks, by where the team backed was playing.');
+  if (n) h += wmTableSide(done, "The same settled picks, by women's and men's leagues. Equal stakes.");
+  if (open.length) h += `<h3>Open</h3><div class="scroll"><table><thead><tr>${th('CLV so far')}<th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
+    + open.map(p => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td>${td(p)}<td class="n">${nowPx(p)}</td><td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td></tr>`).join('') + '</tbody></table></div>';
+  if (n) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr>${th('CLV')}<th class="n">Sets</th><th class="n">Result</th></tr></thead><tbody>`
+    + done.map(p => `<tr><td>${short(p.dt)}</td>${td(p)}<td class="n">${p.sets.replace('-', '–')}</td>${resCell(p)}</tr>`).join('') + '</tbody></table></div>';
+  if (!L.length) h += '<p class="empty">No picks yet. A pick appears here once a game fits the rule.</p>';
+  return h;
+}
+function setsBacktest(k){
+  const t = Object.fromEntries(SETK)[k], M = setBT(k), B = M.open, SB = (DATA.sets || {}).backtest;
+  if (!B) return '<p class="empty">No backtest yet.</p>';
+  const A = B.all, C = M.close, wr = c => c.w / c.n;
+  const tl = [['Record', `${A.w}–${A.n - A.w}`, `${pct(wr(A))} won · price needs ${pct(A.need)}`], ['ROI at opening', `<span class="an-open">${sgn(A.roi * 100, 1)}%</span>`, 'equal stakes'],
+    ['ROI at closing', `<span class="an-close">${sgn(C.all.roi * 100, 1)}%</span>`, `the same picks, ${C.all.n.toLocaleString('en-US')} with a closing price`], ...clvRow(clvBt(A), false),
+    ['Picks', A.n.toLocaleString('en-US'), `in ${A.games.toLocaleString('en-US')} games, ${SB.first.slice(0, 4)}–${SB.last.slice(-2)}`]];
+  const T = (title, note, key, first, name = c => c.label) => { const R = (B[key] || []).filter(c => c.n); if (!R.length) return ''; const cl = c => ((C[key] || []).find(x => x.label === c.label && x.n) || {}).roi;
+    return `<h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}<div class="scroll"><table style="max-width:960px"><thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit</th><th class="n">Avg price</th><th class="n an-open">ROI at opening</th><th class="n an-close">ROI at closing</th>${clvTh()}</tr></thead><tbody>`
+      + R.map(c => `<tr><td>${name(c)}</td><td class="n">${c.n}</td><td class="n">${pct(wr(c))}</td><td class="n">${c.px.toFixed(2)}</td><td class="n an-open">${sgn(c.roi * 100, 1)}%</td><td class="n an-close">${cl(c) == null ? '–' : sgn(cl(c) * 100, 1) + '%'}</td>${clvTd(c.clvk)}</tr>`).join('') + '</tbody></table></div>'; };
+  let h = `<h2>${t}: the backtest</h2><div class="metrics">${tl.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;
+  h += `<p class="note">${M.games.toLocaleString('en-US')} past games of the site’s leagues in their not competitive seasons with prices from two or more sources, regular season, both teams ${DATA.min_games}+ games. Each match is projected from earlier matches only, and the chance is corrected on the seasons before it only; the first season (*) has no earlier one and uses the later ones. ${k === 'sh' ? 'Either team can be backed, giving or taking sets, when the model and the match-winner prices agree on the favourite. ' : ''}Games whose stored prices belong to the other side are left out. By chance, the true ROI at opening lies between ${sgn(A.ci[0] * 100, 0)}% and ${sgn(A.ci[1] * 100, 0)}%.</p>`;
+  h += `<h2>Calibration</h2><p class="note">Is the corrected chance right? What it said, what the market said with the margin taken out, and how often the pick won.</p><div class="scroll"><table style="max-width:960px"><thead><tr><th>Corrected chance</th><th class="n">Picks</th><th class="n">Chance said</th><th class="n">Market no-vig</th><th class="n">Actual</th><th class="n">Gap</th></tr></thead><tbody>`
+    + B.chance.filter(c => c.n).map(c => `<tr><td>${c.label}</td><td class="n">${c.n}</td><td class="n">${pct(c.p)}</td><td class="n">${pct(c.mkt)}</td><td class="n">${pct(wr(c))}</td><td class="n ${cls(wr(c) - c.p)}">${sgn((wr(c) - c.p) * 100, 1)}</td></tr>`).join('') + '</tbody></table></div>';
+  h += T('By season', '', 'seasons', 'Season') + T('By line', k === 'sh' ? 'The sets given (−) or taken (+) by the team backed.' : '', 'line', 'Line') + T('By odds', '', 'price', 'Odds') + T('By edge', '', 'edge', 'Edge')
+    + T('Women’s and men’s leagues', '', 'sex', 'Leagues') + T('Home or away', '', 'venue', 'Side') + T('By month', '', 'months', 'Month') + T('By games played', '', 'games', 'Games played')
+    + T('By league', '', 'leagues', 'League', c => lgShort(c.lg) || keyName(c.lg));
+  return h;
+}
+
 function wtestML(){
   const T = DATA.test, TL = Object.fromEntries(T.leagues.map(l => [l.key, l]));
   const P = ((DATA.hcap || {}).picks || []).filter(inLg).filter(p => p.line < 0);   // live and test leagues (25 Nov 2026); price above 1.30 only (user, 26 Nov 2026)
@@ -1930,7 +1986,7 @@ function renderComebacks(){
 }
 
 const RENDER = {home: renderOverview, projections: renderProjections, picks: renderPicks, season: renderSeason, history: renderBacktest, leagues: renderLeagues, wtest: renderWtest, method: renderMethod, accuracy: renderAccuracy, analysis: renderAnalysis, comebacks: renderComebacks};
-const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> set-by-set points from every game this season. Each team gets a rating for how often it wins a rally, plus a home advantage fitted per league on past seasons.</li><li><b>How it projects:</b> from the chance of winning a rally, it works out the exact chance of every set and match score (sets to 25, deciding set to 15, win by 2), rally by rally with the serve in it, with no simulation noise. While the teams have played few games, the chances are kept less sure.</li><li><b>When it picks:</b> the favourite only, in not competitive leagues, when its edge on the corrected chance is 10% or more; on the points handicap the market line must also be 5.5 points or more. Both teams need 5 or more games, and playoffs are excluded.</li><li><b>How it is checked:</b> game-by-game backtests on unseen games, plus closing prices on every pick.</li><li><b>What it cannot see:</b> news. Injuries, transfers and rested players are invisible to it; a match in a Champions League or cup week can be held back by hand.</li></ul></div>";
+const MODEL_BOX = "<div class=\"mbox\" style=\"border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)\"><h3 style=\"margin:0 0 8px\">How the model works</h3><ul style=\"margin:0;padding-left:20px;line-height:1.6\"><li><b>What goes in:</b> set-by-set points from every game this season. Each team gets a rating for how often it wins a rally, plus a home advantage fitted per league on past seasons.</li><li><b>How it projects:</b> from the chance of winning a rally, it works out the exact chance of every set and match score (sets to 25, deciding set to 15, win by 2), rally by rally with the serve in it, with no simulation noise. While the teams have played few games, the chances are kept less sure.</li><li><b>When it picks:</b> in not competitive leagues, when the edge on the corrected chance is 10% or more: the favourite on the points handicap (market line 5.5 points or more) and to win the match, either team on the set handicap, and over or under on the number of sets. Both teams need 5 or more games, and playoffs are excluded.</li><li><b>How it is checked:</b> game-by-game backtests on unseen games, plus closing prices on every pick.</li><li><b>What it cannot see:</b> news. Injuries, transfers and rested players are invisible to it; a match in a Champions League or cup week can be held back by hand.</li></ul></div>";
 RENDER["method"] = (f => () => MODEL_BOX + f())(RENDER["method"]);   // How the model works box (30 Nov 2026, user)
 // Live test and Backtest each carry the totals first, then the points handicap, with separate records (user, 22 Nov 2026)
 const SEC = (id, t) => `<h2 id="${id}" style="margin-top:56px;font-size:34px;border-top:1px solid var(--line);padding-top:28px">${t}</h2>`;
@@ -1943,11 +1999,12 @@ function allOpenOf(wom){
   const rows = DATA.picks.filter(inLg).filter(p => !('won' in p)).map(p => ({p, k: 'Over, low totals', pick: `Over ${p.line}`, ch: realP(p.p, p.px, p.under_px), e: realEdge(p.p, p.px, p.under_px)}))
     .concat(hOpen().map(p => ({p, k: p.line < 0 ? 'Favourite' : 'Underdog', pick: `${p.team} ${hc(p.line)}`, ch: hP(p), e: hE(p)})))
     .concat((DATA.mlshadow || []).filter(inLg).filter(p => !('won' in p)).map(p => ({p, k: 'Match winner', pick: `${p.team} to win`, ch: p.p, e: p.edge})))
+    .concat(setP().filter(inLg).filter(p => !('won' in p)).map(p => ({p, k: Object.fromEntries(SETK)[p.kind], pick: setLab(p), ch: p.p, e: p.edge})))
     .concat(s1Of().filter(p => !('won' in p)).map(p => ({p, k: 'First set', pick: `${p.team} ${hc(p.line)} in set 1`, ch: null, e: null})))   // own record (2 Dec 2026)
     .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => a.p.dt.localeCompare(b.p.dt));
   if (!rows.length) return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm}</h2><p class="empty">No open picks right now. New ones appear once the market posts prices for a match that qualifies.</p>`;
   return `<h2 id="${id}"${wom ? '' : ' style="margin-top:40px"'}>Open picks, ${nm} <span class="muted" style="font-size:16px">${rows.length}</span></h2><div class="scroll"><table class="sortable"><thead><tr><th>Date</th><th>Match</th><th>Pick type</th><th>Pick</th><th>Home/away</th><th class="n an-open">Opening price</th><th class="n">Price taken</th>${clvTh('CLV so far')}<th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
-    + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td>${k === 'Over, low totals' ? '<span class="muted">Total</span>' : p.side === 'home' ? 'Home' : p.side === 'away' ? 'Away' : '–'}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td>${clvTd(clvOne(p))}<td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
+    + rows.map(({p, k, pick, ch, e}) => `<tr><td>${short(p.dt)} ${p.dt.slice(11)}</td><td class="wr">${gameLink(p)}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td>${k}</td><td><b>${pick}</b></td><td>${/total/.test(k) ? '<span class="muted">Total</span>' : p.side === 'home' ? 'Home' : p.side === 'away' ? 'Away' : '–'}</td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n">${(p.px_taken ?? p.px).toFixed(2)}</td>${clvTd(clvOne(p))}<td class="n">${nowPx(p)}</td><td class="n">${ch == null ? '–' : pct(ch)}</td><td class="n ${e == null ? '' : cls(e)}">${e == null ? '–' : sgn(e * 100, 0) + '%'}</td></tr>`).join('')
     + '</tbody></table></div>' + (rows.some(r => r.k === 'First set') ? '<p class="note">First set: the favourite of a Favourite pick on the first-set handicap, with its own record. The model does not price a single set, so it has no chance or edge of its own.</p>' : '');
 }
 
@@ -2016,6 +2073,7 @@ function allSettledOf(wom){
     .concat(((DATA.hcap || {}).picks || []).filter(inLg).concat(hx).filter(p => 'won' in p).map(p => ({p, k: p.line < 0 ? 'Favourite' : 'Underdog', pick: `${p.team} ${hc(p.line)}`,
       res: `${p.home_pts}–${p.away_pts} (${hc((p.home_pts - p.away_pts) * (p.side === 'home' ? 1 : -1))})`})))
     .concat((DATA.mlshadow || []).filter(inLg).filter(p => 'won' in p).map(p => ({p, k: 'Match winner', pick: `${p.team} to win`, res: `${p.sets.replace('-', '–')} sets`})))
+    .concat(setP().filter(inLg).filter(p => 'won' in p).map(p => ({p, k: Object.fromEntries(SETK)[p.kind], pick: setLab(p), res: `${p.sets.replace('-', '–')} sets`})))
     .filter(r => isWomen(r.p.lg) === wom).sort((a, b) => b.p.dt.localeCompare(a.p.dt));
   if (!rows.length) return `<h2 id="${id}" style="margin-top:40px">Settled picks, ${nm}</h2><p class="empty">No settled picks yet.</p>`;
   const w = rows.filter(r => r.p.won).length, u = rows.reduce((s, r) => s + r.p.profit, 0);
@@ -2038,15 +2096,17 @@ const VB_MRET = p => ({o: p.profit, c: p.close && p.close.px ? (p.won ? p.close.
 function renderOverview(){
   if (!window.Overview) return '';   // assets/overview.js did not load: leave the tab empty, keep the rest of the page
   const hc = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1), f2 = x => x == null ? null : (+x).toFixed(2);
-  const HP = (((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])).filter(p => p.line < 0), MP = DATA.mlshadow || [];
+  const HP = (((DATA.hcap || {}).picks || []).concat(((DATA.hcapx || {}).picks) || [])).filter(p => p.line < 0), MP = DATA.mlshadow || [], SP = setP();
   const isO = p => !('won' in p), row = p => ({t: p.dt, league: lgShort(p.lg), match: `${p.home} – ${p.away}`, opening: f2(p.px), href: `/volleyball/games/${p.dt.slice(0,10)}-${slugify(p.home)}-${slugify(p.away)}/`, _p: p});   // the match links to its game page (owner, 14 Dec 2026)
   const res = p => p.profit > 0 ? true : p.profit < 0 ? false : null;
   const hNow = p => { const c = p.close; if (!c || c.px == null) return null; return c.line != null && c.line !== p.line ? `${hc(c.line)} · ${f2(c.px)}` : f2(c.px); };
   const open = HP.filter(isO).map(p => Object.assign(row(p), {pick: `${p.team} ${hc(p.line)}`, current: hNow(p), model: Math.round(p.p * 100) + '%'}))
-    .concat(MP.filter(isO).map(p => Object.assign(row(p), {pick: `${p.team} to win`, current: f2(p.px_now ?? (p.close || {}).px), model: Math.round(p.p * 100) + '%'})));
+    .concat(MP.filter(isO).map(p => Object.assign(row(p), {pick: `${p.team} to win`, current: f2(p.px_now ?? (p.close || {}).px), model: Math.round(p.p * 100) + '%'})))
+    .concat(SP.filter(isO).map(p => Object.assign(row(p), {pick: setLab(p), current: f2((p.close || {}).px), model: Math.round(p.p * 100) + '%'})));
   const settled = HP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: `${p.team} ${hc(p.line)}`, closing: hNow(p), final: p.home_pts == null ? null : `${p.home_pts}–${p.away_pts}`, won: res(p)}))
-    .concat(MP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: `${p.team} to win`, closing: f2((p.close || {}).px), final: p.sets ? `${p.sets.replace('-', '–')} sets` : null, won: res(p)})));
-  const st = Overview.stats([{picks: HP.filter(p => !isO(p)), f: VB_HRET}, {picks: MP.filter(p => !isO(p)), f: VB_MRET}]); st.open = open.length;
+    .concat(MP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: `${p.team} to win`, closing: f2((p.close || {}).px), final: p.sets ? `${p.sets.replace('-', '–')} sets` : null, won: res(p)})))
+    .concat(SP.filter(p => !isO(p)).map(p => Object.assign(row(p), {pick: setLab(p), closing: f2((p.close || {}).px), final: `${p.sets.replace('-', '–')} sets`, won: res(p)})));
+  const st = Overview.stats([{picks: HP.filter(p => !isO(p)), f: VB_HRET}, {picks: MP.filter(p => !isO(p)), f: VB_MRET}, {picks: SP.filter(p => !isO(p)), f: VB_MRET}]); st.open = open.length;
   [...open, ...settled].forEach(r => { r.clv = clvTxt(clvOne(r._p)); delete r._p; });   // CLV columns (user, 19 Dec 2026)
   return Overview.html({open, settled, stats: st, rules: ruleCards('all'), openCols: [{head: 'CLV so far', key: 'clv'}], settledCols: [{head: 'CLV', key: 'clv'}],
     links: [['picks', 'Live test'], ['projections', 'Projections'], ['season', 'Team ratings'], ['backtest&m=all', 'Backtest'], ['accuracy', 'Model accuracy'], ['analysis', 'Lines vs Results'], ['comebacks', 'Comebacks'], ['method', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
@@ -2081,7 +2141,8 @@ function ruleCards(which){
   const cards = [];
   const E2 = pc0(((DATA.rules || {}).edge) || .1), HM = (DATA.rules || {}).hcap_min || 5.5;
   const lgs2 = `One of the site’s ${((DATA.rules || {}).leagues || []).length} not competitive leagues (<a href="#view=method">list and tests in How it works</a>)`;
-  if (which !== 'ml') cards.push({title: 'Favourite, points handicap', live: lv(HP, hRet, 'line'), bt: bt(HB, '#view=backtest&m=hcap&s=fav', 'line'),
+  const only = k => which === 'all' || which === k;
+  if (only('fav')) cards.push({title: 'Favourite, points handicap', live: lv(HP, hRet, 'line'), bt: bt(HB, '#view=backtest&m=hcap&s=fav', 'line'),
     need: ['The favourite, giving points, at the market’s main handicap line',
            `A market handicap of ${HM} points or more`,
            `Edge ${E2} or more: corrected chance × the average price − 1`,
@@ -2089,7 +2150,7 @@ function ruleCards(which){
            lgs2,
            'Logged before the first serve at the average line and price; the line then stays, whatever the market does'],
     not: [po, 'Underdogs']});
-  if (which !== 'fav') cards.push({title: 'Match winner', live: lv(MP, mRet, 'price'), bt: bt(M, '#view=backtest&m=ml', 'price'),
+  if (only('ml')) cards.push({title: 'Match winner', live: lv(MP, mRet, 'price'), bt: bt(M, '#view=backtest&m=ml', 'price'),
     need: ['The market favourite, the side with the lower average price, at home or away',
            `Edge ${E2} or more: corrected chance × the average price − 1`,
            `Both teams have played ${DATA.min_games || 5}+ league games this season`,
@@ -2097,17 +2158,26 @@ function ruleCards(which){
            'Logged before the first serve at the average price; the pick then stays, whatever the market does'],
     not: [po, 'Underdogs'],
     note: 'Every month, every price.'});
+  for (const [k, t] of SETK) if (only(k) && setBT(k).open) cards.push({title: t, live: lv(setP(k), mRet, 'price'), bt: bt(setBT(k), '#view=backtest&m=' + k, 'price'),
+    need: [k === 'sh' ? 'Either team on the set handicap: 1.5 or 2.5 sets, given or taken' : 'Over or under 3.5 or 4.5 sets',
+           `Edge ${E2} or more: corrected chance × the average price − 1`,
+           ...(k === 'sh' ? ['The model and the match-winner prices agree on the favourite, so a game priced the wrong way round cannot make a pick'] : []),
+           `Both teams have played ${DATA.min_games || 5}+ league games this season`,
+           lgs2,
+           'Logged before the first serve at the average price of two or more sources; the pick then stays, whatever the market does'],
+    not: [po, 'Prices of 15.00 or more'],
+    note: 'Each line is its own pick, so a game can have more than one.'});
   return RuleCards.html(cards, {basis: 'price', key: 'the handicap at its line and price'});
 }
 
 const _picks = RENDER.picks, _bt = RENDER.history;
-RENDER.picks = () => market === 'all' ? [ruleCards('all'), homeTiles(), liveSexTable(), liveVenueTable(), allOpen(), allSettled(), (OV_ON ? '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks() : ''), '<h2 style="margin-top:40px">' + (DG_ON ? 'Favourite and Underdog' : 'Favourite') + '</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), (S1ON ? '<div style="margin-top:40px"></div>' + set1Live() : ''), (sh_ => sh_ ? SEC('shadows', 'Shadow tests') + sh_ : '')((OV_ON ? shadowSection('over') : '') + shadowSection('fav') + (DG_ON ? shadowSection('dog') : '') + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])]) + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])], true))].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
-  : market === 'hcap' ? (hside === 'dog' ? '' : ruleCards('fav')) + renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? ruleCards('ml') + mlShadow() + '<h2 style="margin-top:48px">Handicap favourites, followed on the match winner</h2>' + wtestML() : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
+RENDER.picks = () => market === 'all' ? [ruleCards('all'), homeTiles(), liveSexTable(), liveVenueTable(), allOpen(), allSettled(), (OV_ON ? '<h2 style="margin-top:40px">Over, low totals</h2>' + _picks() : ''), '<h2 style="margin-top:40px">' + (DG_ON ? 'Favourite and Underdog' : 'Favourite') + '</h2>' + renderHcap('live'), '<div style="margin-top:40px"></div>' + mlShadow(), ...SETK.map(([k]) => '<div style="margin-top:40px"></div>' + setsLive(k)), (S1ON ? '<div style="margin-top:40px"></div>' + set1Live() : ''), (sh_ => sh_ ? SEC('shadows', 'Shadow tests') + sh_ : '')((OV_ON ? shadowSection('over') : '') + shadowSection('fav') + (DG_ON ? shadowSection('dog') : '') + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])]) + trialSection([...(OV_ON ? ['over'] : []), 'fav', ...(DG_ON ? ['dog'] : [])], true))].join('')   // every shadow test in one section at the end (user, 28 Nov 2026)
+  : market === 'hcap' ? (hside === 'dog' ? '' : ruleCards('fav')) + renderHcap('live') +(hside ? shadowSection(hside) + trialSection([hside]) + trialSection([hside], true) : shadowSection('fav') + shadowSection('dog') + trialSection(['fav', 'dog']) + trialSection(['fav', 'dog'], true)) : market === 'ml' ? ruleCards('ml') + mlShadow() + '<h2 style="margin-top:48px">Handicap favourites, followed on the match winner</h2>' + wtestML() : market === 'sh' || market === 'st' ? ruleCards(market) + setsLive(market) : market === 's1' ? set1Live() : _picks() + shadowSection('over') + trialSection(['over']) + trialSection(['over'], true);
 const _wt = RENDER.wtest;
 RENDER.wtest = () => market === 'hcap' ? wtestHcap() : market === 'ml' ? wtestML() : _wt();
 const _lgs = RENDER.leagues;
 RENDER.leagues = _lgs;   // team ratings moved to Season Rating (user, 22 Nov 2026): Leagues = games and picks only
-RENDER.history = () => market === 'all' ? allBacktest() + renderHome() : market === 'hcap' && DATA.hcap && DATA.hcap.backtest ? hcapBacktest() : market === 'ml' ? mlBacktest() : market === 's1' ? set1Backtest() : _bt();
+RENDER.history = () => market === 'all' ? allBacktest() + renderHome() : market === 'hcap' && DATA.hcap && DATA.hcap.backtest ? hcapBacktest() : market === 'ml' ? mlBacktest() : market === 'sh' || market === 'st' ? setsBacktest(market) : market === 's1' ? set1Backtest() : _bt();
 // Backtest, All picks pill (user, 4 Dec 2026): every bet type's backtest in one record, opening and closing price
 function allBacktest(){
   const Hs = (((DATA.hcap || {}).backtest || {}).by_side) || {}, M = DATA.mlbt || {}, S1 = ((DATA.set1 || {}).backtest) || {};
@@ -2117,7 +2187,7 @@ function allBacktest(){
   const oc = OV_ON ? oversClose() : [], ocSum = R => R.reduce((a, r) => ({n: a.n + r.n, w: a.w + r.w, pl: a.pl + r.pl}), {n: 0, w: 0, pl: 0});
   const types = [['Over, low totals', '#view=backtest&m=totals', {open: sumOf(ob), close: ocSum(oc)}, null],
     ['Favourite', '#view=backtest&m=hcap&s=fav', Hs.fav, 'all'], ['Underdog', '#view=backtest&m=hcap&s=dog', Hs.dog, 'all'],
-    ['Match winner', '#view=backtest&m=ml', M, 'all'], ['First set', '#view=backtest&m=s1', S1, 'all']].filter(x => S1ON || x[0] !== 'First set').filter(noOver)
+    ['Match winner', '#view=backtest&m=ml', M, 'all'], ...SETK.map(([k, t]) => [t, '#view=backtest&m=' + k, setBT(k), 'all']), ['First set', '#view=backtest&m=s1', S1, 'all']].filter(x => S1ON || x[0] !== 'First set').filter(noOver)
     .map(([t, href, X, k]) => ({t, href, o: X && X.open ? (k ? X.open[k] : X.open) : null, c: X && X.close ? (k ? X.close[k] : X.close) : null}));
   const add = (rs) => rs.filter(Boolean).reduce((a, r) => ({n: a.n + (r.n || 0), w: a.w + (r.w || 0), pl: a.pl + (r.pl || 0)}), {n: 0, w: 0, pl: 0});
   const O = addRec(...types.map(x => x.o)), C = add(types.map(x => x.c));   // addRec: the CLV too (clvk)
@@ -2132,7 +2202,7 @@ function allBacktest(){
                                   : '<td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>';
   const cells2 = (o, c) => half(o, 'open') + clvTd(o && o.n ? o.clvk : null) + half(c, 'close');   // CLV: the opening-price picks v the close
   const head = first => `<div class="scroll"><table style="max-width:1100px"><thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit</th><th class="n an-open">ROI at opening</th>${clvTh()}<th class="n">Picks</th><th class="n">Hit</th><th class="n an-close">ROI at closing</th></tr></thead><tbody>`;
-  let h = `<h2>Backtest: all picks</h2><p class="note">Both rules, the favourite on the points handicap and the match winner, on past seasons. Equal stakes, at the opening and at the closing price.</p><div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;
+  let h = `<h2>Backtest: all picks</h2><p class="note">All four rules on past seasons: the favourite on the points handicap, the match winner, the set handicap and the sets total (the set markets from 2022–23). Equal stakes, at the opening and at the closing price.</p><div class="metrics">${tiles.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;
   h += '<h2>By pick type</h2>' + head('Pick type')
     + types.map(x => `<tr><td><a href="${x.href}">${x.t}</a></td>${cells2(x.o, x.c)}</tr>`).join('')
     + `<tr style="font-weight:600"><td>All picks</td>${cells2(O, C)}</tr></tbody></table></div>`;
@@ -2142,11 +2212,11 @@ function allBacktest(){
   const put = (label, side, r) => { if (!r || !r.n) return; const z = seas[label] = seas[label] || {o: {n: 0, w: 0, pl: 0}, c: {n: 0, w: 0, pl: 0}}; z[side] = addRec(z[side], r); };
   for (const b of ob) put(lab(b.season), 'o', {n: 1, w: b.won ? 1 : 0, pl: b.ret});
   for (const r of oc) put(lab(r.season), 'c', r);
-  for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).seasons || []) put(r.label, side === 'open' ? 'o' : 'c', r);
+  for (const X of [Hs.fav, Hs.dog, M, S1, setBT('sh'), setBT('st')]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).seasons || []) put(r.label.replace('*', ''), side === 'open' ? 'o' : 'c', r);
   h += '<h2>By season</h2>' + head('Season') + Object.keys(seas).sort().map(k => `<tr><td>${k}</td>${cells2(seas[k].o, seas[k].c.n ? seas[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
   // by month (user, 7 Dec 2026): each type's own month rows added up, every season together; months a rule skips are left out
   const MONS = ['August', 'September', 'October', 'November', 'December', 'January', 'February', 'March', 'April', 'May', 'June'], mons = {};
-  for (const X of [Hs.fav, Hs.dog, M, S1]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).months || []){
+  for (const X of [Hs.fav, Hs.dog, M, S1, setBT('sh'), setBT('st')]) for (const side of ['open', 'close']) for (const r of ((X || {})[side] || {}).months || []){
     if (!r.n || r.skip) continue; const z = mons[r.label] = mons[r.label] || {o: {n: 0, w: 0, pl: 0}, c: {n: 0, w: 0, pl: 0}}, q = side === 'open' ? 'o' : 'c'; z[q] = addRec(z[q], r); }
   const mk = Object.keys(mons).sort((a, b) => MONS.indexOf(a) - MONS.indexOf(b));
   if (mk.length) h += '<h2>By month</h2><p class="note">The same picks by the calendar month of the match, every season together. Every month counts.</p>' + head('Month') + mk.map(k => `<tr><td>${k}</td>${cells2(mons[k].o.n ? mons[k].o : null, mons[k].c.n ? mons[k].c : null)}</tr>`).join('') + '</tbody></table></div>';
@@ -2155,7 +2225,7 @@ function allBacktest(){
   const ov = (side, wom) => side === 'open' ? sumOf(ob.filter(b => isWomen(b.lg) === wom)) : ocSum(oc.filter(r => isWomen(r.lg) === wom));
   const box = wom => {
     const i = wom ? 1 : 2;
-    const T = [['Over, low totals', '#view=backtest&m=totals', ov('open', wom), ov('close', wom)]].filter(noOver).concat([['Favourite', '#view=backtest&m=hcap&s=fav', Hs.fav], ['Underdog', '#view=backtest&m=hcap&s=dog', Hs.dog], ['Match winner', '#view=backtest&m=ml', M], ['First set', '#view=backtest&m=s1', S1]].filter(x => S1ON || x[0] !== 'First set').filter(noOver)
+    const T = [['Over, low totals', '#view=backtest&m=totals', ov('open', wom), ov('close', wom)]].filter(noOver).concat([['Favourite', '#view=backtest&m=hcap&s=fav', Hs.fav], ['Underdog', '#view=backtest&m=hcap&s=dog', Hs.dog], ['Match winner', '#view=backtest&m=ml', M], ...SETK.map(([k, t]) => [t, '#view=backtest&m=' + k, setBT(k)]), ['First set', '#view=backtest&m=s1', S1]].filter(x => S1ON || x[0] !== 'First set').filter(noOver)
       .map(([t, href, X]) => [t, href, sx(X, 'open', i), sx(X, 'close', i)]));
     const o = addRec(...T.map(x => x[2])), c = add(T.map(x => x[3]));   // addRec: the CLV too (clvk)
     const tl = [['Record', `${o.w}–${o.n - o.w}`, `${o.n ? pct(o.w / o.n) : '–'} won`], ['ROI at opening', roiC(o), 'equal stakes'], ['ROI at closing', roiC(c, 'close'), `the ${c.n.toLocaleString('en-US')} with a closing price`], clvTile({v: o.clvk, n: o.clvk_n || 0}), ['Picks', o.n.toLocaleString('en-US'), 'at the opening price']];
@@ -2170,10 +2240,10 @@ function byVenueBT(Hs, M, S1){
   const vn = (X, side, i) => { const r = ((((X || {})[side] || {}).venue) || [])[i]; return r && r.n ? r : null; };   // venue rows: home first, away second
   let h = '';
   for (const [side, word] of [['open', 'opening'], ['close', 'closing']]){
-    const kinds = [['Favourite', '#view=backtest&m=hcap&s=fav', Hs.fav], ['Underdog', '#view=backtest&m=hcap&s=dog', Hs.dog], ['Match winner', '#view=backtest&m=ml', M], ['First set', '#view=backtest&m=s1', S1]].filter(x => S1ON || x[0] !== 'First set').filter(noOver)
+    const kinds = [['Favourite', '#view=backtest&m=hcap&s=fav', Hs.fav], ['Underdog', '#view=backtest&m=hcap&s=dog', Hs.dog], ['Match winner', '#view=backtest&m=ml', M], ['Set handicap', '#view=backtest&m=sh', setBT('sh')], ['First set', '#view=backtest&m=s1', S1]].filter(x => S1ON || x[0] !== 'First set').filter(noOver)
       .map(([l, href, X]) => [l, href, vn(X, side, 0), vn(X, side, 1)]);
-    kinds.push([OV_ON ? 'All picks (no overs)' : 'All picks', '', addRec(...kinds.map(k => k[2])), addRec(...kinds.map(k => k[3])), true]);
-    h += wmTable(`Home and away, ${word} price`, `The same backtest picks at the ${word} line and price, by where the team backed was playing, equal stakes.${OV_ON ? ' The over backs the match total, not a team, so it is left out.' : ''}`, kinds, 'Picks', ['Home team backed', 'Away team backed'], side).replace('<h2 id="bysex">', '<h2>');
+    kinds.push(['All picks (no totals)', '', addRec(...kinds.map(k => k[2])), addRec(...kinds.map(k => k[3])), true]);
+    h += wmTable(`Home and away, ${word} price`, `The same backtest picks at the ${word} line and price, by where the team backed was playing, equal stakes. The sets total backs no team, so it is left out.`, kinds, 'Picks', ['Home team backed', 'Away team backed'], side).replace('<h2 id="bysex">', '<h2>');
   }
   return h;
 }
@@ -2264,9 +2334,9 @@ function hcapBacktest(){
 function render(){
   document.querySelectorAll('#tabs a').forEach(a => { a.classList.toggle('on', a.dataset.view === view); a.href = `#view=${a.dataset.view === 'history' ? 'backtest' : a.dataset.view}${a.dataset.view === 'history' && lg === 'all' ? '&m=all' : ''}${lg === 'all' ? '' : '&lg=' + lg}`; });   // Backtest opens on All picks (user, 4 Dec 2026)
   const hb = (view === 'history' && DATA.hcap && DATA.hcap.backtest) || view === 'picks' || view === 'wtest';   // the pills: Backtest, Live test, Women Leagues test
-  const chips = view === 'greek' || view === 'cyprus' || view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'comebacks' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'history' && (market === 'ml' || market === 's1' || market === 'all')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'history' && market === 'hcap' ? hLeagues() : view === 'history' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
-  const sw = hb ? ([...(view === 'history' ? [['all', 'All picks']] : []), ...(OV_ON ? [['totals', 'Over, low totals']] : []), ['hcap:fav', 'Favourite'], ...(DG_ON ? [['hcap:dog', 'Underdog']] : []), ...(view === 'picks' || view === 'history' ? [['ml', 'Match winner'], ...(S1ON ? [['s1', 'First set']] : [])] : [])]).map(([k, t]) =>
-      `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' || k === 's1' || k === 'all' ? '&m=' + k : view === 'picks' ? '&m=totals' : ''}${k !== 'all' && lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'history') && (view === 'history' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || (market === 'all' && view !== 'history') || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
+  const chips = view === 'greek' || view === 'cyprus' || view === 'method' || view === 'accuracy' || view === 'analysis' || view === 'comebacks' || view === 'home' || view === 'wtest' || view === 'season' || (view === 'history' && (market === 'ml' || market === 'sh' || market === 'st' || market === 's1' || market === 'all')) ? [] : [['all', 'All leagues'], ...(view === 'projections' ? Object.values(PJLG) : view === 'picks' ? Object.values(PLG) : view === 'history' && market === 'hcap' ? hLeagues() : view === 'history' || view === 'leagues' ? Object.values(BLG) : DATA.leagues).map(l => [l.key, chipName(l)])];
+  const sw = hb ? ([...(view === 'history' ? [['all', 'All picks']] : []), ...(OV_ON ? [['totals', 'Over, low totals']] : []), ['hcap:fav', 'Favourite'], ...(DG_ON ? [['hcap:dog', 'Underdog']] : []), ...(view === 'picks' || view === 'history' ? [['ml', 'Match winner'], ...SETK, ...(S1ON ? [['s1', 'First set']] : [])] : [])]).map(([k, t]) =>
+      `<a href="#view=${view}${k.startsWith('hcap') ? '&m=hcap&s=' + k.slice(5) : k === 'ml' || k === 'sh' || k === 'st' || k === 's1' || k === 'all' ? '&m=' + k : view === 'picks' ? '&m=totals' : ''}${k !== 'all' && lg !== 'all' && (k === 'totals' || view === 'picks' || view === 'history') && (view === 'history' ? BLG[lg] || PLG[lg] : PLG[lg]) ? '&lg=' + lg : ''}" class="${k === market || (market === 'all' && view !== 'history') || (market === 'hcap' && k.startsWith('hcap') && (!hside || k.slice(5) === hside)) ? 'on' : ''}" style="font-size:15.5px;padding:6px 14px">${t}</a>`).join('')
       + (chips.length ? '<span style="flex-basis:100%;height:2px"></span>' : '') : '';
   $('chips').innerHTML = sw + chips.map(([k, t]) => `<a href="#view=${view === 'history' ? 'backtest' : view}${(view === 'picks' || view === 'leagues' || view === 'history') && market === 'hcap' ? '&m=hcap' + (hside ? '&s=' + hside : '') : ''}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   setSub();
@@ -2277,7 +2347,7 @@ function fromHash(){
   view = m && m[1] === 'backtest' ? 'history' : m && (m[1] === 'greek' || m[1] === 'cyprus') ? 'projections' : m && m[1] === 'wtest' ? 'picks' : m && m[1] === 'leagues' ? 'season' : m && m[1] === 'results' ? 'picks' : m && m[1] === 'hcap' ? 'picks' : m && RENDER[m[1]] ? m[1] : 'home';   // Handicap test merged into Live test (22 Nov 2026)   // Results merged into Picks (8 Nov 2026)
   const TLK = new Set([...((DATA.test || {}).leagues || []), ...((DATA.hcapx || {}).leagues || [])].map(x => x.key));   // test and handicap-only leagues: Leagues tab only
   const nlg = l && (LG[l[1]] || (/view=season/.test(location.hash) && TLK.has(l[1])) || (/view=(picks|wtest)/.test(location.hash) && PLG[l[1]]) || (/view=projections/.test(location.hash) && PJLG[l[1]]) || (/view=(backtest|history|leagues)/.test(location.hash) && (BLG[l[1]] || (/m=hcap/.test(location.hash) && PLG[l[1]])))) ? l[1] : 'all';
-  market = /[&#]m=all/.test(location.hash) ? 'all' : /[&#]m=hcap/.test(location.hash) || (m && m[1] === 'hcap') ? 'hcap' : /[&#]m=ml/.test(location.hash) ? 'ml' : /[&#]m=s1/.test(location.hash) ? 's1' : /[&#]m=totals/.test(location.hash) || view !== 'picks' ? 'totals' : 'all';   // Live test: all four kinds by default (user, 26 Nov 2026)
+  market = /[&#]m=all/.test(location.hash) ? 'all' : /[&#]m=hcap/.test(location.hash) || (m && m[1] === 'hcap') ? 'hcap' : /[&#]m=ml/.test(location.hash) ? 'ml' : /[&#]m=s1/.test(location.hash) ? 's1' : /[&#]m=sh/.test(location.hash) ? 'sh' : /[&#]m=st/.test(location.hash) ? 'st' : /[&#]m=totals/.test(location.hash) || view !== 'picks' ? 'totals' : 'all';   // Live test: all four kinds by default (user, 26 Nov 2026)
   if (!OV_ON && market === 'totals' && (view === 'picks' || view === 'history')) market = 'all';   // no over tab any more
   hside = market === 'hcap' ? (/[&#]s=fav/.test(location.hash) ? 'fav' : /[&#]s=dog/.test(location.hash) ? 'dog' : null) : null;
   if (!DG_ON && market === 'hcap') hside = 'fav';   // favourites only: the handicap pages show the favourite side
