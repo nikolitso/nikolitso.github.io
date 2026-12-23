@@ -280,7 +280,7 @@ a.gm{color:inherit;text-decoration:none} a.gm:hover{color:var(--gold);text-decor
 </main>
 <script src="/assets/rule-cards.js?v=1"></script>
 <script src="/assets/overview.js?v=3"></script>
-<script src="data.js?v=1994d9ff"></script>
+<script src="data.js?v=facad472"></script>
 <script>
 const $ = id => document.getElementById(id);
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -678,7 +678,7 @@ function renderHome(){
   <h3><span class="num">1</span>Four kinds of pick</h3>
   <p><b>Favourite</b>: the favourite on the points handicap, when the market handicap is ${(DATA.rules || {}).hcap_min || 5.5} points or more and its edge (corrected chance × average price − 1) is ${(((DATA.rules || {}).edge) || .1) * 100}% or more. The same rally model gives each match's points margin, so it prices the handicap as well as the winner.</p>
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
-  <p><b>Set handicap</b>: the favourite, giving or taking 1.5 or 2.5 sets, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more and the model and the match-winner prices agree on the favourite.</p>
+  <p><b>Set handicap</b>: the favourite giving 1.5 or 2.5 sets, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more and the model and the match-winner prices agree on the favourite.</p>
   <p><b>Sets total</b>: over or under 3.5 or 4.5 sets, when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
   <p>All four: regular season only, every month, no pick until both teams have played ${DATA.min_games} matches this season, as the ratings use the current season only. Equal stakes.</p>
   <h3><span class="num">2</span>The leagues</h3>
@@ -1251,7 +1251,7 @@ function renderMethod(){
   <h3><span class="num">4</span>Four kinds of pick</h3>
   <p><b>Favourite</b>: the same rally model gives each match's points margin, so it also prices the points handicap. The favourite is backed when the market handicap is ${(DATA.rules || {}).hcap_min || 5.5} points or more and its edge (corrected chance × average price − 1) is ${(((DATA.rules || {}).edge) || .1) * 100}% or more. Smaller handicaps made far less in the backtest, including in leagues that played no part in setting the rules, so they are never picked.</p>
   <p><b>Match winner</b>: the market favourite, when its edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
-  <p><b>Set handicap</b>: the model’s chances of the six set scores (3–0 to 0–3) also price a team giving or taking 1.5 or 2.5 sets. The favourite is backed when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more and the model and the match-winner prices agree on the favourite. That last condition is a safety check: a few games in the price data carry the two teams’ prices the wrong way round, and such a game would otherwise look like a huge edge on the underdog.</p>
+  <p><b>Set handicap</b>: the model’s chances of the six set scores (3–0 to 0–3) also price a team giving 1.5 or 2.5 sets. Only the favourite is backed, never a team taking sets, when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more and the model and the match-winner prices agree on the favourite. That last condition is a safety check: a few games in the price data carry the two teams’ prices the wrong way round, and such a game would otherwise look like a huge edge on the underdog.</p>
   <p><b>Sets total</b>: over or under 3.5 or 4.5 sets, from the same six chances, when the edge is ${(((DATA.rules || {}).edge) || .1) * 100}% or more.</p>
   <p>All four: regular season only, every month, both teams ${DATA.min_games}+ games this season, logged before the first serve at the line and price of that moment (a pick then keeps its line whatever the market does afterwards), equal stakes, each kind on its own record. The live test is scored at the opening price, the first price on record at the pick’s line, and at the closing price; Price taken shows the price when the pick was logged. Backtests are settled at the opening and at the closing price.</p>
   <p><b>The corrected chance.</b> The model is too sure of itself: in past seasons, handicap sides it gave 74% covered about 64% of the time. So before each season its chances are corrected on all earlier seasons, with what the market said alongside, and that corrected chance is the one shown and used everywhere on the site. In the backtest each season is corrected with the seasons before it only, so no season is judged with anything learned from itself.</p>
@@ -1648,6 +1648,20 @@ function mlShadow(){
 }
 
 // Live test and Backtest of the two set markets (user, 23 Dec 2026), laid out as the match winner's
+// this season's games before the live test, played again by the same rule (user, 23 Dec 2026: "yes, add them to the live test page"):
+// research/sets/season.py. Never in the live record, All picks or the cards
+function setsSeason(){
+  const S = ((DATA.sets || {}).season || []).filter(inLg), n = S.length; if (!n) return '';
+  const w = S.filter(p => p.won).length, roi = X => X.length ? sgn(X.reduce((s, p) => s + p.profit, 0) / X.length * 100, 1) + '%' : '–', cl = roiClose([S, VB_MRET]);
+  const tile = (l, v, x) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`;
+  return `<h2 id="shseason">This season before the live test (replayed)</h2><p class="note">The same rule on this season’s games played before the live test began, each projected from earlier matches only. These picks were not published before the games, so they are <b>not in the live record</b> or in All picks.</p><div class="metrics">`
+    + tile('Replayed picks', n, `in ${new Set(S.map(p => p.id)).size} games`) + tile('Record', `${w}–${n - w}`, pct(w / n) + ' won') + tile('ROI at opening', `<span class="an-open">${roi(S)}</span>`, 'equal stakes')
+    + tile('ROI at closing', cl.v, `the ${cl.n} with a closing price`) + clvRow(clvStats(S), false).map(x => tile(...x)).join('') + '</div>'
+    + `<div class="scroll"><table style="max-width:900px"><thead><tr><th>Line</th><th class="n">Picks</th><th class="n">Record</th><th class="n">Avg price</th><th class="n an-open">ROI at opening</th>${clvTh()}</tr></thead><tbody>`
+    + [-2.5, -1.5].map(l => { const x = S.filter(p => p.line === l), a = x.filter(p => p.won).length; return x.length ? `<tr><td>−${Math.abs(l)} sets</td><td class="n">${x.length}</td><td class="n">${a}–${x.length - a}</td><td class="n">${(x.reduce((s, p) => s + p.px, 0) / x.length).toFixed(2)}</td><td class="n an-open">${roi(x)}</td>${clvTd(clvOf(x))}</tr>` : ''; }).join('') + '</tbody></table></div>'
+    + `<h3>Replayed picks</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th class="n an-open">Opening price</th><th class="n an-close">Closing price</th>${clvTh()}<th class="n">Model chance</th><th class="n">Edge</th><th class="n">Sets</th><th class="n">Result</th></tr></thead><tbody>`
+    + S.map(p => `<tr><td>${short(p.dt)}</td><td class="wr">${p.home} – ${p.away}<div class="muted" style="font-size:14px">${lgShort(p.lg)}</div></td><td><b>${setLab(p)}</b></td><td class="n an-open">${p.px.toFixed(2)}</td><td class="n an-close">${p.close ? p.close.px.toFixed(2) : '–'}</td>${clvTd(clvOne(p))}<td class="n">${pct(p.p)}</td><td class="n">${sgn(p.edge * 100, 1)}%</td><td class="n">${p.sets.replace('-', '–')}</td>${resCell(p)}</tr>`).join('') + '</tbody></table></div>';
+}
 function setsLive(k){
   const t = Object.fromEntries(SETK)[k], L = setP(k).filter(inLg), done = L.filter(p => 'won' in p), open = L.filter(p => !('won' in p)).sort((a, b) => a.dt.localeCompare(b.dt));
   const n = done.length, w = done.filter(p => p.won).length, u = done.reduce((s, p) => s + p.profit, 0), cl = roiClose([done, VB_MRET]);
@@ -1657,7 +1671,7 @@ function setsLive(k){
   let h = `<h2 id="${k}open">${t}: Live test</h2><div class="metrics">` + tile('Open picks', open.length, 'logged, not started') + tile('Record', `${w}–${n - w}`, n ? pct(w / n) + ' won' : 'none settled yet')
     + tile('ROI at opening', `<span class="an-open">${n ? sgn(u / n * 100, 1) + '%' : '–'}</span>`, 'equal stakes') + tile('ROI at closing', cl.v, cl.n ? `the ${cl.n} with a closing price` : 'no closing prices yet')
     + clvRow(clvStats(done), false).map(x => tile(...x)).join('') + '</div>';
-  h += `<p class="note">Part of the Live test record. Settled on the final set score at the opening price, the first price on record at the pick’s line, equal stakes.${k === 'sh' ? ' −1.5 sets: the team wins 3–0 or 3–1. +1.5 sets: it wins, or loses 2–3.' : ''} A game can have a pick on more than one line.</p>`;
+  h += `<p class="note">Part of the Live test record. Settled on the final set score at the opening price, the first price on record at the pick’s line, equal stakes.${k === 'sh' ? ' −1.5 sets: the team wins 3–0 or 3–1. −2.5 sets: it wins 3–0.' : ''} A game can have a pick on more than one line.</p>`;
   if (n && k === 'sh') h += venueTable(done, 'The settled picks, by where the team backed was playing.');
   if (n) h += wmTableSide(done, "The same settled picks, by women's and men's leagues. Equal stakes.");
   if (open.length) h += `<h3>Open</h3><div class="scroll"><table><thead><tr>${th('CLV so far')}<th class="n">Price now</th><th class="n">Model chance</th><th class="n">Edge</th></tr></thead><tbody>`
@@ -1665,6 +1679,7 @@ function setsLive(k){
   if (n) h += `<h3>Settled</h3><div class="scroll"><table><thead><tr>${th('CLV')}<th class="n">Sets</th><th class="n">Result</th></tr></thead><tbody>`
     + done.map(p => `<tr><td>${short(p.dt)}</td>${td(p)}<td class="n">${p.sets.replace('-', '–')}</td>${resCell(p)}</tr>`).join('') + '</tbody></table></div>';
   if (!L.length) h += '<p class="empty">No picks yet. A pick appears here once a game fits the rule.</p>';
+  if (k === 'sh') h += setsSeason();
   return h;
 }
 function setsBacktest(k){
@@ -1678,10 +1693,10 @@ function setsBacktest(k){
     return `<h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}<div class="scroll"><table style="max-width:960px"><thead><tr><th>${first}</th><th class="n">Picks</th><th class="n">Hit</th><th class="n">Avg price</th><th class="n an-open">ROI at opening</th><th class="n an-close">ROI at closing</th>${clvTh()}</tr></thead><tbody>`
       + R.map(c => `<tr><td>${name(c)}</td><td class="n">${c.n}</td><td class="n">${pct(wr(c))}</td><td class="n">${c.px.toFixed(2)}</td><td class="n an-open">${sgn(c.roi * 100, 1)}%</td><td class="n an-close">${cl(c) == null ? '–' : sgn(cl(c) * 100, 1) + '%'}</td>${clvTd(c.clvk)}</tr>`).join('') + '</tbody></table></div>'; };
   let h = `<h2>${t}: the backtest</h2><div class="metrics">${tl.map(([l, v, x]) => `<div class="metric"><div class="lbl">${l}</div><div class="big">${v}</div><div class="sm">${x}</div></div>`).join('')}</div>`;
-  h += `<p class="note">${M.games.toLocaleString('en-US')} past games of the site’s leagues in their not competitive seasons with prices from two or more sources, regular season, both teams ${DATA.min_games}+ games. Each match is projected from earlier matches only, and the chance is corrected on the seasons before it only; the first season (*) has no earlier one and uses the later ones. ${k === 'sh' ? 'The favourite by the match-winner prices is backed, giving or taking sets, when the model agrees on who that is. ' : ''}Games whose stored prices belong to the other side are left out. By chance, the true ROI at opening lies between ${sgn(A.ci[0] * 100, 0)}% and ${sgn(A.ci[1] * 100, 0)}%.</p>`;
+  h += `<p class="note">${M.games.toLocaleString('en-US')} past games of the site’s leagues in their not competitive seasons with prices from two or more sources, regular season, both teams ${DATA.min_games}+ games. Each match is projected from earlier matches only, and the chance is corrected on the seasons before it only; the first season (*) has no earlier one and uses the later ones. ${k === 'sh' ? 'The favourite by the match-winner prices is backed, giving 1.5 or 2.5 sets, when the model agrees on who that is. ' : ''}Games whose stored prices belong to the other side are left out. By chance, the true ROI at opening lies between ${sgn(A.ci[0] * 100, 0)}% and ${sgn(A.ci[1] * 100, 0)}%.</p>`;
   h += `<h2>Calibration</h2><p class="note">Is the corrected chance right? What it said, what the market said with the margin taken out, and how often the pick won.</p><div class="scroll"><table style="max-width:960px"><thead><tr><th>Corrected chance</th><th class="n">Picks</th><th class="n">Chance said</th><th class="n">Market no-vig</th><th class="n">Actual</th><th class="n">Gap</th></tr></thead><tbody>`
     + B.chance.filter(c => c.n).map(c => `<tr><td>${c.label}</td><td class="n">${c.n}</td><td class="n">${pct(c.p)}</td><td class="n">${pct(c.mkt)}</td><td class="n">${pct(wr(c))}</td><td class="n ${cls(wr(c) - c.p)}">${sgn((wr(c) - c.p) * 100, 1)}</td></tr>`).join('') + '</tbody></table></div>';
-  h += T('By season', '', 'seasons', 'Season') + T('By line', k === 'sh' ? 'The sets given (−) or taken (+) by the team backed.' : '', 'line', 'Line') + T('By odds', '', 'price', 'Odds') + T('By edge', '', 'edge', 'Edge')
+  h += T('By season', '', 'seasons', 'Season') + T('By line', k === 'sh' ? 'The sets given by the favourite.' : '', 'line', 'Line') + T('By odds', '', 'price', 'Odds') + T('By edge', '', 'edge', 'Edge')
     + T('Women’s and men’s leagues', '', 'sex', 'Leagues') + T('Home or away', '', 'venue', 'Side') + T('By month', '', 'months', 'Month') + T('By games played', '', 'games', 'Games played')
     + T('By league', '', 'leagues', 'League', c => lgShort(c.lg) || keyName(c.lg));
   return h;
@@ -2159,7 +2174,7 @@ function ruleCards(which){
     not: [po, 'Underdogs'],
     note: 'Every month, every price.'});
   for (const [k, t] of SETK) if (only(k) && setBT(k).open) cards.push({title: t, live: lv(setP(k), mRet, 'price'), bt: bt(setBT(k), '#view=backtest&m=' + k, 'price'),
-    need: [k === 'sh' ? 'The market favourite on the set handicap: 1.5 or 2.5 sets, given or taken' : 'Over or under 3.5 or 4.5 sets',
+    need: [k === 'sh' ? 'The market favourite giving sets: −1.5 or −2.5' : 'Over or under 3.5 or 4.5 sets',
            `Edge ${E2} or more: corrected chance × the average price − 1`,
            ...(k === 'sh' ? ['The model and the match-winner prices agree on the favourite, so a game priced the wrong way round cannot make a pick'] : []),
            `Both teams have played ${DATA.min_games || 5}+ league games this season`,
