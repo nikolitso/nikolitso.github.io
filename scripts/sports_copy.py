@@ -10,13 +10,14 @@ READING_KEY = re.compile(r'(<div class="an-data-key"[^>]*>.*?</div>)', re.DOTALL
 GUIDE = '<details class="an-reading-guide"><summary>How to read the numbers</summary>'
 SPORTS_PAGES = (
     "index.html", "projects/index.html", "superleague", "football/greek-cup", "football/cups", "football/women", "football/conference-league", "football/outrights",
-    "football/cards-and-referees", "basketball", "volleyball", "handball",
+    "football/cards-and-referees", "basketball", "volleyball", "handball", "waterpolo",
     "paok-hub", "paok-basketball",
 )
 
 INTRO = {
     "/volleyball/": "See how likely a match is to last 3, 4 or 5 sets, and how many points both teams might score. The model covers women's and men's leagues.",
     "/handball/": "See how many goals both teams are expected to score in men's handball. The model rates each team's attack and defence.",
+    "/waterpolo/": "See the projected score and win chances for each game of the next round in the Greek men's A1. The model rates each club's attack and defence.",
     "/superleague/": "See match-by-match forecasts for goals, shots, corners, cards, fouls and saves. Compare the model with the available betting lines and match results.",
     "/basketball/": "See projected scores and team ratings for the Greek Basket League. The model uses team strength, player availability and rest after European games.",
     "/basketball/women/": "See which women's basketball games the model picks: favourites and underdogs it rates above their opening price. Follow the live test and see how the rule did in past seasons. First-half overs run as a separate test.",

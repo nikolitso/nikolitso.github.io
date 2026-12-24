@@ -279,6 +279,16 @@ def greek_league_picks(h):
     return out
 
 
+def water_polo():
+    """Greek Water Polo (22 Dec 2026): projections only, so how many winners were right this season and the next game."""
+    d = js_object("/waterpolo/data.js", r"window\.WP\s*=")
+    fx = upcoming([g for g in d["fixtures"] if not g["dt"].endswith("00:00")], lambda g: g["dt"])
+    done = [g for g in d["played"] if g["s"][0] != g["s"][1] and g["c"][0] != g["c"][2]]   # no favourite, no call
+    right = sum((g["c"][0] >= g["c"][2]) == (g["s"][0] > g["s"][1]) for g in done)
+    return ([f"Winners right {right} of {len(done)}"] if done else []) + \
+        ([nxt(fx[0]["h"], fx[0]["a"], parse(fx[0]["dt"]))] if fx else [])
+
+
 def open_picks_counts():
     """every sport's open picks, counted as each page counts them (the same rules as /open-picks/, which reads the same
     files in the browser). Handball: main leagues only."""
@@ -302,7 +312,8 @@ def open_picks_counts():
     v = js_object("/volleyball/data.js", r"(?:const|window\.)\s*DATA\s*=")
     t = v.get("test") or {}                                     # women's leagues the page adds to its own lists when it loads
     n["Volleyball"] = sum("won" not in p for p in (v.get("picks") or []) + ((v.get("hcap") or {}).get("picks") or [])
-                          + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
+                          + (t.get("hpicks") or []) + ((v.get("hcapx") or {}).get("picks") or []) + (v.get("mlshadow") or [])
+                          + ((v.get("sets") or {}).get("picks") or []))         + sum(bool(g.get("pick")) and g.get("line") is not None and "profit" not in g for g in t.get("games") or [])
     n["Handball"] = sum(x.get("status") == "open" for x in page_data("handball", "/handball/live-test/overs/")["sig"]["signals"])
     out = js_object("/football/outrights/data.js", r"window\.OUT\s*=")       # league-winner picks (12 Dec 2026)
     n["Outrights"] = sum(not p.get("result") for p in (out.get("picks") or {}).get("rows") or [])
@@ -333,6 +344,7 @@ CARDS = {                    # slug -> (card href on the homepage, reader)
     "women-football": ("/football/women/", women_football),
     "conference-league": ("/football/conference-league/", conference_league),
     "outrights": ("/football/outrights/", outrights),
+    "waterpolo": ("/waterpolo/", water_polo),
     "paok-hub": ("/paok-hub/", paok_hub),
     "paok-basketball": ("/paok-basketball/", paok_basketball),
 }
