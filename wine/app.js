@@ -582,7 +582,8 @@ const FEAST_DAYS = [
   {e: -59, name: {en: 'Tsiknopempti', el: 'Τσικνοπέμπτη'}, dish: 'Lamb Chops', wine: 'Xinomavro (Oenops)'},
   {e: -49, name: {en: 'Cheesefare Sunday', el: 'Κυριακή της Τυρινής'}, dish: 'Cheese Pie', wine: 'Vidiano (Oenops)'},
   {e: -48, name: {en: 'Clean Monday', el: 'Καθαρά Δευτέρα'}, dish: 'Grilled Octopus', wine: 'Assyrtiko "Tarsanas" (Kir-Yianni)'},
-  {e: -7, name: {en: 'Palm Sunday', el: 'Κυριακή των Βαΐων'}, dish: 'Fried Cod with Skordalia', wine: 'Savatiano Old Vines (Domaine Papagiannakos)'},
+  {e: -7, name: {en: 'Palm Sunday', el: 'Κυριακή των Βαΐων'}, dish: 'Fried Cod with Skordalia', wine: 'Savatiano Old Vines (Domaine Papagiannakos)',
+    alt: {dish: 'Baked Fresh Cod', wine: 'Vidiano Ippodromos (Lyrarakis Winery)'}},  // when it shares March with the 25th (2037)
   // Holy Week: Lenten dishes only (no meat, fish, eggs or cheese)
   {e: -6, name: {en: 'Holy Monday', el: 'Μεγάλη Δευτέρα'}, dish: 'Chickpea Soup', wine: 'Savatiano Fumé (Domaine Vassiliou)'},
   {e: -5, name: {en: 'Holy Tuesday', el: 'Μεγάλη Τρίτη'}, dish: 'Spinach and Rice', wine: 'Malagousia (Tetramythos Winery)'},
@@ -625,9 +626,9 @@ function monthCalendar(y, m) {
   // feast days first: their dish is fixed, and no other day of the month repeats it
   const feastWine = {};
   days.forEach((d, i) => {
-    const f = feastOn(d), r = f && ALLR.find(x => x.name === f.dish);
-    if (!r || !byId[f.wine]) return;
-    out[i] = r; feastWine[i] = byId[f.wine]; used.add(r.name);
+    const f = feastOn(d), p = f && (used.has(f.dish) && f.alt || f), r = p && ALLR.find(x => x.name === p.dish);
+    if (!r || !byId[p.wine]) return;
+    out[i] = r; feastWine[i] = byId[p.wine]; used.add(r.name);
     if (FRIED.has(r.name)) fried++; if (HARD.has(r.name)) hard++;
   });
   // the month's Top 10 (already approved) always make it in; the limits apply to the extra dishes
