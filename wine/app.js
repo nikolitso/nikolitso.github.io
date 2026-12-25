@@ -576,6 +576,37 @@ function occasionHtml(mi) {
     return `<div class="occasion"><div class="okick">${esc(t('feast'))} · ${esc(date)}</div><h3>${esc(o.name[lang])}</h3><p>${esc(o.lede[lang])}</p><ul class="slist">${rows}</ul></div>`;
   }).join('');
 }
+// What Greece eats on its feast days (Antonis, 2026-12-25: at Christmas the dish of the day must be the Christmas dish).
+// 'e' = days from Orthodox Easter, 'd' = [month, day]. Easter days come first, so Holy Saturday beats 1 May when they meet (2027).
+const FEAST_DAYS = [
+  {e: -59, name: {en: 'Tsiknopempti', el: 'Τσικνοπέμπτη'}, dish: 'Lamb Chops', wine: 'Xinomavro (Oenops)'},
+  {e: -49, name: {en: 'Cheesefare Sunday', el: 'Κυριακή της Τυρινής'}, dish: 'Cheese Pie', wine: 'Vidiano (Oenops)'},
+  {e: -48, name: {en: 'Clean Monday', el: 'Καθαρά Δευτέρα'}, dish: 'Grilled Octopus', wine: 'Assyrtiko "Tarsanas" (Kir-Yianni)'},
+  {e: -7, name: {en: 'Palm Sunday', el: 'Κυριακή των Βαΐων'}, dish: 'Fried Cod with Skordalia', wine: 'Savatiano Old Vines (Domaine Papagiannakos)',
+    alt: {dish: 'Baked Fresh Cod', wine: 'Vidiano Ippodromos (Lyrarakis Winery)'}},  // when it shares March with the 25th (2037)
+  // Holy Week: Lenten dishes only (no meat, fish, eggs or cheese)
+  {e: -6, name: {en: 'Holy Monday', el: 'Μεγάλη Δευτέρα'}, dish: 'Chickpea Soup', wine: 'Savatiano Fumé (Domaine Vassiliou)'},
+  {e: -5, name: {en: 'Holy Tuesday', el: 'Μεγάλη Τρίτη'}, dish: 'Spinach and Rice', wine: 'Malagousia (Tetramythos Winery)'},
+  {e: -4, name: {en: 'Holy Wednesday', el: 'Μεγάλη Τετάρτη'}, dish: 'Artichokes a la Polita', wine: 'Sauvignon Blanc (Ktima Gerovassiliou)'},
+  {e: -3, name: {en: 'Holy Thursday', el: 'Μεγάλη Πέμπτη'}, dish: 'Grilled Octopus', wine: 'Sigalas Santorini (Domaine Sigalas)'},
+  {e: -2, name: {en: 'Good Friday', el: 'Μεγάλη Παρασκευή'}, dish: 'Lentil Soup', wine: 'Akakies (Kir-Yianni)'},
+  {e: -1, name: {en: 'Holy Saturday', el: 'Μεγάλο Σάββατο'}, dish: 'Magiritsa', wine: 'Vidiano Ippodromos (Lyrarakis Winery)'},
+  {e: 0, name: {en: 'Easter', el: 'Πάσχα'}, dish: 'Roast Lamb with Potatoes', wine: 'Ramnista (Kir-Yianni)'},
+  {e: 1, name: {en: 'Easter Monday', el: 'Δευτέρα του Πάσχα'}, dish: 'Kokoretsi', wine: 'Xinomavro (Oenops)'},
+  {d: [1, 1], name: {en: "New Year's Day", el: 'Πρωτοχρονιά'}, dish: 'Roast Suckling Pig', wine: 'Savatiano Old Vines (Domaine Papagiannakos)'},
+  {d: [1, 6], name: {en: 'Epiphany', el: 'Θεοφάνεια'}, dish: 'Baked Grouper (Synagrida)', wine: 'Assyrtiko "The North" (Kir-Yianni)'},
+  {d: [3, 25], name: {en: '25 March', el: '25η Μαρτίου'}, dish: 'Fried Cod with Skordalia', wine: 'Retsina (Tetramythos Winery)'},
+  {d: [5, 1], name: {en: 'May Day', el: 'Πρωτομαγιά'}, dish: 'Kontosouvli', wine: 'Philosopher (Akrathos)'},
+  {d: [8, 6], name: {en: 'Transfiguration', el: 'Μεταμόρφωση'}, dish: 'Grilled Sea Bream', wine: 'Assyrtiko "Agropetra" (Akrathos)'},
+  {d: [8, 15], name: {en: '15 August', el: 'Δεκαπενταύγουστος'}, dish: 'Roast Lamb with Potatoes', wine: 'Xinomavro (Oenops)'},
+  {d: [12, 25], name: {en: 'Christmas', el: 'Χριστούγεννα'}, dish: 'Stuffed Turkey', wine: 'Agiorgitiko (Tetramythos Winery)'},
+  {d: [12, 26], name: {en: 'Boxing Day', el: 'Δεύτερη μέρα των Χριστουγέννων'}, dish: 'Pork with Celery', wine: 'Vidiano (Oenops)'},
+  {d: [12, 31], name: {en: "New Year's Eve", el: 'Παραμονή Πρωτοχρονιάς'}, dish: 'Kreatopita', wine: 'Agiorgitiko (Tetramythos Winery)'},
+];
+const feastOn = d => FEAST_DAYS.find(f => {
+  const x = f.d ? new Date(d.getFullYear(), f.d[0] - 1, f.d[1]) : daysBeforeEaster(d.getFullYear(), -f.e);
+  return x.getMonth() === d.getMonth() && x.getDate() === d.getDate();
+});
 // Tonight: one dish and its wine from this month's Top 10, a different one each day
 // A dish for every day of the month (Antonis): never the same dish twice in a month, Saturday and Sunday always meat or fish,
 // weekdays easy dishes; the month's Top 10 first, then other dishes in season. Fried dishes at most 3 a month, slow dishes only at weekends (2 at most).
@@ -592,6 +623,14 @@ function monthCalendar(y, m) {
   const n = new Date(y, m, 0).getDate(), days = [...Array(n).keys()].map(i => new Date(y, m - 1, i + 1));
   const used = new Set(), out = [];
   let fried = 0, hard = 0;
+  // feast days first: their dish is fixed, and no other day of the month repeats it
+  const feastWine = {};
+  days.forEach((d, i) => {
+    const f = feastOn(d), p = f && (used.has(f.dish) && f.alt || f), r = p && ALLR.find(x => x.name === p.dish);
+    if (!r || !byId[p.wine]) return;
+    out[i] = r; feastWine[i] = byId[p.wine]; used.add(r.name);
+    if (FRIED.has(r.name)) fried++; if (HARD.has(r.name)) hard++;
+  });
   // the month's Top 10 (already approved) always make it in; the limits apply to the extra dishes
   const ok = (r, weekend) => {
     if (used.has(r.name)) return false;
@@ -604,15 +643,16 @@ function monthCalendar(y, m) {
     return (wb - wa) || (hash(key + a) - hash(key + b));
   });
   for (const i of order) {
+    if (out[i]) continue;
     const weekend = days[i].getDay() % 6 === 0;
     const r = pool.find(x => ok(x, weekend)) || pool.find(x => !used.has(x.name) && (!weekend || isMF(x))) || pool.find(x => !used.has(x.name)) || pool[i % pool.length];
     used.add(r.name); if (FRIED.has(r.name)) fried++; if (HARD.has(r.name)) hard++;
     out[i] = r;
   }
   // wines: the Top 10 keep their wine; others take a white or rosé not yet used this month when there is one
-  const usedW = new Set(top.map(([, w]) => w.id));
-  CAL[key] = out.map(r => {
-    let w = topWine.get(r.name);
+  const usedW = new Set([...top.map(([, w]) => w.id), ...Object.values(feastWine).map(w => w.id)]);
+  CAL[key] = out.map((r, i) => {
+    let w = feastWine[i] || topWine.get(r.name);
     if (!w) {
       const o = dishOptions(r).sort((a, b) => (colourKey(byId[a]) === 'Red') - (colourKey(byId[b]) === 'Red'));
       w = byId[o.find(x => !usedW.has(x) && colourKey(byId[x]) !== 'Red') || o.find(x => colourKey(byId[x]) !== 'Red') || o[0]];
@@ -626,11 +666,11 @@ const pickFor = d => monthCalendar(d.getFullYear(), d.getMonth() + 1)[d.getDate(
 function tonightHtml(pairs) {
   const now = new Date();
   if (monthIndex() !== now.getMonth() || !pairs.length) return '';
-  const [r, w] = pickFor(now);
+  const [r, w] = pickFor(now), feast = feastOn(now);
   // tomorrow: the next day's pick, from next month's Top 10 when the month turns
   const [r2, w2] = pickFor(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   const tomorrow = `<div class="tmrw"><span class="okick">${esc(t('tomorrow'))}</span><a class="wl rl" data-dish="${esc(r2.name)}">${esc(L(r2, 'name'))}</a><span class="amp">&amp;</span><span class="dotw c-${colourKey(w2)}"></span><a class="wl" data-wine="${esc(w2.id)}">${esc(L(w2, 'name'))}</a><small>${esc(L(w2, 'winery'))}</small></div>`;
-  return `<section class="tonight"><div class="okick">${esc(t('tonight'))} · ${esc(now.toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'}))}</div>
+  return `<section class="tonight"><div class="okick">${esc(t('tonight'))} · ${esc(now.toLocaleDateString(lang === 'el' ? 'el-GR' : 'en-GB', {weekday: 'long', day: 'numeric', month: 'long'}))}${feast ? ' · ' + esc(feast.name[lang]) : ''}</div>
     <div class="tn"><a class="wl rl dish" data-dish="${esc(r.name)}">${esc(L(r, 'name'))}</a><span class="amp">&amp;</span>
     <div class="pw c-${colourKey(w)}">${bottle(w)}<span><a class="wl" data-wine="${esc(w.id)}">${esc(L(w, 'name'))}</a><small><b class="cw">${esc(t('col')[colourKey(w)])}</b>${esc(L(w, 'winery'))} · ${esc(L(w, 'region'))}</small></span></div></div>
     ${L(r, 'why') ? `<p class="why">${esc(L(r, 'why'))}</p>` : ''}${tomorrow}</section>`;
