@@ -20,8 +20,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/assets/an.css?v=9">
 <style>
-:root{--an-wrap:1180px;--win:var(--an-positive);--loss:var(--an-negative)}*{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}a{color:inherit}
-.wrap{max-width:1180px;margin:auto;padding:28px 20px 80px}.eyebrow{font:600 14px/1.4 var(--an-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--an-muted)}
+:root{--an-wrap:1400px;--win:var(--an-positive);--loss:var(--an-negative)}*{box-sizing:border-box}body{margin:0;background:var(--an-paper);color:var(--an-ink);font:19px/1.6 var(--an-body)}a{color:inherit}
+.wrap{max-width:1400px;margin:auto;padding:28px 20px 80px}.eyebrow{font:600 14px/1.4 var(--an-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--an-muted)}
 .topline{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:24px;flex-wrap:wrap}.status{border:1px solid var(--an-rule);border-radius:99px;padding:7px 12px;color:var(--an-muted);font:14px var(--an-mono)}
 .intro h2{font:400 38px/1.08 var(--an-display);margin:0 0 10px}.lede{color:var(--an-muted);max-width:76ch;margin:0}
 .section{margin-top:34px}.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}.section-head h2{font:400 31px/1.1 var(--an-display);margin:0}
@@ -370,7 +370,7 @@ let pcat='h';
 // sortable columns (owner, 20 Dec 2026): click a header to sort, again to reverse; the order holds for home and away
 let psort=null,pdir=1;
 const PSORT={date:x=>x.d+' '+(x.t||''),league:x=>x.l,match:x=>x.h+' v '+x.a,xg:x=>pcat==='h'?x.xh:x.xa,p:x=>x.m[pcat][0],odds:x=>1/x.m[pcat][0],
-  open:x=>x.m[pcat][1]||null,edge:x=>x.m[pcat][2],pick:x=>x.m[pcat][3]?1:0};
+  open:x=>x.m[pcat][1]||null,now:x=>x.m[pcat][5]||null,edge:x=>x.m[pcat][2],pick:x=>x.m[pcat][3]?1:0};
 const PFIRST={date:1,league:1,match:1,odds:1};   // first click: these ascending, the rest descending
 function projections(){
   const W=window.WFL,el=document.getElementById('pj-table');
@@ -381,12 +381,12 @@ function projections(){
   document.querySelectorAll('[data-pcat]').forEach(b=>b.onclick=()=>{pcat=b.dataset.pcat;projections()});
   const n=pk(pcat);
   document.getElementById('pj-title').textContent=NAME[pcat]+' · '+all.length+' game'+(all.length===1?'':'s')+' · '+n+' pick'+(n===1?'':'s');
-  document.getElementById('pj-desc').textContent='Rule: '+((W.rules.find(r=>r.id===pcat)||{}).rule||'')+'. Model odds: one over the model’s chance. No price yet: the market has fewer than two prices for the game; prices usually come a few days before kick-off.';
+  document.getElementById('pj-desc').textContent='Rule: '+((W.rules.find(r=>r.id===pcat)||{}).rule||'')+'. Model odds: one over the model’s chance. Now: the latest market price, read at every update; the edge stays at the opening price. No price yet: the market has fewer than two prices for the game; prices usually come a few days before kick-off.';
   if(psort){const f=PSORT[psort];all.sort((u,v)=>{const A=f(u),B=f(v);if(A==null||B==null)return A==null?(B==null?0:1):-1;return (A<B?-1:A>B?1:0)*pdir})}
   const th=(k,lab,num)=>'<th'+(num?' class="num"':'')+(psort===k?' aria-sort="'+(pdir>0?'ascending':'descending')+'"':'')+'><button type="button" data-psort="'+k+'">'+lab+(psort===k?(pdir>0?' \u25B2':' \u25BC'):'')+'</button></th>';
-  let h='<table class="pj-sort"><thead><tr>'+th('date','Date')+th('league','League')+th('match','Match')+th('xg','Expected goals',1)+th('p','Model',1)+th('odds','Model odds',1)+th('open','Opening',1)+th('edge','Edge',1)+th('pick','Pick')+'</tr></thead><tbody>';
-  all.forEach(x=>{const [p,o,e,f]=x.m[pcat];h+='<tr'+(f?' class="sel"':'')+'><td style="white-space:nowrap">'+dd(x.d)+(x.t?' '+x.t:'')+'</td><td>'+esc(x.l)+'</td><td>'+gm(x)+'</td><td class="num">'+x.xh.toFixed(2)+'–'+x.xa.toFixed(2)+'</td><td class="num">'+pct(p)+'</td><td class="num">'+(1/p).toFixed(2)+'</td><td class="num">'+(o?o.toFixed(2):'<span class="tag">no price yet</span>')+'</td><td class="num">'+(e==null?'—':sg(e))+'</td><td class="'+(f?'pos':'tag')+'">'+(f?'Pick':'')+'</td></tr>'});
-  el.innerHTML=h+(all.length?'':'<tr><td colspan="9">No games to play in the next ten days.</td></tr>')+'</tbody></table>';
+  let h='<table class="pj-sort"><thead><tr>'+th('date','Date')+th('league','League')+th('match','Match')+th('xg','Expected goals',1)+th('p','Model',1)+th('odds','Model odds',1)+th('open','Opening',1)+th('now','Now',1)+th('edge','Edge',1)+th('pick','Pick')+'</tr></thead><tbody>';
+  all.forEach(x=>{const [p,o,e,f,,nw]=x.m[pcat];h+='<tr'+(f?' class="sel"':'')+'><td style="white-space:nowrap">'+dd(x.d)+(x.t?' '+x.t:'')+'</td><td>'+esc(x.l)+'</td><td>'+gm(x)+'</td><td class="num">'+x.xh.toFixed(2)+'–'+x.xa.toFixed(2)+'</td><td class="num">'+pct(p)+'</td><td class="num">'+(1/p).toFixed(2)+'</td><td class="num">'+(o?o.toFixed(2):'<span class="tag">no price yet</span>')+'</td><td class="num an-close">'+(nw?nw.toFixed(2):'—')+'</td><td class="num">'+(e==null?'—':sg(e))+'</td><td class="'+(f?'pos':'tag')+'">'+(f?'Pick':'')+'</td></tr>'});
+  el.innerHTML=h+(all.length?'':'<tr><td colspan="10">No games to play in the next ten days.</td></tr>')+'</tbody></table>';
   el.querySelectorAll('[data-psort]').forEach(e=>e.onclick=()=>{const k=e.dataset.psort;if(psort===k)pdir=-pdir;else{psort=k;pdir=PFIRST[k]?1:-1}projections();const n=el.querySelector('[data-psort="'+k+'"]');if(n)n.focus()});
 }
 // the rule cards at the top of the Live test: the same cards the Overview shows (assets/rule-cards.js)
