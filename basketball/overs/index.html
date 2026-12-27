@@ -168,7 +168,7 @@ tr.sub td:first-child{padding-left:28px;color:var(--muted)}
 .chips a{font:400 14.5px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 11px;text-decoration:none}
 .chips a.on{color:var(--an-on-accent);background:var(--gold);border-color:var(--gold)}
 td.wr{white-space:normal}.lglist{list-style:none;margin:8px 0 0;padding:0;columns:3 220px;column-gap:28px}.lglist li{padding:4px 0;font-size:14.5px;break-inside:avoid}a.gm{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.gm:hover{color:var(--gold);text-decoration-color:currentColor}
-table.proj tr.pk td{background:var(--an-accent-soft)}table.settled td:nth-child(3){white-space:normal;min-width:180px}   /* settled picks: long match names wrap so the Market column fits (22 Nov 2026) */table.op td{white-space:nowrap}table.op th,table.op td{padding-left:6px;padding-right:6px}table.op th{white-space:normal;vertical-align:bottom}table.op td.bn{text-align:center}table.op td.bn .badge{margin:0}   /* open picks: one line a pick, Bet now its own column (21 Nov 2026) */table.proj tr.pk td:first-child{box-shadow:inset 3px 0 var(--gold)}
+table.proj tr.pk td{background:var(--an-accent-soft)}table.settled td:nth-child(3){white-space:normal;min-width:150px}table.settled td,table.settled th{padding-left:6px;padding-right:6px}td.q,th.q{padding-left:4px!important;padding-right:4px!important}   /* settled picks: long match names wrap so the Market column fits (22 Nov 2026) */table.op td{white-space:nowrap}table.op th,table.op td{padding-left:6px;padding-right:6px}table.op th{white-space:normal;vertical-align:bottom}table.op td.bn{text-align:center}table.op td.bn .badge{margin:0}   /* open picks: one line a pick, Bet now its own column (21 Nov 2026) */table.proj tr.pk td:first-child{box-shadow:inset 3px 0 var(--gold)}
 /* seven tiles in one row at desktop width */
 .metrics{grid-template-columns:repeat(auto-fit,minmax(min(140px,40vw),1fr))}
 .badge{display:inline-block;font:500 14px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--an-on-accent);border-radius:4px;padding:2px 7px;margin-left:8px;vertical-align:2px}
@@ -237,6 +237,7 @@ details.picks>summary .muted{font-size:14px;font-weight:400}
     <a href="#view=projections" data-view="projections">Projections</a>
     <a href="#view=livetest" data-view="livetest">Live test</a>
     <a href="#view=shadow" data-view="shadow">Shadow test</a>
+    <a href="#view=quarters" data-view="quarters">By quarter</a>
     <a href="#view=backtest" data-view="backtest">Backtest</a>
     <a href="#view=data" data-view="data">Lines vs Results</a>
     <a href="#view=how-it-works" data-view="how-it-works">How it works</a>
@@ -557,26 +558,6 @@ function analysis(k, notes = true){
   return h;
 }
 
-// By quarter (13 Nov 2026): points per quarter in the picked games, against the line and against every game the rule looked at
-function quarters(){
-  const B = DATA.bets.filter(b => b.q), QA = DATA.qall || {};
-  if (!B.length) return '';
-  const avg = (L, i) => L.length ? L.reduce((a, b) => a + b.q[i], 0) / L.length : null;
-  const W = B.filter(b => b.ret > 0), Lo = B.filter(b => b.ret < 0);
-  const mix = i => B.reduce((a, b) => { const t = QA[b.lg]; return a + (t ? t[i + 1] / t[0] : 0); }, 0) / B.length;   // every game, weighted to the picks' leagues
-  const f1 = v => v == null ? '–' : v.toFixed(1);
-  const line4 = B.reduce((a, b) => a + b.line, 0) / B.length / 4;
-  const names = ['1st quarter', '2nd quarter', '3rd quarter', '4th quarter', 'Overtime'];
-  let r1 = names.map((nm, i) => { const p = avg(B, i), m = mix(i);
-    return `<tr><td>${nm}</td><td class="n">${i < 4 ? f1(line4) : '–'}</td><td class="n"><b>${f1(p)}</b></td><td class="n">${f1(avg(W, i))}</td><td class="n">${f1(avg(Lo, i))}</td><td class="n">${f1(m)}</td><td class="n ${cls(p - m)}">${sgn(p - m, 1)}</td></tr>`; }).join('');
-  const tot = L => L.length ? L.reduce((a, b) => a + b.q.reduce((x, y) => x + y, 0), 0) / L.length : null;
-  const mt = [0, 1, 2, 3, 4].reduce((a, i) => a + mix(i), 0);
-  r1 += `<tr class="sub"><td><b>Full game</b></td><td class="n">${f1(line4 * 4)}</td><td class="n"><b>${f1(tot(B))}</b></td><td class="n">${f1(tot(W))}</td><td class="n">${f1(tot(Lo))}</td><td class="n">${f1(mt)}</td><td class="n ${cls(tot(B) - mt)}">${sgn(tot(B) - mt, 1)}</td></tr>`;
-  let h = `<h2>By quarter</h2><p class="note">Points per quarter, both teams together, in the ${B.length.toLocaleString('en')} picked games with quarter scores. Line ÷ 4: the opening line picked, spread evenly over the four quarters. All games: every regular-season game the rule looked at, weighted to the picks' leagues, so the last column is what the picks scored above an ordinary game in the same leagues.</p>`;
-  h += `<div class="scroll"><table style="max-width:1040px"><thead><tr><th>Quarter</th><th class="n">Line ÷ 4</th><th class="n">Picks</th><th class="n">Won picks</th><th class="n">Lost picks</th><th class="n">All games</th><th class="n">Picks v all games</th></tr></thead><tbody>${r1}</tbody></table></div>`;
-  return h;
-}
-
 // First half: line v model (13 Nov 2026), a live test apart from the record: no first-half prices were saved before it started
 // the 1H Live test tab (14 Nov 2026): the 1H record first, then open and settled 1H picks
 function renderH1Live(){
@@ -743,13 +724,16 @@ function renderBacktest(){
   return analysis('all') + bets();                                         // all leagues: no league buttons on this tab; By quarter removed 22 Nov 2026 (user)
 }
 
+// points per quarter in the pick lists (owner, 27 Dec 2026): both teams together, overtime last
+const QHEAD = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'].map(k => `<th class="n q">${k}</th>`).join('');
+const qCells = b => [0, 1, 2, 3, 4].map(i => `<td class="n q">${!b.q || (i === 4 && !b.q[4]) ? '–' : b.q[i]}</td>`).join('');
 function bets(){
   const list = DATA.bets;
   if (!list.length) return '';
   let run = 0;
   const rows = list.map(b => { run += b.ret;
-    return `<tr><td data-s="${b.dt}">${short(b.dt)} ${b.dt.slice(0,4)}</td>${lg === 'all' ? `<td>${lgShort(b.lg)}</td>` : ''}<td class="wr">${b.home} – ${b.away}</td><td class="n ${wl(b)}">${b.side === 'o' ? 'Over' : 'Under'} ${b.line}</td><td class="n an-open">${b.px.toFixed(2)}</td><td class="n">${(b.ma ?? b.mu).toFixed(1)}</td><td class="n">${pct(b.p)}</td><td class="n">${sgn(b.edge*100, 0)}%</td><td class="n an-close">${b.close ?? '–'}</td><td class="n ${wl(b)}">${b.total}</td>${clvCell([b])}<td class="n">${b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>'}</td></tr>`; });
-  return `<details class="picks"><summary>Every pick, latest first <span class="muted">(${list.length.toLocaleString('en')} picks, click to show)</span></summary><p class="note">${list.length > 400 ? 'The latest 400 shown. ' : ''}Model total: the model's total with every signal in it, as on the match pages. CLV: the opening price against the closing price at the line taken (How it works, Words used on this page).</p><div class="scroll"><table><thead><tr><th>Date</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Model<br>chance</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th><th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().slice(0, 400).join('')}</tbody></table></div></details>`;
+    return `<tr><td data-s="${b.dt}">${short(b.dt)} ${b.dt.slice(0,4)}</td>${lg === 'all' ? `<td>${lgShort(b.lg)}</td>` : ''}<td class="wr">${b.home} – ${b.away}</td><td class="n ${wl(b)}">${b.side === 'o' ? 'Over' : 'Under'} ${b.line}</td><td class="n an-open">${b.px.toFixed(2)}</td><td class="n">${(b.ma ?? b.mu).toFixed(1)}</td><td class="n">${pct(b.p)}</td><td class="n">${sgn(b.edge*100, 0)}%</td><td class="n an-close">${b.close ?? '–'}</td>${qCells(b)}<td class="n ${wl(b)}">${b.total}</td>${clvCell([b])}<td class="n">${b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>'}</td></tr>`; });
+  return `<details class="picks"><summary>Every pick, latest first <span class="muted">(${list.length.toLocaleString('en')} picks, click to show)</span></summary><p class="note">${list.length > 400 ? 'The latest 400 shown. ' : ''}Model total: the model's total with every signal in it, as on the match pages. Q1 to Q4 and OT: points in each quarter and in overtime, both teams together. CLV: the opening price against the closing price at the line taken (How it works, Words used on this page).</p><div class="scroll"><table><thead><tr><th>Date</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Model<br>chance</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th>${QHEAD}<th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().slice(0, 400).join('')}</tbody></table></div></details>`;
 }
 
 function renderProjections(){
@@ -845,7 +829,7 @@ function renderOverview(){
       return Object.assign(row(b), {href: slug ? `games/${slug}/` : null, current: np == null ? null : nl != null && nl !== b.line ? `${nl} · ${f2(np)}` : f2(np), model: m == null ? null : (+m).toFixed(1)}); }),
     settled: done.map(b => Object.assign(row(b), {closing: b.close == null ? null : b.cpx != null ? `${b.close} · ${f2(b.cpx)}` : `${b.close}`, final: b.total, won: b.ret > 0 ? true : b.ret < 0 ? false : null})),
     stats: {w: L.wo, l: L.lo, ro: L.ro, rc: L.rc, open: open.length}, rules: ruleCard(),
-    links: [['livetest', 'Live test'], ['shadow', 'Shadow test'], ['projections', 'Projections'], ['backtest', 'Backtest'], ['data', 'Lines vs Results'], ['how-it-works', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
+    links: [['livetest', 'Live test'], ['shadow', 'Shadow test'], ['quarters', 'By quarter'], ['projections', 'Projections'], ['backtest', 'Backtest'], ['data', 'Lines vs Results'], ['how-it-works', 'How it works']].map(([v, label]) => ({label, href: '#view=' + v}))});
 }
 function renderPicks(){
   // open picks first, then this season's record: October bets (same rules, worked out from results) + bets logged live
@@ -876,9 +860,9 @@ function renderPicks(){
       const res = b.ret == null ? '<span class="pill">Void</span>' : b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>';
       const mv = (b.close == null ? '<td class="n muted">–</td>' : `<td class="n an-close">${b.close}</td>`) + MK(b.close, b.line);
       return `<tr data-mv="${b.close == null ? '' : b.close > b.line ? 'up' : b.close < b.line ? 'dn' : '0'}"><td data-s="${b.dt}">${dayName(b.dt)}</td><td>${lgShort(b.lg)}</td><td>${b.slug ? `<a class="gm" href="games/${b.slug}/">${b.home} – ${b.away}</a>` : `${b.home} – ${b.away}`}</td><td class="n"><b>Over ${b.line}</b></td>
-        <td class="n an-open">${b.px.toFixed(2)}</td><td class="n">${b.ma != null ? b.ma.toFixed(1) : '–'}</td><td class="n">${sgn(b.edge*100, 0)}%</td>${mv}<td class="n ${wl(b)}"><b>${b.total ?? '–'}</b></td>${clvCell([b])}<td class="n">${res}</td></tr>`;
+        <td class="n an-open">${b.px.toFixed(2)}</td><td class="n">${b.ma != null ? b.ma.toFixed(1) : '–'}</td><td class="n">${sgn(b.edge*100, 0)}%</td>${mv}${qCells(b)}<td class="n ${wl(b)}"><b>${b.total ?? '–'}</b></td>${clvCell([b])}<td class="n">${res}</td></tr>`;
     });
-    h += `<h2 id="settled">Settled picks</h2><p class="note">Latest first. Click a match for how its model total was built. Market: Toward when the closing line ended above the line picked, Against when below, No move when level. CLV: the opening price against the closing price at the line taken.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th><th>Market</th><th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
+    h += `<h2 id="settled">Settled picks</h2><p class="note">Latest first. Click a match for how its model total was built. Market: Toward when the closing line ended above the line picked, Against when below, No move when level. Q1 to Q4 and OT: points in each quarter and in overtime, both teams together. CLV: the opening price against the closing price at the line taken.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th><th>Market</th>${QHEAD}<th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
   }
   h += `<h2>The record</h2>`;
   h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
@@ -915,6 +899,36 @@ function shadowTest(){
   else h += '<p class="empty">No settled picks yet.</p>';
   if (R && R.picks.length) h += `<details class="picks"><summary>Rebuilt picks <span class="muted">(${R.n} picks, click to show)</span></summary><div class="scroll"><table style="max-width:1100px">${head}`
     + [...R.picks].reverse().map(b => line(b, `<td class="n">${word(b.ret)}</td>`)).join('') + '</tbody></table></div></details>';
+  return h;
+}
+
+// By quarter (owner, 27 Dec 2026): the over at the opening line, the closing line and each quarter break, backtest and live test, with the in-play lines saved from now on
+function byQuarter(){
+  const Z = LIVE.quarters; if (!Z) return '<h2>By quarter</h2><p class="empty">No quarter figures right now.</p>';
+  const B = Z.bt, A = Z.live, ROWS = [['open', 'Opening line', 'an-open'], ['close', 'Closing line', 'an-close'], ['q1', 'After the 1st quarter', ''], ['q2', 'Half-time', ''], ['q3', 'After the 3rd quarter', '']];
+  const pc = r => r && r.n ? (r.w / r.n * 100).toFixed(1) + '%' : '–', ro = (r, c='') => `<td class="n ${c || (r && r.n ? cls(r.roi) : 'muted')}">${r && r.n ? roi(r.roi) : '–'}</td>`;
+  const px = Z.px.toFixed(2), any = ['q1', 'q2', 'q3'].some(k => Z.real[k].n);
+  let h = `<h2>By quarter</h2><p class="note">What the same over is worth the later it is bet. The extra points in the picked games come in every quarter, so each quarter that passes takes part of the edge with it. <b>In-play rows are estimates</b> in both the backtest and the live test: the closing line and the points scored so far, weighted as they were in earlier seasons, at a price of ${px}. The lines really on offer at the breaks are saved from the live test and shown in the last columns, never mixed with the estimates.</p>`;
+  h += `<div class="scroll"><table style="max-width:1100px"><thead><tr><th>Over bet at</th><th class="n">Backtest<br>picks</th><th class="n">Won</th><th class="n">ROI</th><th class="n">Live test<br>picks</th><th class="n">Won</th><th class="n">ROI</th><th class="n">Saved in-play<br>lines</th><th class="n">Won</th><th class="n">ROI</th></tr></thead><tbody>`
+    + ROWS.map(([k, name, c]) => { const b = B.at[k], a = A.at[k], r = Z.real[k];
+      return `<tr><td>${name}${c ? '' : ' <span class="muted">(estimate)</span>'}</td><td class="n">${b.n.toLocaleString('en')}</td><td class="n">${pc(b)}</td>${ro(b, c)}<td class="n">${a.n}</td><td class="n">${pc(a)}</td>${ro(a, c)}`
+        + (r ? `<td class="n">${r.n}</td><td class="n">${pc(r)}</td>${ro(r)}` : '<td class="n muted">–</td><td class="n muted">–</td><td class="n muted">–</td>') + '</tr>'; }).join('') + '</tbody></table></div>';
+  if (!any) h += '<p class="note">No settled pick has a saved in-play line yet.</p>';
+  const x = v => v == null ? '<td class="n muted">–</td>' : `<td class="n ${cls(v)}">${sgn(v, 1)}</td>`, sum = L => L ? L.reduce((a, b) => a + b, 0) : null;
+  h += `<h2>Where the extra points come</h2><p class="note">Points above each quarter's share of the opening line, both teams together, on average. The share is the league's own: how its other games split over the four quarters.</p><div class="scroll"><table style="max-width:900px"><thead><tr><th>Picks</th><th class="n">Games</th><th class="n">1st quarter</th><th class="n">2nd quarter</th><th class="n">3rd quarter</th><th class="n">4th quarter</th><th class="n">Overtime</th><th class="n">Full game</th></tr></thead><tbody>`
+    + [['Backtest', B.n, B.extra], ['Live test', A.n, A.extra]].map(([n, c, L]) => `<tr><td>${n}</td><td class="n">${c.toLocaleString('en')}</td>${[0, 1, 2, 3, 4].map(i => x(L ? L[i] : null)).join('')}${x(sum(L))}</tr>`).join('') + '</tbody></table></div>';
+  const qb = DATA.bets.filter(b => b.q), ql = LIVE.picks.filter(b => b.q && b.ret != null), av = (L, i) => L.length ? L.reduce((t, b) => t + b.q[i], 0) / L.length : null;
+  const prow = (name, L) => `<tr><td>${name}</td><td class="n">${L.length.toLocaleString('en')}</td>${[0, 1, 2, 3, 4].map(i => `<td class="n">${L.length ? av(L, i).toFixed(1) : '–'}</td>`).join('')}<td class="n"><b>${L.length ? [0, 1, 2, 3, 4].reduce((t, i) => t + av(L, i), 0).toFixed(1) : '–'}</b></td></tr>`;
+  h += `<h2>Points per quarter</h2><p class="note">Both teams together, on average. Every pick's own quarters are in the pick lists on the <a href="#view=livetest">Live test</a> and <a href="#view=backtest">Backtest</a> tabs.</p><div class="scroll"><table style="max-width:900px"><thead><tr><th>Picks</th><th class="n">Games</th><th class="n">1st quarter</th><th class="n">2nd quarter</th><th class="n">3rd quarter</th><th class="n">4th quarter</th><th class="n">Overtime</th><th class="n">Full game</th></tr></thead><tbody>`
+    + prow('Backtest: all', qb) + prow('Backtest: won', qb.filter(b => b.ret > 0)) + prow('Backtest: lost', qb.filter(b => b.ret < 0)) + prow('Live test: all', ql) + prow('Live test: won', ql.filter(b => b.ret > 0)) + prow('Live test: lost', ql.filter(b => b.ret < 0)) + '</tbody></table></div>';
+  const S = [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']];
+  h += `<h2>After a slow or a fast start</h2><p class="note">Backtest picks at the estimated in-play line. Slow and fast: at least ${B.step.q1} points under or over the usual share of the closing line after the 1st quarter, ${B.step.q2} at half-time, ${B.step.q3} after the 3rd quarter.</p><div class="scroll"><table style="max-width:900px"><thead><tr><th>Scoring so far</th><th class="n">After Q1<br>picks</th><th class="n">ROI</th><th class="n">Half-time<br>picks</th><th class="n">ROI</th><th class="n">After Q3<br>picks</th><th class="n">ROI</th></tr></thead><tbody>`
+    + S.map(([k, n]) => `<tr><td>${n}</td>${['q1', 'q2', 'q3'].map(q => `<td class="n">${B.start[q][k].n}</td>${ro(B.start[q][k])}`).join('')}</tr>`).join('') + '</tbody></table></div>';
+  const cell = q => q ? `<td class="n">${q[0]} <span class="muted">at ${q[1].toFixed(2)}</span></td><td class="n muted">${q[2]}</td>` : '<td class="n muted">–</td><td class="n muted">–</td>';
+  h += '<h2>Saved in-play lines</h2><p class="note">For every pick, the first full-game total on offer at each quarter break, with the points scored by then. Overtime counts. A game with no in-play total on offer stays empty.</p>';
+  h += Z.picks.length ? `<div class="scroll"><table style="max-width:1160px"><thead><tr><th>Date</th><th>Game</th><th class="n an-open">Opening<br>line</th><th class="n an-close">Closing<br>line</th><th class="n">After Q1</th><th class="n">Pts</th><th class="n">Half-time</th><th class="n">Pts</th><th class="n">After Q3</th><th class="n">Pts</th><th class="n">Total</th></tr></thead><tbody>`
+    + [...Z.picks].reverse().map(b => `<tr><td>${b.dt.slice(5, 16)}</td><td>${b.home} v ${b.away}</td><td class="n an-open">${b.line}</td><td class="n an-close">${b.close ?? '–'}</td>${cell(b.q1)}${cell(b.q2)}${cell(b.q3)}<td class="n"><b>${b.total ?? '–'}</b></td></tr>`).join('') + '</tbody></table></div>'
+    : '<p class="empty">None yet: the first ones appear after the next pick is played.</p>';
   return h;
 }
 
@@ -958,6 +972,7 @@ function renderMethod(){
   const P = [
     ['Overview', 'home', 'The page in short: the idea, the record of the live test, the rule card and the open and latest settled picks.'],
     ['Live test', 'livetest', `The full-game picks logged live with the current model. The rule card first, then the tiles: the record, ROI at opening and at closing, CLV and how the line moved. <b>Open picks</b> are the games still to play, with the line, price and edge when logged and now (Line now, Price now, Edge now: the main odds source’s line and price, or the market’s middle line when it has none). Then every settled pick, Calibration, and the record broken down by line, edge, pace, tier (with each league under it) and month, with the picks against the blind over (the over in every game) by league, and how picks are logged.`],
+    ['By quarter', 'quarters', `The same overs bet at the opening line, the closing line and each quarter break, in the backtest and in the live test. In-play figures are estimates; the in-play totals on offer at the breaks of the live test picks are saved and kept apart.`],
     ['Shadow test', 'shadow', `The same rules in the leagues chosen by how well the model's team projection held up in earlier seasons, with its own live record and, apart from it, this season up to the test's start rebuilt with the backtest method. None of it counts in the Live test record.`],
     ['Projections', 'projections', 'Every game in the next 7 days: the model total next to the line and price on offer, and the edge of the over. Highlighted games are picks. The league buttons filter the list; each game links to its own match page, which shows how its total is built.'],
     ['Backtest', 'backtest', 'The same rule on every game from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Tiles, then Calibration (chance given v how often the picks won), the cumulative return pick by pick, By edge, By line, By tier, Fast Moving Leagues, By stage, By season, By month, By day of the week, By games played, By pace, By 3-point luck and By rest days, every pick, and the findings last. Every figure is shown at the opening line, where picks are taken, and at the closing line, with CLV against the closing price. Click a league in By tier for its own page: <b>Picks</b> (the default) breaks its picks down like this tab, <b>All games</b> describes every game in it.'],
@@ -1053,7 +1068,7 @@ document.addEventListener('click', e => {
   const r = e.target.closest('tr[data-ld]'); if (!r) return;
   ldOpen = ldOpen === r.dataset.ld ? null : r.dataset.ld; const y = window.scrollY; $('out').innerHTML = renderData(); window.scrollTo(0, y);
 });
-const RENDER = {home: renderOverview, livetest: renderPicks, shadow: shadowTest, league: renderLeague, backtest: () => `<h2>Backtest</h2><p class="note">Every pick the rule made from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Equal stakes, at the opening and at the closing price.</p>` + renderBacktest() + renderFindings(), projections: renderProjections, data: renderData, 'how-it-works': renderMethod};
+const RENDER = {home: renderOverview, livetest: renderPicks, shadow: shadowTest, quarters: byQuarter, league: renderLeague, backtest: () => `<h2>Backtest</h2><p class="note">Every pick the rule made from 2022–23 to 2025–26, with each projection frozen 4 days before the game. Equal stakes, at the opening and at the closing price.</p>` + renderBacktest() + renderFindings(), projections: renderProjections, data: renderData, 'how-it-works': renderMethod};
 // How the model works box (30 Nov 2026, user), in the house labels (14 Dec 2026); the figures are the rule's own (LIVE, DATA)
 const MODEL_BOX = () => `<div class="mbox" style="border:1px solid var(--an-rule);border-radius:12px;padding:14px 18px;margin:0 0 24px;background:var(--an-soft)"><h3 style="margin:0 0 8px">How the model works</h3><ul style="margin:0;padding-left:20px;line-height:1.6">`
   + `<li><b>What goes in:</b> this season's results and total-points lines in ${DATA.leagues.length} European domestic leagues, plus pace, 3-point luck, play-off games, home and away form, and how the league and the two teams have done against their lines.</li>`
@@ -1077,7 +1092,7 @@ function render(){
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'backtest' || view === 'data' ? 'none' : '';
-  if (view === 'league' || view === 'home' || view === 'how-it-works' || view === 'shadow') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
+  if (view === 'league' || view === 'home' || view === 'how-it-works' || view === 'shadow' || view === 'quarters') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
   if (view === 'league') $('top').style.display = 'none';      // the live record stays off a league's page (15 Nov 2026)
   $('top').innerHTML = view === 'h1' ? TOP_H1 : TOP_MAIN;     // 1H tabs show the 1H record                  // the 1H Live test tab has its own record tiles   // the main live record stays off the Backtest and 1H Live test tabs     // the live record stays off the Backtest tab
   $('rulecard').innerHTML = view === 'livetest' ? ruleCard() : '';   // Live test: the rule card first, then the tiles (house standard)
