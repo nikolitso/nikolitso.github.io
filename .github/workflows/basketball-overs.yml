@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write        # starts basketball-live-lines.yml
 
 concurrency:
   group: basketball-overs
@@ -87,3 +88,13 @@ jobs:
           git commit -q -m "Basketball totals: live test $(TZ=Europe/Athens date '+%Y-%m-%d %H:%M')"
           for i in 1 2 3 4 5; do git pull -q --rebase -X theirs && git push -q && exit 0; git rebase --abort 2>/dev/null || true; sleep $((RANDOM % 10 + 5)); done
           exit 1
+      - name: Watch the picks in play
+        # in-play totals at the quarter breaks (27 Dec 2026): one watcher at a time; never fails this job
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(python _bs/basketball-overs/livelines.py --due)" != "1" ]; then echo "no pick in play or about to start"; exit 0; fi
+          busy=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow basketball-live-lines.yml --limit 10 --json status --jq '[.[] | select(.status != "completed")] | length') || busy=0
+          if [ "$busy" != "0" ]; then echo "already watching"; exit 0; fi
+          gh workflow run basketball-live-lines.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "watcher not started"
