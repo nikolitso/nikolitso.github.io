@@ -724,16 +724,16 @@ function renderBacktest(){
   return analysis('all') + bets();                                         // all leagues: no league buttons on this tab; By quarter removed 22 Nov 2026 (user)
 }
 
-// points per quarter in the pick lists (owner, 27 Dec 2026): both teams together, overtime last
-const QHEAD = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'].map(k => `<th class="n q">${k}</th>`).join('');
-const qCells = b => [0, 1, 2, 3, 4].map(i => `<td class="n q">${!b.q || (i === 4 && !b.q[4]) ? '–' : b.q[i]}</td>`).join('');
+// points per quarter in the pick lists (owner, 27 Dec 2026): both teams together, without overtime (OT column off, 28 Dec 2026)
+const QHEAD = ['Q1', 'Q2', 'Q3', 'Q4'].map(k => `<th class="n q">${k}</th>`).join('');
+const qCells = b => [0, 1, 2, 3].map(i => `<td class="n q">${b.q ? b.q[i] : '–'}</td>`).join('');
 function bets(){
   const list = DATA.bets;
   if (!list.length) return '';
   let run = 0;
   const rows = list.map(b => { run += b.ret;
     return `<tr><td data-s="${b.dt}">${short(b.dt)} ${b.dt.slice(0,4)}</td>${lg === 'all' ? `<td>${lgShort(b.lg)}</td>` : ''}<td class="wr">${b.home} – ${b.away}</td><td class="n ${wl(b)}">${b.side === 'o' ? 'Over' : 'Under'} ${b.line}</td><td class="n an-open">${b.px.toFixed(2)}</td><td class="n">${(b.ma ?? b.mu).toFixed(1)}</td><td class="n">${pct(b.p)}</td><td class="n">${sgn(b.edge*100, 0)}%</td><td class="n an-close">${b.close ?? '–'}</td>${qCells(b)}<td class="n ${wl(b)}">${b.total}</td>${clvCell([b])}<td class="n">${b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>'}</td></tr>`; });
-  return `<details class="picks"><summary>Every pick, latest first <span class="muted">(${list.length.toLocaleString('en')} picks, click to show)</span></summary><p class="note">${list.length > 400 ? 'The latest 400 shown. ' : ''}Model total: the model's total with every signal in it, as on the match pages. Q1 to Q4 and OT: points in each quarter and in overtime, both teams together. CLV: the opening price against the closing price at the line taken (How it works, Words used on this page).</p><div class="scroll"><table><thead><tr><th>Date</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Model<br>chance</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th>${QHEAD}<th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().slice(0, 400).join('')}</tbody></table></div></details>`;
+  return `<details class="picks"><summary>Every pick, latest first <span class="muted">(${list.length.toLocaleString('en')} picks, click to show)</span></summary><p class="note">${list.length > 400 ? 'The latest 400 shown. ' : ''}Model total: the model's total with every signal in it, as on the match pages. Q1 to Q4: points in each quarter, both teams together; the total also counts overtime. CLV: the opening price against the closing price at the line taken (How it works, Words used on this page).</p><div class="scroll"><table><thead><tr><th>Date</th>${lg === 'all' ? '<th>League</th>' : ''}<th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Model<br>chance</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th>${QHEAD}<th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().slice(0, 400).join('')}</tbody></table></div></details>`;
 }
 
 function renderProjections(){
@@ -840,6 +840,8 @@ function renderPicks(){
   let h = '';                                                 // the rule card sits above the tiles, in #rulecard (house standard: rule card, then tiles)
   // Market column (22 Nov 2026): has the line moved toward the over picked, not at all, or against it
   const MK = (now, line) => now == null ? '<td class="muted">–</td>' : now > line ? '<td class="pos">Toward</td>' : now < line ? '<td class="neg">Against</td>' : '<td class="muted">No move</td>';
+  // the move in points, next to it (owner, 28 Dec 2026): closing line minus the line picked
+  const MVP = (now, line) => { if (now == null) return '<td class="n muted">–</td>'; const d = Math.round((now - line) * 10) / 10; return `<td class="n ${d > 0 ? 'pos' : d < 0 ? 'neg' : 'muted'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</td>`; };
   if (!open.length) h += '<p class="empty">No open picks right now. New ones appear here as lines open.</p>';
   else {
     h += `<h2 id="openpicks">Open picks</h2><div class="scroll"><table class="proj op"><thead><tr><th>Tip-off</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n an-open">Opening price</th><th class="n">Model total</th><th class="n">Edge</th><th class="n">Line now</th><th>Market</th><th class="n">Price now</th><th class="n">Edge now</th></tr></thead><tbody>` +
@@ -859,11 +861,11 @@ function renderPicks(){
     const rows = done.map(b => {
       if (b.ret != null) run += b.ret;
       const res = b.ret == null ? '<span class="pill">Void</span>' : b.ret > 0 ? '<span class="pill pos">Won</span>' : b.ret < 0 ? '<span class="pill neg">Lost</span>' : '<span class="pill">Push</span>';
-      const mv = (b.close == null ? '<td class="n muted">–</td>' : `<td class="n an-close">${b.close}</td>`) + MK(b.close, b.line);
+      const mv = (b.close == null ? '<td class="n muted">–</td>' : `<td class="n an-close">${b.close}</td>`) + MK(b.close, b.line) + MVP(b.close, b.line);
       return `<tr data-mv="${b.close == null ? '' : b.close > b.line ? 'up' : b.close < b.line ? 'dn' : '0'}"><td data-s="${b.dt}">${dayName(b.dt)}</td><td>${lgShort(b.lg)}</td><td>${b.slug ? `<a class="gm" href="games/${b.slug}/">${b.home} – ${b.away}</a>` : `${b.home} – ${b.away}`}</td><td class="n"><b>Over ${b.line}</b></td>
         <td class="n an-open">${b.px.toFixed(2)}</td><td class="n">${b.ma != null ? b.ma.toFixed(1) : '–'}</td><td class="n">${sgn(b.edge*100, 0)}%</td>${mv}${qCells(b)}<td class="n ${wl(b)}"><b>${b.total ?? '–'}</b></td>${clvCell([b])}<td class="n">${res}</td></tr>`;
     });
-    h += `<h2 id="settled">Settled picks</h2><p class="note">Latest first. Click a match for how its model total was built. Market: Toward when the closing line ended above the line picked, Against when below, No move when level. Q1 to Q4 and OT: points in each quarter and in overtime, both teams together. CLV: the opening price against the closing price at the line taken.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th><th>Market</th>${QHEAD}<th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
+    h += `<h2 id="settled">Settled picks</h2><p class="note">Latest first. Click a match for how its model total was built. Market: Toward when the closing line ended above the line picked, Against when below, No move when level. Move: the closing line minus the line picked, in points. Q1 to Q4: points in each quarter, both teams together; the total also counts overtime. CLV: the opening price against the closing price at the line taken.</p><div class="scroll"><table class="proj settled"><thead><tr><th>Date</th><th>League</th><th>Match</th><th class="n">Pick</th><th class="n an-open">Opening<br>price</th><th class="n">Model<br>total</th><th class="n">Edge</th><th class="n an-close">Closing<br>line</th><th>Market</th><th class="n">Move</th>${QHEAD}<th class="n">Total</th><th class="n">CLV</th><th class="n">Result</th></tr></thead><tbody>${rows.reverse().join('')}</tbody></table></div>`;
   }
   h += `<h2>The record</h2>`;
   h += `<p class="note">The closing line moved toward the pick when it ended above the line picked. A few hundred picks are needed before the record says much. The record starts with the current model: weights learned at opening lines with pace and 3-point luck. Picks made before that, under older rules, are not counted. Click a column heading to sort.</p>`;
