@@ -737,10 +737,11 @@ function bets(){
 }
 
 function renderProjections(){
-  let h = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Every game with a line shows the over's edge, but only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, pace ${PCm()} or more, 3-point luck ${LKr()}${LIVE.min_p ? `, the model's chance ${Math.round(LIVE.min_p * 100)}% or more` : ''}) can be picks (the others are greyed out); highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for every game with a line: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it is at the bar or below, red when it is below zero, greyed out when the game is outside the rule. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
-  h += '<p class="games-link"><a href="/basketball/overs/games/">Game by game: the projection, the line and the result →</a></p>';
+  let note = `<p class="note">Games in the next 7 days with the model's total (every signal in it, fitted on earlier games only) next to the market's consensus line. Each match page shows the plain projection, pace, 3-point luck and the other signals. Every game with a line shows the over's edge, but only overs that meet the rule (regular season, half-point lines, both teams ${LIVE.min_gp ?? 3}+ games${GPL()}, pace ${PCm()} or more, 3-point luck ${LKr()}${LIVE.min_p ? `, the model's chance ${Math.round(LIVE.min_p * 100)}% or more` : ''}) can be picks (the others are greyed out); highlighted games are logged in the Live test tab at the line and price shown when they were first seen, and their edge is the one at that moment, while the line and prices keep updating. <b>Edge now</b>, for every game with a line: the edge at the line and price on offer now at the main odds source (the market’s middle line when it has none), yellow when it is at the bar or below, red when it is below zero, greyed out when the game is outside the rule. Click a match for its page, with the projection and how it was produced. Click a column heading to sort.</p>`;
+  note += '<p class="games-link"><a href="/basketball/overs/games/">Game by game: the projection, the line and the result →</a></p>';
+  let h = '';                                                 // the games first, how to read them underneath (owner, 28 Dec 2026)
   const fx = LIVE.fixtures.filter(inLg);
-  if (!fx.length) return h + '<p class="empty">No games in the next 7 days.</p>';
+  if (!fx.length) return '<p class="empty">No games in the next 7 days.</p>' + note;
   const taken = Object.fromEntries(LIVE.picks.flatMap(b => [[b.away + '|' + b.home, b], [b.home + '|' + b.away, b]]));   // a pick keeps the edge it was taken at
   const byDay = {};
   fx.forEach(g => (byDay[g.dt.slice(0,10)] ||= []).push(g));
@@ -755,7 +756,7 @@ function renderProjections(){
     }
     h += '</tbody></table></div>';
   }
-  return h;
+  return h + '<h2>How to read this table</h2>' + note;
 }
 
 // 1H projections (14 Nov 2026): every game's first-half projection from earlier first halves only, against the market's first-half line
@@ -1092,7 +1093,7 @@ function render(){
   const chips = CHIPS[view] ? [['all', 'All leagues'], ...keys.map(k => [k, lgShort(k)])] : [];
   $('chips').innerHTML = chips.map(([k, t]) => `<a href="#view=${view}${k === 'all' ? '' : '&lg=' + k}" class="${k === lg ? 'on' : ''}">${t}</a>`).join('');
   $('top').style.display = $('sub').style.display = view === 'backtest' || view === 'data' ? 'none' : '';
-  if (view === 'league' || view === 'home' || view === 'how-it-works' || view === 'shadow' || view === 'quarters') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
+  if (view === 'league' || view === 'home' || view === 'how-it-works' || view === 'shadow' || view === 'quarters' || view === 'projections') $('top').style.display = 'none';      // the Overview has its own pills (13 Dec 2026); How it works has no results (owner, 14 Dec 2026)
   if (view === 'league') $('top').style.display = 'none';      // the live record stays off a league's page (15 Nov 2026)
   $('top').innerHTML = view === 'h1' ? TOP_H1 : TOP_MAIN;     // 1H tabs show the 1H record                  // the 1H Live test tab has its own record tiles   // the main live record stays off the Backtest and 1H Live test tabs     // the live record stays off the Backtest tab
   $('rulecard').innerHTML = view === 'livetest' ? ruleCard() : '';   // Live test: the rule card first, then the tiles (house standard)
