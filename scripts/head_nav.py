@@ -40,6 +40,7 @@ SPORTS = [
     ("Water Polo", [("/waterpolo/", "Water Polo")]),   # user, 22 Dec 2026
     ("PAOK Hub", [("/paok-hub/", "PAOK Hub")]),   # two buttons of their own, no "PAOK" label (user, 12 Dec 2026); was "Football Hub" under PAOK.
     ("PAOK Basketball", [("/paok-basketball/", "PAOK Basketball")]),   # Lisci vs Lucescu taken out again: it is a page of the Hub, reached from there (user, 4 Dec 2026)
+    ("Open picks", [("/open-picks/", "Open picks")]),   # every sport's open picks on one page, last in the row (user, 28 Dec 2026)
 ]
 # the header pill's name for each project: the title on the project's own home page, so a renamed project renames
 # its pills on every page (user, 22 Nov 2026); these are only the fallback
@@ -50,7 +51,7 @@ NAMES = {"/superleague/": "Greek Super League", "/football/greek-cup/": "Greek C
          "/basketball/": "Greek Basketball League", "/basketball/overs/": "Men Basketball",
          "/basketball/women/": "Women Basketball", "/paok-basketball/": "PAOK Basketball",
          "/volleyball/": "Volleyball", "/handball/": "Handball",
-         "/waterpolo/": "Greek Water Polo"}
+         "/waterpolo/": "Greek Water Polo", "/open-picks/": "Open picks"}
 # pills that keep their own name whatever the section's title says (user, 22 Nov 2026: PAOK Hub's pages say PAOK FC)
 FIXED = {"/paok-hub/": "PAOK FC"}
 _names = {}
