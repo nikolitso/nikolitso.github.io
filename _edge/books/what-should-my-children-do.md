@@ -5,7 +5,7 @@ authors:
   - "Daniel Susskind"
 year: 2026
 date: 2026-09-10
-topic: "Work & leadership"
+topic: "Thinking & decisions"
 cover: "/books/covers/what-should-my-children-do.jpg"
 logline: "Don't ban AI or cling to old careers: an Oxford economist's evidence-based guide to what the next generation should learn, and what they can stop worrying about"
 ---
