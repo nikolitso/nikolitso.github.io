@@ -7,8 +7,8 @@ published: false
 
 The master plan is [ROADMAP.md](ROADMAP.md). This file is the state of the work. It is updated at the end of every development session, and a box is ticked only when the item is implemented **and** validated.
 
-- **Last updated:** 16 Dec 2026
-- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). CR-08 prospective scoring started on 16 Dec: the first matchday is scored (54 games, below) and the scoring now reruns at every refresh. Steps 12 and 15 wait for more scored games. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (11 settled picks and 6 open for 17 Dec, below).
+- **Last updated:** 29 Dec 2026
+- **Current phase:** all roadmap work that could be done before new data existed is done (12 of 15 steps ticked). CR-08 prospective scoring started on 16 Dec and reruns at every refresh: 72 games are scored, 8–17 Dec (below). Steps 12 and 15 wait for more scored games. The UEFA season-to-season recheck of Step 9 waits for the end of 2026–27. The card-projection Live test is running (18 settled picks, none open, below). Winter break: the next UEFA games are on 19 January 2027.
 - **Site:** https://antonisnikolitsopoulos.com/football/cards-and-referees/
 - **Code:**
   - `scripts/build_uefa_referees.py` (the builder)
@@ -371,7 +371,14 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
     under 5.5 at 1.90 (+38%), Crvena zvezda – Trabzonspor under 5.5 at 1.68 (+22%), Midtjylland – Hajduk Split under 4.5
     at 1.95 (+15%). Eleven picks from one matchday say almost nothing yet: the 90% range of ROI on 11 even-money bets is
     roughly ±50 points. Validated: the page's figures match a recount from `_uefa/card_picks.json`.
-  - **Open picks (16 Dec, after the 21:05 Greek-time refresh):** six, all Conference League on 17 Dec at 22:00 Greek time,
+  - **Live test status (29 Dec, latest reading):** 18 settled picks, 12 won, 6 lost, ROI +25.7% at the logged odds, equal
+    stakes (se about 22 points), none open. The seven picks of 17 Dec (the six listed below plus Jablonec – Iberia 1999 under
+    5.5 at 1.83, +18%, logged on the morning of the game), all unders, went 4–3, +5.9%. Overs 7 (4–3, +8.3%), unders 11
+    (8–3, +36.7%). Against the stored last pre-kick-off price: 9 taken at a better price, 4 at the same, 5 at a worse one;
+    at those closing prices the same picks give +21.5%. All five worse prices are from 17 Dec, where the market moved away from
+    the model on five of the seven picks: a warning sign to watch, not a finding. Still far too few picks to judge.
+    Validated: the page's record and ROI match a recount from `_uefa/card_picks.json`.
+  - **Open picks (16 Dec, after the 21:05 Greek-time refresh; all settled since, above):** six, all Conference League on 17 Dec at 22:00 Greek time,
     all unders: the three above, plus Panathinaikos – Brighton under 4.5 at 1.78 (+20%), Ajax – Getafe under 5.5 at 1.80
     (+29%) and Inter Club d'Escaldes – AGF under 4.5 at 2.00 (+18%), logged at the 12:05, 15:03 and 18:04 Greek-time
     refreshes. Six unders on one night are one bet on the night's card level more than six separate bets.
@@ -433,19 +440,29 @@ Design `docs/superpowers/specs/2026-12-09-card-lines-on-appointments-design.md`,
   On Actions (PR 506, merged 16 Dec): the test step runs `tests.test_uefa_cr08`, and the five refreshes from 10:47 to
   19:05 UTC on 16 Dec each rewrote `_uefa/cr08.json` and `_uefa/cr08_market.json` (63 games priced). The results match
   the local run (54 games, 36 head to head, value rule 7 bets 5–2 at opening). No game was played since, so the numbers
-  have not moved; the next to score are the 36 Europa and Conference League games of 17 Dec.
+  had not moved that day.
 - **First reading (`_uefa/CR08.md`), 54 games, 8–10 Dec:** on the 36 Europa and Conference League games that have every
   source, RMSE 2.35 for the published model, 2.38 for the old one, 2.45 for the closing market and 2.51 for the opening
   market. Brier at the even closing line: 0.231 model, 0.242 closing market, 0.259 opening market. The model is ahead of
   the closing market by about one standard error only (squared error −0.50, se 0.40; Brier −0.011, se 0.014): **no
   conclusion yet**. All sources ran high (model bias +0.30, market +0.40). The Live test's value rule replayed on these
   games: 7 bets at opening prices, 5–2, +39% (se 36%); 6 at closing prices, 3–3, −8% (se 41%).
+- **Second reading (29 Dec), 72 games, 8–17 Dec:** 17 Dec added 18 Conference League games (an earlier note here expected 36;
+  the Europa League did not play that day). On the 54 games that have every source, RMSE 2.42 for the published model, 2.41
+  for the old one, 2.45 for the closing market and 2.53 for the opening market. Brier at the even closing line: 0.236 model,
+  0.236 old model, 0.241 closing market, 0.255 opening market. The lead over the closing market shrank and is well inside the
+  noise (squared error −0.12, se 0.40, was −0.50; Brier −0.005, se 0.014, was −0.011): **still no conclusion**, and the
+  published model is no better than the old one so far. Bias is close to zero: model +0.04 (se 0.33), closing market +0.28.
+  Calibration at over 4.5: 30–39% band 37% predicted v 33% actual (18 games), 40–49% band 44% v 37% (30), 50–59% band 53% v
+  67% (6). Value rule replayed: 10 bets at opening prices, 7–3, +34% (se 30%); 13 at closing prices, 7–6, +1% (se 27%).
+  `_uefa/CR08.md` still holds the first reading only.
 - **Partial:** the Champions League games of 8 Dec have no card prices on record and no five-part prediction (it was
-  first archived on 9 Dec). Roughly 600 scored games are needed to separate model and market by the size seen here.
+  first archived on 9 Dec). Roughly 600 scored games were
+  needed to separate model and market at the first reading's gap; at the second reading's smaller gap it is nearer 2,000.
 
 ## Outstanding tasks
 
-1. CR-08: scoring is built and running (16 Dec, 54 games so far). Read it again as games accumulate; the comparisons below need a few hundred games.
+1. CR-08: scoring is built and running (29 Dec, 72 games so far). Read it again as games accumulate; the comparisons below need a few hundred games.
 2. On those games and against card-market lines: flat (k 20) v recency-weighted referee factors (Step 10), the level-bias fixes, and a linear market term (Step 5) for the expected-cards model.
 3. Step 12: when card markets open, check the book's settlement rules and fill the `SETTLEMENT` table in `card_odds.py`.
 4. Recheck the club block (model E) of the expected-cards model with more data.
@@ -537,8 +554,11 @@ The Premier League, LaLiga, Serie A and Bundesliga, for bigger referee samples a
 
 ## Next recommended actions
 
-1. Merge BettingSignal PR #18 (settlement field, 1X2 margin) so the hourly and 3-hourly runs store them.
-2. CR-08: reread `_uefa/cr08.json` after each matchday; decide on the referee-factor and bias questions (outstanding task 2) only once a few hundred games are scored.
+1. **17–19 January:** referee appointments for the next matchday (Champions League 19–20 January, Europa League 21 January).
+   Run the match research check on the Appointments page then; a reminder is set for 17 January at 11:00 Greek time. On
+   29 Dec the page rightly showed no named referees: UEFA's calendar has no Champions League or Europa League matchday
+   before 19 January, and the Conference League resumes with the play-offs on 18 and 25 February.
+2. CR-08: reread `_uefa/cr08.json` after each matchday (next: 19–21 January); decide on the referee-factor and bias questions (outstanding task 2) only once a few hundred games are scored.
 3. Keep the Live test running unchanged and judge it on ROI and the closing-price comparison once it has a few hundred picks, not on the first matchdays.
 4. When 2026–27 ends: the UEFA season-to-season recheck (Step 9), and recheck the CAx decision (D10).
 5. CR-08: score the referee factor as a 365-day half-life with k 20 (Step 9), with the flat k 20–40 as the alternative; do not use domestic records as a UEFA prior.
