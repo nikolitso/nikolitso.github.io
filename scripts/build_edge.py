@@ -759,8 +759,22 @@ def main():
     page_404(by_date)
     forward_old(by_date)
     sitemap(by_date)
+    sync_book_count(len(books))
     local = sum(1 for b in books if b["cover"].startswith(BASE))
     print(f"Books: {len(books)} books, {n_auth} authors, covers local {local}/{len(books)} -> {OUT}")
+
+
+def sync_book_count(n):
+    """Keep the book count on the homepage and in llms.txt equal to the Books page (it was typed by hand and went stale)."""
+    for name, pat in (("index.html", r"notes on \d+ books"), ("llms.txt", r"key ideas from \d+ books")):
+        f = ROOT / name
+        if not f.exists():
+            continue
+        txt = f.read_text(encoding="utf-8")
+        new = re.sub(pat, lambda m: re.sub(r"\d+", str(n), m.group(0)), txt)
+        if new != txt:
+            f.write_text(new, encoding="utf-8")
+            print(f"{name}: book count -> {n}")
 
 
 if __name__ == "__main__":
