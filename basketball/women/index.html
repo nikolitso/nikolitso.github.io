@@ -1313,8 +1313,9 @@ const MLCARD = side => {   // side 'fav' or 'dog': that rule's card only; none: 
 const mlLink = b => b.slug ? `<a class="gm" href="winner/${b.slug}/">${b.home} – ${b.away}</a>` : `${b.home} – ${b.away}`;   // the game's match-winner page (owner, 22 Dec 2026)
 // key players missing (owner, 29 Dec 2026), from mlabs.py: b.ab = {h, a, done}, a row = [name, points a game, minutes, games missed in a row before it]; null = no complete player data
 const abN = (L, done) => L.map(([n, p, , m]) => `${n} <span class="n">(${Math.round(p)} pts${!done && m > 1 ? `, ${m} games` : ''})</span>`).join(', ');
-const abLine = b => { const x = b.ab; if (!x) return ''; const t = [['h', b.home], ['a', b.away]].filter(([k]) => (x[k] || []).length || (x.done && x[k] == null)).map(([k, n]) => `${n}: ${x[k] == null ? 'no complete player data' : abN(x[k], x.done)}`).join(' · '), no = x.h == null && x.a == null;
-  return t ? `<div class="muted" style="font-size:12px;margin-top:2px">${no ? 'No complete player data' : (x.done ? 'Did not play: ' : 'Missed the last game: ') + t}</div>` : ''; };
+const abLine = b => { const x = b.ab; if (!x) return ''; const S = [['h', b.home], ['a', b.away]], out = S.filter(([k]) => (x[k] || []).length).map(([k, n]) => `${n}: ${abN(x[k], x.done)}`).join(' · '), gap = x.done ? S.filter(([k]) => x[k] == null).map(([, n]) => n) : [];
+  const t = [out && (x.done ? 'Did not play: ' : 'Missed the last game: ') + out, gap.length === 2 ? 'No complete player data' : gap.length ? `No complete player data for ${gap[0]}` : ''].filter(Boolean).join('. ');   // a data gap is never listed as an absence
+  return t ? `<div class="muted" style="font-size:12px;margin-top:2px">${t}</div>` : ''; };
 // one tab for each rule (owner, 21 Dec 2026: favourites and underdogs apart): dog false = Favourites, true = Underdogs
 function renderML(dog){
   const B0 = MLB(), B = dog && B0 && B0.dogset ? {...B0, ...B0.dogset, lg: Object.fromEntries(dogNow().map(k => [k, B0.lg[k]]))} : B0;   // the underdogs' tab: their own leagues only
