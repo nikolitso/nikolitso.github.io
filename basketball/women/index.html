@@ -174,7 +174,7 @@ tr.sub td:first-child{padding-left:28px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
 .chips a{font:400 14.5px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 11px;text-decoration:none}
 .chips a.on{color:var(--an-on-accent);background:var(--gold);border-color:var(--gold)}
-td.wr{white-space:normal}table.pr th{white-space:normal;vertical-align:bottom}table.pr tr.grp th{color:var(--gold);padding-top:16px;text-align:left}table.fit th{white-space:normal;vertical-align:bottom}table.fit td:nth-child(3){white-space:normal;min-width:180px}table.lgt th{white-space:normal;vertical-align:bottom}.lglist{list-style:none;margin:8px 0 0;padding:0;columns:3 220px;column-gap:28px}.lglist li{padding:4px 0;font-size:14.5px;break-inside:avoid}a.gm{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.gm:hover{color:var(--gold);text-decoration-color:currentColor}
+td.wr{white-space:normal}table.pr th{white-space:normal;vertical-align:bottom}table.pr tr.grp th{color:var(--gold);padding-top:16px;text-align:left}table.fit th{white-space:normal;vertical-align:bottom}table.fit td:nth-child(3){white-space:normal;min-width:180px}table.lgt th{white-space:normal;vertical-align:bottom}.lglist{list-style:none;margin:8px 0 0;padding:0;columns:3 220px;column-gap:28px}.lglist li{padding:4px 0;font-size:14.5px;break-inside:avoid}a.gm,a.an-ov-gm{color:inherit;text-decoration:underline;text-decoration-color:var(--an-rule);text-underline-offset:3px}a.gm:hover,a.an-ov-gm:hover{color:var(--gold);text-decoration-color:currentColor}
 table.proj tr.pk td{background:var(--an-accent-soft)}table.proj tr.pk td:first-child{box-shadow:inset 3px 0 var(--gold)}
 /* seven tiles in one row at desktop width */
 .metrics{grid-template-columns:repeat(auto-fit,minmax(min(140px,40vw),1fr))}
@@ -390,7 +390,7 @@ const H1CARD = () => {
 function renderOverview(){
   if (!window.Overview) return '';   // assets/overview.js did not load: leave the tab empty, keep the rest of the page
   const P = (MLL() || {}).picks || [], open = P.filter(b => !b.done), done = P.filter(b => b.done && b.ret != null), f2 = x => x == null ? null : (+x).toFixed(2);
-  const row = b => ({t: b.dt, league: mlName(b.lg), match: `${b.home} – ${b.away}`, pick: `${b.team} to win${b.dog ? ' (underdog)' : ''}`, opening: f2(b.px)});
+  const row = b => ({t: b.dt, league: mlName(b.lg), match: `${b.home} – ${b.away}`, href: b.slug ? `winner/${b.slug}/` : null, pick: `${b.team} to win${b.dog ? ' (underdog)' : ''}`, opening: f2(b.px)});
   const st = Overview.stats([{picks: done, f: MLF}]); st.open = open.length;
   const H = Overview.html({
     open: open.map(b => Object.assign(row(b), {current: f2(b.now ?? b.pt), model: pct(b.p, 0), edge: roi(b.edge)})),
