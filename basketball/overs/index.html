@@ -931,12 +931,12 @@ const ABSPOS = {
 function absencesTab(){
   const A = LIVE.absences;
   const sg = v => v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`, num = n => n.toLocaleString('en-US');
-  const f = ([v, lo, hi]) => `<td class="n">${lo > 0 || hi < 0 ? `<b>${sg(v)}</b>` : `<span class="muted">${sg(v)}</span>`}<br><span class="rng">${sg(lo)} to ${sg(hi)}</span></td>`;
+  const f = ([v, lo, hi]) => `<td class="n">${lo > 0 || hi < 0 ? `<b>${sg(v)}</b>` : `<span class="muted">${sg(v)}</span>`}</td>`;   // the 95% range only decides bright or grey: not shown (owner, 2 Jan 2027)
   const tb = (head, rows, w = 760) => `<div class="scroll"><table style="max-width:${w}px"><thead><tr>${head.map((h, i) => `<th${i ? ` class="n${h[1] ? ' ' + h[1] : ''}"` : ''}>${i ? h[0] : h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
   const who = (t, n) => `<td>${t}<br><span class="rng">${num(n)} games</span></td>`;
   let h = `<section class="missing"><h2 style="margin-top:8px">What a missing player costs, by position</h2><p><b>A missing starting guard costs points in attack. A missing starting center costs points in defence.</b> A missing forward or bench player shows no clear cost.</p>`
     + tb(['One player out', ['Points<br>scored'], ['Points<br>allowed']], ABSPOS.main.map(([t, n, ...v]) => `<tr>${who(t, n)}${v.map(f).join('')}</tr>`).join(''), 560)
-    + `<p class="note">Starters: the five players on the team with the most minutes a game, because the box scores do not say who started. Bench: other regulars (15+ minutes), out while every starter plays. Each figure is the difference from what was expected before the game, next to teams with no such player out. Points allowed above 0 mean a worse defence. The small line under each figure is its likely range: the true average is very likely between those two numbers. Bright figures have a range that leaves out 0, so the cost is clear; the others could be chance. 10,869 regular-season games in 15 leagues over four seasons.</p>`;
+    + `<p class="note">Starters: the five players on the team with the most minutes a game, because the box scores do not say who started. Bench: other regulars (15+ minutes), out while every starter plays. Each figure is the difference from what was expected before the game, next to teams with no such player out. Points allowed above 0 mean a worse defence. Bright figures are clear differences. Grey figures could be chance. 10,869 regular-season games in 15 leagues over four seasons.</p>`;
 
   // who is out now
   const POS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']], now = [];
